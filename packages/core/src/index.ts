@@ -63,6 +63,8 @@ export type {
   HistoryProvider,
   HistoryRequest,
   HistoryStep,
+  LiveHoldingsReader,
+  LiveHoldingsRequest,
   NameResolver,
   NativeBalanceReader,
   PoolLinkProvider,

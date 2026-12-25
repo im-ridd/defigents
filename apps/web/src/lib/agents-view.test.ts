@@ -7,6 +7,7 @@ import {
   heldNetworks,
   multiplyDecimals,
   receiveAddresses,
+  subtractDecimals,
   walletGlance,
 } from './agents-view.ts';
 
@@ -72,6 +73,18 @@ describe('multiplyDecimals', () => {
     expect(multiplyDecimals('-0.001', '2')).toBe('0.00');
     expect(multiplyDecimals('1.5', '2', 0)).toBe('3');
     expect(multiplyDecimals('7', '3', 4)).toBe('21.0000');
+  });
+});
+
+describe('subtractDecimals', () => {
+  it('subtracts exactly, whatever the decimals of each', () => {
+    expect(subtractDecimals('0.3', '0.1')).toBe('0.2');
+    expect(subtractDecimals('125', '100.000001')).toBe('24.999999');
+    expect(subtractDecimals('1', '1.5')).toBe('-0.5');
+    expect(subtractDecimals('7', '3')).toBe('4');
+    expect(subtractDecimals('123456789012345678.000000000000000002', '0.000000000000000001')).toBe(
+      '123456789012345678.000000000000000001',
+    );
   });
 });
 

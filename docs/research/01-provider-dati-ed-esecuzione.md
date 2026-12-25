@@ -54,7 +54,7 @@ Legenda: ✅ verificato nelle fonti ufficiali · ⚠️ fonti discordanti o non 
 | Provider | Piano gratuito | Note |
 |---|---|---|
 | RPC pubbliche (chainlist) | gratis, limiti variabili | ultima riserva, inaffidabili |
-| **dRPC** | ⚠️ 210M CU / 30 giorni su nodi pubblici; niente `trace`/`debug`/`filter` | bilancia su 120+ chain |
+| **dRPC** | ✅ 50M CU / 30 giorni, 20 CU a chiamata (riletto il 2026-12-25 nella documentazione; prima 210M), su nodi pubblici; niente `trace`/`debug`/`filter` | bilancia su 120+ chain |
 | **Alchemy** | ✅ 30M CU/mese, ~1.000 CU/s | archive incluso; include anche Token API e simulazione |
 
 Uso: catena di fallback Alchemy → dRPC → pubbliche, gestita dal router.

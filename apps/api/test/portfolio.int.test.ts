@@ -1,5 +1,6 @@
 import type {
   CompositionResponse,
+  CreateInviteResponse,
   PnlResponse,
   DetectWalletResponse,
   HistoryResponse,
@@ -14,6 +15,7 @@ import { PnlRepository, priceIn, PriceNeeds } from '../src/portfolio/pnl-reposit
 import type { WalletLookups } from '../src/portfolio/wallet-lookups.ts';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
+  acceptInvite,
   errorCode,
   loginWithPasskey,
   reauthenticate,
@@ -157,7 +159,7 @@ describe('wallets', () => {
     expect(errorCode(again)).toBe('WALLET_EXISTS');
   });
 
-  it('refreshes on request, once a minute per workspace, for members only', async () => {
+  it('refreshes on request, once a minute per workspace, for the operator only', async () => {
     const wallet = await addWallet(SOLANA_ADDRESS_FOR_REFRESH, 'solana', 'Refresh');
     const first = await alice.client.post(`${base()}/refresh`, { walletId: wallet.id });
     expect(first.body).toEqual({ queued: true, retryAfterSeconds: 60 });
@@ -170,6 +172,11 @@ describe('wallets', () => {
     expect(errorCode(await alice.client.post(`${base()}/refresh`, { walletId: foreign }))).toBe('NOT_FOUND');
     const bob = await setupAccount(t.app, 'Bob refresh');
     expect(errorCode(await bob.client.post(`${base()}/refresh`, {}))).toBe('NOT_FOUND');
+    const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
+    const carol = (await acceptInvite(t.app, invite.url, 'Carol refresh')).client;
+    const own = (await carol.me()).tenants[0]?.id ?? '';
+    expect(errorCode(await carol.post(`/api/tenants/${own}/refresh`, {}))).toBe('FORBIDDEN');
+    expect(refreshes).toHaveLength(1);
   });
 
   it('refuses an address that does not belong to the chosen family', async () => {

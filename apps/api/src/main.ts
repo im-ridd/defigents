@@ -22,6 +22,7 @@ import { SignerWatch, startSignerWatch } from './agents/signer-watch.ts';
 import { BACKUP_WATCH_MS, BackupWatch, DiskBackupFolder } from './operator/backup-service.ts';
 import { startPeriodic } from './periodic.ts';
 import { QueueTransferNetwork } from './agents/transfer-network.ts';
+import { QueueWalletLooker } from './agents/live-wallets.ts';
 import { QueueSwapQuoter } from './agents/swap-quoter.ts';
 import { QueueVenueGateway } from './agents/venue-gateway.ts';
 import { buildApp } from './app.ts';
@@ -101,6 +102,7 @@ function openQueues(redis: Redis) {
   const transferNetwork = new QueueTransferNetwork(agentsQueue, agentsEvents);
   const venueGateway = new QueueVenueGateway(agentsQueue, agentsEvents);
   const swapQuoter = new QueueSwapQuoter(agentsQueue, agentsEvents);
+  const walletLooker = new QueueWalletLooker(agentsQueue, agentsEvents);
   const close = async (): Promise<void> => {
     await agentsEvents.close();
     await agentsQueue.close();
@@ -127,6 +129,7 @@ function openQueues(redis: Redis) {
     transferNetwork,
     venueGateway,
     swapQuoter,
+    walletLooker,
     close,
   };
 }
@@ -167,6 +170,7 @@ async function main(): Promise<void> {
           transferNetwork: queues.transferNetwork,
           venueGateway: queues.venueGateway,
           swapQuoter: queues.swapQuoter,
+          walletLooker: queues.walletLooker,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>
             logger.warn?.(error),

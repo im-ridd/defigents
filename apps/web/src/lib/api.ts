@@ -8,6 +8,7 @@ import {
   managedWalletView,
   operatorSignerResponse,
   transferQuoteResponse,
+  walletLookResponse,
   swapOrderResponse,
   swapOrdersResponse,
   swapQuoteResponse,
@@ -25,9 +26,11 @@ import {
   type CreatedManagedWalletResponse,
   type CreateManagedWalletBody,
   type ImportManagedWalletBody,
+  type LookAtWalletBody,
   type ManagedWalletsResponse,
   type ManagedWalletView,
   type OperatorSignerResponse,
+  type WalletLookResponse,
   type TransferBody,
   type PlaceSwapBody,
   type PlaceSwapOrderBody,
@@ -514,6 +517,9 @@ export const api = {
     request('POST', `/tenants/${tenantId}/agents/activate`, agentsStatusResponse, { noticeVersion }),
   managedWallets: (tenantId: string): Promise<ManagedWalletsResponse> =>
     request('GET', `/tenants/${tenantId}/agents/wallets`, managedWalletsResponse),
+  /** What a wallet in view holds on chain now (ADR 0052): asked every few seconds by its page. */
+  lookAtWallet: (tenantId: string, walletId: string, body: LookAtWalletBody): Promise<WalletLookResponse> =>
+    request('POST', `/tenants/${tenantId}/agents/wallets/${walletId}/live`, walletLookResponse, body),
   createManagedWallet: (tenantId: string, body: CreateManagedWalletBody): Promise<CreatedManagedWalletResponse> =>
     request('POST', `/tenants/${tenantId}/agents/wallets`, createdManagedWalletResponse, body),
   importManagedWallet: (tenantId: string, body: ImportManagedWalletBody): Promise<ManagedWalletView> =>

@@ -185,4 +185,21 @@ describe('the agents queue', () => {
     ).rejects.toThrow();
     expect(refreshed).toHaveLength(1);
   });
+
+  it('answers a live look at a wallet in view (ADR 0052)', async () => {
+    const asked: unknown[] = [];
+    const answer = { holdings: 'a', changed: false, pricedAt: null, read: 1 };
+    const deps = {
+      liveWallets: {
+        look: (data: unknown) => {
+          asked.push(data);
+          return Promise.resolve(answer);
+        },
+      },
+    } as unknown as AgentsJobDeps;
+    const data = { tenantId: TENANT, walletIds: [OPERATION], full: false };
+    const process = createAgentsProcessor(deps);
+    expect(await process({ name: AGENTS_JOB.lookAtWallet, data } as unknown as Job)).toBe(answer);
+    expect(asked).toEqual([data]);
+  });
 });

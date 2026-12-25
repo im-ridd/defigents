@@ -58,12 +58,13 @@ import { FundingTrialRunner } from './jobs/funding-trials.ts';
 import { LimitProbeRunner } from './jobs/limit-probes.ts';
 import { PostgresCoinBasketStore, PostgresFundingTrialStore, PostgresLimitProbeStore } from './funding-trial-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
+import { LiveWallets } from './jobs/live-wallets.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createAgentsProcessor } from './jobs/transfer-jobs.ts';
 import { PostgresOperationStore } from './operation-store.ts';
 import { watchJobRuns } from './job-status.ts';
 import { publishWorkerStatus } from './worker-status.ts';
-import { createProcessor, QUEUE_NAME, scheduleRecurringJobs } from './queue.ts';
+import { createProcessor, QUEUE_NAME, scheduleRecurringJobs, snapshotNow } from './queue.ts';
 import { startSmartMoney } from './smart-money.ts';
 import { postgresAirdropStore, postgresFactsStore, startAirdrops } from './airdrops.ts';
 import { PostgresRewardStore } from './reward-store.ts';
@@ -218,6 +219,14 @@ async function main(): Promise<void> {
   lookups.on('error', (error) => {
     log.error('lookup worker error', { error: errorText(error) });
   });
+  const liveWallets = new LiveWallets({
+    readers: services.liveHoldings,
+    portfolio: deps,
+    prices: services.livePrices,
+    knownTokens: (chain) => store.knownTokens(chain, KNOWN_TOKENS_PER_CHAIN),
+    snapshotNow: (ref) => snapshotNow(queue, ref),
+    catchUpHistory: hooks.catchUpHistory,
+  });
   // Transfers of managed wallets (Agents 2): built and broadcast while the user waits, then followed;
   // accounts on venues (Agents 3-5): read and sent to while the user waits.
   const agentsQueue = new Queue(AGENTS_QUEUE, { connection: redis });
@@ -230,6 +239,7 @@ async function main(): Promise<void> {
       venueCandles: services.venueCandles,
       venueDeposits: services.venueDeposits,
       swaps: { routes: services.swapRoutes, calls: services.calls, now: () => new Date() },
+      liveWallets,
       store: new PostgresOperationStore(database.db),
       schedule: async (data, delay) => {
         await agentsQueue.add(AGENTS_JOB.trackTransfer, data, {
@@ -246,7 +256,8 @@ async function main(): Promise<void> {
         );
       },
     }),
-    { connection: redis, concurrency: 4 },
+    // The live looks take a few seconds each: room is left for what the user is sending meanwhile.
+    { connection: redis, concurrency: 6 },
   );
   agents.on('failed', (job, error) => {
     log.warn('agents job failed', { job: job?.name, attempts: job?.attemptsMade, error: errorText(error) });

@@ -27,14 +27,14 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - Aggiunta per indirizzo o per nome: ENS, SNS, TON DNS e account Steem/Hive; se un nome vale per più famiglie si
   sceglie quale ([ADR 0016](adr/0016-nomi-e-account.md)).
 - Snapshot dei saldi ogni ora; spam e token senza prezzo nascosti. Mentre un wallet nuovo viene letto, un avviso
-  sotto l'intestazione dice quali reti mancano ancora e la freccia di aggiornamento gira.
+  sotto l'intestazione dice quali reti mancano ancora.
 - **Exchange in sola lettura** ([piano](piani/fase-8a-exchange.md), [ADR 0027](adr/0027-custodia-chiavi-exchange.md)):
   HTX, Binance, Bybit e OKX con chiavi API cifrate (solo il worker le apre); al momento dell'inserimento si
   rifiuta la chiave che può prelevare e avvisa se può fare trading. Le coin degli exchange prendono nome e logo da
   CoinGecko e si uniscono alle stesse coin dei wallet.
 - **Saldi inseriti a mano** (Monero; [ADR 0022](adr/0022-saldi-manuali.md)): quantità e giorno di acquisto in
   "Wallets and exchanges"; formano il wallet "Manual entries" e il valore nel tempo li conta da quel giorno.
-- **Aggiornamento manuale** (freccia nell'intestazione, 2026-12-03): chiede subito al worker saldi, prezzi e nuove
+- **Aggiornamento manuale** (freccia nell'intestazione, 2026-12-03; dal 2026-12-25 solo per l'operatore): chiede subito al worker saldi, prezzi e nuove
   transazioni del workspace (o del wallet scelto), poi la pagina ricarica i dati dopo 15 e 45 secondi. Al massimo
   una richiesta al minuto per workspace. Restano ai loro tempi le letture pesanti o a quota: rendimenti dei pool,
   protocolli, prezzi passati, posizioni Zerion (al massimo ogni 6 ore per wallet), scoperta delle reti (ogni giorno).
@@ -61,6 +61,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   In Agents: valore totale con la variazione di 24 ore, valore per wallet, link al portafoglio di
   ogni rete; nel selettore e in "Wallets and exchanges" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
   Agents). Il riquadro Agents della home è stato tolto il 2026-12-17.
+- **Wallet dal vivo ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md), sviluppato il 2026-12-25, da mettere in produzione):**
+  mentre la pagina di un wallet è aperta il worker confronta ogni 10 secondi le sue reti con i saldi salvati e rilegge subito
+  quelle cambiate; prezzi ogni minuto. Etichetta "Live" (o "Updated hourly" se le reti non rispondono) e avviso di quello che
+  arriva, anche dentro "Receive".
 - Un indirizzo già seguito in sola lettura, importato in Agents, passa al wallet gestito con lo storico e il suo nome;
   eliminato il wallet gestito, i suoi indirizzi tornano wallet in sola lettura della home, con lo storico.
 - **Invii e prelievi (2):** rubrica degli indirizzi di prelievo (attivi dopo 24 ore), pausa del wallet e di tutto
@@ -343,7 +347,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Interfaccia:** le pagine sono controllate con screenshot sul database locale; con i dati di produzione le vede
   solo l'utente.
 - **Agents:** il motore serve solo i wallet con un indirizzo EVM (un wallet solo Solana non ha swap né ordini);
-  un receive si vede dopo l'aggiornamento chiesto alla chiusura di Receive o con la freccia ↻; la sezione Perp
+  a pagina aperta un token EVM mai visto dalla piattaforma si vede solo con la lettura completa (apertura della pagina, chiusura
+  di Receive, giro dell'ora), e Blast solo ogni ora; la sezione Perp
   segue il mercato ogni 5 s, non in streaming; nessun dead man's switch su Hyperliquid (lo apre oltre un milione di
   volume): a motore fermo protegge lo stop nativo; i mandati li scrive l'API dopo la passkey, non sono firmati con
   la passkey (da rivedere prima di aprire Agents ad altri utenti, ADR 0042).

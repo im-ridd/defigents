@@ -39,6 +39,22 @@ export interface BalanceProvider extends ChainScopedProvider {
   getBalances(request: BalanceRequest): Promise<BalanceReport>;
 }
 
+export interface LiveHoldingsRequest {
+  readonly wallet: WalletAddress;
+  readonly chain: ChainId;
+  /** Tokens to look at besides the native coin; a chain that lists a wallet's tokens may add others. */
+  readonly tokens: readonly AssetId[];
+}
+
+/**
+ * What a wallet holds on one chain right now, read from its latest state and light enough to be asked
+ * every few seconds (ADR 0052). Amounts only, in base units: names, spam and prices are the snapshot's.
+ */
+export interface LiveHoldingsReader extends ChainScopedProvider {
+  /** An asset looked at and not held is in the answer with 0; one that could not be read is left out. */
+  liveHoldings(request: LiveHoldingsRequest): Promise<ReadonlyMap<AssetId, bigint>>;
+}
+
 /** Positions of a wallet on some chains (Fase 3): staking, delegations, lending, liquidity. */
 export interface PositionProvider extends ChainScopedProvider {
   /**

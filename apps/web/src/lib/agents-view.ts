@@ -88,6 +88,18 @@ export function multiplyDecimals(a: string, b: string, places = 2): string {
   return places === 0 ? `${sign}${whole}` : `${sign}${whole}.${fraction}`;
 }
 
+/** The difference of two exact decimals, exact, with the decimals of the longer one. */
+export function subtractDecimals(a: string, b: string): string {
+  const x = scaled(a);
+  const y = scaled(b);
+  const places = Math.max(x.places, y.places);
+  const difference = x.digits * 10n ** BigInt(places - x.places) - y.digits * 10n ** BigInt(places - y.places);
+  const text = (difference < 0n ? -difference : difference).toString().padStart(places + 1, '0');
+  const sign = difference < 0n ? '-' : '';
+  const whole = text.slice(0, text.length - places);
+  return places === 0 ? `${sign}${whole}` : `${sign}${whole}.${text.slice(text.length - places)}`;
+}
+
 /** The ways to put funds in a managed wallet: one address per network family it has. */
 export interface ReceiveAddress {
   family: 'eip155' | 'solana';

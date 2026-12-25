@@ -14,6 +14,7 @@ export { describeVenueActivityContract, type VenueActivityContract } from './con
 export { describeAirdropPointsContract, type AirdropPointsContract } from './contracts-points.ts';
 export { describeRewardClaimsContract, type RewardClaimsContract } from './contracts-rewards.ts';
 export { describeHistoryLowerBoundContract, type HistoryLowerBoundContract } from './contracts-history.ts';
+export { describeLiveHoldingsContract, type LiveHoldingsContract } from './contracts-live-holdings.ts';
 export { describePoolLinkProviderContract, type PoolLinkContract } from './contracts-links.ts';
 export { describeMarketMetricsContract, type MarketMetricsContract } from './contracts-market.ts';
 export { describePerpQuoteContract, type PerpQuoteContract } from './contracts-perp-quotes.ts';

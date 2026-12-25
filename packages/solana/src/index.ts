@@ -16,6 +16,7 @@ export {
   type SolanaAccountsOptions,
   type TokenHolding,
 } from './accounts.ts';
+export { SolanaLiveHoldings, type SolanaLiveHoldingsOptions } from './live-holdings.ts';
 export { isValidSolanaAddress } from './address.ts';
 export { SnsResolver, snsDomainAccount, type SnsResolverOptions } from './sns.ts';
 export {

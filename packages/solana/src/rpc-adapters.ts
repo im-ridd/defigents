@@ -35,7 +35,8 @@ export interface SolanaRpcOptions {
   readonly clock?: Clock | undefined;
 }
 
-function lamports(service: string, raw: unknown): bigint {
+/** The lamports of a `getBalance` answer, exact. */
+export function lamportsOf(service: string, raw: unknown): bigint {
   const parsed = BalanceSchema.safeParse(raw);
   if (!parsed.success) throw new ProviderError(service, 'invalid-response', 'saldo SOL non valido o non esatto');
   return BigInt(parsed.data.value);
@@ -62,7 +63,7 @@ abstract class SolanaRpcAdapter {
 
   protected nativeBalance(owner: string): Promise<bigint> {
     return this.call('getBalance', [owner, { commitment: 'confirmed' }]).then((raw) =>
-      lamports(this.options.http.service, raw),
+      lamportsOf(this.options.http.service, raw),
     );
   }
 

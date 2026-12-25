@@ -50,6 +50,7 @@ import { TransferService } from './agents/transfers.ts';
 import { BotService } from './agents/bots.ts';
 import { StrategyCatalog } from './agents/strategy-catalog.ts';
 import { BotsRepository } from './agents/bots-repository.ts';
+import { LiveWalletService, noWalletLooker, type WalletLooker } from './agents/live-wallets.ts';
 import { ValkeyEngineWaker } from './agents/engine-waker.ts';
 import { noSwapQuoter, type SwapQuoter } from './agents/swap-quoter.ts';
 import { SwapService } from './agents/swaps.ts';
@@ -166,6 +167,8 @@ export interface AppDeps {
   engineWaker?: EngineWaker;
   /** Quotes of swaps through the worker (Agents 3-8b); absent = swaps are unavailable. */
   swapQuoter?: SwapQuoter;
+  /** Live looks at managed wallets through the worker (ADR 0052); absent = pages show the last snapshot. */
+  walletLooker?: WalletLooker;
   /** Clock override for tests. */
   now?: () => Date;
 }
@@ -260,14 +263,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     pools: (chainIds) => yieldsRepository.pools(chainIds),
     ...clock,
   });
+  const walletRepository = new WalletRepository(deps.db);
   const portfolio = new PortfolioService({
-    wallets: new WalletRepository(deps.db),
+    wallets: walletRepository,
     portfolio: portfolioRepository,
     membershipRole: (userId, tenantId) => accountRepository.membershipRole(userId, tenantId),
     trigger: deps.snapshotTrigger ?? noSnapshotTrigger,
     lookups: deps.walletLookups ?? noWalletLookups,
     policy: config.session,
     venues: new VenueValuesRepository(deps.db, config.venueNetwork),
+    isOperator: async (userId) => (await accountRepository.profile(userId))?.operator === true,
     ...clock,
   });
 
@@ -443,6 +448,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     waker: engineWaker,
     ...clock,
   });
+  const liveWallets = new LiveWalletService({
+    access: agentsAccess,
+    readersOf: (ctx, managedWalletId) => walletRepository.readersOf(ctx, managedWalletId),
+    looker: deps.walletLooker ?? noWalletLooker,
+    ...clock,
+  });
   const operatorWorkspaces = async (userId: string): Promise<string[] | undefined> => {
     const profile = await accountRepository.profile(userId);
     if (!profile?.operator) return undefined;
@@ -570,7 +581,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });
   await app.register(
-    agentsRoutes({ agents, addressBook, operator: signerOperator, transfers, venueAccounts, trading, swaps, bots }),
+    agentsRoutes({
+      agents,
+      addressBook,
+      operator: signerOperator,
+      transfers,
+      venueAccounts,
+      trading,
+      swaps,
+      bots,
+      liveWallets,
+    }),
     {
       prefix: '/api',
     },

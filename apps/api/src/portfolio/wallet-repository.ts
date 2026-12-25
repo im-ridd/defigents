@@ -106,6 +106,14 @@ export class WalletRepository {
     });
   }
 
+  /** The wallets that read the balances of a managed wallet, one per address family (ADR 0039). */
+  async readersOf(ctx: TenantContext, managedWalletId: string): Promise<string[]> {
+    const rows = await withTenant(this.#db, ctx, (tx) =>
+      tx.select({ id: wallets.id }).from(wallets).where(eq(wallets.managedWalletId, managedWalletId)),
+    );
+    return rows.map((r) => r.id);
+  }
+
   async add(ctx: TenantContext, wallet: NewWallet): Promise<WalletRow> {
     try {
       return await withTenant(this.#db, ctx, async (tx) => {

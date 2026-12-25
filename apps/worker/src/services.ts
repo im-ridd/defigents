@@ -41,6 +41,7 @@ import type {
   HistoryProvider,
   IncentiveProvider,
   FundingHistoryProvider,
+  LiveHoldingsReader,
   LiquidationStream,
   MarketCandleProvider,
   MarketMetricsProvider,
@@ -94,6 +95,7 @@ import {
   isExplorerRateLimit,
   findEvmChain,
   alchemyRpcUrl,
+  EvmLiveHoldings,
   EvmNativeBalanceReader,
   drpcUrl,
   EnsResolver,
@@ -266,6 +268,7 @@ import {
   SnsResolver,
   SolanaAccounts,
   SolanaHistory,
+  SolanaLiveHoldings,
   SolanaPositions,
   SolanaStakingYields,
   SolanaRpcActivity,
@@ -366,6 +369,8 @@ export const PRICE_ORDER_BY_CHAIN: Readonly<Record<string, readonly string[]>> =
 
 const PRICE_TTL_MS = 5 * 60_000;
 const PRICE_MISS_TTL_MS = 6 * 3_600_000;
+/** The coins of a managed wallet in view (ADR 0052) are priced once a minute. */
+const LIVE_PRICE_TTL_MS = 45_000;
 export const KNOWN_TOKENS_PER_CHAIN = 300;
 
 export interface ServiceDependencies {
@@ -430,6 +435,10 @@ export interface WorkerServices extends PortfolioServices {
   readonly venueDeposits: readonly VenueDepositCalls[];
   /** Venues' markets for manual orders (Agents 3-6b); orders themselves go through the engine. */
   readonly venues: readonly VenueAdapter[];
+  /** The live look at the managed wallets in view (ADR 0052), in order of preference for each chain. */
+  readonly liveHoldings: readonly LiveHoldingsReader[];
+  /** Prices at most a minute old for their coins; without CoinGecko, whose budget is small. */
+  readonly livePrices: PriceRouter;
   /** Venues' candles for the trade ticket's chart (Agents 3-10c). */
   readonly venueCandles: readonly VenueCandles[];
   /**
@@ -521,6 +530,11 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
       ...(config.alchemyCallsPerDay > 0 ? { quota: { perDay: config.alchemyCallsPerDay } } : {}),
     },
     drpc: { ...DEFAULT_GATE_POLICY, minIntervalMs: 100 },
+    // The live look at the wallets in view (ADR 0052). dRPC's free plan gives 50M units every 30 days
+    // (read 2026-12-25), 20 a call: about 83,000 calls a day, of which the live look may use half.
+    // Never retried: the next look comes in ten seconds.
+    'drpc-live': { ...DEFAULT_GATE_POLICY, minIntervalMs: 100, maxAttempts: 1, quota: { perDay: 40_000 } },
+    'solana-live': { ...DEFAULT_GATE_POLICY, minIntervalMs: 150, maxAttempts: 1 },
     zerion: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1100, quota: { perDay: config.zerionCallsPerDay } },
     // Helius free tier: 10 requests/s; the public Solana RPC: 100 requests per 10 s per IP.
     helius: { ...DEFAULT_GATE_POLICY, minIntervalMs: 150 },
@@ -666,6 +680,32 @@ function transferProviders(ctx: BuildContext): (TransferProvider & ChainCallProv
   if (keys.helius) providers.push(solana('helius-rpc', 'helius', heliusRpcUrl(keys.helius)));
   providers.push(solana('solana-rpc', 'solana-public', SOLANA_PUBLIC_RPC));
   return providers;
+}
+
+/** A look that takes longer is worth less than the next one. */
+const LIVE_TIMEOUT_MS = 8000;
+
+/**
+ * The live look at the managed wallets in view (ADR 0052): dRPC for EVM, so that Alchemy's daily
+ * budget stays with the snapshots (Alchemy only where dRPC has no key); the public RPC for Solana,
+ * then Helius.
+ */
+function liveHoldingsReaders(ctx: BuildContext): LiveHoldingsReader[] {
+  const { alchemy, drpc, helius } = ctx.config.keys;
+  const readers: LiveHoldingsReader[] = [];
+  const evm = (id: string, service: string, url: RpcUrlResolver) =>
+    new EvmLiveHoldings({ id, http: ctx.http(service, { rpc: true, timeoutMs: LIVE_TIMEOUT_MS }), url });
+  if (drpc) readers.push(evm('drpc-live', 'drpc-live', drpcUrl(drpc)));
+  else if (alchemy) readers.push(evm('alchemy-live', 'alchemy', alchemyRpcUrl(alchemy)));
+  const solana = (id: string, service: string, url: string) =>
+    new SolanaLiveHoldings({
+      id,
+      http: ctx.http(service, { rpc: true, precise: true, timeoutMs: LIVE_TIMEOUT_MS }),
+      url,
+    });
+  readers.push(solana('solana-live', 'solana-live', SOLANA_PUBLIC_RPC));
+  if (helius) readers.push(solana('helius-live', 'helius', heliusRpcUrl(helius)));
+  return readers;
 }
 
 /** Swap routes (Agents 3-8): no key needed but Jupiter's optional one; no fee taken by any. */
@@ -1324,9 +1364,9 @@ function only(order: readonly string[], adapters: readonly { id: string }[]): st
   return order.filter((id) => available.has(id));
 }
 
-function priceRouter(adapters: readonly PriceProvider[], clock: Clock): PriceRouter {
+function priceRouter(adapters: readonly PriceProvider[], clock: Clock, ttlMs = PRICE_TTL_MS): PriceRouter {
   return new PriceRouter(new ProviderRegistry('prices', adapters, priceRegistryConfig(adapters)), {
-    ttlMs: PRICE_TTL_MS,
+    ttlMs,
     missTtlMs: PRICE_MISS_TTL_MS,
     clock,
   });
@@ -1428,10 +1468,8 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   const activity = families.flatMap((f) => f.activity);
   const prices = priceAdapters(ctx, families);
   router.prices = priceRouter(prices, clock);
-  const trackedPrices = priceRouter(
-    prices.filter((p) => p.id !== 'coingecko'),
-    clock,
-  );
+  const freePrices = prices.filter((p) => p.id !== 'coingecko');
+  const trackedPrices = priceRouter(freePrices, clock);
   const {
     market: hyperliquidMarket,
     history: hyperliquidHistory,
@@ -1484,6 +1522,8 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     activity: new ActivityRouter(new ProviderRegistry('activity', activity, { order: only(ACTIVITY_ORDER, activity) })),
     prices: router.prices,
     trackedPrices,
+    liveHoldings: liveHoldingsReaders(ctx),
+    livePrices: priceRouter(freePrices, clock, LIVE_PRICE_TTL_MS),
     lookups: {
       names: nameResolvers(ctx),
       directories: families.flatMap((f) => f.directories ?? []),

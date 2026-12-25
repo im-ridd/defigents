@@ -57,6 +57,7 @@ export async function startApp(
     | 'venueGateway'
     | 'engineWaker'
     | 'swapQuoter'
+    | 'walletLooker'
     | 'fundingStepper'
     | 'basketStepper'
     | 'now'

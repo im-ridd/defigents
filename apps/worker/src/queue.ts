@@ -51,7 +51,7 @@ export interface RefreshHooks {
  * delayed job is moved forward, a missing one is added, a running one is left as it is. A job not
  * started yet is told to search, so funds arrived on a dormant network show up now.
  */
-async function snapshotNow(queue: Queue, ref: WalletJobData): Promise<void> {
+export async function snapshotNow(queue: Queue, ref: WalletJobData): Promise<void> {
   const id = snapshotJobId(ref.walletId);
   const data = { ...ref, discover: true };
   const existing = await queue.getJob(id);

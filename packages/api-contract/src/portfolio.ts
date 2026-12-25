@@ -255,7 +255,7 @@ export const priceHistoryResponse = z.object({
 });
 export type PriceHistoryResponse = z.infer<typeof priceHistoryResponse>;
 
-/** The refresh button: fresh balances, prices and transactions of the workspace, or of one wallet. */
+/** The operator's refresh button: fresh balances, prices and transactions of the workspace, or of one wallet. */
 export const refreshBody = z.object({ walletId: uuid.optional() });
 export type RefreshBody = z.infer<typeof refreshBody>;
 export const refreshResponse = z.object({

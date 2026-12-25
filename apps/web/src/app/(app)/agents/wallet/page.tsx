@@ -55,6 +55,7 @@ function AgentWalletPage(): JSX.Element {
   }
   return (
     <AgentWallet
+      key={wallet.id}
       tenantId={tenantId}
       wallet={wallet}
       wallets={wallets.data.wallets}

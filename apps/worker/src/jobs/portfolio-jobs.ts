@@ -86,8 +86,12 @@ function isDiscoveryDue(record: WalletRecord, active: readonly ChainId[], now: n
  * hour: it turns dormant until a later discovery finds holdings there again. The broad balance scan
  * is returned so that the snapshot can reuse it instead of calling providers twice.
  */
-async function discover(record: WalletRecord, deps: JobDependencies): Promise<RoutedBalanceReport> {
-  const scan = await deps.services.balances.getBalances(record.wallet, deps.services.familyChains(record.wallet));
+async function discover(
+  record: WalletRecord,
+  deps: JobDependencies,
+  chains: readonly ChainId[] = deps.services.familyChains(record.wallet),
+): Promise<RoutedBalanceReport> {
+  const scan = await deps.services.balances.getBalances(record.wallet, chains);
   const judged = new Map(describeAssets(scan.assets, scan.balances).map((a) => [a.assetId, a.spam === true]));
   const spam = await deps.store.knownSpam(scan.balances.map((b) => b.assetId));
   const found = new Map<ChainId, string>();
@@ -206,6 +210,32 @@ export function holdingsChange(
   return { changed, newAssets };
 }
 
+async function saveReport(ref: WalletRef, report: RoutedBalanceReport, ts: Date, deps: JobDependencies): Promise<void> {
+  await deps.store.saveAssets(describeAssets(report.assets, report.balances));
+  await deps.store.saveSnapshot(ref, {
+    ts,
+    balances: report.balances,
+    covered: report.covered,
+    failed: report.failed,
+    sources: report.sources,
+  });
+}
+
+/**
+ * A snapshot of some networks of a wallet of Agents, the ones a live look saw change (ADR 0052): the
+ * others keep the values they had, and a dormant one that holds something again becomes active.
+ */
+export async function snapshotChains(
+  record: WalletRecord,
+  chains: readonly ChainId[],
+  deps: JobDependencies,
+): Promise<RoutedBalanceReport> {
+  const ts = new Date(deps.clock.now());
+  const report = await discover(record, deps, chains);
+  await saveReport(record.ref, report, ts, deps);
+  return report;
+}
+
 /** What a snapshot was asked for beyond its routine. */
 export interface SnapshotOptions {
   /** Search all the family's networks now, dormant ones included (the refresh button). */
@@ -234,14 +264,7 @@ export async function snapshotWallet(
     ? await discover(record, deps)
     : await deps.services.balances.getBalances(record.wallet, chains);
   const change = holdingsChange(await deps.store.latestHoldings(ref), report.covered, report.balances);
-  await deps.store.saveAssets(describeAssets(report.assets, report.balances));
-  await deps.store.saveSnapshot(ref, {
-    ts: new Date(now),
-    balances: report.balances,
-    covered: report.covered,
-    failed: report.failed,
-    sources: report.sources,
-  });
+  await saveReport(ref, report, new Date(now), deps);
   await snapshotPositions(record, report.covered, deps);
   await snapshotVenueValue(record, deps);
   return {

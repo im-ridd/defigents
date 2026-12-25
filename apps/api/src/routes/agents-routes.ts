@@ -11,6 +11,7 @@ import {
   exportedManagedWalletResponse,
   flattenAllResponse,
   importManagedWalletBody,
+  lookAtWalletBody,
   managedWalletParams,
   managedWalletsResponse,
   managedWalletView,
@@ -26,6 +27,7 @@ import {
   venueClassTransferBody,
   venueWalletParams,
   venueAmountBody,
+  walletLookResponse,
   withdrawalAddressesResponse,
   withdrawalAddressParams,
   withdrawalAddressView,
@@ -35,6 +37,7 @@ import { z } from 'zod';
 import type { AddressBookService } from '../agents/address-book.ts';
 import type { AgentsService } from '../agents/agents-service.ts';
 import type { BotService } from '../agents/bots.ts';
+import type { LiveWalletService } from '../agents/live-wallets.ts';
 import type { SignerOperatorService } from '../agents/signer-operator.ts';
 import type { SwapService } from '../agents/swaps.ts';
 import type { TradingService } from '../agents/trading.ts';
@@ -62,10 +65,11 @@ export interface AgentsRouteServices {
   readonly trading: TradingService;
   readonly swaps: SwapService;
   readonly bots: BotService;
+  readonly liveWallets: LiveWalletService;
 }
 
 export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallbackZod {
-  const { agents, addressBook, operator, transfers, venueAccounts, trading, swaps, bots } = services;
+  const { agents, addressBook, operator, transfers, venueAccounts, trading, swaps, bots, liveWallets } = services;
   return (app, _options, done) => {
     app.addHook('onSend', (_request, reply, payload, next) => {
       reply.header('cache-control', 'no-store');
@@ -136,6 +140,20 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
       },
       (request) =>
         agents.update(requireSession(request), request.params.tenantId, request.params.walletId, request.body),
+    );
+    // The wallet in view, asked every few seconds while its page is open (ADR 0052).
+    app.post(
+      `${wallet}/live`,
+      {
+        schema: {
+          tags,
+          params: managedWalletParams,
+          body: lookAtWalletBody,
+          response: { 200: walletLookResponse },
+        },
+      },
+      (request) =>
+        liveWallets.look(requireSession(request), request.params.tenantId, request.params.walletId, request.body.full),
     );
     app.delete(wallet, { schema: { tags, params: managedWalletParams, response: { 200: ok } } }, async (request) => {
       await agents.remove(requireSession(request), request.params.tenantId, request.params.walletId);

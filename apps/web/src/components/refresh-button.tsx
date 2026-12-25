@@ -137,13 +137,14 @@ function ScanPanel({
 }
 
 /**
- * The refresh button of the header: asks the worker for fresh balances, prices and new
- * transactions of the workspace (or of the wallet picked), then reloads the page's data twice
+ * The refresh button of the header, for the operator only (it spends the providers' budget everybody
+ * shares; the others see the scans under the header): asks the worker for fresh balances, prices and
+ * new transactions of the workspace (or of the wallet picked), then reloads the page's data twice
  * while they arrive. Heavy readings (yields, protocols, past prices) keep their own schedule.
  * While wallets are still being scanned it turns amber and spins, and a click shows what is being read.
  */
 export function RefreshButton(): JSX.Element | null {
-  const { tenant } = useSession();
+  const { me, tenant } = useSession();
   const walletId = useSelectedWallet();
   const { state, refresh } = useRefresh(tenant?.id, walletId);
   const scanning = useScanning();
@@ -154,7 +155,7 @@ export function RefreshButton(): JSX.Element | null {
   }, []);
   useDismiss(ref, open, close);
 
-  if (!tenant) return null;
+  if (!tenant || !me.operator) return null;
   const busy = state.kind === 'busy';
   const scanningNow = scanning.length > 0;
   const title = scanningNow ? 'Still scanning: see what is being read' : label(state);

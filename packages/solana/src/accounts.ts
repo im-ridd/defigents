@@ -39,11 +39,20 @@ const AccountsSchema = z.object({
   value: z.array(z.object({ owner: z.string(), data: z.tuple([z.string(), z.literal('base64')]) }).nullable()),
 });
 
-/** The tokens of a wallet, from its accounts in both token programs. */
-export async function tokenHoldings(http: HttpClient, url: string, owner: string): Promise<TokenHolding[]> {
+/**
+ * The tokens of a wallet, from its accounts in both token programs; `confirmed` sees them some
+ * seconds before the node's default.
+ */
+export async function tokenHoldings(
+  http: HttpClient,
+  url: string,
+  owner: string,
+  commitment?: 'confirmed',
+): Promise<TokenHolding[]> {
   const byMint = new Map<string, TokenHolding>();
+  const config = { encoding: 'jsonParsed', ...(commitment === undefined ? {} : { commitment }) };
   for (const programId of TOKEN_PROGRAMS) {
-    const raw = await jsonRpc(http, url, 'getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }]);
+    const raw = await jsonRpc(http, url, 'getTokenAccountsByOwner', [owner, { programId }, config]);
     const parsed = TokenAccountsSchema.safeParse(raw);
     if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', 'token accounts');
     for (const { mint, tokenAmount } of parsed.data.value.map((entry) => entry.account.data.parsed.info)) {

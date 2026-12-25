@@ -62,6 +62,25 @@ export type ManagedWalletsResponse = z.infer<typeof managedWalletsResponse>;
 
 export const managedWalletParams = tenantParams.extend({ walletId: uuid });
 
+/**
+ * The live look at a managed wallet (ADR 0052), asked every few seconds while its page is open.
+ * `full`: also a whole reading of every network (the page just opened, something may be on its way).
+ */
+export const lookAtWalletBody = z.object({ full: z.boolean().default(false) });
+export type LookAtWalletBody = z.input<typeof lookAtWalletBody>;
+
+export const walletLookResponse = z.object({
+  /** False while no network answers: the balances are then the ones of the last snapshot. */
+  live: z.boolean(),
+  /** Changes when the wallet's stored balances do; null without an answer. */
+  holdings: z.string().nullable(),
+  /** This look found different balances: they are stored, their transactions follow in seconds. */
+  changed: z.boolean(),
+  /** When its coins were last priced; null without an answer. */
+  pricedAt: isoDate.nullable(),
+});
+export type WalletLookResponse = z.infer<typeof walletLookResponse>;
+
 /** The perp venues a managed wallet has an account on, as the paths name them (ADR 0049, 0050). */
 export const accountVenue = z.enum(['hyperliquid', 'pacifica']);
 export type AccountVenueSlug = z.infer<typeof accountVenue>;

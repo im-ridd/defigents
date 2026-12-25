@@ -28,6 +28,8 @@ import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import type { Arrival } from '@/lib/live-wallet.ts';
+import { useArrivals, useLiveWallet, type LiveState } from '@/lib/use-live-wallet.ts';
 import { useReloadSoon } from '@/lib/use-poll.ts';
 import { walletTotal } from '@/lib/wallet-value.ts';
 import { WalletBots } from '@/components/bots/wallet-bots.tsx';
@@ -43,6 +45,7 @@ import {
   SendIcon,
   SwapIcon,
 } from './look.tsx';
+import { ArrivalNotice, LiveBadge } from './live.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
 import { ReceiveSheet } from './receive.tsx';
 import { SendSheet } from './send.tsx';
@@ -210,6 +213,7 @@ function Hero({
   total,
   profit,
   money,
+  live,
   tiles,
   onMenu,
 }: Readonly<{
@@ -219,6 +223,7 @@ function Hero({
   total: string | null;
   profit: number | null | undefined;
   money: Money;
+  live: LiveState;
   /** The tiles of its two sides, for a wallet with a perp account. */
   tiles: ReactNode;
   /** Opens the wallet's menu; absent for members who cannot manage it. */
@@ -247,6 +252,7 @@ function Hero({
               <Badge>{goalLabel(wallet.goal)}</Badge>
               {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
               {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : <Badge tone="good">Running</Badge>}
+              <LiveBadge state={live} />
             </div>
           </div>
           {onMenu ? <MenuButton onOpen={onMenu} /> : null}
@@ -499,6 +505,8 @@ function OpenSheets({
   wallets,
   readWallets,
   status,
+  live,
+  arrivals,
   setOpen,
   onChanged,
   onSent,
@@ -512,6 +520,9 @@ function OpenSheets({
   wallets: readonly ManagedWalletView[];
   readWallets: readonly WalletSummary[];
   status: AgentsStatusResponse;
+  live: LiveState;
+  /** What came in while the page is open. */
+  arrivals: readonly Arrival[];
   setOpen: (open: Open) => void;
   onChanged: () => Promise<void>;
   onSent: (tab: Tab) => void;
@@ -555,6 +566,8 @@ function OpenSheets({
       return (
         <ReceiveSheet
           wallet={wallet}
+          live={live}
+          arrivals={arrivals}
           onClose={() => {
             close();
             onReceived();
@@ -738,9 +751,16 @@ export function AgentWallet({
     reloadSoon();
     return Promise.resolve();
   }, [reloadSoon]);
+  // Live while the page is in view (ADR 0052): new balances show by themselves, prices every minute.
+  const reloadPnl = pnl.reload;
+  const reloadPerps = perps?.reload;
+  const reloadValues = useCallback(async () => {
+    await Promise.all([reloadPortfolio(), reloadPnl(), reloadPerps?.()]);
+  }, [reloadPortfolio, reloadPnl, reloadPerps]);
+  const live = useLiveWallet(tenantId, wallet.id, reloadValues);
+  const arrived = useArrivals(portfolio.data);
   const received = (): void => {
-    api.refresh(tenantId, {}).catch(() => undefined);
-    reloadSoon();
+    live.look(true).catch(() => undefined);
   };
   const togglePause = (): void => {
     const paused = wallet.pausedAt !== null;
@@ -774,6 +794,7 @@ export function AgentWallet({
         total={walletTotal(portfolio.data?.totalUsd, perps === null ? null : perps.summary.value)}
         profit={profit}
         money={money}
+        live={live.state}
         tiles={
           perps === null ? null : (
             <AccountTiles
@@ -793,6 +814,7 @@ export function AgentWallet({
             : undefined
         }
       />
+      <ArrivalNotice arrivals={arrived} />
       <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
         <div className="space-y-5">
           <SpotActions wallet={wallet} status={status} onOpen={setOpen} />
@@ -834,6 +856,8 @@ export function AgentWallet({
         wallets={wallets}
         readWallets={readWallets}
         status={status}
+        live={live.state}
+        arrivals={arrived}
         setOpen={setOpen}
         onChanged={onChanged}
         onSent={setTab}

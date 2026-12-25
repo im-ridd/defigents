@@ -6,6 +6,9 @@ import { QrCode } from '@/components/qr-code.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Toggle } from '@/components/ui.tsx';
 import { receiveAddresses, type ReceiveAddress } from '@/lib/agents-view.ts';
+import type { Arrival } from '@/lib/live-wallet.ts';
+import type { LiveState } from '@/lib/use-live-wallet.ts';
+import { ArrivalNotice } from './live.tsx';
 
 function CopyAddress({ address }: Readonly<{ address: string }>): JSX.Element {
   const [copied, setCopied] = useState(false);
@@ -44,12 +47,20 @@ function AddressPanel({ entry, name }: Readonly<{ entry: ReceiveAddress; name: s
 
 /**
  * Receive into a managed wallet: its EVM or Solana address, as a QR code and as text to copy. An
- * EVM address is the same on every EVM network: the note says which network the funds land on.
+ * EVM address is the same on every EVM network: the note says which network the funds land on. What
+ * comes in while it is open shows here too.
  */
 export function ReceiveSheet({
   wallet,
+  live,
+  arrivals,
   onClose,
-}: Readonly<{ wallet: ManagedWalletView; onClose: () => void }>): JSX.Element {
+}: Readonly<{
+  wallet: ManagedWalletView;
+  live: LiveState;
+  arrivals: readonly Arrival[];
+  onClose: () => void;
+}>): JSX.Element {
   const addresses = receiveAddresses(wallet);
   const [family, setFamily] = useState<ReceiveAddress['family']>(addresses[0]?.family ?? 'eip155');
   const entry = addresses.find((a) => a.family === family) ?? addresses[0];
@@ -67,10 +78,13 @@ export function ReceiveSheet({
               />
             </div>
           ) : null}
+          <ArrivalNotice arrivals={arrivals} />
           <AddressPanel entry={entry} name={wallet.name} />
           <Alert tone="info">
-            Send only coins of the network you pick in the sending app. Balances update within a few minutes of the
-            transaction.
+            Send only coins of the network you pick in the sending app.{' '}
+            {live === 'off'
+              ? 'Balances may take up to an hour to show here right now.'
+              : 'What arrives shows here by itself, usually within a minute of the transaction.'}
           </Alert>
         </div>
       ) : (

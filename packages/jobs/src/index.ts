@@ -347,6 +347,8 @@ export const AGENTS_JOB = {
   chainTransactionStatus: 'chain-transaction-status',
   /** Agents 3-10i: a swap of the workspace changed its balances: its wallets are read again now. */
   balancesChanged: 'balances-changed',
+  /** A managed wallet in view: what it holds on chain now, and prices of a minute ago (ADR 0052). */
+  lookAtWallet: 'look-at-wallet',
 } as const;
 
 const baseUnits = z.string().regex(/^\d{1,78}$/);
@@ -611,3 +613,28 @@ export type ChainTransactionStatusResult = z.infer<typeof chainTransactionStatus
 
 export const balancesChangedData = z.object({ tenantId: z.uuid() });
 export type BalancesChangedData = z.infer<typeof balancesChangedData>;
+
+/**
+ * The live look at a managed wallet while its page is open (ADR 0052): the networks are compared with
+ * the stored balances, and those that differ are read and stored at once.
+ */
+export const lookAtWalletData = z.object({
+  tenantId: z.uuid(),
+  /** Its read wallets, one per address family. */
+  walletIds: z.array(z.uuid()).min(1).max(8),
+  /** Also a whole reading of every network, for tokens nobody on the platform has held yet. */
+  full: z.boolean(),
+});
+export type LookAtWalletData = z.infer<typeof lookAtWalletData>;
+
+export const lookAtWalletResult = z.object({
+  /** One value for everything the wallets hold as stored: it changes when their balances do. */
+  holdings: z.string().max(64),
+  /** When its coins were last priced (milliseconds); null when they could not be. */
+  pricedAt: z.number().int().nullable(),
+  /** This look found different balances and stored them. */
+  changed: z.boolean(),
+  /** Networks that answered this time. */
+  read: z.number().int().nonnegative(),
+});
+export type LookAtWalletResult = z.infer<typeof lookAtWalletResult>;

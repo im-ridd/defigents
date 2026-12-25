@@ -13,7 +13,7 @@ import type {
   WithdrawalAddressView,
 } from '@defigents/api-contract';
 import { queryAsOwner } from '@defigents/db/testing';
-import type { WalletJobData } from '@defigents/jobs';
+import type { LookAtWalletData, WalletJobData } from '@defigents/jobs';
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -44,6 +44,13 @@ const trigger = {
   },
   refresh: () => Promise.resolve(),
   checkExchange: () => Promise.resolve(),
+};
+const looks: LookAtWalletData[] = [];
+const walletLooker = {
+  look: (data: LookAtWalletData) => {
+    looks.push(data);
+    return Promise.resolve({ holdings: 'seen', changed: false, pricedAt: null, read: 2 });
+  },
 };
 let t: TestApp;
 let alice: Account;
@@ -98,7 +105,7 @@ async function confirmedWallet(name: string): Promise<ManagedWalletView> {
 }
 
 beforeAll(async () => {
-  t = await startApp({}, { signer, snapshotTrigger: trigger });
+  t = await startApp({}, { signer, snapshotTrigger: trigger, walletLooker });
   alice = await setupAccount(t.app, 'Alice agents');
   tenant = alice.me.tenants[0]?.id ?? '';
   const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
@@ -430,6 +437,25 @@ describe('the read wallets of a managed wallet (1b)', () => {
     expectOk(await alice.client.patch(`${wallets()}/${active.id}`, { name: 'After' }));
     const linked = await readWallets([active.evmAddress, active.solanaAddress]);
     expect(linked.map((w) => w.label)).toEqual(['After', 'After']);
+  });
+});
+
+describe('a managed wallet read live (ADR 0052)', () => {
+  it('asks the worker about its read wallets, for the members of its workspace only', async () => {
+    const wallet = await confirmedWallet('Live one');
+    const live = `${wallets()}/${wallet.id}/live`;
+    const response = await alice.client.post(live, { full: true });
+    expectOk(response);
+    expect(response.body).toEqual({ live: true, holdings: 'seen', changed: false, pricedAt: null });
+    const readers = (await readWallets([wallet.evmAddress, wallet.solanaAddress])).map((w) => w.id);
+    expect(looks).toHaveLength(1);
+    expect(looks[0]).toMatchObject({ tenantId: tenant, full: true });
+    expect(new Set(looks[0]?.walletIds)).toEqual(new Set(readers));
+
+    expect(errorCode(await bob.post(live, {}))).toBe('NOT_FOUND');
+    const own = (await bob.me()).tenants[0]?.id ?? '';
+    expect(errorCode(await bob.post(`/api/tenants/${own}/agents/wallets/${wallet.id}/live`, {}))).toBe('NOT_FOUND');
+    expect(looks).toHaveLength(1);
   });
 });
 

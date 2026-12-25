@@ -8,7 +8,7 @@ import type {
   TradeHistoryResponse,
   VenueAccountResponse,
 } from '@defigents/api-contract';
-import { useEffect, useRef, type JSX } from 'react';
+import { useCallback, useEffect, useRef, type JSX } from 'react';
 import { WIDE } from '@/components/bots/choices.tsx';
 import { KeptSection, useVisited } from '@/components/swipe-sections.tsx';
 import { Toggle } from '@/components/ui.tsx';
@@ -34,6 +34,8 @@ export interface WalletPerps {
   readonly accounts: readonly PerpAccount[];
   readonly summary: PerpSummary;
   readonly profit: number | null | undefined;
+  /** Reads the accounts again; stable. */
+  readonly reload: () => Promise<void>;
 }
 
 const nothing = (): Promise<never> => Promise.reject(new Error('Nothing to read on this venue'));
@@ -77,12 +79,18 @@ function usePerpAccount(tenantId: string, wallet: ManagedWalletView, venue: Perp
 export function useWalletPerps(tenantId: string, wallet: ManagedWalletView): WalletPerps | null {
   const hyperliquid = usePerpAccount(tenantId, wallet, PERP_VENUES.hyperliquid);
   const pacifica = usePerpAccount(tenantId, wallet, PERP_VENUES.pacifica);
+  const reloadHyperliquid = hyperliquid?.account.reload;
+  const reloadPacifica = pacifica?.account.reload;
+  const reload = useCallback(async (): Promise<void> => {
+    await Promise.all([reloadHyperliquid?.(), reloadPacifica?.()]);
+  }, [reloadHyperliquid, reloadPacifica]);
   const accounts = [hyperliquid, pacifica].filter((a) => a !== null);
   if (accounts.length === 0) return null;
   return {
     accounts,
     summary: perpSummary(accounts.map((a) => ({ venue: a.venue.name, account: a.account }))),
     profit: perpProfits(accounts.map((a) => a.profit)),
+    reload,
   };
 }
 

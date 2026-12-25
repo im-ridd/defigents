@@ -21,6 +21,7 @@ import {
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
 import { firstAnswer } from './chain-answer.ts';
+import type { LiveWallets } from './live-wallets.ts';
 import { chainTransactionStatus, prepareSwap, quoteSwap, type SwapJobDeps } from './swap-jobs.ts';
 import { prepareVenueDeposit } from './venue-deposit-jobs.ts';
 import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
@@ -69,6 +70,8 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly venueDeposits: readonly VenueDepositCalls[];
   /** Swap routes and the chains' calls (Agents 3-8). */
   readonly swaps: Omit<SwapJobDeps, 'transfers'>;
+  /** The managed wallets whose page is open (ADR 0052). */
+  readonly liveWallets: Pick<LiveWallets, 'look'>;
 }
 
 /** Five seconds, doubling, at most two minutes between two looks at a pending transaction. */
@@ -168,6 +171,8 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return chainTransactionStatus({ ...deps.swaps, transfers: deps.providers }, job.data);
       case AGENTS_JOB.balancesChanged:
         return deps.refresh(balancesChangedData.parse(job.data).tenantId);
+      case AGENTS_JOB.lookAtWallet:
+        return deps.liveWallets.look(job.data);
       default:
         throw new Error(`unknown agents job: ${job.name}`);
     }

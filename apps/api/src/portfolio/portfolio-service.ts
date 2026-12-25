@@ -105,6 +105,8 @@ export interface PortfolioServiceDeps {
   portfolio: PortfolioRepository;
   membershipRole: (userId: string, tenantId: string) => Promise<MembershipRole | undefined>;
   trigger: SnapshotTrigger;
+  /** The platform's operator, the only one with the refresh button (the wallets of Agents are read live). */
+  isOperator: (userId: string) => Promise<boolean>;
   /** Name resolution and Steem/Hive account checks, answered by the worker (ADR 0016). */
   lookups: WalletLookups;
   policy: SessionPolicy;
@@ -205,12 +207,14 @@ export class PortfolioService {
   }
 
   /**
-   * The refresh button, for any member: the worker reads balances, prices and new transactions
-   * now. One request a minute per workspace (one API process: the times stay in memory); a click
+   * The refresh button, for the operator alone: it spends the providers' budget everybody shares.
+   * The worker reads balances, prices and new transactions now. One request a minute per workspace (one API process: the times stay in memory); a click
    * in between answers when the button can ask again.
    */
   async refresh(session: SessionContext, tenantId: string, walletId?: string): Promise<RefreshResponse> {
     const ctx = await this.#access(session, tenantId, false);
+    if (!(await this.#deps.isOperator(session.userId)))
+      throw new ForbiddenError('Only the operator can refresh by hand');
     if (walletId !== undefined && !(await this.#deps.wallets.list(ctx)).some((w) => w.id === walletId)) {
       throw new NotFoundError('Wallet not found');
     }
