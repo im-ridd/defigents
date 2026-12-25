@@ -112,7 +112,7 @@ chiudere, con 5x di circa il 9%.
      con l'ok dell'utente (priorità media, bot ammessi, volume nei task), insieme al volume nei task di Pacifica e TxFlow.
    - **Dove il bot è vietato** non si aggira e non si chiede il permesso: si usano gli altri DEX (deciso dall'utente il 2026-12-24,
      [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md)).
-4. **6-2b — Imperial, terza campagna del piano.** 🧪 Sviluppata il 2026-12-25, da mettere online.
+4. **6-2b — Imperial, terza campagna del piano.** ✅ In produzione dal 2026-12-25.
    - **Lettore nuovo** dei dati pubblici di Imperial (mercati, funding, book), senza chiave, con fixture e contract test. Nessuna
      migrazione, niente signer o fondi.
    - **Quali coin:** quelle con il mercato aperto e un funding, di Imperial o del mercato da cui prende i prezzi. La liquidità si
@@ -122,7 +122,7 @@ chiudere, con 5x di circa il 9%.
    - **Tre campagne in un piano solo:** 3.750 USDC simulati, massimo proposto 45 dollari. La scelta delle coppie ora non lascia
      indietro la terza quando si coprono solo fra loro.
    - **Scheda:** il task da 1.000 dollari a settimana prende **Create plan**, che ne propone 1.100 per non mancare la soglia di pochi
-     centesimi; quello da 100 dollari al giorno resta a mano. Si aggiorna in produzione dopo il rilascio e l'ok dell'utente.
+     centesimi; quello da 100 dollari al giorno resta a mano. Aggiornata in produzione il 2026-12-25 con l'ok dell'utente.
    - **Il funding di Imperial si salva dal rilascio:** le prime coppie arrivano circa tre giorni dopo.
    - **Il piano in corso non si tocca:** per avere le tre campagne insieme l'utente lo ferma e ne avvia uno nuovo.
    - **La prima settimana fa metà volume** (solo aperture): la serie settimanale di Imperial comincia dalla seconda.
@@ -166,7 +166,7 @@ chiudere, con 5x di circa il 9%.
 
 **Da fare:**
 1. **Pubblicare la scheda di Arch** (l'utente). Il link referral si aggiunge quando c'è.
-2. **Mettere online la 6-2b** (Imperial) e aggiornare la sua scheda.
+2. **Avviare un piano con le tre campagne** (l'utente), al posto di quello in corso su Pacifica e Arch.
 3. **Accesso a Reya**, facoltativo.
 
 ## Rischi
