@@ -2,7 +2,8 @@
 
 - **Stato:** confermato il 2026-12-25 con le sei scelte qui sotto. Fatta la 8-1, senza la prova con i fondi. **8-2 in
   produzione dal 2026-12-25** (d9ed400a). **8-3 in produzione dallo stesso
-  giorno** (23d466a8), in attesa della prova dell'utente. **8-4 sviluppata il 2026-12-25**, da mettere in produzione.
+  giorno** (23d466a8), in attesa della prova dell'utente. **8-4 in produzione dal
+  2026-12-25** (cf57b757), in attesa del primo ordine vero.
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
   (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
 - **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
