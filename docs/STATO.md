@@ -65,8 +65,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   mentre la pagina di un wallet è aperta il worker confronta ogni 10 secondi le sue reti con i saldi salvati e rilegge subito
   quelle cambiate; prezzi ogni minuto. Etichetta "Live" (o "Updated hourly" se le reti non rispondono) e avviso di quello che
   arriva, anche dentro "Receive".
-- **Versamenti e prelievi dai DEX passo per passo** (ADR 0052, aggiornamento del 2026-12-25; da pubblicare, poi da provare con un
-  versamento e un prelievo veri): la pagina del wallet mostra "partito, confermato dalla rete, accreditato dal DEX" e "accettato dal
+- **Versamenti e prelievi dai DEX passo per passo** (ADR 0052, aggiornamento del 2026-12-25; in produzione dal 2026-12-25, da provare
+  con un versamento e un prelievo veri): la pagina del wallet mostra "partito, confermato dalla rete, accreditato dal DEX" e "accettato dal
   DEX, arrivato nel wallet". L'arrivo lo vede il worker, anche a pagina chiusa, e resta in `agent_operations.arrived_at`.
 - Un indirizzo già seguito in sola lettura, importato in Agents, passa al wallet gestito con lo storico e il suo nome;
   eliminato il wallet gestito, i suoi indirizzi tornano wallet in sola lettura della home, con lo storico.
