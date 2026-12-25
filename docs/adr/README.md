@@ -55,6 +55,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0048](0048-funding-fra-monete.md) | Funding fra monete: ogni lunedì long le monete con il funding più basso su Binance e short quelle con il più alto, in paper su Hyperliquid con le regole congelate della ricerca 10, un job suo nel worker, sulle tabelle delle prove di funding | Accettato |
 | [0049](0049-motore-e-api-per-piu-dex.md) | Più DEX nella stessa app: un banco per DEX nel motore (adapter, prezzi, limiti), un lavoratore per ogni coppia wallet-DEX, il DEX nell'indirizzo dell'API; Hyperliquid resta identico | Accettato |
 | [0050](0050-conto-pacifica-nel-signer.md) | Pacifica nel signer: un pezzo per DEX, chiave per gli ordini attiva solo dopo che il limite sull'indirizzo del server è acceso e riletto, nessun invio ad altri conti, deposito controllato pezzo per pezzo | Accettato |
-| [0051](0051-ordini-su-pacifica.md) | Ordini su Pacifica: ogni adapter dichiara come si comporta il suo DEX, gli stop scattati si seguono sotto il nuovo numero, un ordine senza risposta ferma il wallet e avvisa, tetto di 20 USDC finché la ricerca non è verificata | Proposto |
+| [0051](0051-ordini-su-pacifica.md) | Ordini su Pacifica: ogni adapter dichiara come si comporta il suo DEX, gli stop scattati si seguono sotto il nuovo numero, un ordine senza risposta ferma il wallet e avvisa, tetto di 20 USDC finché la ricerca non è verificata | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

@@ -1,6 +1,6 @@
 # 0051 — Ordini su Pacifica: stop che cambiano id, ordini senza risposta, letture contate
 
-- **Stato:** Proposto. Accettato con il via dell'utente al deploy della 8-4.
+- **Stato:** Accettato il 2026-12-25, con il via dell'utente al deploy della 8-4.
 - **Data:** 2026-12-25
 - **Base:** [ADR 0042](0042-esecuzione-di-agents.md) (motore, riconciliazione) · [ADR 0049](0049-motore-e-api-per-piu-dex.md) (più
   DEX) · [ADR 0050](0050-conto-pacifica-nel-signer.md) (signer e conto) · [ricerca 05](../research/05-esecuzione.md)
