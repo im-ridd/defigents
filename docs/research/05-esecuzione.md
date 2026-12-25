@@ -176,7 +176,7 @@ Domande del [piano Agents 3](../piani/fase-agents-3.md), blocco 3-2:
 | | **Pacifica** | Lighter | Extended | Aster | dYdX v4 |
 |---|---|---|---|---|---|
 | Rete | Solana | zk-rollup su Ethereum (e Robinhood Chain) | Arc, la L1 di Circle (da Starknet il 22/10/2026) | BNB Chain / sua chain | Cosmos |
-| Chiave di sola operatività | **sì**: "API Agent Keys", legate dal wallet principale; collegamento e revoca solo dal principale (i prelievi da verificare) | sì: ECDSA secp256k1, con whitelist di mercati, scadenza e IP; i prelievi tornano solo al proprietario | sì (chiavi Stark) | sì (API wallet) | sì (authenticator) |
+| Chiave di sola operatività | **sì**: "API Agent Keys", legate dal wallet principale; collegamento e revoca solo dal principale (sui prelievi: [controllo del 2026-12-25](#pacifica-controllo-senza-fondi-2026-12-25)) | sì: ECDSA secp256k1, con whitelist di mercati, scadenza e IP; i prelievi tornano solo al proprietario | sì (chiavi Stark) | sì (API wallet) | sì (authenticator) |
 | Firma | **ed25519 su JSON compatto con chiavi ordinate**: il signer ha già ed25519 (Solana) | tx con hash Poseidon, solo con la loro libreria Go/WASM, anche con le chiavi ECDSA | Stark (Pedersen): libreria nuova nel signer | da approfondire | protobuf Cosmos, firma secp256k1 |
 | Testnet | **sì**, `test-api.pacifica.fi`, provata | sì | sì | sì (Aster Chain) | sì |
 | Punti | **sì**, 10M a settimana, in corso | solo su Robinhood Chain | sì | sì (stage 6) | no |
@@ -223,6 +223,49 @@ Niente testnet: l'utente ha mandato 20 USDC (con "Send" dall'app) all'indirizzo 
 - **Limite per indirizzo:** 18 richieste usate su 10.029 (il tetto cresce con il volume).
 
 Le risposte vere (un ordine con TP e SL, un'azione scaduta) e le letture del conto usa e getta sono le fixture della suite di contratto di `HyperliquidVenue` (`packages/hyperliquid/fixtures/hyperliquid-execution.json`, registrate con `record-fixtures execution <run.json>`). Nessuna chiave e nessun indirizzo dell'utente nei file.
+
+## Pacifica, controllo senza fondi (2026-12-25)
+Primo passo del blocco 8-1 di [Agents 8](../piani/fase-agents-8.md), sulla **mainnet**, con chiavi usa e getta e conti vuoti. Le richieste
+si firmano sul PC; il VPS le inoltra soltanto con `curl`, quindi non riceve chiavi. Ogni prova è stata ripetuta con lo stesso esito.
+
+**Il VPS può operare?** Nessun blocco visto: le risposte sono identiche dal PC e dal VPS.
+
+| Richiesta | Risposta |
+|---|---|
+| Prezzi | 200 |
+| Apertura dello streaming | 101 (aperto) |
+| Ordine da un conto vuoto | 403 "Account must have registered with platform by completing their first deposit" |
+| Lo stesso con la firma sbagliata | 400 "signature does not match" |
+| Collegare una chiave per gli ordini | 200, anche senza deposito |
+
+- **Il 403 ha due significati:** "restricted region" secondo la documentazione, oppure conto senza deposito. L'adapter deve leggere il
+  testo, non solo il numero.
+- Tempi dal VPS: circa 0,3 secondi a richiesta, connessione compresa.
+
+**Cosa può fare la chiave per gli ordini?** La stessa richiesta è stata firmata dal conto, dalla chiave collegata e da una chiave estranea.
+
+| Operazione | Conto | Chiave collegata | Chiave estranea |
+|---|---|---|---|
+| Ordine, leva, margine isolato | conto senza deposito | conto senza deposito | non autorizzata |
+| Prelievo di USDC | conto senza deposito | **conto senza deposito** | non autorizzata |
+| Invio di USDC a un altro conto | conto senza deposito | **conto senza deposito** | non autorizzata |
+| Deposito in un vault che non esiste | vault non trovato | **vault non trovato** | non autorizzata |
+| Elenco delle chiavi collegate e di quelle di lettura | sì | sì | non autorizzata |
+| Collegare chiavi, revocarle, cambiare gli indirizzi permessi | sì | **no**, firma rifiutata | firma rifiutata (provata solo la revoca) |
+
+- **La chiave collegata supera il controllo di autorizzazione anche per prelievi e invii.** Non prova che l'operazione riesca: un divieto
+  più preciso potrebbe arrivare dopo il controllo del conto. Si chiude solo con dei fondi. Fino ad allora va trattata come una chiave che
+  può spostare tutto ciò che sta su Pacifica, a differenza di quella di Hyperliquid.
+- **Limite sugli indirizzi IP: funziona.** Fino a 10 indirizzi per chiave. Fuori dall'elenco sono rifiutati ordini, prelievi e letture
+  firmate. La revoca ha effetto subito.
+- **Attenzione a IPv6:** il VPS esce in IPv6 se può, e un elenco con il solo IPv4 lo rifiuta. I contenitori dell'app escono solo in IPv4,
+  quindi oggi basta quello; se un giorno Docker attiva IPv6, l'elenco va aggiornato prima.
+
+**Limiti di lettura:** 100 crediti al minuto per IP secondo le risposte (`q=1000`, moltiplicato per 10), contro i 125 dei documenti. Il
+numero dei crediti rimasti oscilla fra una risposta e l'altra: serve un margine.
+
+**Non provato:** ritrovare un ordine rimasto senza risposta e il doppio invio dello stesso id (serve un conto con fondi); l'invio di SOL a
+un altro conto, perché il nome dell'operazione nella documentazione non corrisponde alla firma attesa.
 
 ## Effetti sul piano e sull'ADR 0042
 - **Trailing:** su Hyperliquid diventa nativo (`trailingStop`, verificato, ma senza cloid). Il trailing sintetico del motore serve per gli swap e per le piattaforme che non lo hanno. Nella 3-7 resta lo stop nativo come rete di sicurezza.

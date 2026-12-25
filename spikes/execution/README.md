@@ -18,5 +18,8 @@ leggere i contratti e decodificare il calldata degli aggregatori).
 | `node src/swap/decode-evm.mjs <cartella>` | decodifica il calldata di Kyber, Velora e LI.FI salvato dalle chiamate curl |
 | `node src/swap/reference.mjs` | mid di Hyperliquid contro il prezzo eseguibile di Jupiter e Kyber |
 | `node src/perp/pacifica.mjs` | testnet di Pacifica: un ordine firmato bene e uno firmato male |
+| `VPS_SSH=<utente@indirizzo> node src/perp/pacifica-preflight.mjs` | mainnet di Pacifica, senza fondi: il VPS può operare? ([Agents 8](../../docs/piani/fase-agents-8.md)) |
+| `VPS_SSH=<utente@indirizzo> node src/perp/pacifica-agent-key.mjs` | cosa può fare la chiave per gli ordini, e il limite sugli indirizzi IP |
+| `node src/perp/pacifica-agent-escalation.mjs` | la chiave per gli ordini può allargarsi i permessi da sola? |
 
 `output/` (chiavi usa e getta della testnet) e `node_modules/` non vanno nel repository.
