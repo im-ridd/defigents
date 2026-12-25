@@ -105,10 +105,10 @@ describe('broadcastTransfer', () => {
 });
 
 describe('trackTransfer', () => {
-  function setup(status: TransferStatus, stillSent = true) {
-    const operation = stillSent ? sentOperation() : undefined;
+  function setup(status: TransferStatus, operation: SentOperation | undefined = sentOperation()) {
     const finished: string[] = [];
     const scheduled: { data: TrackTransferData; delay: number }[] = [];
+    const arrivals: { data: TrackTransferData; delay: number }[] = [];
     const refreshed: string[] = [];
     const store: OperationStore = {
       sent: () => Promise.resolve(operation),
@@ -124,16 +124,20 @@ describe('trackTransfer', () => {
         scheduled.push({ data, delay });
         return Promise.resolve();
       },
+      scheduleArrival: (data: TrackTransferData, delay: number) => {
+        arrivals.push({ data, delay });
+        return Promise.resolve();
+      },
       refresh: (tenantId: string) => {
         refreshed.push(tenantId);
         return Promise.resolve();
       },
     };
-    return { deps, finished, scheduled, refreshed };
+    return { deps, finished, scheduled, arrivals, refreshed };
   }
 
-  function sentOperation(): SentOperation {
-    return { chainId: ARBITRUM, txHash: '0xhash', sentAt: new Date() };
+  function sentOperation(kind: SentOperation['kind'] = 'transfer'): SentOperation {
+    return { kind, chainId: ARBITRUM, txHash: '0xhash', sentAt: new Date() };
   }
 
   const data = (round = 0): TrackTransferData => ({ tenantId: TENANT, operationId: OPERATION, round });
@@ -161,8 +165,20 @@ describe('trackTransfer', () => {
     expect(dropped.refreshed).toEqual([]);
   });
 
+  it('looks for a deposit on the venue once it is final on chain (ADR 0052)', async () => {
+    const landed = setup('confirmed', sentOperation('venue-deposit'));
+    await trackTransfer(landed.deps, data(4));
+    expect(landed.arrivals).toEqual([{ data: data(0), delay: 10_000 }]);
+    const lost = setup('failed', sentOperation('venue-deposit'));
+    await trackTransfer(lost.deps, data());
+    const plain = setup('confirmed');
+    await trackTransfer(plain.deps, data());
+    expect([...lost.arrivals, ...plain.arrivals]).toEqual([]);
+  });
+
   it('leaves alone an operation that is no longer sent', async () => {
-    const { deps, finished, scheduled } = setup('confirmed', false);
+    const { deps, finished, scheduled } = setup('confirmed');
+    deps.store.sent = () => Promise.resolve(undefined);
     expect(await trackTransfer(deps, data())).toBeUndefined();
     expect([...finished, ...scheduled]).toEqual([]);
   });

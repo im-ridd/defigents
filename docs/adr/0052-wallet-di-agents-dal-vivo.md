@@ -1,6 +1,6 @@
 # 0052 — Wallet di Agents dal vivo: un controllo leggero mentre la pagina è aperta
 
-- **Stato:** Accettato il 2026-12-25, con il via dell'utente al deploy.
+- **Stato:** Accettato il 2026-12-25, con il via dell'utente al deploy. Aggiornato lo stesso giorno: versamenti e prelievi dai DEX.
 - **Data:** 2026-12-25
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) (capacità) · [ADR 0008](0008-wallet-per-famiglia-worker-e-code.md)
   (snapshot, reti dormienti) · [ADR 0039](0039-wallet-gestiti-e-custodia-delle-chiavi.md) (wallet gestiti)
@@ -38,6 +38,31 @@ Con 5 reti in uso sono circa 9 chiamate a controllo, 3.200 all'ora per pagina ap
 ogni 30 giorni, a 20 unità per chiamata: circa 83.000 chiamate al giorno. Il worker si ferma a 40.000, cioè circa 12 ore al giorno di
 pagine aperte sommando tutti gli utenti. Oltre, le pagine dicono "Updated hourly". Più pagine sullo stesso wallet condividono lo stesso
 controllo, e una pagina non in vista non chiede niente.
+
+## Aggiornamento 2026-12-25 — versamenti e prelievi dai DEX
+Tra un wallet e il suo conto su Hyperliquid o Pacifica i soldi restano in viaggio per un po', e la pagina non lo diceva. Un versamento
+risultava "Confirmed" quando lo confermava la rete, prima che il DEX lo accreditasse. Un prelievo risultava "Confirmed" appena il DEX lo
+accettava, minuti prima che arrivasse.
+
+- **La pagina mostra ogni passaggio**, sotto il riquadro del wallet, sia su Spot sia su Perp. Versamento: partito, confermato dalla rete,
+  accreditato dal DEX. Prelievo: accettato dal DEX, arrivato nel wallet. Un movimento finito resta in vista 5 minuti; dopo 10 minuti senza
+  arrivo la pagina dice che ci sta mettendo più del solito.
+- **L'arrivo si guarda, non si suppone.** `agent_operations.arrived_at` lo scrive il worker quando vede i soldi dall'altra parte: per un
+  versamento l'accredito nel conto del DEX (`VenueAccounts.deposits`), per un prelievo il pagamento nello storico del wallet, trovato con
+  il controllo leggero di questo ADR.
+- **Come si riconosce:** il primo arrivo dopo la partenza che vale quanto il movimento, o fino a 2 USDC in meno (i DEX trattengono 1 USDC
+  sui prelievi). Un arrivo già usato per un altro movimento dello stesso wallet non conta due volte.
+- **Un prelievo senza risposta dal DEX** si segue lo stesso: se i soldi arrivano diventa "Arrived", con la transazione che li ha pagati.
+- **Ogni quanto si guarda:** ogni 20 secondi per 20 minuti, poi ogni 5 minuti fino a circa 4 ore. Funziona anche a pagina chiusa. Su 59
+  prelievi veri da Hyperliquid (settembre-dicembre 2026) metà sono arrivati entro 4 minuti e mezzo, nove su dieci entro 6 e mezzo, il più
+  lento in 17. Pacifica non dichiara i suoi tempi e la pagina lo dice.
+- **Quanto consuma:** un versamento su Pacifica costa 10 dei 100 crediti al minuto per ogni controllo; un prelievo circa 9 chiamate a dRPC
+  per controllo, di solito una quindicina di controlli.
+- **All'arrivo** wallet e conto sul DEX si rileggono interi, così il totale conta quei soldi una volta sola.
+
+Limiti: due movimenti uguali partiti insieme possono scambiarsi l'arrivo, ma il conto torna. Se durante un prelievo arrivano nel wallet
+altri USDC di pari importo sulla stessa rete, possono essere presi per il prelievo: cambia solo quello che la pagina dice, non i saldi. I
+movimenti di prima di questo aggiornamento restano "Confirmed".
 
 ## Alternative
 - **Avvisi push dai fornitori** (webhook di Alchemy e Helius). Arrivano senza chiedere, ma servono un indirizzo pubblico in ascolto, la

@@ -19,12 +19,18 @@ export class PostgresOperationStore implements OperationStore {
   async sent(ref: OperationRef): Promise<SentOperation | undefined> {
     const [row] = await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
       tx
-        .select({ chainId: agentOperations.chainId, txHash: agentOperations.txHash, sentAt: agentOperations.sentAt })
+        .select({
+          kind: agentOperations.kind,
+          chainId: agentOperations.chainId,
+          txHash: agentOperations.txHash,
+          sentAt: agentOperations.sentAt,
+        })
         .from(agentOperations)
         .where(and(eq(agentOperations.id, ref.operationId), eq(agentOperations.status, 'sent'))),
     );
     if (!row?.txHash || !row.sentAt) return undefined;
-    return { chainId: row.chainId as ChainId, txHash: row.txHash, sentAt: row.sentAt };
+    const kind = row.kind as SentOperation['kind'];
+    return { kind, chainId: row.chainId as ChainId, txHash: row.txHash, sentAt: row.sentAt };
   }
 
   /** Records the end of a sent transfer and, in the same transaction, the alert that tells it (ADR 0043). */

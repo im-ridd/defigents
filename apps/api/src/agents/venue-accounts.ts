@@ -211,6 +211,8 @@ export class VenueAccountService {
         },
       },
     );
+    // Best effort: the withdrawal went out whether or not it is followed.
+    await this.#deps.gateway.followWithdrawal(ctx.tenantId, row.id).catch(() => undefined);
     return operationView(done);
   }
 

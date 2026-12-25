@@ -7,6 +7,7 @@ import {
   type SignedAccountAction,
   type VenueAccountOverview,
   type VenueAccounts,
+  type VenueCredit,
   type VenueNetwork,
   type VenueValuePoint,
 } from '@defigents/core';
@@ -99,6 +100,15 @@ export class HyperliquidVenueAccounts implements VenueAccounts {
 
   async valueHistory(account: string): Promise<readonly VenueValuePoint[]> {
     return valuePoints(await this.#api.portfolio(account.toLowerCase()));
+  }
+
+  async deposits(account: string, since: Date): Promise<readonly VenueCredit[]> {
+    const updates = await this.#api.ledgerUpdates(account.toLowerCase(), since.getTime());
+    return updates
+      .flatMap(({ time, delta }) =>
+        delta.type === 'deposit' && delta.usdc ? [{ at: new Date(time), amount: delta.usdc }] : [],
+      )
+      .toSorted((a, b) => a.at.getTime() - b.at.getTime());
   }
 
   async submitAccountAction(signed: SignedAccountAction): Promise<void> {

@@ -1,0 +1,160 @@
+import { randomUUID } from 'node:crypto';
+import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { PostgresVenueMoveStore } from '../src/venue-move-store.ts';
+
+const ARBITRUM = 'eip155:42161';
+const USDC = `${ARBITRUM}/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831`;
+const SENT = new Date('2026-12-25T18:00:00Z');
+const later = (seconds: number): Date => new Date(SENT.getTime() + seconds * 1000);
+
+let handle: DatabaseHandle;
+let store: PostgresVenueMoveStore;
+const tenantId = randomUUID();
+const walletId = randomUUID();
+const readerId = randomUUID();
+const account = `0x${randomUUID().replaceAll('-', '')}00000000`;
+
+type NewOperation = Partial<typeof schema.agentOperations.$inferInsert>;
+
+async function operation(over: NewOperation): Promise<string> {
+  const id = randomUUID();
+  await withTenant(handle.db, { tenantId }, (tx) =>
+    tx.insert(schema.agentOperations).values({
+      id,
+      tenantId,
+      walletId,
+      kind: 'venue-withdraw',
+      chainId: ARBITRUM,
+      assetId: USDC,
+      destination: account,
+      status: 'confirmed',
+      amount: '25000000',
+      sentAt: SENT,
+      finishedAt: SENT,
+      ...over,
+    }),
+  );
+  return id;
+}
+
+async function movement(hash: string, at: Date, delta: string, assetId = USDC): Promise<void> {
+  const key = { tenantId, walletId: readerId, chainId: ARBITRUM, hash };
+  await withTenant(handle.db, { tenantId }, async (tx) => {
+    await tx.insert(schema.walletTransactions).values({
+      ...key,
+      blockNumber: 1n,
+      ts: at,
+      status: 'success',
+      kind: 'receive',
+      feeAssetId: `${ARBITRUM}/slip44:60`,
+      complete: true,
+      source: 'test',
+    });
+    await tx.insert(schema.walletMovements).values({ ...key, assetId, delta });
+  });
+}
+
+async function row(id: string): Promise<typeof schema.agentOperations.$inferSelect | undefined> {
+  const [found] = await withTenant(handle.db, { tenantId }, (tx) =>
+    tx.select().from(schema.agentOperations).where(eq(schema.agentOperations.id, id)),
+  );
+  return found;
+}
+
+beforeAll(async () => {
+  handle = createDatabase({ connectionString: inject('appUrl') });
+  store = new PostgresVenueMoveStore(handle.db);
+  await withTenant(handle.db, { tenantId }, async (tx) => {
+    await tx.insert(schema.tenants).values({ id: tenantId, name: 'venue moves test' });
+    await tx.insert(schema.managedWallets).values({
+      id: walletId,
+      tenantId,
+      name: 'Perps',
+      goal: 'trading',
+      origin: 'created',
+      state: 'active',
+      evmAddress: account,
+      confirmedAt: new Date(),
+    });
+    await tx.insert(schema.wallets).values({
+      id: readerId,
+      tenantId,
+      namespace: 'eip155',
+      address: account,
+      label: 'Perps',
+      kind: 'execution',
+      managedWalletId: walletId,
+    });
+  });
+});
+
+afterAll(async () => {
+  await handle.close();
+});
+
+describe('PostgresVenueMoveStore', () => {
+  it('gives a withdrawal on its way with the wallet that reads its address, to its workspace only', async () => {
+    const operationId = await operation({});
+    expect(await store.awaiting({ tenantId, operationId })).toEqual({
+      kind: 'venue-withdraw',
+      chain: ARBITRUM,
+      asset: USDC,
+      amount: 25_000_000n,
+      sentAt: SENT,
+      account,
+      readers: [readerId],
+      claimed: new Set(),
+    });
+    expect(await store.awaiting({ tenantId: randomUUID(), operationId })).toBeUndefined();
+  });
+
+  it('awaits nothing of a transfer, nor of a move that did not leave', async () => {
+    const plain = await operation({ kind: 'transfer', txHash: '0x01' });
+    const refused = await operation({ status: 'failed', sentAt: null });
+    expect(await store.awaiting({ tenantId, operationId: plain })).toBeUndefined();
+    expect(await store.awaiting({ tenantId, operationId: refused })).toBeUndefined();
+  });
+
+  it('finds what the wallet received of the asset since the withdrawal left', async () => {
+    const operationId = await operation({});
+    const move = await store.awaiting({ tenantId, operationId });
+    if (!move) throw new Error('not awaited');
+    await movement('0xbefore', later(-3600), '24000000');
+    await movement('0xspent', later(200), '-24000000');
+    await movement('0xgas', later(210), '24000000', `${ARBITRUM}/slip44:60`);
+    await movement('0xpaid', later(261), '24000000');
+    expect(await store.received({ tenantId, operationId }, move)).toEqual([
+      { key: '0xpaid', at: later(261), amount: 24_000_000n },
+    ]);
+  });
+
+  it('ends a withdrawal the venue never answered about, with its payment, which ends no other', async () => {
+    const operationId = await operation({ status: 'sent', finishedAt: null });
+    const other = await operation({});
+    const ref = { tenantId, operationId };
+    const move = await store.awaiting(ref);
+    if (!move) throw new Error('not awaited');
+    await store.arrived(ref, move, { key: '0xpaid', at: later(261), amount: 24_000_000n });
+    await store.arrived(ref, move, { key: '0xagain', at: later(900), amount: 24_000_000n });
+    const ended = await row(operationId);
+    expect(ended).toMatchObject({ status: 'confirmed', txHash: '0xpaid', arrivedAt: later(261) });
+    expect(ended?.finishedAt).toBeInstanceOf(Date);
+    expect(await store.awaiting(ref)).toBeUndefined();
+    expect((await store.awaiting({ tenantId, operationId: other }))?.claimed).toEqual(new Set(['0xpaid']));
+  });
+
+  it('keeps the transaction and the end of a deposit, and tells its credit by its moment', async () => {
+    const deposit = { kind: 'venue-deposit', txHash: '0xdeposit' };
+    const operationId = await operation(deposit);
+    const other = await operation(deposit);
+    const ref = { tenantId, operationId };
+    const move = await store.awaiting(ref);
+    if (!move) throw new Error('not awaited');
+    await store.arrived(ref, move, { key: later(70).toISOString(), at: later(70), amount: 25_000_000n });
+    expect(await row(operationId)).toMatchObject({ txHash: '0xdeposit', finishedAt: SENT, arrivedAt: later(70) });
+    const claimed = (await store.awaiting({ tenantId, operationId: other }))?.claimed;
+    expect(claimed).toEqual(new Set([later(70).toISOString()]));
+  });
+});

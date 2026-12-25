@@ -1,0 +1,188 @@
+import {
+  HYPERLIQUID,
+  HYPERLIQUID_DEPOSITS,
+  PACIFICA,
+  PACIFICA_DEPOSITS,
+  decimal,
+  type VenueAccounts,
+  type VenueArrival,
+  type VenueCredit,
+  type VenueNetwork,
+} from '@defigents/core';
+import type { LookAtWalletData, LookAtWalletResult, TrackTransferData } from '@defigents/jobs';
+import { describe, expect, it } from 'vitest';
+import { arrivalDelay, trackArrival, type AwaitedOperation, type VenueArrivalDeps } from './venue-arrivals.ts';
+
+const TENANT = '00000000-0000-4000-8000-000000000001';
+const OPERATION = '00000000-0000-4000-8000-000000000002';
+const READER = '00000000-0000-4000-8000-000000000003';
+const ACCOUNT = '0x0000000000000000000000000000000000000001';
+const SENT = new Date('2026-12-25T18:00:00Z');
+const later = (seconds: number): Date => new Date(SENT.getTime() + seconds * 1000);
+const round = (n: number): TrackTransferData => ({ tenantId: TENANT, operationId: OPERATION, round: n });
+
+const { mainnet: ARBITRUM_USDC } = HYPERLIQUID_DEPOSITS;
+const { mainnet: SOLANA_USDC } = PACIFICA_DEPOSITS;
+if (!SOLANA_USDC) throw new Error('Pacifica takes no deposits');
+
+function move(over: Partial<AwaitedOperation> = {}): AwaitedOperation {
+  return {
+    kind: 'venue-deposit',
+    chain: ARBITRUM_USDC.chain,
+    asset: ARBITRUM_USDC.asset,
+    amount: 25_000_000n,
+    sentAt: SENT,
+    account: ACCOUNT,
+    readers: [READER],
+    claimed: new Set(),
+    ...over,
+  };
+}
+
+/** A venue with these credits, counting who asks. */
+function venue(id: VenueAccounts['venue'], network: VenueNetwork, credits: VenueCredit[] | Error) {
+  const asked: { account: string; since: Date }[] = [];
+  const accounts: VenueAccounts = {
+    id: `${id}-${network}`,
+    venue: id,
+    network,
+    overview: () => Promise.reject(new Error('not expected')),
+    valueHistory: () => Promise.reject(new Error('not expected')),
+    submitAccountAction: () => Promise.reject(new Error('not expected')),
+    deposits: (account, since) => {
+      asked.push({ account, since });
+      return credits instanceof Error ? Promise.reject(credits) : Promise.resolve(credits);
+    },
+  };
+  return { accounts, asked };
+}
+
+function setup(
+  awaited: AwaitedOperation | undefined,
+  world: { venues?: readonly VenueAccounts[]; received?: VenueArrival[]; changed?: boolean | Error } = {},
+) {
+  const arrived: VenueArrival[] = [];
+  const looks: LookAtWalletData[] = [];
+  const scheduled: { data: TrackTransferData; delay: number }[] = [];
+  const answer: LookAtWalletResult = { holdings: 'h', pricedAt: null, changed: world.changed === true, read: 1 };
+  const deps: VenueArrivalDeps = {
+    venueAccounts: world.venues ?? [],
+    moves: {
+      awaiting: () => Promise.resolve(awaited),
+      received: () => Promise.resolve(world.received ?? []),
+      arrived: (_ref, _move, arrival) => {
+        arrived.push(arrival);
+        return Promise.resolve();
+      },
+    },
+    liveWallets: {
+      look: (data) => {
+        looks.push(data as LookAtWalletData);
+        return world.changed instanceof Error ? Promise.reject(world.changed) : Promise.resolve(answer);
+      },
+    },
+    scheduleArrival: (data, delay) => {
+      scheduled.push({ data, delay });
+      return Promise.resolve();
+    },
+  };
+  return { deps, arrived, looks, scheduled };
+}
+
+describe('a deposit to a venue', () => {
+  it('arrives when the venue of its chain credits it, and the wallet is read again', async () => {
+    const credits = [
+      { at: later(-3600), amount: decimal('25') },
+      { at: later(70), amount: decimal('25') },
+    ];
+    const testnet = venue(HYPERLIQUID, 'testnet', []);
+    const other = venue(PACIFICA, 'mainnet', []);
+    const mainnet = venue(HYPERLIQUID, 'mainnet', credits);
+    const t = setup(move(), { venues: [testnet.accounts, other.accounts, mainnet.accounts] });
+    expect(await trackArrival(t.deps, round(2))).toBe('arrived');
+    expect(t.arrived).toEqual([{ key: later(70).toISOString(), at: later(70), amount: 25_000_000n }]);
+    expect(mainnet.asked).toEqual([{ account: ACCOUNT, since: SENT }]);
+    expect([...testnet.asked, ...other.asked]).toEqual([]);
+    expect(t.looks).toEqual([{ tenantId: TENANT, walletIds: [READER], full: true }]);
+    expect(t.scheduled).toEqual([]);
+  });
+
+  it('is looked for again later while it is not credited, or while the venue does not answer', async () => {
+    const claimed = new Set([later(70).toISOString()]);
+    const credits = [{ at: later(70), amount: decimal('25') }];
+    for (const answer of [[], new Error('HTTP 503')]) {
+      const t = setup(move(), { venues: [venue(HYPERLIQUID, 'mainnet', answer).accounts] });
+      expect(await trackArrival(t.deps, round(0))).toBe('awaited');
+      expect(t.scheduled).toEqual([{ data: round(1), delay: 20_000 }]);
+    }
+    // The credit of an earlier deposit of the same amount.
+    const t = setup(move({ claimed }), { venues: [venue(HYPERLIQUID, 'mainnet', credits).accounts] });
+    expect(await trackArrival(t.deps, round(0))).toBe('awaited');
+  });
+
+  it('on Solana goes to Pacifica', async () => {
+    const pacifica = venue(PACIFICA, 'mainnet', [{ at: later(5), amount: decimal('25') }]);
+    const t = setup(move({ chain: SOLANA_USDC.chain, asset: SOLANA_USDC.asset }), {
+      venues: [venue(HYPERLIQUID, 'mainnet', []).accounts, pacifica.accounts],
+    });
+    expect(await trackArrival(t.deps, round(0))).toBe('arrived');
+    expect(pacifica.asked).toHaveLength(1);
+  });
+});
+
+describe('a withdrawal from a venue', () => {
+  const withdrawal = move({ kind: 'venue-withdraw' });
+
+  it('arrives with the payment found in the history of the wallet, less what the venue keeps', async () => {
+    const received = [
+      { key: '0xsmall', at: later(100), amount: 3_000_000n },
+      { key: '0xpaid', at: later(260), amount: 24_000_000n },
+    ];
+    const t = setup(withdrawal, { received });
+    expect(await trackArrival(t.deps, round(9))).toBe('arrived');
+    expect(t.arrived.map((a) => a.key)).toEqual(['0xpaid']);
+    // Read whole: the money is no longer in the account of the venue.
+    expect(t.looks).toEqual([{ tenantId: TENANT, walletIds: [READER], full: true }]);
+  });
+
+  it('looks at the wallet when nothing is stored yet, and again soon once its balance moved', async () => {
+    const still = setup(withdrawal);
+    expect(await trackArrival(still.deps, round(3))).toBe('awaited');
+    expect(still.looks).toEqual([{ tenantId: TENANT, walletIds: [READER], full: false }]);
+    expect(still.scheduled).toEqual([{ data: round(4), delay: 20_000 }]);
+    const moved = setup(withdrawal, { changed: true });
+    await trackArrival(moved.deps, round(3));
+    expect(moved.scheduled).toEqual([{ data: round(4), delay: 6000 }]);
+    const down = setup(withdrawal, { changed: new Error('rpc') });
+    expect(await trackArrival(down.deps, round(3))).toBe('awaited');
+    expect(down.scheduled).toHaveLength(1);
+  });
+
+  it('waits for the hourly rounds when the wallet is not read here', async () => {
+    const t = setup(move({ kind: 'venue-withdraw', readers: [] }));
+    expect(await trackArrival(t.deps, round(0))).toBe('awaited');
+    expect(t.looks).toEqual([]);
+  });
+});
+
+describe('the rounds', () => {
+  it('come close together for twenty minutes, then rarely, and end after about four hours', async () => {
+    expect([arrivalDelay(1), arrivalDelay(59), arrivalDelay(60)]).toEqual([20_000, 20_000, 300_000]);
+    const last = setup(move({ kind: 'venue-withdraw' }));
+    expect(await trackArrival(last.deps, round(104))).toBe('awaited');
+    expect(last.scheduled).toEqual([]);
+  });
+
+  it('stop once the move arrived, or when nothing left', async () => {
+    const t = setup(undefined);
+    expect(await trackArrival(t.deps, round(1))).toBeUndefined();
+    expect([...t.scheduled, ...t.looks]).toEqual([]);
+  });
+
+  it('record an arrival even when the wallet cannot be read again', async () => {
+    const received = [{ key: '0xpaid', at: later(260), amount: 24_000_000n }];
+    const t = setup(move({ kind: 'venue-withdraw' }), { received, changed: new Error('rpc') });
+    expect(await trackArrival(t.deps, round(1))).toBe('arrived');
+    expect(t.arrived).toHaveLength(1);
+  });
+});

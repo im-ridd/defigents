@@ -28,6 +28,7 @@ import type { WalletRef } from './store.ts';
 import {
   AGENTS_JOB,
   AGENTS_QUEUE,
+  arrivalJobId,
   backtestRequestSchema,
   HISTORY_JOB,
   HISTORY_QUEUE,
@@ -69,6 +70,7 @@ import { startSmartMoney } from './smart-money.ts';
 import { postgresAirdropStore, postgresFactsStore, startAirdrops } from './airdrops.ts';
 import { PostgresRewardStore } from './reward-store.ts';
 import { PostgresPointsStore } from './points-store.ts';
+import { PostgresVenueMoveStore } from './venue-move-store.ts';
 import { PostgresVenueStore } from './venue-store.ts';
 import { PostgresVenueValueStore } from './venue-value-store.ts';
 import { recordVenueValues } from './jobs/venue-values.ts';
@@ -245,6 +247,14 @@ async function main(): Promise<void> {
         await agentsQueue.add(AGENTS_JOB.trackTransfer, data, {
           ...TRACK_TRANSFER_OPTIONS,
           jobId: trackTransferJobId(data.operationId, data.round),
+          delay,
+        });
+      },
+      moves: new PostgresVenueMoveStore(database.db),
+      scheduleArrival: async (data, delay) => {
+        await agentsQueue.add(AGENTS_JOB.trackArrival, data, {
+          ...TRACK_TRANSFER_OPTIONS,
+          jobId: arrivalJobId(data.operationId, data.round),
           delay,
         });
       },

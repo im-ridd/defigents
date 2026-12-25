@@ -234,13 +234,15 @@ export const agentOperationView = z.object({
   destination: z.string(),
   fee: baseUnits.nullable(),
   status: agentOperationStatus,
-  /** Transaction hash (EVM) or signature (Solana); null for a venue's withdrawal (the venue pays it out). */
+  /** Transaction hash (EVM) or signature (Solana); for a venue's withdrawal the one that paid it, once it arrived. */
   txHash: z.string().nullable(),
   /** Why it was refused or did not land. */
   error: z.string().nullable(),
   createdAt: isoDate,
   sentAt: isoDate.nullable(),
   finishedAt: isoDate.nullable(),
+  /** When a venue's deposit was credited there, or its withdrawal reached the wallet; null until then (ADR 0052). */
+  arrivedAt: isoDate.nullable(),
 });
 export type AgentOperationView = z.infer<typeof agentOperationView>;
 

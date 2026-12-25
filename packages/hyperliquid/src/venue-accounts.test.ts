@@ -18,7 +18,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { HyperliquidApi } from './api.ts';
 import { HyperliquidExchange } from './exchange.ts';
-import { HLP_STRATEGY, UNSIGNED_WITHDRAWAL } from './test-addresses.ts';
+import { DEPOSITOR, DEPOSITS_SINCE, HLP_STRATEGY, UNSIGNED_WITHDRAWAL } from './test-addresses.ts';
 import { HyperliquidVenueAccounts } from './venue-accounts.ts';
 import { HYPERLIQUID_WEIGHT_PER_MINUTE } from './weight.ts';
 
@@ -78,6 +78,7 @@ describeVenueAccountsContract('HyperliquidVenueAccounts', {
     ]),
   },
   refused: { signed: UNSIGNED_WITHDRAWAL, fetch: recorded },
+  deposits: { address: DEPOSITOR, since: DEPOSITS_SINCE, fetch: replayFetch(exchangesOf('hyperliquid-deposits.json')) },
 });
 
 describe('HyperliquidVenueAccounts', () => {
@@ -102,6 +103,16 @@ describe('HyperliquidVenueAccounts', () => {
     expect(points.filter((p) => p.at.getTime() >= dayStart)).toHaveLength(windows.get('day')?.length ?? -1);
     const weekly = windows.get('week')?.filter(([time]) => time < dayStart).length ?? -1;
     expect(points.filter((p) => p.at.getTime() >= weekStart && p.at.getTime() < dayStart)).toHaveLength(weekly);
+  });
+
+  it('tells the deposits from the rest of the ledger, and leaves out what came before the moment asked', async () => {
+    const fetch = replayFetch(exchangesOf('hyperliquid-deposits.json'));
+    const credits = await accounts(fetch, new ManualClock()).deposits(DEPOSITOR, DEPOSITS_SINCE);
+    expect(credits.slice(0, 3)).toEqual([
+      { at: new Date(1_770_744_327_082), amount: '495.59' },
+      { at: new Date(1_771_516_557_147), amount: '1000' },
+      { at: new Date(1_771_517_462_934), amount: '989.5' },
+    ]);
   });
 
   it('keeps the venue expiry of an API wallet and lowercases its address', async () => {

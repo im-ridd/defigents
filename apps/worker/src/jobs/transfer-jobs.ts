@@ -23,6 +23,7 @@ import type { Job } from 'bullmq';
 import { firstAnswer } from './chain-answer.ts';
 import type { LiveWallets } from './live-wallets.ts';
 import { chainTransactionStatus, prepareSwap, quoteSwap, type SwapJobDeps } from './swap-jobs.ts';
+import { FIRST_ARRIVAL_LOOK_MS, trackArrival, type VenueArrivalDeps, type VenueMoveStore } from './venue-arrivals.ts';
 import { prepareVenueDeposit } from './venue-deposit-jobs.ts';
 import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
 
@@ -34,6 +35,7 @@ import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction
 
 /** A sent operation, as the worker follows it. */
 export interface SentOperation {
+  readonly kind: AgentOperationKind;
   readonly chainId: ChainId;
   readonly txHash: string;
   readonly sentAt: Date;
@@ -50,11 +52,16 @@ export interface OperationStore {
   finish(ref: OperationRef, status: Exclude<TransferStatus, 'pending'>): Promise<void>;
 }
 
+/** A transfer, or USDC to a venue; a venue's withdrawal has no transaction of ours to follow. */
+type AgentOperationKind = 'transfer' | 'venue-deposit' | 'venue-withdraw';
+
 export interface TransferJobDeps {
   readonly providers: readonly TransferProvider[];
   readonly store: OperationStore;
   /** Schedules the next round of following an operation. */
   readonly schedule: (data: TrackTransferData, delayMs: number) => Promise<void>;
+  /** Starts looking for a deposit in the account on the venue, once it is final on chain (ADR 0052). */
+  readonly scheduleArrival: VenueArrivalDeps['scheduleArrival'];
   /** Fresh balances and history for the workspace once a transfer landed. */
   readonly refresh: (tenantId: string) => Promise<void>;
 }
@@ -72,6 +79,8 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly swaps: Omit<SwapJobDeps, 'transfers'>;
   /** The managed wallets whose page is open (ADR 0052). */
   readonly liveWallets: Pick<LiveWallets, 'look'>;
+  /** USDC on its way to a venue or back (ADR 0052). */
+  readonly moves: VenueMoveStore;
 }
 
 /** Five seconds, doubling, at most two minutes between two looks at a pending transaction. */
@@ -138,6 +147,9 @@ export async function trackTransfer(deps: TransferJobDeps, data: unknown): Promi
     }
     return status;
   }
+  if (status === 'confirmed' && operation.kind === 'venue-deposit') {
+    await deps.scheduleArrival({ ...ref, round: 0 }, FIRST_ARRIVAL_LOOK_MS);
+  }
   await deps.store.finish(ref, status);
   if (status !== 'dropped') await deps.refresh(request.tenantId);
   return status;
@@ -153,6 +165,8 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return broadcastTransfer(deps.providers, job.data);
       case AGENTS_JOB.trackTransfer:
         return trackTransfer(deps, job.data);
+      case AGENTS_JOB.trackArrival:
+        return trackArrival(deps, job.data);
       case AGENTS_JOB.prepareVenueDeposit:
         return prepareVenueDeposit({ deposits: deps.venueDeposits, calls: deps.swaps.calls }, job.data);
       case AGENTS_JOB.submitVenueAction:

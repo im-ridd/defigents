@@ -1,0 +1,1 @@
+ALTER TABLE "agent_operations" ADD COLUMN "arrived_at" timestamp with time zone;

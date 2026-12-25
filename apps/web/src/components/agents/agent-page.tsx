@@ -31,6 +31,7 @@ import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import type { Arrival } from '@/lib/live-wallet.ts';
 import { useArrivals, useLiveWallet, type LiveState } from '@/lib/use-live-wallet.ts';
 import { useReloadSoon } from '@/lib/use-poll.ts';
+import { useVenueMoves } from '@/lib/use-venue-moves.ts';
 import { walletTotal } from '@/lib/wallet-value.ts';
 import { WalletBots } from '@/components/bots/wallet-bots.tsx';
 import { AgentsLog } from './log.tsx';
@@ -52,6 +53,7 @@ import { SendSheet } from './send.tsx';
 import { SwapSheet } from './swap.tsx';
 import { SwapsList } from './swaps-list.tsx';
 import { DayChange } from './values.tsx';
+import { VenueProgress } from './venue-progress.tsx';
 import { PerpAccounts, useWalletPerps, type WalletPerps } from './wallet-perps.tsx';
 import { DeleteWallet, EditWallet, ExportWallet } from './wallet-sheets.tsx';
 
@@ -759,6 +761,7 @@ export function AgentWallet({
   }, [reloadPortfolio, reloadPnl, reloadPerps]);
   const live = useLiveWallet(tenantId, wallet.id, reloadValues);
   const arrived = useArrivals(portfolio.data);
+  const venueMoves = useVenueMoves(tenantId, wallet);
   const received = (): void => {
     live.look(true).catch(() => undefined);
   };
@@ -814,6 +817,7 @@ export function AgentWallet({
             : undefined
         }
       />
+      <VenueProgress moves={venueMoves.moves} />
       <ArrivalNotice arrivals={arrived} />
       <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
         <div className="space-y-5">
@@ -843,6 +847,7 @@ export function AgentWallet({
             holdings={portfolio.data?.assets}
             onMoved={() => {
               setTab('sends');
+              venueMoves.reload().catch(() => undefined);
             }}
           />
         </KeptSection>

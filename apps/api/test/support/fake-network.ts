@@ -85,6 +85,8 @@ const isOn = (venue: string, { asset }: { readonly asset: string }): boolean => 
 export class FakeVenueGateway implements VenueGateway {
   readonly submitted: SubmitVenueActionData[] = [];
   readonly reads: ReadVenueAccountData[] = [];
+  /** Withdrawals the worker was asked to follow until they are paid. */
+  readonly followed: string[] = [];
   /** Overrides the answer to `submit` (`unknown`: no answer in time). */
   submitAnswer: SubmitVenueActionResult | 'unknown' | undefined;
   /** The type of action the venue refuses; the others go through. */
@@ -206,6 +208,11 @@ export class FakeVenueGateway implements VenueGateway {
   /** The approval of a trading key lands on the account it was signed for. */
   approve(account: string, address: string, validUntil: number | null = null): void {
     this.#agents.set(account, { address, validUntil });
+  }
+
+  followWithdrawal(_tenantId: string, operationId: string): Promise<void> {
+    this.followed.push(operationId);
+    return this.down ? Promise.reject(new Error('no queue')) : Promise.resolve();
   }
 
   submit(data: SubmitVenueActionData): Promise<SubmitVenueActionResult | undefined> {

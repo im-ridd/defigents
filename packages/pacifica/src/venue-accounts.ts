@@ -11,6 +11,7 @@ import {
   type SignedAccountAction,
   type VenueAccountOverview,
   type VenueAccounts,
+  type VenueCredit,
   type VenueNetwork,
   type VenuePositionView,
   type VenueValuePoint,
@@ -110,6 +111,14 @@ export class PacificaVenueAccounts implements VenueAccounts {
     return points
       .map((p) => ({ at: new Date(p.timestamp), value: p.account_equity }))
       .sort((a, b) => a.at.getTime() - b.at.getTime());
+  }
+
+  async deposits(account: string, since: Date): Promise<readonly VenueCredit[]> {
+    const events = await this.#api.balanceEvents(account);
+    return events
+      .filter((e) => e.event_type === 'deposit' && e.created_at >= since.getTime())
+      .map((e) => ({ at: new Date(e.created_at), amount: e.amount }))
+      .toSorted((a, b) => a.at.getTime() - b.at.getTime());
   }
 
   async submitAccountAction(signed: SignedAccountAction): Promise<void> {

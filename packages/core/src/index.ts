@@ -642,6 +642,7 @@ export {
   type UnsignedVenueAction,
   type VenueAccountOverview,
   type VenueAccounts,
+  type VenueCredit,
   type VenueValuePoint,
   type VenueAccountState,
   type VenueAdapter,
@@ -662,6 +663,7 @@ export {
   type VenueSignature,
   type VenueTradingKey,
 } from './trading/venue.ts';
+export { arrivalOf, type AwaitedMove, type VenueArrival } from './trading/venue-moves.ts';
 export {
   VENUE_CANDLE_INTERVALS,
   type VenueCandleInterval,

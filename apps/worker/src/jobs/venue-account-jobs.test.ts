@@ -49,6 +49,7 @@ function venue(network: 'mainnet' | 'testnet', submit: (signed: SignedAccountAct
     network,
     overview: () => Promise.resolve(overview),
     valueHistory: () => Promise.resolve([]),
+    deposits: () => Promise.resolve([]),
     submitAccountAction: submit,
   };
 }

@@ -1,0 +1,47 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/account/balance/history?account=CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est&limit=50"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": [
+            {
+              "amount": "15000",
+              "balance": "20000",
+              "pending_balance": "0",
+              "event_type": "deposit",
+              "created_at": 1766171843923
+            },
+            {
+              "amount": "5000",
+              "balance": "5000",
+              "pending_balance": "0",
+              "event_type": "deposit",
+              "created_at": 1766170843923
+            }
+          ],
+          "has_more": false
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/account/balance/history?account=11111111111111111111111111111111&limit=50"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": [],
+          "has_more": false
+        }
+      }
+    }
+  ]
+}

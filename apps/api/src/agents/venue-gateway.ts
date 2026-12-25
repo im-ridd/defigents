@@ -1,9 +1,11 @@
 import {
   AGENTS_JOB,
+  arrivalJobId,
   readVenueAccountResult,
   readVenueCandlesResult,
   readVenueMarketsResult,
   submitVenueActionResult,
+  TRACK_TRANSFER_OPTIONS,
   type ReadVenueAccountData,
   type ReadVenueAccountResult,
   type ReadVenueCandlesData,
@@ -31,7 +33,12 @@ export interface VenueGateway {
   markets(data: ReadVenueMarketsData): Promise<ReadVenueMarketsResult>;
   /** A market's candles (Agents 3-10c); throws `VenueUnavailableError` like `account`. */
   candles(data: ReadVenueCandlesData): Promise<ReadVenueCandlesResult>;
+  /** Starts looking for a withdrawal in the wallet, until the venue has paid it (ADR 0052). */
+  followWithdrawal(tenantId: string, operationId: string): Promise<void>;
 }
+
+/** The fastest of 59 withdrawals from Hyperliquid took almost four minutes: no hurry for the first look. */
+const FIRST_WITHDRAWAL_LOOK_MS = 20_000;
 
 function unreachable(venue: string, cause?: unknown): VenueUnavailableError {
   return new VenueUnavailableError(`${venueName(venue)} cannot be reached right now: try again later`, { cause });
@@ -85,6 +92,14 @@ export class QueueVenueGateway implements VenueGateway {
       return undefined;
     }
   }
+
+  async followWithdrawal(tenantId: string, operationId: string): Promise<void> {
+    await this.#queue.add(
+      AGENTS_JOB.trackArrival,
+      { tenantId, operationId, round: 0 },
+      { ...TRACK_TRANSFER_OPTIONS, jobId: arrivalJobId(operationId, 0), delay: FIRST_WITHDRAWAL_LOOK_MS },
+    );
+  }
 }
 
 /** Without Valkey (tests, quick local runs) no venue can be reached. */
@@ -93,4 +108,5 @@ export const noVenueGateway: VenueGateway = {
   submit: () => Promise.resolve(undefined),
   markets: ({ venue }) => Promise.reject(unreachable(venue)),
   candles: ({ venue }) => Promise.reject(unreachable(venue)),
+  followWithdrawal: () => Promise.resolve(),
 };

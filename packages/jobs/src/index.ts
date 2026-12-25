@@ -329,6 +329,8 @@ export const AGENTS_JOB = {
   prepareTransfer: 'prepare-transfer',
   broadcastTransfer: 'broadcast-transfer',
   trackTransfer: 'track-transfer',
+  /** USDC to a venue or back, until it shows on the other side (ADR 0052); its data is `trackTransferData`. */
+  trackArrival: 'track-arrival',
   /** Agents 3-5: an account action the signer signed, posted to the venue. */
   submitVenueAction: 'submit-venue-action',
   /** Agents 8-3: a deposit to a venue that takes them through its own program, built and simulated. */
@@ -410,6 +412,11 @@ export const TRACK_TRANSFER_OPTIONS = {
 
 export function trackTransferJobId(operationId: string, round: number): string {
   return `track-${operationId}-${String(round)}`;
+}
+
+/** The rounds of an arrival (ADR 0052), next to those that follow the same operation on chain. */
+export function arrivalJobId(operationId: string, round: number): string {
+  return `arrive-${operationId}-${String(round)}`;
 }
 
 /** A venue and its network (Agents 3-5): the API names both, the worker serves what it has. */

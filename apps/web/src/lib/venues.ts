@@ -26,6 +26,9 @@ export interface PerpVenue {
   readonly smallDeposits: string;
   /** What it keeps of a withdrawal, in USDC. */
   readonly withdrawalFee: string;
+  /** How long it takes to credit a deposit the chain confirmed, and to pay a withdrawal it accepted. */
+  readonly depositTime: string;
+  readonly withdrawalTime: string;
   /** Where fake USDC comes from on its testnet, when it has a page for that. */
   readonly faucet: string | null;
 }
@@ -44,6 +47,9 @@ export const PERP_VENUES = {
     chainName: 'Arbitrum',
     smallDeposits: "the venue's bridge keeps smaller deposits",
     withdrawalFee: '1',
+    depositTime: 'Hyperliquid usually credits it in about a minute.',
+    // 59 withdrawals of 2026, measured on Arbitrum: half within 4 minutes and a half, nine in ten within 6 and a half.
+    withdrawalTime: 'Hyperliquid usually pays in 4 to 6 minutes.',
     faucet: 'https://app.hyperliquid-testnet.xyz/drip',
   },
   pacifica: {
@@ -59,6 +65,8 @@ export const PERP_VENUES = {
     chainName: 'Solana',
     smallDeposits: 'Pacifica does not credit smaller deposits',
     withdrawalFee: '1',
+    depositTime: 'Pacifica credits it by itself.',
+    withdrawalTime: 'Pacifica pays it by itself, and does not say how long it takes.',
     faucet: null,
   },
 } as const satisfies Readonly<Record<AccountVenueSlug, PerpVenue>>;

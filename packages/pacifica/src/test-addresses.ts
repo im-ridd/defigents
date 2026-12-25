@@ -4,6 +4,8 @@
  * has no account on the venue. Never a user's wallet.
  */
 export const PUBLIC_ACCOUNT = 'CYaM6djsbfQCL9d7zqwqKuThktWaHCzDTD7KnWgs6Est';
+/** The day before the first deposit of `PUBLIC_ACCOUNT` (2025-12-19): its deposits are read from here. */
+export const DEPOSITS_SINCE = new Date('2025-12-19T00:00:00Z');
 export const NO_ACCOUNT = '11111111111111111111111111111111';
 /**
  * Another account of the public leaderboard: it sends orders with ids of its own, takes profits and

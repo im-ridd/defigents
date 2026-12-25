@@ -50,6 +50,8 @@ const Price = z.object({
 });
 /** A candle made of trades; `t` is when it starts. */
 const Candle = z.object({ t: z.number().int().positive(), o: Decimal, h: Decimal, l: Decimal, c: Decimal });
+/** A change of the balance that is no trade: `deposit`, `withdraw`, a transfer between accounts… */
+const BalanceEvent = z.object({ amount: Decimal, event_type: z.string(), created_at: z.number().int().positive() });
 const ValuePoint = z.object({ account_equity: Decimal, timestamp: z.number().int().positive() });
 
 const answer = <T extends z.ZodType>(data: T) => z.object({ success: z.literal(true), data });
@@ -60,6 +62,7 @@ export type RawMarketSettings = z.infer<typeof MarketSettings>;
 export type RawMarket = z.infer<typeof Market>;
 export type RawPrice = z.infer<typeof Price>;
 export type RawCandle = z.infer<typeof Candle>;
+export type RawBalanceEvent = z.infer<typeof BalanceEvent>;
 export type RawValuePoint = z.infer<typeof ValuePoint>;
 
 /** Zero or less: the account would survive any price (its margin covers the whole position). */
@@ -67,6 +70,9 @@ export function liquidationPriceOf(position: Pick<RawPosition, 'liquidation_pric
   const price = position.liquidation_price;
   return price !== null && compareDecimals(price, ZERO) > 0 ? price : null;
 }
+
+/** Enough for the deposits of the last hours: older ones are not asked for. */
+const BALANCE_EVENTS = 50;
 
 export interface PacificaApiOptions extends PacificaReaderOptions {
   readonly clock?: Clock | undefined;
@@ -148,6 +154,18 @@ export class PacificaApi {
       credits: PACIFICA_CREDITS.candles,
     });
     return data;
+  }
+
+  /** The account's latest changes of balance besides trades, the newest first; none for an unknown address. */
+  async balanceEvents(account: string): Promise<RawBalanceEvent[]> {
+    const found = await this.#reader.find({
+      path: '/account/balance/history',
+      query: { account, limit: BALANCE_EVENTS },
+      schema: answer(z.array(BalanceEvent)),
+      what: 'balance history',
+      credits: PACIFICA_CREDITS.history,
+    });
+    return found?.data ?? [];
   }
 
   /** What the account was worth over the last thirty days, a point every few hours. */

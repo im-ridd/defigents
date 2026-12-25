@@ -230,6 +230,13 @@ const FundingSchema = z.object({
 });
 export type RawFunding = z.infer<typeof FundingSchema>;
 
+/** A movement of the account that is no trade nor funding: deposits, withdrawals, transfers… */
+const LedgerUpdateSchema = z.object({
+  time: z.number().int(),
+  delta: z.object({ type: z.string(), usdc: Dec.nullish() }),
+});
+export type RawLedgerUpdate = z.infer<typeof LedgerUpdateSchema>;
+
 /** The venue serves at most 2000 fills per request and only the 10000 most recent of an address. */
 export const FILLS_PER_PAGE = 2000;
 export const MAX_FILLS = 10_000;
@@ -350,6 +357,17 @@ export class HyperliquidApi {
     const payments = await this.#call({ type: 'userFunding', user, startTime }, WEIGHT_DEFAULT, z.array(FundingSchema));
     this.#budget.charge(Math.floor(payments.length / ITEMS_PER_EXTRA_WEIGHT));
     return payments;
+  }
+
+  /** What went in and out of the account from `startTime`, trades and funding apart, oldest first. */
+  async ledgerUpdates(user: string, startTime: number): Promise<RawLedgerUpdate[]> {
+    const updates = await this.#call(
+      { type: 'userNonFundingLedgerUpdates', user, startTime },
+      WEIGHT_DEFAULT,
+      z.array(LedgerUpdateSchema),
+    );
+    this.#budget.charge(Math.floor(updates.length / ITEMS_PER_EXTRA_WEIGHT));
+    return updates;
   }
 
   portfolio(user: string): Promise<RawPortfolio> {

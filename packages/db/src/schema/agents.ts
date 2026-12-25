@@ -192,6 +192,11 @@ export const agentOperations = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     sentAt: timestamp('sent_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
+    /**
+     * When the USDC of a venue's deposit or withdrawal was seen on the other side (ADR 0052): credited by
+     * the venue, or paid to the wallet. Null while it is on its way, and for a plain transfer.
+     */
+    arrivedAt: timestamp('arrived_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

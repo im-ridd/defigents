@@ -3,7 +3,8 @@
  * value over time of a public account with open positions, the overview of an address without an
  * account, and the refusal of a withdrawal with a made-up signature. The markets and their prices
  * are cut to the first ones and those of the account. Run manually:
- * `pnpm --filter @defigents/pacifica record-fixtures`.
+ * `pnpm --filter @defigents/pacifica record-fixtures`; `... record-fixtures deposits` records only the
+ * deposits credited to that account, and to the address without one (ADR 0052).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,7 +18,7 @@ import {
   PacificaExchange,
   PacificaVenueAccounts,
 } from '../src/index.ts';
-import { NO_ACCOUNT, PUBLIC_ACCOUNT, UNSIGNED_WITHDRAWAL } from '../src/test-addresses.ts';
+import { DEPOSITS_SINCE, NO_ACCOUNT, PUBLIC_ACCOUNT, UNSIGNED_WITHDRAWAL } from '../src/test-addresses.ts';
 
 const MARKETS_KEPT = 10;
 
@@ -33,6 +34,16 @@ const accounts = new PacificaVenueAccounts({
   api: new PacificaApi({ http: http(PACIFICA_READ_STATUSES), network: 'mainnet' }),
   exchange: new PacificaExchange({ http: http(PACIFICA_REFUSAL_STATUSES), network: 'mainnet' }),
 });
+
+const dir = resolve(import.meta.dirname, '../fixtures');
+mkdirSync(dir, { recursive: true });
+if (process.argv[2] === 'deposits') {
+  const credits = await accounts.deposits(PUBLIC_ACCOUNT, DEPOSITS_SINCE);
+  await accounts.deposits(NO_ACCOUNT, DEPOSITS_SINCE);
+  writeFileSync(resolve(dir, 'pacifica-deposits.json'), `${preciseJson({ exchanges: recorder.exchanges }, 2)}\n`);
+  console.warn(`saved fixtures/pacifica-deposits.json (${String(credits.length)} deposits)`);
+  process.exit(0);
+}
 
 const overview = await accounts.overview(PUBLIC_ACCOUNT);
 await accounts.valueHistory(PUBLIC_ACCOUNT);
@@ -51,8 +62,6 @@ function trimmed(exchange: RecordedExchange): RecordedExchange {
   return { ...exchange, response: { ...exchange.response, body: { ...body, data } } };
 }
 
-const dir = resolve(import.meta.dirname, '../fixtures');
-mkdirSync(dir, { recursive: true });
 const exchanges = recorder.exchanges.map(trimmed);
 writeFileSync(resolve(dir, 'pacifica-accounts.json'), `${preciseJson({ exchanges }, 2)}\n`);
 console.warn(`saved fixtures/pacifica-accounts.json (${String(exchanges.length)} exchanges)`);

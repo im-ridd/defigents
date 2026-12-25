@@ -247,6 +247,12 @@ export interface VenueValuePoint {
   readonly value: DecimalString;
 }
 
+/** USDC a venue credited to an account from a deposit. */
+export interface VenueCredit {
+  readonly at: Date;
+  readonly amount: DecimalString;
+}
+
 /** The account side of a venue (Agents 3-5): reading it, and sending what the signer signed for it. */
 export interface VenueAccounts extends Provider {
   readonly venue: ChainId;
@@ -257,6 +263,8 @@ export interface VenueAccounts extends Provider {
    * 3-10f): the wallet's chart gets the time before its own hourly readings from here.
    */
   valueHistory(account: string): Promise<readonly VenueValuePoint[]>;
+  /** The deposits credited to the account from `since` on, oldest first (ADR 0052). */
+  deposits(account: string, since: Date): Promise<readonly VenueCredit[]>;
   /**
    * Sends a signed account action. A refusal is a `VenueRefusedError` (`rejected`, with the venue's
    * reason); an outage or a timeout is any other error, and then the outcome is unknown.

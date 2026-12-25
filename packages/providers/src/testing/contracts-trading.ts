@@ -246,6 +246,8 @@ export interface VenueAccountsContract {
   readonly accepted: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
   /** One it refused as a whole (an invalid signature, say), as recorded. */
   readonly refused: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
+  /** A public account with a deposit from `since` on, and the answers of its reading. */
+  readonly deposits: { readonly address: string; readonly since: Date; readonly fetch: FetchFn };
   readonly rateLimitBody?: unknown;
 }
 
@@ -281,6 +283,18 @@ export function describeVenueAccountsContract(name: string, contract: VenueAccou
       expect(times).toEqual([...times].sort((a, b) => a - b));
     });
 
+    it('reads the deposits credited from a moment on, oldest first, with exact amounts', async () => {
+      const { address, since, fetch } = contract.deposits;
+      const credits = await accounts(fetch).deposits(address, since);
+      expect(credits.length).toBeGreaterThan(0);
+      for (const credit of credits) {
+        expect(isPositive(credit.amount)).toBe(true);
+        expect(credit.at.getTime()).toBeGreaterThanOrEqual(since.getTime());
+      }
+      const times = credits.map((c) => c.at.getTime());
+      expect(times).toEqual(times.toSorted((a, b) => a - b));
+    });
+
     it('sends an accepted action and says when the venue refuses one', async () => {
       await expect(accounts(contract.accepted.fetch).submitAccountAction(contract.accepted.signed)).resolves.toBe(
         undefined,
@@ -301,6 +315,11 @@ export function describeVenueAccountsContract(name: string, contract: VenueAccou
         expect(failed).not.toBeInstanceOf(VenueRefusedError);
         await expectCleanFailure(async () => {
           await accounts(scenario.fetch).overview(contract.account.address);
+          return { failedCount: 0, requested: 1 };
+        }, scenario.kinds);
+        // A failure must throw: no deposits would read as "not credited yet".
+        await expectCleanFailure(async () => {
+          await accounts(scenario.fetch).deposits(contract.deposits.address, contract.deposits.since);
           return { failedCount: 0, requested: 1 };
         }, scenario.kinds);
       },

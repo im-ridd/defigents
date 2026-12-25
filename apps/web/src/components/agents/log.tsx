@@ -8,12 +8,13 @@ import type {
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { Alert, Badge, Card, SectionTitle, ShowMore } from '@/components/ui.tsx';
-import { destinationLabel, feeCoin, fromBaseUnits, operationStatus } from '@/lib/agents-send.ts';
+import { destinationLabel, feeCoin, fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { changesLeft, moveStatus } from '@/lib/venue-progress.ts';
 import { venueOnChain } from '@/lib/venues.ts';
 
 /** Shown before asking for the others. */
@@ -62,7 +63,7 @@ function OperationRow({
   assets: AssetInfo;
   chainNames: ReadonlyMap<string, string>;
 }>): JSX.Element {
-  const status = operationStatus(operation.status);
+  const status = moveStatus(operation);
   const { from, to } = endsOf(operation, wallets, book);
   const fee = feeCoin(operation.chain);
   const link = operation.txHash === null ? undefined : explorerTxUrl(operation.chain, operation.txHash, '');
@@ -147,10 +148,10 @@ export function AgentsLog({
   const loadBook = useCallback(() => api.withdrawalAddresses(tenantId), [tenantId]);
   const book = useApiData(loadBook, cacheKey('withdrawal-addresses', tenantId));
   const operations = data?.operations.filter((o) => walletId === undefined || o.walletId === walletId);
-  const moving = operations?.filter((o) => !operationStatus(o.status).done).length ?? 0;
+  const moving = operations?.reduce((sum, o) => sum + changesLeft(o), 0) ?? 0;
   const before = useRef(moving);
   useEffect(() => {
-    // Fewer on their way than before: one finished, so the balances moved.
+    // Fewer changes to come than before: one happened, so the balances moved.
     if (moving < before.current) onSettled().catch(() => undefined);
     before.current = moving;
     if (moving === 0) return undefined;

@@ -7,6 +7,7 @@ import type {
   VenueAccountResponse,
 } from '@defigents/api-contract';
 import { schema, withTenant } from '@defigents/db';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FakeTransferNetwork, FakeVenueGateway } from './support/fake-network.ts';
 import { FakeSigner } from './support/fake-signer.ts';
@@ -156,19 +157,43 @@ describe('the Hyperliquid account of a managed wallet (Agents 3-5)', () => {
       destination: account(),
       status: 'confirmed',
       txHash: null,
+      arrivedAt: null,
     });
+    expect(venue.followed).toEqual([(response.body as AgentOperationView).id]);
     expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'withdraw', detail: '25.5' });
     expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/pause`, {}), 200);
     venue.submitAnswer = 'unknown';
     const unknown = await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '1000000' });
     expectStatus(unknown, 201);
     expect(unknown.body).toMatchObject({ status: 'sent', finishedAt: null });
+    // The venue may have taken it: the wallet is watched all the same.
+    expect(venue.followed.at(-1)).toBe((unknown.body as AgentOperationView).id);
     expect(errorCode(await alice.client.post(`${hyperliquid()}/trading`, {}))).toBe('WALLET_PAUSED');
     expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
     expect(await auditActions()).toContain('agents.venue.withdraw.sent');
   });
 
+  it('tells when a withdrawal reached the wallet, and with which transaction (ADR 0052)', async () => {
+    venue.down = true; // The worker cannot be asked to follow it: the withdrawal went out all the same.
+    const response = await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '7000000' });
+    expectStatus(response, 201);
+    const { id } = response.body as AgentOperationView;
+    const at = new Date('2026-12-25T18:00:00.000Z');
+    await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx
+        .update(schema.agentOperations)
+        .set({ arrivedAt: at, txHash: '0xpaid' })
+        .where(eq(schema.agentOperations.id, id)),
+    );
+    expect((await operations()).find((o) => o.id === id)).toMatchObject({
+      status: 'confirmed',
+      txHash: '0xpaid',
+      arrivedAt: at.toISOString(),
+    });
+  });
+
   it("records the venue's refusal of a withdrawal with its reason", async () => {
+    const followed = venue.followed.length;
     venue.submitAnswer = { status: 'refused', message: 'Insufficient balance for withdrawal' };
     expect(errorCode(await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '999000000' }))).toBe(
       'VENUE_REFUSED',
@@ -178,6 +203,7 @@ describe('the Hyperliquid account of a managed wallet (Agents 3-5)', () => {
       status: 'failed',
       error: expect.stringMatching(/Insufficient balance/u) as unknown,
     });
+    expect(venue.followed).toHaveLength(followed);
     expect(errorCode(await alice.client.post(`${hyperliquid()}/withdrawals`, { amount: '0' }))).toBe('INVALID_INPUT');
   });
 

@@ -87,6 +87,7 @@ export function operationView(row: OperationRow): AgentOperationView {
     createdAt: row.createdAt.toISOString(),
     sentAt: row.sentAt?.toISOString() ?? null,
     finishedAt: row.finishedAt?.toISOString() ?? null,
+    arrivedAt: row.arrivedAt?.toISOString() ?? null,
   };
 }
 

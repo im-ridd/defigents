@@ -8,6 +8,7 @@
  * `... record-fixtures market` / `... record-fixtures vaults` (one part only). Only public data is used.
  * `... record-fixtures venue` records the account side of Agents 3-5: the overview of the same HLP
  * account, and a withdrawal with a made-up signature posted to the testnet, which refuses it.
+ * `... record-fixtures deposits` records the ledger of a public account that deposited (ADR 0052).
  * `... record-fixtures engine` records what the engine reads (Agents 3-6a): the perp markets (first
  * ones only), the HLP account's open orders, own fills and funding, and a few frames of the mid
  * price stream.
@@ -38,12 +39,13 @@ import {
   HyperliquidVaults,
   HyperliquidVenueAccounts,
 } from '../src/index.ts';
-import { HLP_STRATEGY, SPIKE_ACCOUNT, UNSIGNED_WITHDRAWAL } from '../src/test-addresses.ts';
+import { DEPOSITOR, DEPOSITS_SINCE, HLP_STRATEGY, SPIKE_ACCOUNT, UNSIGNED_WITHDRAWAL } from '../src/test-addresses.ts';
 
 const LEADERBOARD_ROWS = 30;
 const MARKET_COINS_KEPT = 60;
 const VAULT_MIN_TVL = 100_000;
 const OTHER_VAULTS_KEPT = 12;
+const LEDGER_UPDATES_KEPT = 10;
 
 function save(file: string, data: unknown): void {
   const dir = resolve(import.meta.dirname, '../fixtures');
@@ -135,6 +137,17 @@ function trimPositions(exchanges: readonly RecordedExchange[]): RecordedExchange
     const assetPositions = body.assetPositions.slice(0, VENUE_POSITIONS_KEPT);
     return { ...exchange, response: { ...exchange.response, body: { ...body, assetPositions } } };
   });
+}
+
+/** The ledger of a public account from the day of a deposit, cut to its first updates. */
+async function recordDeposits(): Promise<void> {
+  recorder.exchanges.length = 0;
+  await api.ledgerUpdates(DEPOSITOR, DEPOSITS_SINCE.getTime());
+  const exchanges = recorder.exchanges.map((exchange): RecordedExchange => {
+    const body = (exchange.response.body as unknown[]).slice(0, LEDGER_UPDATES_KEPT);
+    return { ...exchange, response: { ...exchange.response, body } };
+  });
+  save('hyperliquid-deposits.json', { exchanges });
 }
 
 async function recordVenue(): Promise<void> {
@@ -358,6 +371,10 @@ if (process.argv[2] === 'execution') {
 }
 if (process.argv[2] === 'engine') {
   await recordEngine();
+  process.exit(0);
+}
+if (process.argv[2] === 'deposits') {
+  await recordDeposits();
   process.exit(0);
 }
 if (process.argv[2] === 'venue') {

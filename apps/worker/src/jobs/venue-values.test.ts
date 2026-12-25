@@ -44,6 +44,7 @@ function account(equity: string, spot: string, history: VenueValuePoint[]): Venu
       fake.historyReads += 1;
       return Promise.resolve(history);
     },
+    deposits: () => Promise.resolve([]),
     submitAccountAction: () => Promise.resolve(),
   };
   return fake;

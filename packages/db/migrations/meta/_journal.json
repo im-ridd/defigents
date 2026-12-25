@@ -1065,6 +1065,20 @@
       "when": 1798224269450,
       "tag": "0151_trade_order_replaces",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1798232114774,
+      "tag": "0152_agent_operation_arrivals",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1798232119297,
+      "tag": "0153_agent_operation_arrivals_grant",
+      "breakpoints": true
     }
   ]
 }

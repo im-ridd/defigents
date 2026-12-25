@@ -170,9 +170,14 @@ export function feeCoin(chain: string): { symbol: string; decimals: number } {
   return { symbol: NATIVE_SYMBOL[chain] ?? 'ETH', decimals: 18 };
 }
 
-const STATUS: Readonly<
-  Record<AgentOperationStatus, { label: string; tone: 'neutral' | 'good' | 'warn' | 'bad'; done: boolean }>
-> = {
+export interface OperationStatusView {
+  readonly label: string;
+  readonly tone: 'neutral' | 'good' | 'warn' | 'bad';
+  /** It cannot change any more. */
+  readonly done: boolean;
+}
+
+const STATUS: Readonly<Record<AgentOperationStatus, OperationStatusView>> = {
   preparing: { label: 'Preparing', tone: 'neutral', done: false },
   sent: { label: 'Waiting for confirmation', tone: 'warn', done: false },
   confirmed: { label: 'Confirmed', tone: 'good', done: true },
@@ -181,6 +186,6 @@ const STATUS: Readonly<
 };
 
 /** How an operation's status is shown, and whether it can still change. */
-export function operationStatus(status: AgentOperationStatus): (typeof STATUS)[AgentOperationStatus] {
+export function operationStatus(status: AgentOperationStatus): OperationStatusView {
   return STATUS[status];
 }

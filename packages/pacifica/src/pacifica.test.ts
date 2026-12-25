@@ -27,12 +27,17 @@ import {
   PacificaExchange,
   PacificaVenueAccounts,
 } from './index.ts';
-import { NO_ACCOUNT, PUBLIC_ACCOUNT, UNSIGNED_WITHDRAWAL } from './test-addresses.ts';
+import { DEPOSITS_SINCE, NO_ACCOUNT, PUBLIC_ACCOUNT, UNSIGNED_WITHDRAWAL } from './test-addresses.ts';
 
-const { exchanges } = parsePreciseJson(
-  readFileSync(resolve(import.meta.dirname, '../fixtures/pacifica-accounts.json'), 'utf8'),
-) as { exchanges: RecordedExchange[] };
+function exchangesOf(file: string): RecordedExchange[] {
+  const fixture = parsePreciseJson(readFileSync(resolve(import.meta.dirname, '../fixtures', file), 'utf8')) as {
+    exchanges: RecordedExchange[];
+  };
+  return fixture.exchanges;
+}
+const exchanges = exchangesOf('pacifica-accounts.json');
 const recorded = replayFetch(exchanges);
+const recordedDeposits = replayFetch(exchangesOf('pacifica-deposits.json'));
 
 const API = 'https://api.pacifica.fi/api/v1';
 /** Solana's clock sysvar, standing in for a trading key. */
@@ -82,6 +87,7 @@ describeVenueAccountsContract('PacificaVenueAccounts', {
   account: { address: PUBLIC_ACCOUNT, fetch: recorded },
   accepted: { signed: WITHDRAWAL, fetch: answered(WITHDRAWAL, '/account/withdraw', 200, ok(null)) },
   refused: { signed: UNSIGNED_WITHDRAWAL, fetch: recorded },
+  deposits: { address: PUBLIC_ACCOUNT, since: DEPOSITS_SINCE, fetch: recordedDeposits },
 });
 
 describe('PacificaVenueAccounts', () => {
@@ -96,6 +102,16 @@ describe('PacificaVenueAccounts', () => {
     ]);
     // Cross positions the account would survive at any price have no liquidation price.
     expect(overview.positions.map((p) => p.liquidationPrice !== null)).toEqual([false, true, false, false]);
+  });
+
+  it('reads the deposits credited from a moment on, and none for an address without an account', async () => {
+    const venue = accounts(recordedDeposits);
+    expect(await venue.deposits(PUBLIC_ACCOUNT, DEPOSITS_SINCE)).toEqual([
+      { at: new Date(1_766_170_843_923), amount: '5000' },
+      { at: new Date(1_766_171_843_923), amount: '15000' },
+    ]);
+    expect(await venue.deposits(PUBLIC_ACCOUNT, new Date(1_766_171_000_000))).toHaveLength(1);
+    expect(await venue.deposits(NO_ACCOUNT, DEPOSITS_SINCE)).toEqual([]);
   });
 
   it('adds up like the venue: equity is the balance plus the open profit of the positions', async () => {
