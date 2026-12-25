@@ -140,7 +140,13 @@ describe('venue markets job', () => {
     minNotional: decimal('10'),
     maxLeverage: 40,
   };
-  const quiet: Instrument = { ...btc, market: perpAssetId(HYPERLIQUID, 'QUIET'), symbol: 'QUIET', venueRef: '7' };
+  const quiet: Instrument = {
+    ...btc,
+    market: perpAssetId(HYPERLIQUID, 'QUIET'),
+    symbol: 'QUIET',
+    venueRef: '7',
+    closeOnly: 'Too quiet',
+  };
 
   it('joins the markets of the network asked with their marks; a market without one has none', async () => {
     const markets = [
@@ -171,7 +177,7 @@ describe('venue markets job', () => {
         maxLeverage: 40,
         mark: '100000',
       },
-      expect.objectContaining({ symbol: 'QUIET', venueRef: '7', mark: null }),
+      expect.objectContaining({ symbol: 'QUIET', venueRef: '7', closeOnly: 'Too quiet', mark: null }),
     ]);
     await expect(readVenueMarkets([], { venue: HYPERLIQUID, network: 'mainnet' })).rejects.toThrow(/no venue adapter/u);
   });

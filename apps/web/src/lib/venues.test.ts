@@ -1,12 +1,10 @@
-import { accountVenue, tradingVenue } from '@defigents/api-contract';
+import { accountVenue } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import { hasAccount, PERP_VENUES, venueOnChain } from './venues.ts';
 
 describe('the perp venues of the pages', () => {
   it('describes every venue the API serves', () => {
     expect(Object.keys(PERP_VENUES)).toEqual(accountVenue.options);
-    const withOrders = Object.values(PERP_VENUES).filter((v) => v.orders);
-    expect(withOrders.map((v) => v.slug)).toEqual(tradingVenue.options);
   });
 
   it('finds the account of a wallet by the address the venue uses', () => {

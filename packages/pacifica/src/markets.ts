@@ -25,7 +25,7 @@ const COINS: ReadonlySet<string> = new Set(
 function whyNotOpened(market: RawMarket, price: RawPrice | undefined): string | undefined {
   if (!COINS.has(market.symbol)) return 'Only coins are traded on Pacifica from here';
   if (price === undefined || compareDecimals(price.volume_24h, LEAST_VOLUME) < 0) {
-    return 'Too little trades on this market on Pacifica: less than 250,000 USDC in the last day';
+    return 'This market trades too little on Pacifica: less than 250,000 USDC in the last day';
   }
   return undefined;
 }

@@ -299,10 +299,7 @@ describe('the Pacifica account of a managed wallet (Agents 8-3)', () => {
     });
   });
 
-  it('takes no orders yet, nor moves between spot and perp', async () => {
-    expect(errorCode(await alice.client.get(`${pacifica()}/markets`))).toBe('INVALID_INPUT');
-    expect(errorCode(await alice.client.get(`${pacifica()}/orders`))).toBe('INVALID_INPUT');
-    expect(errorCode(await alice.client.post(`${pacifica()}/orders`, {}))).toBe('INVALID_INPUT');
+  it('has no spot balance to move USDC from', async () => {
     const move = { amount: '1000000', direction: 'to-perp' };
     expect(errorCode(await alice.client.post(`${pacifica()}/class-transfers`, move))).toBe('INVALID_INPUT');
   });

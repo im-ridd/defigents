@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { tradingWalletParams, venueNetwork } from './agents.ts';
+import { venueWalletParams, venueNetwork } from './agents.ts';
 import { isoDate, uuid } from './common.ts';
 import { decimalString } from './portfolio.ts';
 
@@ -28,6 +28,8 @@ export const venueMarketView = z.object({
   /** Smallest order value, in USDC. */
   minNotional: decimalString,
   maxLeverage: z.number().int(),
+  /** Why no new position is opened there from here; null where it is. Open ones can always be closed. */
+  closeOnly: z.string().nullable(),
   /** The venue's mark now; null when it gives none. */
   mark: decimalString.nullable(),
 });
@@ -130,7 +132,7 @@ export type ClosePositionBody = z.infer<typeof closePositionBody>;
 export const protectPositionBody = z.object({ market, ...exitFields });
 export type ProtectPositionBody = z.infer<typeof protectPositionBody>;
 
-export const tradeOrderParams = tradingWalletParams.extend({ orderId: uuid });
+export const tradeOrderParams = venueWalletParams.extend({ orderId: uuid });
 
 export const tradeOrderStatus = z.enum([
   'pending',

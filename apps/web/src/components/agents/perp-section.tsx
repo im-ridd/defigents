@@ -37,12 +37,7 @@ import { TransferSheet } from './venue-transfer.tsx';
 
 /** How often live orders are read again while the engine works on them. */
 const ORDERS_POLL_MS = 4000;
-/**
- * While the perp section shows: how often the account (positions, PnL, margin) and the marks are
- * read again. The API keeps the marks 5 s, so the venue is asked at most that often for them.
- */
-const LIVE_POLL_MS = 5000;
-/** And the orders, also when none is live: a take profit or a stop may have filled meanwhile. */
+/** And while the perp section shows, also when none is live: a take profit or a stop may have filled meanwhile. */
 const ORDERS_LIVE_POLL_MS = 15_000;
 
 function Positions({
@@ -273,7 +268,7 @@ function CardSheets({
   if (markets.data) {
     return (
       <TradeSheet
-        venueName={venue.name}
+        venue={venue}
         markets={markets.data}
         free={account?.withdrawable ?? null}
         positions={account?.positions ?? []}
@@ -343,10 +338,10 @@ function PerpCard({
 
 /**
  * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d), for its
- * account on a venue that takes orders from here: its round buttons (Trade, Deposit, Withdraw,
- * Spot ↔ Perp; 3-10h), then a card with the account's figures, the guard, Flatten, and its positions
- * and orders in tabs. While it shows, the account and the marks are read again every 5 seconds, so
- * prices, PnL and the positions follow the market (3-10i). Enabling trading, depositing, withdrawing
+ * account on a venue: its round buttons (Trade, Deposit, Withdraw, Spot ↔ Perp; 3-10h), then a card
+ * with the account's figures, the guard, Flatten, and its positions and orders in tabs. While it
+ * shows, the account and the marks are read again every few seconds (`PerpVenue.pollMs`), so prices,
+ * PnL and the positions follow the market (3-10i). Enabling trading, depositing, withdrawing
  * and placing an order ask for the passkey; closing or protecting a position, cancelling an order,
  * Flatten and moving USDC between spot and perp do not. Deposits and withdrawals show up among the
  * wallet's sends. The account itself is read by the page, which shows its value in the hero.
@@ -377,8 +372,8 @@ export function PerpSection({
   const markets = useApiData(calls.markets, calls.key('markets'));
   const reload = account.reload;
   const orders = useOrders(calls, reload);
-  usePoll(reload, LIVE_POLL_MS, live);
-  usePoll(markets.reload, LIVE_POLL_MS, live);
+  usePoll(reload, venue.pollMs, live);
+  usePoll(markets.reload, venue.pollMs, live);
   usePoll(orders.reload, ORDERS_LIVE_POLL_MS, live);
   const guard = useApiData(calls.guard, calls.key('guard'));
   const [open, setOpen] = useState<Open>(null);

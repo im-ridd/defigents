@@ -83,8 +83,7 @@ export interface AccountActions {
   /** The trading key is being made and approved. */
   busy: boolean;
   onEnable: () => void;
-  /** Absent on the venues without orders from here. */
-  onTrade?: () => void;
+  onTrade: () => void;
   onOpen: (move: Move) => void;
 }
 
@@ -112,17 +111,14 @@ function TradeAction({
       />
     );
   }
-  const reason = venue.orders ? blocked : `Orders on ${venue.name} are not open yet`;
   return (
     <ActionButton
       label="Trade"
       icon={<TradeIcon />}
       primary
-      disabled={reason !== undefined}
-      title={reason}
-      onClick={() => {
-        actions.onTrade?.();
-      }}
+      disabled={blocked !== undefined}
+      title={blocked}
+      onClick={actions.onTrade}
     />
   );
 }

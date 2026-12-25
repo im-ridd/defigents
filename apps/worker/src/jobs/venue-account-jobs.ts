@@ -92,6 +92,7 @@ export async function readVenueMarkets(
       price: i.price,
       minNotional: i.minNotional,
       maxLeverage: i.maxLeverage,
+      ...(i.closeOnly === undefined ? {} : { closeOnly: i.closeOnly }),
       mark: byMarket.get(i.market) ?? null,
     })),
   };

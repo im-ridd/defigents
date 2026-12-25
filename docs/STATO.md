@@ -385,7 +385,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    controllo senza fondi (8-1, nessun blocco visto dal VPS); la 8-2, l'app con più DEX, è in produzione
    dallo stesso giorno (Hyperliquid identico, [ADR 0049](adr/0049-motore-e-api-per-piu-dex.md)). La 8-3, signer e conto Pacifica
    ([ADR 0050](adr/0050-conto-pacifica-nel-signer.md)), è in produzione
-   dallo stesso giorno: mancano lo sblocco del signer e la prova dell'utente con 15–20 USDC. Poi la 8-4, gli ordini a mano. Sostituisce la 5-3 di Agents 5.
+   dallo stesso giorno: mancano lo sblocco del signer e la prova dell'utente con 15–20 USDC. La 8-4, gli ordini a mano
+   ([ADR 0051](adr/0051-ordini-su-pacifica.md)), è sviluppata e aspetta l'ok al deploy (migrazione 0150): ordini fino a 20 USDC finché
+   il primo ordine vero non conferma che un ordine senza risposta si ritrova. Poi la 8-5, i bot. Sostituisce la 5-3 di Agents 5.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

@@ -138,7 +138,7 @@ describe('OrderSender where each order is an action', () => {
   it('does not open where the market can only be closed, and does close there', async () => {
     const h = setup();
     hold(h, HELD);
-    h.venue.instrument = { ...h.venue.instrument, closeOnly: 'Too little trades on this market' };
+    h.venue.instrument = { ...h.venue.instrument, closeOnly: 'This market trades too little' };
     const opening = h.store.add(buy());
     const closing = h.store.add(stop());
 
@@ -146,7 +146,7 @@ describe('OrderSender where each order is an action', () => {
 
     expect(h.store.get(opening).order).toMatchObject({
       status: 'rejected',
-      reason: 'Too little trades on this market',
+      reason: 'This market trades too little',
     });
     expect(h.store.status(closing)).toBe('open');
   });

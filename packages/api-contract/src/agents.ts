@@ -66,17 +66,12 @@ export const managedWalletParams = tenantParams.extend({ walletId: uuid });
 export const accountVenue = z.enum(['hyperliquid', 'pacifica']);
 export type AccountVenueSlug = z.infer<typeof accountVenue>;
 
-/** The ones it sends orders to: Pacifica's come with Agents 8-4. */
-export const tradingVenue = accountVenue.extract(['hyperliquid']);
-export type TradingVenueSlug = z.infer<typeof tradingVenue>;
-
 /** A managed wallet's account on a venue. */
 export const venueWalletParams = managedWalletParams.extend({ venue: accountVenue });
 export type VenueWalletParams = z.infer<typeof venueWalletParams>;
 
-/** The same where only the venues with orders answer. */
-export const tradingWalletParams = managedWalletParams.extend({ venue: tradingVenue });
-export type TradingWalletParams = z.infer<typeof tradingWalletParams>;
+/** The same where the account keeps a spot balance apart, to move USDC between the two. */
+export const spotVenueWalletParams = managedWalletParams.extend({ venue: accountVenue.extract(['hyperliquid']) });
 
 export const createManagedWalletBody = z.object({ name: walletName, goal: walletGoal });
 export type CreateManagedWalletBody = z.infer<typeof createManagedWalletBody>;

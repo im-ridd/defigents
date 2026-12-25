@@ -18,6 +18,7 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import {
   coinOf,
   EMPTY_EXITS,
+  endReason,
   estimateTicket,
   exitsOf,
   groupOrders,
@@ -37,6 +38,7 @@ import {
 import { withLiveClose, type ChartLevel } from '@/lib/price-chart.ts';
 import { maxTicketValue, ticketOutcome, type TicketOutcome } from '@/lib/ticket-outcome.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import type { PerpVenue } from '@/lib/venues.ts';
 import { ExitFields } from './exits.tsx';
 import { PriceChart } from './price-chart.tsx';
 import { SELECT } from './parts.tsx';
@@ -100,9 +102,16 @@ function bodyOf(form: FormState, draft: TicketDraft, market: VenueMarketView): P
 
 function MarketSelect({
   markets,
+  closeOnly,
   value,
   onChange,
-}: Readonly<{ markets: readonly VenueMarketView[]; value: string; onChange: (market: string) => void }>): JSX.Element {
+}: Readonly<{
+  markets: readonly VenueMarketView[];
+  /** How many more the venue has, where positions are not opened from here. */
+  closeOnly: number;
+  value: string;
+  onChange: (market: string) => void;
+}>): JSX.Element {
   return (
     <label className="block text-sm">
       <span className="font-medium text-zinc-200">Market</span>
@@ -119,6 +128,11 @@ function MarketSelect({
           </option>
         ))}
       </select>
+      {closeOnly > 0 ? (
+        <span className="mt-1 block text-xs text-zinc-500">
+          Coins with enough trades only: on the other {closeOnly} markets you can close, not open.
+        </span>
+      ) : null}
     </label>
   );
 }
@@ -392,7 +406,7 @@ function positiveOrNull(value: string | null): number | null {
  * after the passkey confirms it.
  */
 export function TradeSheet({
-  venueName,
+  venue,
   markets,
   free,
   positions,
@@ -400,7 +414,7 @@ export function TradeSheet({
   onClose,
   onPlace,
 }: Readonly<{
-  venueName: string;
+  venue: PerpVenue;
   markets: VenueMarketsResponse;
   loadCandles: LoadCandles;
   /** The account's free margin (withdrawable), in USDC; null while unknown. */
@@ -410,7 +424,8 @@ export function TradeSheet({
   onClose: () => void;
   onPlace: (body: PlaceOrderBody) => Promise<void>;
 }>): JSX.Element {
-  const first = markets.markets.find((m) => m.mark !== null) ?? markets.markets[0];
+  const openable = markets.markets.filter((m) => m.closeOnly === null);
+  const first = openable.find((m) => m.mark !== null) ?? openable[0];
   const [form, setForm] = useState<FormState>({
     market: first?.market ?? '',
     side: 'buy',
@@ -427,11 +442,11 @@ export function TradeSheet({
   const patch = (change: Partial<FormState>): void => {
     setForm((previous) => ({ ...previous, ...change }));
   };
-  const market = markets.markets.find((m) => m.market === form.market);
+  const market = openable.find((m) => m.market === form.market);
   if (!market) {
     return (
       <Sheet open onClose={onClose} title="Trade">
-        <Alert tone="warning">{venueName} lists no market right now.</Alert>
+        <Alert tone="warning">{venue.name} lists no market to trade right now.</Alert>
       </Sheet>
     );
   }
@@ -439,7 +454,8 @@ export function TradeSheet({
   const size = sizeOf(form, market);
   const draft = draftOf(form, size);
   const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
-  const funds = free === null ? undefined : { free, position: positions.find((p) => p.market === market.market) };
+  const position = positions.find((p) => p.market === market.market);
+  const funds = free === null ? undefined : { free, position, leverageOnlyUp: venue.leverageOnlyUp };
   const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional, funds);
   // Where the position starts: the limit, or the mark for a market order.
   const reference = form.type === 'limit' ? positiveOrNull(form.price) : positiveOrNull(market.mark);
@@ -459,13 +475,14 @@ export function TradeSheet({
   };
   const typed = form.amount.trim() !== '';
   return (
-    <Sheet open onClose={onClose} title={`Trade on ${venueName}`}>
+    <Sheet open onClose={onClose} title={`Trade on ${venue.name}`}>
       <div className="space-y-4">
         <MarketSelect
-          markets={markets.markets}
+          markets={openable}
+          closeOnly={markets.markets.length - openable.length}
           value={form.market}
           onChange={(next) => {
-            const chosen = markets.markets.find((m) => m.market === next);
+            const chosen = openable.find((m) => m.market === next);
             patch({ market: next, leverage: Math.min(form.leverage, chosen?.maxLeverage ?? 1) });
           }}
         />
@@ -509,7 +526,7 @@ export function TradeSheet({
           }}
         />
         <ExitFields
-          venueName={venueName}
+          venueName={venue.name}
           draft={form.exits}
           onChange={(change) => {
             setForm((previous) => ({ ...previous, exits: { ...previous.exits, ...change } }));
@@ -564,7 +581,7 @@ function OrderRow({
   const notes = [
     formatDay(order.createdAt, true),
     origin ?? '',
-    order.reason && !live ? order.reason : '',
+    endReason(order),
     timing === '' ? '' : timingNote,
   ].filter((part) => part !== '');
   return (

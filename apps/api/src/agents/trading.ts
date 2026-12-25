@@ -52,7 +52,7 @@ import type { ListedMarket } from './bot-view.ts';
 import type { Signer } from './signer-client.ts';
 import { historyFills, historyFunding, historyResponse, namedOrders } from './trade-history.ts';
 import { flattenView, tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
-import { ORDER_VENUES, servedVenue, venueWallet, type TradingWalletPath, type VenueWallet } from './trading-venues.ts';
+import { SERVED_VENUES, servedVenue, venueWallet, type VenueWallet, type VenueWalletPath } from './trading-venues.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
 /** A market as a live bot starts on it (Agents 4-7). */
@@ -119,7 +119,13 @@ function instrumentOf(venue: TradingVenue, market: VenueMarketResult): Instrumen
         : { kind: 'significant', figures: market.price.figures, maxDecimals: market.price.maxDecimals },
     minNotional: decimal(market.minNotional),
     maxLeverage: market.maxLeverage,
+    ...(market.closeOnly === undefined ? {} : { closeOnly: market.closeOnly }),
   };
+}
+
+/** The most an order that opens risk may be worth on the venue: its own cap where it is lower than the platform's. */
+function openingCap({ openingCap: cap }: TradingVenue): DecimalString {
+  return cap !== null && compareDecimals(cap, MAX_ORDER_NOTIONAL) < 0 ? cap : MAX_ORDER_NOTIONAL;
 }
 
 function notTraded(venue: TradingVenue): NotFoundError {
@@ -192,7 +198,7 @@ export class TradingService {
     this.#now = deps.now ?? (() => new Date());
   }
 
-  async markets(session: SessionContext, at: TradingWalletPath): Promise<VenueMarketsResponse> {
+  async markets(session: SessionContext, at: VenueWalletPath): Promise<VenueMarketsResponse> {
     const { venue } = await this.#read(session, at);
     const { markets } = await this.#readMarkets(venue);
     return {
@@ -205,20 +211,17 @@ export class TradingService {
         price: m.price,
         minNotional: m.minNotional,
         maxLeverage: Math.min(m.maxLeverage, MAX_LEVERAGE),
+        closeOnly: m.closeOnly ?? null,
         mark: m.mark,
       })),
-      maxOrderNotional: MAX_ORDER_NOTIONAL,
+      maxOrderNotional: openingCap(venue),
       maxLeverage: MAX_LEVERAGE,
       slippageBps: DEFAULT_TICKET_OPTIONS.slippageBps,
     };
   }
 
   /** A listed market's candles for the ticket's chart, shared by everyone for half a minute. */
-  async candles(
-    session: SessionContext,
-    at: TradingWalletPath,
-    query: VenueCandlesQuery,
-  ): Promise<VenueCandlesResponse> {
+  async candles(session: SessionContext, at: VenueWalletPath, query: VenueCandlesQuery): Promise<VenueCandlesResponse> {
     const { venue } = await this.#read(session, at);
     const { markets } = await this.#readMarkets(venue);
     if (!markets.some((m) => m.asset === query.market)) throw notTraded(venue);
@@ -278,7 +281,7 @@ export class TradingService {
     return candles;
   }
 
-  async orders(session: SessionContext, at: TradingWalletPath): Promise<TradeOrdersResponse> {
+  async orders(session: SessionContext, at: VenueWalletPath): Promise<TradeOrdersResponse> {
     const { ctx, venue } = await this.#read(session, at);
     const orders = await this.#deps.repository.orders(ctx, at.walletId, venue.venue, this.#deps.network);
     const flatten = await this.#latestFlatten(ctx, at.walletId, venue, this.#later(-FLATTEN_SHOWN_MS));
@@ -286,7 +289,7 @@ export class TradingService {
   }
 
   /** The wallet's closed positions on the venue, rebuilt from its fills (3-10e). */
-  async history(session: SessionContext, at: TradingWalletPath): Promise<TradeHistoryResponse> {
+  async history(session: SessionContext, at: VenueWalletPath): Promise<TradeHistoryResponse> {
     const { ctx, venue } = await this.#read(session, at);
     const { walletId } = at;
     const { fills, funding } = await this.#deps.repository.history(ctx, walletId, venue.venue, this.#deps.network);
@@ -300,12 +303,13 @@ export class TradingService {
     return historyResponse(closed, orders);
   }
 
-  async place(session: SessionContext, at: TradingWalletPath, body: PlaceOrderBody): Promise<PlacedOrderResponse> {
+  async place(session: SessionContext, at: VenueWalletPath, body: PlaceOrderBody): Promise<PlacedOrderResponse> {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, at.tenantId, true);
     const wallet = await this.#readyToTrade(ctx, walletId, venue);
     const { instrument, mark } = await this.#market(venue, body.market);
+    if (instrument.closeOnly !== undefined) throw new InvalidOrderError(instrument.closeOnly);
     const leverage = Math.min(body.leverage, instrument.maxLeverage, MAX_LEVERAGE);
     const ticket = buildTicket(instrument, mark, {
       side: body.side,
@@ -316,7 +320,7 @@ export class TradingService {
       reduceOnly: false,
       ...exitInput(body, this.#now()),
     });
-    this.#checkValue(instrument, ticket);
+    this.#checkValue(venue, instrument, ticket);
     const mandate = ticketMandate(randomUUID(), instrument, ticket, leverage, this.#later(MANDATE_TTL_MS));
     const entryId = randomUUID();
     const orders: NewTradeOrder[] = [
@@ -368,7 +372,7 @@ export class TradingService {
   }
 
   /** Closes the position on a market, whole or a share of it, with a reduce-only market order. */
-  async close(session: SessionContext, at: TradingWalletPath, body: ClosePositionBody): Promise<PlacedOrderResponse> {
+  async close(session: SessionContext, at: VenueWalletPath, body: ClosePositionBody): Promise<PlacedOrderResponse> {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, at.tenantId, false);
@@ -415,11 +419,7 @@ export class TradingService {
    * Exits added to a position already open: a stop, take profits, the exits the engine keeps. They
    * only reduce it: no passkey, allowed while paused.
    */
-  async protect(
-    session: SessionContext,
-    at: TradingWalletPath,
-    body: ProtectPositionBody,
-  ): Promise<PlacedOrderResponse> {
+  async protect(session: SessionContext, at: VenueWalletPath, body: ProtectPositionBody): Promise<PlacedOrderResponse> {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, at.tenantId, false);
@@ -451,7 +451,7 @@ export class TradingService {
     return { orders: rows.map(tradeOrderView) };
   }
 
-  async cancel(session: SessionContext, at: TradingWalletPath, orderId: string): Promise<void> {
+  async cancel(session: SessionContext, at: VenueWalletPath, orderId: string): Promise<void> {
     const { walletId } = at;
     const ctx = await this.#deps.access.manager(session, at.tenantId, false);
     await this.#wallet(ctx, walletId, servedVenue(at.venue));
@@ -469,7 +469,7 @@ export class TradingService {
    * position at the market until the account is flat. It only reduces risk: no passkey, allowed while paused, and the
    * wallet is not paused by it.
    */
-  async flatten(session: SessionContext, at: TradingWalletPath): Promise<FlattenResponse> {
+  async flatten(session: SessionContext, at: VenueWalletPath): Promise<FlattenResponse> {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, at.tenantId, false);
@@ -495,7 +495,7 @@ export class TradingService {
       ]);
     }
     const wallets = new Set<string>();
-    for (const venue of ORDER_VENUES) {
+    for (const venue of SERVED_VENUES) {
       const open = await this.#deps.repository.flatten(ctx, {
         walletId: null,
         venue,
@@ -509,7 +509,7 @@ export class TradingService {
   }
 
   /** The guard's thresholds: one set per wallet, the same on every venue. */
-  async guard(session: SessionContext, at: TradingWalletPath): Promise<LiquidationGuardResponse> {
+  async guard(session: SessionContext, at: VenueWalletPath): Promise<LiquidationGuardResponse> {
     const { ctx } = await this.#read(session, at);
     const stored = await this.#deps.repository.guard(ctx, at.walletId);
     return { ...stored.guard, defaults: stored.defaults };
@@ -521,7 +521,7 @@ export class TradingService {
    */
   async setGuard(
     session: SessionContext,
-    at: TradingWalletPath,
+    at: VenueWalletPath,
     body: LiquidationGuardBody,
   ): Promise<LiquidationGuardResponse> {
     const { walletId } = at;
@@ -563,7 +563,7 @@ export class TradingService {
   }
 
   /** Every member may read: the venue of the path and the wallet with its account there. */
-  async #read(session: SessionContext, at: TradingWalletPath): Promise<{ ctx: TenantContext; venue: TradingVenue }> {
+  async #read(session: SessionContext, at: VenueWalletPath): Promise<{ ctx: TenantContext; venue: TradingVenue }> {
     await this.#deps.access.member(session, at.tenantId);
     const ctx = { tenantId: at.tenantId, userId: session.userId };
     const venue = servedVenue(at.venue);
@@ -601,12 +601,13 @@ export class TradingService {
     return new Date(this.#now().getTime() + ms);
   }
 
-  #checkValue(instrument: Instrument, ticket: Ticket): void {
+  #checkValue(venue: TradingVenue, instrument: Instrument, ticket: Ticket): void {
     if (compareDecimals(ticket.notional, instrument.minNotional) < 0) {
       throw new InvalidOrderError(`An order must be worth at least ${instrument.minNotional} USDC`);
     }
-    if (compareDecimals(ticket.notional, MAX_ORDER_NOTIONAL) > 0) {
-      throw new PlatformLimitError(`An order may be worth at most ${MAX_ORDER_NOTIONAL} USDC for now`);
+    const cap = openingCap(venue);
+    if (compareDecimals(ticket.notional, cap) > 0) {
+      throw new PlatformLimitError(`An order may be worth at most ${cap} USDC for now`);
     }
   }
 

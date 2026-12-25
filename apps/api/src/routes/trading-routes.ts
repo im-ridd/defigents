@@ -12,7 +12,7 @@ import {
   venueCandlesQuery,
   venueCandlesResponse,
   venueMarketsResponse,
-  tradingWalletParams,
+  venueWalletParams,
 } from '@defigents/api-contract';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -35,7 +35,7 @@ export function registerTradingRoutes(
   const typed = app.withTypeProvider<ZodTypeProvider>();
   typed.get(
     `${venue}/markets`,
-    { schema: { tags, params: tradingWalletParams, response: { 200: venueMarketsResponse } } },
+    { schema: { tags, params: venueWalletParams, response: { 200: venueMarketsResponse } } },
     (request) => trading.markets(requireSession(request), request.params),
   );
   typed.get(
@@ -43,7 +43,7 @@ export function registerTradingRoutes(
     {
       schema: {
         tags,
-        params: tradingWalletParams,
+        params: venueWalletParams,
         querystring: venueCandlesQuery,
         response: { 200: venueCandlesResponse },
       },
@@ -52,17 +52,17 @@ export function registerTradingRoutes(
   );
   typed.get(
     `${venue}/orders`,
-    { schema: { tags, params: tradingWalletParams, response: { 200: tradeOrdersResponse } } },
+    { schema: { tags, params: venueWalletParams, response: { 200: tradeOrdersResponse } } },
     (request) => trading.orders(requireSession(request), request.params),
   );
   typed.get(
     `${venue}/history`,
-    { schema: { tags, params: tradingWalletParams, response: { 200: tradeHistoryResponse } } },
+    { schema: { tags, params: venueWalletParams, response: { 200: tradeHistoryResponse } } },
     (request) => trading.history(requireSession(request), request.params),
   );
   typed.post(
     `${venue}/orders`,
-    { schema: { tags, params: tradingWalletParams, body: placeOrderBody, response: { 201: placedOrderResponse } } },
+    { schema: { tags, params: venueWalletParams, body: placeOrderBody, response: { 201: placedOrderResponse } } },
     async (request, reply) => {
       const placed = await trading.place(requireSession(request), request.params, request.body);
       return reply.code(201).send(placed);
@@ -71,7 +71,7 @@ export function registerTradingRoutes(
   typed.post(
     `${venue}/positions/close`,
     {
-      schema: { tags, params: tradingWalletParams, body: closePositionBody, response: { 201: placedOrderResponse } },
+      schema: { tags, params: venueWalletParams, body: closePositionBody, response: { 201: placedOrderResponse } },
     },
     async (request, reply) => {
       const placed = await trading.close(requireSession(request), request.params, request.body);
@@ -81,7 +81,7 @@ export function registerTradingRoutes(
   typed.post(
     `${venue}/positions/protect`,
     {
-      schema: { tags, params: tradingWalletParams, body: protectPositionBody, response: { 201: placedOrderResponse } },
+      schema: { tags, params: venueWalletParams, body: protectPositionBody, response: { 201: placedOrderResponse } },
     },
     async (request, reply) => {
       const placed = await trading.protect(requireSession(request), request.params, request.body);
@@ -99,14 +99,14 @@ export function registerTradingRoutes(
   );
   typed.post(
     `${venue}/flatten`,
-    { schema: { tags, params: tradingWalletParams, response: { 201: flattenResponse } } },
+    { schema: { tags, params: venueWalletParams, response: { 201: flattenResponse } } },
     async (request, reply) => {
       return reply.code(201).send(await trading.flatten(requireSession(request), request.params));
     },
   );
   typed.get(
     `${venue}/guard`,
-    { schema: { tags, params: tradingWalletParams, response: { 200: liquidationGuardResponse } } },
+    { schema: { tags, params: venueWalletParams, response: { 200: liquidationGuardResponse } } },
     (request) => trading.guard(requireSession(request), request.params),
   );
   typed.put(
@@ -114,7 +114,7 @@ export function registerTradingRoutes(
     {
       schema: {
         tags,
-        params: tradingWalletParams,
+        params: venueWalletParams,
         body: liquidationGuardBody,
         response: { 200: liquidationGuardResponse },
       },

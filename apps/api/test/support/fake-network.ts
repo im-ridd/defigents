@@ -79,6 +79,9 @@ export class FakeTransferNetwork implements TransferNetwork {
  * signed actions posted. An approved trading key shows up among the account's API wallets, but on
  * Pacifica, which tells them only to the account itself.
  */
+/** The market is the venue's: its id starts with the venue's. */
+const isOn = (venue: string, { asset }: { readonly asset: string }): boolean => asset.startsWith(`${venue}/`);
+
 export class FakeVenueGateway implements VenueGateway {
   readonly submitted: SubmitVenueActionData[] = [];
   readonly reads: ReadVenueAccountData[] = [];
@@ -90,7 +93,10 @@ export class FakeVenueGateway implements VenueGateway {
   down = false;
   readonly #agents = new Map<string, { address: string; validUntil: number | null }>();
   readonly marketReads: ReadVenueMarketsData[] = [];
-  /** The markets the venue lists: BTC as Hyperliquid describes it, and a market without a price. */
+  /**
+   * The markets each venue lists: on Hyperliquid BTC as it describes it and a market without a price,
+   * on Pacifica SOL and a stock, which is only closed there.
+   */
   listed: VenueMarketResult[] = [
     {
       asset: 'venue:hyperliquid/perp:BTC',
@@ -114,13 +120,36 @@ export class FakeVenueGateway implements VenueGateway {
       maxLeverage: 3,
       mark: null,
     },
+    {
+      asset: 'venue:pacifica/perp:SOL',
+      symbol: 'SOL',
+      venueRef: 'SOL',
+      kind: 'perp',
+      lot: '0.01',
+      price: { kind: 'tick', tick: '0.01' },
+      minNotional: '10',
+      maxLeverage: 20,
+      mark: '100',
+    },
+    {
+      asset: 'venue:pacifica/perp:NVDA',
+      symbol: 'NVDA',
+      venueRef: 'NVDA',
+      kind: 'perp',
+      lot: '0.001',
+      price: { kind: 'tick', tick: '0.01' },
+      minNotional: '10',
+      maxLeverage: 10,
+      closeOnly: 'Only coins are traded on Pacifica from here',
+      mark: '200',
+    },
   ];
 
   markets(data: ReadVenueMarketsData): Promise<ReadVenueMarketsResult> {
     if (this.down)
       return Promise.reject(new VenueUnavailableError('Hyperliquid cannot be reached right now: try again later'));
     this.marketReads.push(data);
-    return Promise.resolve({ markets: this.listed });
+    return Promise.resolve({ markets: this.listed.filter((m) => isOn(data.venue, m)) });
   }
 
   readonly candleReads: ReadVenueCandlesData[] = [];
@@ -141,7 +170,7 @@ export class FakeVenueGateway implements VenueGateway {
   /** The account's equity and its spot USDC. */
   equity = '250.5';
   spotQuote = '0';
-  /** The account's positions: a long on BTC. */
+  /** The positions of the account on each venue: a long on Hyperliquid's BTC. */
   positions: ReadVenueAccountResult['positions'] = [
     {
       asset: 'venue:hyperliquid/perp:BTC',
@@ -165,7 +194,7 @@ export class FakeVenueGateway implements VenueGateway {
       withdrawable: '200',
       marginUsed: '50.5',
       spotQuote: this.spotQuote,
-      positions: this.positions,
+      positions: this.positions.filter((p) => isOn(data.venue, p)),
       tradingKeys: data.venue === 'venue:pacifica' ? null : this.#listed(agent),
     });
   }

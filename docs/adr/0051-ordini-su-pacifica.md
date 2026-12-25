@@ -36,6 +36,9 @@ Il motore è nato su Hyperliquid e dava per scontate quattro cose che su Pacific
   lasciarne uno di troppo.
 - **Le vendite si leggono solo quando serve:** se saldo e posizioni non sono cambiati, niente può essere stato scambiato. Il motore ha
   70 crediti al minuto per le letture. Gli ordini non aspettano mai.
+- **Le pagine hanno un budget a parte**, 50 crediti al minuto nel worker, e rileggono ogni 15 secondi. Mercati, prezzi e candele sono
+  condivisi fra chi guarda. La somma con il motore può superare i 100 crediti: accettato, perché nessuno dei due li usa tutti di
+  continuo e una lettura rifiutata si ripete.
 - **Mercati:** si apre solo su monete di un elenco scritto a mano, con almeno 250.000 dollari di scambi nelle 24 ore. Su tutti gli altri
   (azioni, materie prime, monete poco trattate) si può solo chiudere.
 - **Tetto di 20 USDC** per gli ordini che aprono, scritto accanto al DEX (`TradingVenue.openingCap`): lo applicano API e motore. Il tetto

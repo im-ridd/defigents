@@ -74,7 +74,7 @@ function venue(fetch: FetchFn, clock: Clock = new ManualClock(recordedAt.getTime
   return new PacificaVenue({
     id: 'pacifica-venue',
     network: 'mainnet',
-    api: new PacificaApi(reads),
+    api: new PacificaApi({ ...reads, clock }),
     orders: new PacificaOrdersApi(reads),
     exchange: new PacificaExchange({ http: http(PACIFICA_REFUSAL_STATUSES), network: 'mainnet' }),
     clock,
@@ -320,7 +320,7 @@ describe('PacificaVenue reads (recorded on a public account)', () => {
     });
     expect(bySymbol.get('BTC')?.closeOnly).toBeUndefined();
     expect(bySymbol.get('SOL')?.closeOnly).toBeUndefined();
-    expect(bySymbol.get('DOGE')?.closeOnly).toMatch(/Too little trades/);
+    expect(bySymbol.get('DOGE')?.closeOnly).toMatch(/trades too little/);
     expect(bySymbol.get('NVDA')?.closeOnly).toMatch(/Only coins/);
     expect(bySymbol.get('XAU')?.closeOnly).toMatch(/Only coins/);
     expect(bySymbol.has('SOL-USDC')).toBe(false);

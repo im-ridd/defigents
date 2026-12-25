@@ -14,9 +14,9 @@ export const PACIFICA_READ_STATUSES = [404] as const;
 
 /**
  * What a reading costs of the credits each address has (about 100 a minute without a key), as
- * measured on 2026-12-25: past orders, trades and funding are ten times a plain reading.
+ * measured on 2026-12-25: past orders, trades, funding and candles are ten times a plain reading.
  */
-export const PACIFICA_CREDITS = { plain: 1, prices: 2, history: 10 } as const;
+export const PACIFICA_CREDITS = { plain: 1, prices: 2, history: 10, candles: 12 } as const;
 
 export const Decimal = z
   .string()

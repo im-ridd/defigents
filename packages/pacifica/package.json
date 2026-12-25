@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "record-fixtures": "node scripts/record-fixtures.ts",
-    "record-engine-fixtures": "node scripts/record-engine-fixtures.ts"
+    "record-engine-fixtures": "node scripts/record-engine-fixtures.ts",
+    "record-candle-fixtures": "node scripts/record-candle-fixtures.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

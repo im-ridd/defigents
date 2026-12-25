@@ -489,6 +489,8 @@ export const venueMarketResult = z.object({
   ]),
   minNotional: positiveDecimal,
   maxLeverage: z.number().int().min(1).max(200),
+  /** Why no new position is opened there: open ones can only be closed. */
+  closeOnly: z.string().min(1).max(200).optional(),
   mark: positiveDecimal.nullable(),
 });
 export type VenueMarketResult = z.infer<typeof venueMarketResult>;

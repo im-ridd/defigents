@@ -4,6 +4,7 @@ import {
   bpsOf,
   coinOf,
   EMPTY_EXITS,
+  endReason,
   estimateTicket,
   exitsOf,
   groupOrders,
@@ -27,6 +28,7 @@ const BTC: VenueMarketView = {
   price: { kind: 'significant', figures: 5, maxDecimals: 1 },
   minNotional: '10',
   maxLeverage: 20,
+  closeOnly: null,
   mark: '100000',
 };
 
@@ -130,16 +132,30 @@ describe('the ticket before it is sent', () => {
   it('asks for the margin the order takes, none for what closes a position held the other way (3-10g)', () => {
     const estimate = estimateTicket(draft, '100000', 100);
     if (estimate === null) throw new Error('no estimate');
-    const short = { side: 'short' as const, size: '0.0006' };
+    const short = { side: 'short' as const, size: '0.0006', leverage: '3' };
     expect(marginNeeded(draft, estimate, undefined)).toBeCloseTo(20.2);
     expect(marginNeeded(draft, estimate, short)).toBeCloseTo(8.08);
     expect(marginNeeded(draft, estimate, { side: 'short', size: '0.01' })).toBe(0);
     expect(marginNeeded(draft, estimate, { side: 'long', size: '0.01' })).toBeCloseTo(20.2);
     const funded = (free: string, position?: typeof short) =>
-      ticketProblem(draft, BTC, estimate, '500', { free, position });
+      ticketProblem(draft, BTC, estimate, '500', { free, position, leverageOnlyUp: false });
     expect(funded('25')).toBeUndefined();
     expect(funded('10')).toMatch(/^Needs about \$20\.20 of margin and \$10\.00 is free/u);
     expect(funded('10', short)).toBeUndefined();
+  });
+
+  it('asks for at least the leverage of the position held, where it can only go up (Agents 8-4)', () => {
+    const estimate = estimateTicket(draft, '100000', 100);
+    const held = (leverage: string | null, leverageOnlyUp: boolean) =>
+      ticketProblem(draft, BTC, estimate, '500', {
+        free: '100',
+        position: { side: 'long', size: '0.001', leverage },
+        leverageOnlyUp,
+      });
+    expect(held('8', true)).toMatch(/at least 8x/u);
+    expect(held('8', false)).toBeUndefined();
+    expect(held('5', true)).toBeUndefined();
+    expect(held(null, true)).toBeUndefined();
   });
 });
 
@@ -225,6 +241,15 @@ describe('positions and orders', () => {
     expect(orderState(order({ status: 'rejected' })).tone).toBe('bad');
     expect(orderState(order({ type: 'trailing', price: null })).label).toBe('Watching');
     expect(orderState(order({ status: 'pending', managedBy: order({}).id })).label).toBe('After the fill');
+  });
+
+  it('says why an order ended, a lost one in plain words', () => {
+    expect(endReason(order({ status: 'open', reason: 'later' }))).toBe('');
+    expect(endReason(order({ status: 'filled' }))).toBe('');
+    expect(endReason(order({ status: 'rejected', reason: 'Insufficient margin' }))).toBe('Insufficient margin');
+    expect(endReason(order({ status: 'rejected', reason: 'never-arrived' }))).toBe(
+      'no answer to the send, and the venue does not list it',
+    );
   });
 
   it('describes the exits the engine keeps, with where their stop is now', () => {

@@ -1,6 +1,8 @@
-import { compareDecimals, decimal, type DecimalString } from '@defigents/core';
+import { compareDecimals, decimal, type DecimalString, type VenueCandleInterval } from '@defigents/core';
+import { systemClock, type Clock } from '@defigents/providers';
 import { z } from 'zod';
 import { Decimal, PACIFICA_CREDITS, PacificaReader, type PacificaReaderOptions } from './reader.ts';
+import { Recent } from './recent.ts';
 
 /**
  * Pacifica's accounts and markets as Agents reads them (Agents 8-3): an account, its positions and
@@ -8,6 +10,9 @@ import { Decimal, PACIFICA_CREDITS, PacificaReader, type PacificaReaderOptions }
  */
 
 const ZERO = decimal('0');
+/** The markets hardly change; their prices are asked for by several at once (the account, the ticket). */
+const MARKETS_FOR_MS = 10 * 60_000;
+const PRICES_FOR_MS = 2000;
 
 const Account = z.object({
   /** Deposits plus everything realized: it changes with every trade, funding payment and transfer. */
@@ -43,6 +48,8 @@ const Price = z.object({
   volume_24h: Decimal,
   timestamp: z.number().int().positive(),
 });
+/** A candle made of trades; `t` is when it starts. */
+const Candle = z.object({ t: z.number().int().positive(), o: Decimal, h: Decimal, l: Decimal, c: Decimal });
 const ValuePoint = z.object({ account_equity: Decimal, timestamp: z.number().int().positive() });
 
 const answer = <T extends z.ZodType>(data: T) => z.object({ success: z.literal(true), data });
@@ -52,6 +59,7 @@ export type RawPosition = z.infer<typeof Position>;
 export type RawMarketSettings = z.infer<typeof MarketSettings>;
 export type RawMarket = z.infer<typeof Market>;
 export type RawPrice = z.infer<typeof Price>;
+export type RawCandle = z.infer<typeof Candle>;
 export type RawValuePoint = z.infer<typeof ValuePoint>;
 
 /** Zero or less: the account would survive any price (its margin covers the whole position). */
@@ -60,13 +68,20 @@ export function liquidationPriceOf(position: Pick<RawPosition, 'liquidation_pric
   return price !== null && compareDecimals(price, ZERO) > 0 ? price : null;
 }
 
-export type PacificaApiOptions = PacificaReaderOptions;
+export interface PacificaApiOptions extends PacificaReaderOptions {
+  readonly clock?: Clock | undefined;
+}
 
 export class PacificaApi {
   readonly #reader: PacificaReader;
+  readonly #markets: Recent<readonly RawMarket[]>;
+  readonly #prices: Recent<readonly RawPrice[]>;
 
   constructor(options: PacificaApiOptions) {
+    const clock = options.clock ?? systemClock;
     this.#reader = new PacificaReader(options);
+    this.#markets = new Recent(() => this.#readMarkets(), MARKETS_FOR_MS, clock);
+    this.#prices = new Recent(() => this.#readPrices(), PRICES_FOR_MS, clock);
   }
 
   /** Null for an address that never deposited. */
@@ -99,16 +114,38 @@ export class PacificaApi {
     return new Map(data.margin_settings.map((s) => [s.symbol, s]));
   }
 
-  async markets(): Promise<RawMarket[]> {
+  /** Every market, read again after ten minutes. */
+  markets(): Promise<readonly RawMarket[]> {
+    return this.#markets.get();
+  }
+
+  /** Every market's price, at most two seconds old. */
+  prices(): Promise<readonly RawPrice[]> {
+    return this.#prices.get();
+  }
+
+  async #readMarkets(): Promise<readonly RawMarket[]> {
     return (await this.#reader.read({ path: '/info', schema: answer(z.array(Market)), what: 'markets' })).data;
   }
 
-  async prices(): Promise<RawPrice[]> {
+  async #readPrices(): Promise<readonly RawPrice[]> {
     const { data } = await this.#reader.read({
       path: '/info/prices',
       schema: answer(z.array(Price)),
       what: 'prices',
       credits: PACIFICA_CREDITS.prices,
+    });
+    return data;
+  }
+
+  /** The candles that start between the two times, in milliseconds. */
+  async candles(symbol: string, interval: VenueCandleInterval, from: number, to: number): Promise<RawCandle[]> {
+    const { data } = await this.#reader.read({
+      path: '/kline',
+      query: { symbol, interval, start_time: from, end_time: to },
+      schema: answer(z.array(Candle)),
+      what: 'candles',
+      credits: PACIFICA_CREDITS.candles,
     });
     return data;
   }

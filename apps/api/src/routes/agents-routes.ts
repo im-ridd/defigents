@@ -17,8 +17,8 @@ import {
   operatorSignerResponse,
   signerPassphraseBody,
   signerUnlockBody,
+  spotVenueWalletParams,
   tenantParams,
-  tradingWalletParams,
   transferBody,
   transferQuoteResponse,
   updateManagedWalletBody,
@@ -238,7 +238,7 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
     );
     app.post(
       `${venue}/class-transfers`,
-      { schema: { tags, params: tradingWalletParams, body: venueClassTransferBody, response: { 200: ok } } },
+      { schema: { tags, params: spotVenueWalletParams, body: venueClassTransferBody, response: { 200: ok } } },
       async (request) => {
         await venueAccounts.classTransfer(requireSession(request), request.params, request.body);
         return { ok: true as const };

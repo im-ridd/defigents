@@ -32,9 +32,8 @@ import { ok, request } from './api.ts';
 import { cacheKey } from './use-api-data.ts';
 
 /**
- * What a managed wallet can ask of its account on a venue (Agents 3, ADR 0049). Everything but the
- * account, its trading key and its deposits and withdrawals needs a venue with orders
- * (`PerpVenue.orders`): the API refuses it elsewhere.
+ * What a managed wallet can ask of its account on a venue (Agents 3, ADR 0049). Moving USDC between
+ * spot and perp needs a venue that keeps the two apart (`PerpVenue.spotBalance`).
  */
 export interface VenueApi {
   /** The cache key of one of its reads, the same for every component that shows it. */

@@ -2,7 +2,7 @@
 
 - **Stato:** confermato il 2026-12-25 con le sei scelte qui sotto. Fatta la 8-1, senza la prova con i fondi. **8-2 in
   produzione dal 2026-12-25** (d9ed400a). **8-3 in produzione dallo stesso
-  giorno** (23d466a8), in attesa della prova dell'utente.
+  giorno** (23d466a8), in attesa della prova dell'utente. **8-4 sviluppata il 2026-12-25**, da mettere in produzione.
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
   (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
 - **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
@@ -91,11 +91,25 @@ un'operazione). Una correzione dopo il deploy chiede un secondo sblocco.
   liquidazione, pausa se qualcun altro opera sul conto, avvisi Telegram con il nome del DEX.
 - **8-4b, interfaccia:** *Trade*, posizioni, ordini, storico, *Protect*, *Close* e grafico del prezzo di Pacifica. *Flatten all* chiude
   su tutti i DEX.
-- **Sempre uno stop sulla piattaforma** per ogni posizione, come oggi: protegge anche a motore fermo.
+- **Gli stop stanno sulla piattaforma**, come su Hyperliquid: proteggono anche a motore fermo. Come lì, non sono obbligatori.
 - **Finito quando** l'utente ha aperto una posizione da circa 15 USDC con stop e take profit, spostato lo stop e chiuso tutto, e la
   ricerca di un ordine senza risposta è verificata su quell'ordine: solo allora si toglie il limite di 20 USDC.
+- **Sviluppata il 2026-12-25** ([ADR 0051](../adr/0051-ordini-su-pacifica.md)). Cosa c'è da sapere:
+  - Si aprono solo sette monete: BTC, ETH, SOL, XRP, HYPE, ZEC e LIT. Sono quelle con abbastanza scambi oggi, e l'elenco si aggiorna da
+    solo. Sugli altri 73 mercati si può solo chiudere.
+  - Con una posizione aperta la leva si può solo alzare: il modulo lo dice prima dell'invio.
+  - La pagina rilegge prezzi e posizioni ogni 15 secondi, non ogni 5, per restare nei crediti di Pacifica.
+  - I due elenchi di DEX dell'ADR 0050 (dove c'è un conto, dove si mandano ordini) ora sono uno solo.
+- **Confronti fatti:** la pagina di Hyperliquid è la stessa di prima (28 passi, stesse 17 richieste; cambia solo la frase mostrata
+  quando non c'è nessun mercato). Le azioni preparate per Pacifica passano dal controllo del signer e ne escono uguali.
+- **Deploy:** senza posizioni aperte, con la migrazione 0150. Il codice del signer non cambia, quindi non va sbloccato di nuovo.
+- **Prova dell'utente**, dopo quella della 8-3: nella sezione Perp di Pacifica, *Trade* da circa 15 USDC con stop e take profit; poi
+  spostare lo stop con *Protect* e chiudere con *Close*. Si guarda nei dati di produzione se l'ordine si ritrova con il nostro id, se
+  stop e take profit spariscono da soli e se il secondo stop si aggiunge al primo o lo sostituisce.
 
 ### 8-5 — Bot su Pacifica
+- **Prima serve una chiave API gratuita di Pacifica** (300 crediti al minuto invece di 100): oggi motore, pagine e bot in paper si
+  dividono i crediti dello stesso indirizzo, e con un bot che opera non bastano.
 - All'avvio di un bot si sceglie il DEX. Vale per i bot su una moneta sola, in paper e live.
 - **I segnali restano sulle candele di Hyperliquid**, le stesse dei backtest. Ordini, stop e costi usano prezzi e commissioni di
   Pacifica. Il bot non entra se i due prezzi distano più dell'1%.
@@ -115,6 +129,8 @@ Ogni blocco si chiude con i controlli del progetto verdi, un commit e, con l'ok 
    signer li conta già così.
 5. **Margine isolato** di partenza, come su Hyperliquid.
 6. **Bot dopo il primo live su Hyperliquid**, con i segnali di Hyperliquid.
+7. **Codice invito dell'utente:** solo per gli altri utenti dell'app, non sul suo wallet. Oggi l'app non ne collega nessuno. Si aggiunge
+   quando l'app si apre ad altri, come scelta visibile e non automatica; chiede una modifica al signer e quindi uno sblocco.
 
 ## Rischi
 - **I fondi stanno su Pacifica**, che è ancora in "closed beta": può fermarsi o limitare i prelievi. Tenerci solo ciò che serve.
@@ -128,5 +144,6 @@ Ogni blocco si chiude con i controlli del progetto verdi, un commit e, con l'ok 
   (8-4).
 - Se stop e take profit agganciati all'ordine tengono il nostro id, e quanti ne accetta una posizione.
 - Quanto dura un prelievo: la documentazione non lo dice.
-- La testnet esiste, ma non è scritto come avere fondi finti. Si usa la mainnet con pochi dollari, come per Hyperliquid.
+- La testnet ha un programma che dà USDC finti, ma prima serve un po' di SOL finto della rete di prova, che si prende solo con un accesso
+  GitHub. Senza quello si usa la mainnet con pochi dollari, come per Hyperliquid.
 - I [termini](https://app.pacifica.fi/term) (11 giugno 2026) non nominano l'Italia fra i Paesi esclusi. Non è un parere legale.

@@ -1,5 +1,6 @@
 export { PACIFICA_FEATURES } from './actions.ts';
 export { PacificaApi, type PacificaApiOptions } from './api.ts';
+export { PacificaCandles, type PacificaCandlesOptions } from './candles.ts';
 export { PacificaDeposits } from './deposits.ts';
 export { PACIFICA_REFUSAL_STATUSES, PacificaExchange, type SignedPacificaAction } from './exchange.ts';
 export { PacificaOrdersApi } from './orders-api.ts';

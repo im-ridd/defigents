@@ -21,7 +21,7 @@ import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository } from './agents-repository.ts';
 import type { OperationsRepository } from './operations-repository.ts';
 import type { SignedVenueAction, Signer, VenueRef } from './signer-client.ts';
-import { servedVenue, venueWallet, type TradingWalletPath, type VenueWalletPath } from './trading-venues.ts';
+import { servedVenue, venueWallet, type VenueWalletPath } from './trading-venues.ts';
 import { operationView } from './transfers.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
@@ -219,7 +219,7 @@ export class VenueAccountService {
    * the account lands on spot, orders use perp. Nothing leaves the account, so no passkey, and it
    * works while paused. The venue refuses an amount over what the side has free.
    */
-  async classTransfer(session: SessionContext, at: TradingWalletPath, body: VenueClassTransferBody): Promise<void> {
+  async classTransfer(session: SessionContext, at: VenueWalletPath, body: VenueClassTransferBody): Promise<void> {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, at.tenantId, false);

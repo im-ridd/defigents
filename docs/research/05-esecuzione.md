@@ -277,6 +277,20 @@ un altro conto, perché il nome dell'operazione nella documentazione non corrisp
 - Le risposte di rifiuto possono contenere l'indirizzo di chi chiama: l'adapter lo toglie prima dei log.
 - Deposito: chiamata al programma su Solana, da 10 USDC, circa 0,000005 SOL di rete. Prelievo: da 1 USDC, ne costa 1.
 
+**Aggiunte del blocco 8-4** (stesso giorno, da documentazione, SDK e letture di conti pubblici sulla mainnet; nessun ordine vero):
+- **Il nostro id è un UUID**, lo stesso dell'ordine nel nostro database.
+- **Uno stop che scatta finisce** (`stop_triggered`) e al suo posto nasce un ordine a mercato con un altro numero e senza il nostro id.
+  Nelle risposte registrate i due distano al massimo 2 millesimi di secondo.
+- Stop e take profit agganciati all'ingresso compaiono subito fra gli ordini aperti. **Da verificare con un ordine vero:** se spariscono
+  con una chiusura a mano, e se un secondo stop sulla stessa posizione si aggiunge al primo.
+- **Costo delle letture** (intestazione `q=1000`, in decimi di credito): conto, posizioni e ordini aperti 1; prezzi 1–2; storico di
+  ordini e vendite circa 10; candele 12. La lettura delle posizioni può essere in ritardo, lo dice la documentazione.
+- **Candele:** `/kline`, al massimo 4.000 per richiesta, con intervalli da 15 minuti a 1 giorno. Un mercato che non esiste dà un elenco
+  vuoto, non un errore.
+- Ordine minimo 10 USDC. Mercati: 80, di cui 7 fra le crypto dell'elenco con almeno 250.000 dollari di scambi in 24 ore.
+- **Testnet:** un programma sulla devnet di Solana dà USDC finti, ma la rete chiede prima SOL di prova da
+  [faucet.solana.com](https://faucet.solana.com), con un accesso GitHub.
+
 ## Effetti sul piano e sull'ADR 0042
 - **Trailing:** su Hyperliquid diventa nativo (`trailingStop`, verificato, ma senza cloid). Il trailing sintetico del motore serve per gli swap e per le piattaforme che non lo hanno. Nella 3-7 resta lo stop nativo come rete di sicurezza.
 - **`venue-deposit` su Hyperliquid:** è un invio di USDC al Bridge2, con un minimo di 5 USDC controllato dal signer.

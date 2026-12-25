@@ -19,7 +19,6 @@ import { useVenueApi } from '@/lib/venue-api.ts';
 import { hasAccount, PERP_VENUES, type PerpVenue } from '@/lib/venues.ts';
 import { perpProfits, perpProfitUsd, perpSummary, perpValue, type PerpSummary } from '@/lib/wallet-value.ts';
 import { PerpSection } from './perp-section.tsx';
-import { VenueAccountSection } from './venue-account-section.tsx';
 
 /** A wallet's account on one venue, as the page reads it. */
 interface PerpAccount {
@@ -62,17 +61,16 @@ function useHistoryAfterCloses(
 }
 
 /**
- * The account of a wallet on a venue, null without an address there. Its closed positions, shared
- * with the History tab, are read only where the orders go through this app.
+ * The account of a wallet on a venue, null without an address there. Its closed positions are shared
+ * with the History tab.
  */
 function usePerpAccount(tenantId: string, wallet: ManagedWalletView, venue: PerpVenue): PerpAccount | null {
   const calls = useVenueApi(tenantId, wallet.id, venue.slug);
   const held = hasAccount(venue, wallet);
-  const traded = held && venue.orders;
   const account = useApiData(held ? calls.account : nothing, held ? calls.key('account') : undefined);
-  const history = useApiData(traded ? calls.history : nothing, traded ? calls.key('history') : undefined);
-  useHistoryAfterCloses(account, history, traded);
-  return held ? { venue, account, profit: traded ? perpProfitUsd(history, account) : null } : null;
+  const history = useApiData(held ? calls.history : nothing, held ? calls.key('history') : undefined);
+  useHistoryAfterCloses(account, history, held);
+  return held ? { venue, account, profit: perpProfitUsd(history, account) } : null;
 }
 
 /** The wallet's accounts on every venue; null for a wallet without an address on any. */
@@ -149,23 +147,20 @@ export function PerpAccounts({
   return (
     <div className="space-y-5">
       <VenuePicker accounts={accounts} value={shown} money={money} onChange={setChosen} />
-      {accounts.map(({ venue, account }) => {
-        const Section = venue.orders ? PerpSection : VenueAccountSection;
-        return (
-          <KeptSection key={venue.slug} shown={shown === venue.slug} visited={visited.has(venue.slug)}>
-            <Section
-              tenantId={tenantId}
-              venue={venue}
-              wallet={wallet}
-              status={status}
-              account={account}
-              live={live && shown === venue.slug}
-              holdings={holdings}
-              onMoved={onMoved}
-            />
-          </KeptSection>
-        );
-      })}
+      {accounts.map(({ venue, account }) => (
+        <KeptSection key={venue.slug} shown={shown === venue.slug} visited={visited.has(venue.slug)}>
+          <PerpSection
+            tenantId={tenantId}
+            venue={venue}
+            wallet={wallet}
+            status={status}
+            account={account}
+            live={live && shown === venue.slug}
+            holdings={holdings}
+            onMoved={onMoved}
+          />
+        </KeptSection>
+      ))}
     </div>
   );
 }

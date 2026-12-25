@@ -6,8 +6,13 @@ export interface PerpVenue {
   readonly name: string;
   /** Which of a managed wallet's addresses is its account there. */
   readonly account: 'evmAddress' | 'solanaAddress';
-  /** The wallet can place orders there from here; elsewhere its page shows the account and its funds only. */
-  readonly orders: boolean;
+  /**
+   * How often its account and marks are read again while they show, in milliseconds. A venue that
+   * counts the readings strictly is asked less often.
+   */
+  readonly pollMs: number;
+  /** With a position open, its leverage can go up but not down. */
+  readonly leverageOnlyUp: boolean;
   /** Its accounts keep a spot balance apart, which the orders do not use. */
   readonly spotBalance: boolean;
   /** Trading can be enabled only on an account that already holds funds. */
@@ -30,7 +35,8 @@ export const PERP_VENUES = {
     slug: 'hyperliquid',
     name: 'Hyperliquid',
     account: 'evmAddress',
-    orders: true,
+    pollMs: 5000,
+    leverageOnlyUp: false,
     spotBalance: true,
     fundsFirst: true,
     tradingKey: 'It can place orders, never withdraw.',
@@ -44,7 +50,8 @@ export const PERP_VENUES = {
     slug: 'pacifica',
     name: 'Pacifica',
     account: 'solanaAddress',
-    orders: false,
+    pollMs: 15_000,
+    leverageOnlyUp: true,
     spotBalance: false,
     fundsFirst: false,
     tradingKey: 'It never leaves the signer, and Pacifica accepts it only from our server.',

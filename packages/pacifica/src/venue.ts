@@ -38,7 +38,7 @@ import {
   type OrderAction,
   type PacificaAction,
 } from './actions.ts';
-import { liquidationPriceOf, type PacificaApi, type RawMarket, type RawPosition } from './api.ts';
+import { liquidationPriceOf, type PacificaApi, type RawPosition } from './api.ts';
 import type { PacificaExchange } from './exchange.ts';
 import { FillPacer } from './fill-pacer.ts';
 import { instrumentsOf } from './markets.ts';
@@ -53,8 +53,6 @@ import type { PacificaOrdersApi, RawFunding, RawOpenOrder, RawTrade } from './or
 
 /** A signed action is refused after this: a send without an answer is settled within it. */
 const SEND_WINDOW_MS = 20_000;
-/** The markets' highest leverage hardly changes: read again after this. */
-const MARKETS_FOR_MS = 10 * 60_000;
 const ZERO = decimal('0');
 const NO_MONEY: VenueAccountState = { equity: ZERO, withdrawable: ZERO, positions: [] };
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
@@ -173,7 +171,6 @@ export class PacificaVenue implements VenueAdapter {
   readonly #clock: Clock;
   readonly #lookup: OrderLookup;
   readonly #fills = new FillPacer();
-  #markets: { readonly at: number; readonly list: readonly RawMarket[] } | undefined;
 
   constructor(options: PacificaVenueOptions) {
     this.id = options.id;
@@ -186,23 +183,13 @@ export class PacificaVenue implements VenueAdapter {
   }
 
   async instruments(): Promise<readonly Instrument[]> {
-    const [markets, prices] = await Promise.all([this.#readMarkets(), this.#api.prices()]);
+    const [markets, prices] = await Promise.all([this.#api.markets(), this.#api.prices()]);
     return instrumentsOf(markets, prices);
-  }
-
-  async #readMarkets(): Promise<readonly RawMarket[]> {
-    const at = this.#clock.now();
-    const list = await this.#api.markets();
-    this.#markets = { at, list };
-    return list;
   }
 
   /** The highest leverage of each market, which is also the one an account has until it chooses. */
   async #highestLeverages(): Promise<ReadonlyMap<string, number>> {
-    const known = this.#markets;
-    const fresh = known !== undefined && this.#clock.now() - known.at < MARKETS_FOR_MS;
-    const list = fresh ? known.list : await this.#readMarkets();
-    return new Map(list.map((m) => [m.symbol, m.max_leverage]));
+    return new Map((await this.#api.markets()).map((m) => [m.symbol, m.max_leverage]));
   }
 
   #unsigned(purpose: VenuePurpose, { action, orderIds }: OrderAction, now: Date): UnsignedVenueAction {

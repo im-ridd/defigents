@@ -2,7 +2,7 @@ import type { ProtectPositionBody, TradeOrderView, VenueMarketView, VenuePositio
 import { formatDateTime, formatPrice, formatUsd } from './format.ts';
 
 /**
- * Manual trading on Hyperliquid (Agents 3-6b, 3-7a), the parts the page computes: sizes from a USDC
+ * Manual trading on a venue (Agents 3-6b, 3-7a), the parts the page computes: sizes from a USDC
  * value, exits as the API takes them, estimates shown before the passkey, and how orders read. The
  * API checks everything again, exactly.
  */
@@ -154,7 +154,16 @@ function positive(value: number): boolean {
 export interface TicketFunds {
   /** In USDC. */
   free: string;
-  position: Pick<VenuePositionView, 'side' | 'size'> | undefined;
+  position: Pick<VenuePositionView, 'side' | 'size' | 'leverage'> | undefined;
+  /** The venue does not lower the leverage of an open position (`PerpVenue.leverageOnlyUp`). */
+  leverageOnlyUp: boolean;
+}
+
+/** The leverage is under that of the position held, where it can only go up. */
+function leverageProblem(leverage: number, { position, leverageOnlyUp }: TicketFunds): string | undefined {
+  const held = Number(position?.leverage ?? 0);
+  if (!leverageOnlyUp || leverage >= held) return undefined;
+  return `With this position open the leverage can only go up: choose at least ${String(held)}x`;
 }
 
 /**
@@ -164,12 +173,21 @@ export interface TicketFunds {
 export function marginNeeded(
   draft: Pick<TicketDraft, 'side' | 'size' | 'leverage'>,
   estimate: Pick<TicketEstimate, 'price'>,
-  position: TicketFunds['position'],
+  position: Pick<VenuePositionView, 'side' | 'size'> | undefined,
 ): number {
   const size = Number(draft.size);
   const against = position !== undefined && (position.side === 'long') !== (draft.side === 'buy');
   const closing = against ? Math.min(Number(position.size), size) : 0;
   return ((size - closing) * estimate.price) / Math.max(draft.leverage, 1);
+}
+
+/** What the account cannot do for the order: its margin, or its leverage with the position held. */
+function fundsProblem(draft: TicketDraft, estimate: TicketEstimate, funds: TicketFunds): string | undefined {
+  const margin = marginNeeded(draft, estimate, funds.position);
+  if (margin > Number(funds.free)) {
+    return `Needs about ${formatUsd(String(margin))} of margin and ${formatUsd(funds.free)} is free: lower the size or raise the leverage`;
+  }
+  return leverageProblem(draft.leverage, funds);
 }
 
 /** What stops the order before it is sent, or nothing: the API and the venue check again, exactly. */
@@ -183,10 +201,8 @@ export function ticketProblem(
   if (estimate === null) return draft.type === 'limit' ? 'Enter a size and a price' : 'Enter a size';
   if (estimate.value < Number(market.minNotional)) return `An order must be worth at least ${market.minNotional} USDC`;
   if (estimate.value > Number(maxValue)) return `An order may be worth at most ${maxValue} USDC for now`;
-  const margin = funds === undefined ? 0 : marginNeeded(draft, estimate, funds.position);
-  if (funds !== undefined && margin > Number(funds.free)) {
-    return `Needs about ${formatUsd(String(margin))} of margin and ${formatUsd(funds.free)} is free: lower the size or raise the leverage`;
-  }
+  const lacking = funds === undefined ? undefined : fundsProblem(draft, estimate, funds);
+  if (lacking !== undefined) return lacking;
   const reference = draft.type === 'limit' ? Number(draft.price) : Number(market.mark);
   const exits = exitsOf(draft.exits, draft.side === 'buy', reference, new Date());
   return 'problem' in exits ? exits.problem : undefined;
@@ -389,6 +405,12 @@ export function latencyText(order: TradeOrderView): string {
   if (order.triggerMs !== null) parts.push(`triggered → sent ${seconds(order.triggerMs)}`);
   if (order.sendMs !== null) parts.push(`answered in ${seconds(order.sendMs)}`);
   return parts.join(' · ');
+}
+
+/** Why an order that is over ended so, or nothing to say. */
+export function endReason(order: TradeOrderView): string {
+  if (isLive(order) || order.reason === null) return '';
+  return order.reason === 'never-arrived' ? 'no answer to the send, and the venue does not list it' : order.reason;
 }
 
 export type OrderTone = 'neutral' | 'good' | 'warn' | 'bad';

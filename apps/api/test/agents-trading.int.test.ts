@@ -135,6 +135,7 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
         price: { kind: 'significant', figures: 5, maxDecimals: 1 },
         minNotional: '10',
         maxLeverage: 20,
+        closeOnly: null,
         mark: '100000',
       },
       expect.objectContaining({ symbol: 'QUIET', maxLeverage: 3, mark: null }),
@@ -578,7 +579,15 @@ describe('emergencies (Agents 3-7b)', () => {
     const open = await withTenant(t.database.db, { tenantId: tenant }, (tx) =>
       tx.select().from(schema.tradeFlattens).where(eq(schema.tradeFlattens.status, 'open')),
     );
-    expect(open.map((f) => [f.walletId, f.scope])).toEqual([[wallet.id, 'all']]);
+    // On every venue the wallet has an account on.
+    expect(open.map((f) => [f.walletId, f.scope])).toEqual([
+      [wallet.id, 'all'],
+      [wallet.id, 'all'],
+    ]);
+    expect(open.map((f) => f.venue).sort((a, b) => a.localeCompare(b))).toEqual([
+      'venue:hyperliquid',
+      'venue:pacifica',
+    ]);
     expect(await auditActions()).toEqual(expect.arrayContaining(['agents.paused', 'agents.flatten-all']));
     expect(errorCode(await stranger.post(`${agents()}/flatten`, {}))).toBe('NOT_FOUND');
     await endFlattens();
@@ -605,5 +614,90 @@ describe('emergencies (Agents 3-7b)', () => {
     expect(((await alice.client.get(guard)).body as LiquidationGuardResponse).enabled).toBe(false);
     expect(errorCode(await stranger.get(guard))).toBe('NOT_FOUND');
     expect(await auditActions()).toContain('agents.trading.guard-changed');
+  });
+});
+
+describe('manual trading on Pacifica (Agents 8-4)', () => {
+  const SOL = 'venue:pacifica/perp:SOL';
+  const pacifica = (): string => `${agents()}/wallets/${wallet.id}/venues/pacifica`;
+  const order = { market: SOL, side: 'buy', size: '0.15', type: 'market', leverage: 3 };
+
+  beforeAll(async () => {
+    expectStatus(await alice.client.post(`${pacifica()}/trading`, {}), 200);
+  });
+
+  it('lists its markets, with the lower cap and those that are only closed', async () => {
+    const response = await alice.client.get(`${pacifica()}/markets`);
+    expectStatus(response, 200);
+    const markets = response.body as VenueMarketsResponse;
+    expect(markets).toMatchObject({ venue: 'venue:pacifica', maxOrderNotional: '20', maxLeverage: 20 });
+    expect(markets.markets.map((m) => [m.symbol, m.closeOnly])).toEqual([
+      ['SOL', null],
+      ['NVDA', 'Only coins are traded on Pacifica from here'],
+    ]);
+  });
+
+  it('writes an order with its exits for the engine, at the account there', async () => {
+    const response = await alice.client.post(`${pacifica()}/orders`, {
+      ...order,
+      takeProfits: [{ price: '110', percent: 100 }],
+      stopLoss: '95',
+    });
+    expectStatus(response, 201);
+    const [entry, ...exits] = (response.body as PlacedOrderResponse).orders;
+    expect(entry).toMatchObject({ market: SOL, side: 'buy', size: '0.15', price: '101', leverage: 3 });
+    expect(exits.map((e) => [e.type, e.triggerPrice, e.parentId])).toEqual([
+      ['take-profit', '110', entry?.id],
+      ['stop', '95', entry?.id],
+    ]);
+    expect((await mandates()).find((m) => m.venue === 'venue:pacifica')).toMatchObject({
+      markets: [{ asset: SOL, venueRef: 'SOL', maxBuyPrice: '101', minSellPrice: null }],
+      maxLeverage: 3,
+      crossMargin: false,
+    });
+    const listed = async (at: string) => ((await alice.client.get(`${at}/orders`)).body as TradeOrdersResponse).orders;
+    expect((await listed(pacifica())).map((o) => o.market)).toEqual([SOL, SOL, SOL]);
+    expect((await listed(hyperliquid())).some((o) => o.market === SOL)).toBe(false);
+    expect(waker.woken.at(-1)).toEqual({ tenantId: tenant, walletId: wallet.id });
+  });
+
+  it('refuses more than 20 USDC, and to open where a market is only closed', async () => {
+    const large = await alice.client.post(`${pacifica()}/orders`, { ...order, size: '0.2' });
+    expect(errorCode(large)).toBe('PLATFORM_LIMIT');
+    expect(JSON.stringify(large.body)).toContain('at most 20 USDC');
+    const stock = await alice.client.post(`${pacifica()}/orders`, {
+      ...order,
+      market: 'venue:pacifica/perp:NVDA',
+      size: '0.07',
+    });
+    expect(errorCode(stock)).toBe('INVALID_ORDER');
+    expect(JSON.stringify(stock.body)).toContain('Only coins are traded on Pacifica');
+  });
+
+  it('closes and protects a position, also on a market that is only closed', async () => {
+    const before = venue.positions;
+    const held = {
+      side: 'long',
+      entryPrice: '190',
+      unrealizedPnl: '1',
+      leverage: '3',
+      liquidationPrice: null,
+    } as const;
+    venue.positions = [{ ...held, asset: 'venue:pacifica/perp:NVDA', size: '0.2', value: '40' }];
+    const market = 'venue:pacifica/perp:NVDA';
+    const stop = await alice.client.post(`${pacifica()}/positions/protect`, { market, stopLoss: '180' });
+    expectStatus(stop, 201);
+    const closing = await alice.client.post(`${pacifica()}/positions/close`, { market });
+    expectStatus(closing, 201);
+    expect((closing.body as PlacedOrderResponse).orders).toMatchObject([
+      { market, side: 'sell', size: '0.2', type: 'market', price: '198', reduceOnly: true },
+    ]);
+    venue.positions = before;
+  });
+
+  it("draws the chart from the venue's own candles", async () => {
+    const url = `${pacifica()}/candles?market=${encodeURIComponent(SOL)}&range=1w`;
+    expectStatus(await alice.client.get(url), 200);
+    expect(venue.candleReads.at(-1)).toMatchObject({ venue: 'venue:pacifica', market: SOL, interval: '1h' });
   });
 });

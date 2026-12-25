@@ -178,8 +178,11 @@ import {
   PACIFICA_READ_STATUSES,
   PACIFICA_REFUSAL_STATUSES,
   PacificaApi,
+  PacificaCandles,
   PacificaDeposits,
   PacificaExchange,
+  PacificaOrdersApi,
+  PacificaVenue as PacificaPerpVenue,
   PacificaVenueAccounts,
 } from '@defigents/pacifica';
 import {
@@ -563,8 +566,9 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'defillama-project-facts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Pacifica: 100 credits a minute per IP, about ten a call (measured 2026-12-10).
     pacifica: { ...DEFAULT_GATE_POLICY, minIntervalMs: 7000 },
-    // The managed wallets' accounts there (Agents 8-3): about a credit a reading, so they need not wait
-    // for the jobs above. A signed action is posted once: without an answer it may have been taken.
+    // The managed wallets' accounts and markets there (Agents 8-3 and 8-4) have a budget of credits of
+    // their own, so they need not wait for the jobs above. A signed action is posted once: without an
+    // answer it may have been taken.
     'pacifica-accounts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     'pacifica-exchange': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300, maxAttempts: 1 },
     // Imperial's site asks its leaderboard every minute: one call every 2 s is far below that.
@@ -942,21 +946,43 @@ function hyperliquidAdapters(ctx: BuildContext): Pick<
 }
 
 /**
- * The managed wallets' accounts on Pacifica (Agents 8-3). The testnet is another host, and only
- * development uses it: it shares the gates.
+ * Pacifica gives each address a hundred credits a minute, and the engine reads from the same one:
+ * enough here for an account and its prices in view, and a few charts.
  */
-function pacificaAccounts(ctx: BuildContext): VenueAccounts[] {
-  const reads = ctx.http('pacifica-accounts', { answered: PACIFICA_READ_STATUSES });
+const WORKER_PACIFICA_CREDITS = 50;
+
+/**
+ * Pacifica for the managed wallets: their accounts (Agents 8-3), the markets and candles of the
+ * ticket (Agents 8-4). The testnet is another host, and only development uses it: it shares the
+ * gates and the credits.
+ */
+function pacificaAdapters(ctx: BuildContext): Pick<WorkerServices, 'venueAccounts' | 'venues' | 'venueCandles'> {
+  const http = ctx.http('pacifica-accounts', { answered: PACIFICA_READ_STATUSES });
   const posts = ctx.http('pacifica-exchange', { answered: PACIFICA_REFUSAL_STATUSES, timeoutMs: 15_000 });
-  return (['mainnet', 'testnet'] as const).map(
-    (network) =>
-      new PacificaVenueAccounts({
-        id: `pacifica-accounts-${network}`,
+  const budget = new WeightBudget(WORKER_PACIFICA_CREDITS, ctx.clock);
+  const networks = (['mainnet', 'testnet'] as const).map((network) => {
+    const reads = { http, network, budget };
+    const api = new PacificaApi({ ...reads, clock: ctx.clock });
+    const exchange = new PacificaExchange({ http: posts, network });
+    return {
+      accounts: new PacificaVenueAccounts({ id: `pacifica-accounts-${network}`, network, api, exchange }),
+      // Read only here (markets and marks for manual orders): the engine sends the orders.
+      venue: new PacificaPerpVenue({
+        id: `pacifica-venue-${network}`,
         network,
-        api: new PacificaApi({ http: reads, network }),
-        exchange: new PacificaExchange({ http: posts, network }),
+        api,
+        orders: new PacificaOrdersApi(reads),
+        exchange,
+        clock: ctx.clock,
       }),
-  );
+      candles: new PacificaCandles({ id: `pacifica-candles-${network}`, network, api }),
+    };
+  });
+  return {
+    venueAccounts: networks.map((n) => n.accounts),
+    venues: networks.map((n) => n.venue),
+    venueCandles: networks.map((n) => n.candles),
+  };
 }
 
 /**
@@ -1413,6 +1439,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     basket: hyperliquidBasket,
     ...hyperliquid
   } = hyperliquidAdapters(ctx);
+  const pacifica = pacificaAdapters(ctx);
   const perps = perpVenues(ctx);
   const binanceFunding = new BinanceFundingHistory({ http: ctx.http('binance-futures') });
   const transfers = transferProviders(ctx);
@@ -1423,7 +1450,9 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquid,
-    venueAccounts: [...hyperliquid.venueAccounts, ...pacificaAccounts(ctx)],
+    venueAccounts: [...hyperliquid.venueAccounts, ...pacifica.venueAccounts],
+    venues: [...hyperliquid.venues, ...pacifica.venues],
+    venueCandles: [...hyperliquid.venueCandles, ...pacifica.venueCandles],
     venueDeposits: [new PacificaDeposits()],
     market: {
       fast: [hyperliquidMarket],
