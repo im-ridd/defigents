@@ -1,6 +1,6 @@
 # 0050 — Pacifica nel signer: chiave attiva solo dopo il limite sull'indirizzo, un signer per DEX
 
-- **Stato:** Proposto il 2026-12-25 con il blocco 8-3; accettato quando l'utente dà il via al deploy.
+- **Stato:** Accettato il 2026-12-25, con il via dell'utente al deploy della 8-3.
 - **Data:** 2026-12-25
 - **Base:** [ADR 0039](0039-wallet-gestiti.md) e [0041](0041-sblocco-della-piattaforma.md) (signer) ·
   [ADR 0042](0042-esecuzione-di-agents.md) (mandati, chiave per gli ordini) · [ADR 0049](0049-motore-e-api-per-piu-dex.md)
