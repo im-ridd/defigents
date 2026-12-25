@@ -1,5 +1,7 @@
-import type { TradeOrderView, VenuePositionView } from '@defigents/api-contract';
-import { groupOrders, isLive, liquidationDistance } from './trade.ts';
+import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
+import { isPositive } from './decimal-text.ts';
+import type { ExitFrame } from './exit-draft.ts';
+import { groupOrders, isLive, isMovable, liquidationDistance, waitedEntry, waitingPrice } from './trade.ts';
 
 /**
  * An open position as a perp DEX shows it (Agents 3-10): its gain on the margin, how far it is from
@@ -7,32 +9,42 @@ import { groupOrders, isLive, liquidationDistance } from './trade.ts';
  * read, not to sign: the venue and the engine work on exact values.
  */
 
-/** An exit of the position: a take profit, a stop, or a close the engine keeps. */
+/** An exit of the position: a take profit, a stop, a limit that closes, or a close the engine keeps. */
 export interface LinkedExit {
   id: string;
-  kind: 'take-profit' | 'stop' | 'trailing' | 'breakeven' | 'time-exit';
+  kind: 'take-profit' | 'limit' | 'stop' | 'trailing' | 'breakeven' | 'time-exit';
   /** The price it fires at now; null for a close at a time or a stop the engine has not placed yet. */
   price: string | null;
-  /** Coins it closes. */
+  /** Coins it closes when its turn comes: the ones before it have closed theirs. */
   size: string;
+  /** The same, in percent of the position. */
+  share: number;
+  /** The ones before it already close everything: it has nothing left to do. */
+  idle: boolean;
   /** What it would give at its price, in USDC; null without a price or an entry. */
   pnl: number | null;
   /** When a close at a time fires. */
   closeAt: string | null;
+  /** On its way to this price from another one. */
+  moving: boolean;
+  /** Its price can be changed from here. */
+  movable: boolean;
 }
 
 /**
- * What the position risks and aims for, counted from its entry: what its stop would lose, what its
+ * What the position risks and aims for, counted from its entry: what its stops would lose, what its
  * take profits would gain, and the second over the first.
  */
 export interface RiskReward {
-  /** Gain or loss in USDC when the stop closes everything; null without a stop. A gain = profit locked in. */
+  /** Gain or loss in USDC when the stops close their part; null without a stop. A gain = profit locked in. */
   stopPnl: number | null;
+  /** The share of the position the stops close, in percent. */
+  stopShare: number;
   /** Gain in USDC when every take profit fires; null without one. */
   targetPnl: number | null;
   /** The share of the position the take profits close, in percent. */
   targetShare: number;
-  /** Dollars aimed for per dollar at risk; null without both, or when the stop loses nothing. */
+  /** Dollars aimed for per dollar at risk; null without both, with a part without a stop, or when the stops lose nothing. */
   ratio: number | null;
 }
 
@@ -85,82 +97,133 @@ export function roePercent(position: VenuePositionView): number | null {
   return finite((Number(position.unrealizedPnl) / margin) * 100);
 }
 
-const EXIT_KINDS: ReadonlySet<TradeOrderView['type']> = new Set([
-  'take-profit',
-  'stop',
-  'trailing',
-  'breakeven',
-  'time-exit',
-]);
+type ExitKind = LinkedExit['kind'];
 
-function exitPrice(order: TradeOrderView): string | null {
-  if (order.type === 'take-profit' || order.type === 'stop') return order.triggerPrice;
-  return order.currentStop;
+const TARGETS: ReadonlySet<string> = new Set<ExitKind>(['take-profit', 'limit']);
+const STOPS: ReadonlySet<string> = new Set<ExitKind>(['stop', 'trailing', 'breakeven']);
+
+function isExitKind(type: TradeOrderView['type']): type is ExitKind {
+  return TARGETS.has(type) || STOPS.has(type) || type === 'time-exit';
 }
 
-/** An exit only reduces: it never closes more than what is open. */
-function closable(position: VenuePositionView, size: string): string {
-  return Number(size) > Number(position.size) ? position.size : size;
+/** Closes part of this position when its moment comes: not one taken off, nor one that waits for another entry. */
+function closesNow(position: VenuePositionView, orders: readonly TradeOrderView[]): (o: TradeOrderView) => boolean {
+  return (o) =>
+    o.market === position.market &&
+    o.reduceOnly &&
+    isLive(o) &&
+    !o.cancelRequested &&
+    waitedEntry(o, orders) === undefined;
 }
 
-/** The live exits of the position's market, take profits first then stops, nearest price first. */
-export function linkedExits(position: VenuePositionView, orders: readonly TradeOrderView[]): LinkedExit[] {
-  const { rows } = groupOrders(orders);
-  const exits = rows
-    .filter((o) => o.market === position.market && isLive(o) && o.reduceOnly && EXIT_KINDS.has(o.type))
-    .map((o): LinkedExit => {
-      const price = exitPrice(o);
-      return {
-        id: o.id,
-        kind: o.type as LinkedExit['kind'],
-        price,
-        size: o.size,
-        pnl: price === null ? null : pnlAt(position.side, position.entryPrice, price, closable(position, o.size)),
-        closeAt: o.closeAt,
-      };
-    });
-  const rank = (exit: LinkedExit): number => (exit.kind === 'take-profit' ? 0 : 1);
-  const distance = (exit: LinkedExit): number =>
-    exit.price === null || position.entryPrice === null
-      ? Number.POSITIVE_INFINITY
-      : Math.abs(Number(exit.price) - Number(position.entryPrice));
-  return exits.toSorted((a, b) => rank(a) - rank(b) || distance(a) - distance(b));
-}
+const priceOf = (order: TradeOrderView): string | null => waitingPrice(order) ?? order.currentStop;
 
-const STOPS: ReadonlySet<LinkedExit['kind']> = new Set(['stop', 'trailing', 'breakeven']);
-
-/** The stop that fires first: the highest for a long, the lowest for a short. */
-function firstStop(side: VenuePositionView['side'], exits: readonly LinkedExit[]): string | null {
-  const prices = exits.flatMap((e) => (STOPS.has(e.kind) && e.price !== null ? [e.price] : []));
-  const sorted = prices.toSorted((a, b) => (side === 'long' ? Number(b) - Number(a) : Number(a) - Number(b)));
-  return sorted[0] ?? null;
-}
+/** Under this share of the position nothing is left: what is over is only rounding. */
+const NOTHING_LEFT = 1e-9;
 
 /**
- * Risk and reward of the position as it is now. The exits only reduce it: after a part was closed
- * they may be larger than what is left, so the take profits count nearest first and only up to it.
+ * The exits in the order they come, each with what it closes at its turn: they only reduce, so none
+ * closes more than the ones before it leave.
  */
-export function riskReward(position: VenuePositionView, exits: readonly LinkedExit[]): RiskReward | null {
-  const size = Number(position.size);
-  if (position.entryPrice === null || !Number.isFinite(size) || size <= 0) return null;
-  const stop = firstStop(position.side, exits);
-  const stopPnl = stop === null ? null : pnlAt(position.side, position.entryPrice, stop, position.size);
-  let left = size;
-  let targetPnl: number | null = null;
-  for (const exit of exits) {
-    if (exit.kind !== 'take-profit' || exit.price === null) continue;
-    const part = Math.min(left, Number(exit.size));
-    targetPnl = (targetPnl ?? 0) + (pnlAt(position.side, position.entryPrice, exit.price, String(part)) ?? 0);
-    left -= part;
-  }
-  if (stopPnl === null && targetPnl === null) return null;
-  const risk = -(stopPnl ?? 0);
-  const reward = targetPnl ?? 0;
+function inTurn(
+  position: VenuePositionView,
+  exits: readonly (TradeOrderView & { type: ExitKind })[],
+  orders: readonly TradeOrderView[],
+): LinkedExit[] {
+  const whole = Number(position.size);
+  let left = whole;
+  return exits.map((o): LinkedExit => {
+    const price = priceOf(o);
+    const idle = price !== null && left <= whole * NOTHING_LEFT;
+    const part = Math.min(Number(o.size) - Number(o.filled), idle ? whole : left);
+    if (price !== null && !idle) left -= part;
+    const size = String(Number(part.toPrecision(12)));
+    return {
+      id: o.id,
+      kind: o.type,
+      price,
+      size,
+      share: Math.round((part / whole) * 100),
+      idle,
+      pnl: price === null ? null : pnlAt(position.side, position.entryPrice, price, size),
+      closeAt: o.closeAt,
+      moving: o.replaces !== null && o.status !== 'open' && o.status !== 'partially_filled',
+      movable: isMovable(o, orders),
+    };
+  });
+}
+
+/** The live exits of the position: take profits, then stops, then closes at a time, first to come first. */
+export function linkedExits(position: VenuePositionView, orders: readonly TradeOrderView[]): LinkedExit[] {
+  const exits = groupOrders(orders)
+    .rows.filter(closesNow(position, orders))
+    .flatMap((o) => (isExitKind(o.type) ? [{ ...o, type: o.type }] : []));
+  const long = position.side === 'long';
+  const pick = (kinds: ReadonlySet<string>, lowestFirst: boolean): LinkedExit[] => {
+    const chosen = exits.filter((o) => kinds.has(o.type));
+    const priced = chosen.filter((o) => priceOf(o) !== null);
+    const up = priced.toSorted((a, b) => Number(priceOf(a)) - Number(priceOf(b)));
+    const unpriced = chosen.filter((o) => priceOf(o) === null);
+    return inTurn(position, [...(lowestFirst ? up : up.toReversed()), ...unpriced], orders);
+  };
+  return [...pick(TARGETS, long), ...pick(STOPS, !long), ...pick(new Set(['time-exit']), true)];
+}
+
+/** What some exits give together, null without any, and the share of the position they close. */
+interface Closed {
+  pnl: number | null;
+  share: number;
+}
+
+function together(position: VenuePositionView, exits: readonly LinkedExit[], kinds: ReadonlySet<string>): Closed {
+  const counted = exits.filter((e) => kinds.has(e.kind) && e.price !== null && !e.idle);
+  if (counted.length === 0) return { pnl: null, share: 0 };
+  const coins = counted.reduce((sum, e) => sum + Number(e.size), 0);
   return {
-    stopPnl,
-    targetPnl,
-    targetShare: Math.round(((size - left) / size) * 100),
+    pnl: counted.reduce((sum, e) => sum + (e.pnl ?? 0), 0),
+    share: Math.min(100, Math.round((coins / Number(position.size)) * 100)),
+  };
+}
+
+/** The shares of the position the exits set now close: by its take profits, and by its stops. */
+export function closedShares(
+  position: VenuePositionView,
+  exits: readonly LinkedExit[],
+): { target: number; stop: number } {
+  return { target: together(position, exits, TARGETS).share, stop: together(position, exits, STOPS).share };
+}
+
+/** Risk and reward of the position as it is now. */
+export function riskReward(position: VenuePositionView, exits: readonly LinkedExit[]): RiskReward | null {
+  if (position.entryPrice === null) return null;
+  return weigh(together(position, exits, STOPS), together(position, exits, TARGETS));
+}
+
+/** What the stops lose against what the take profits gain; null without either. */
+export function weigh(stops: Closed, targets: Closed): RiskReward | null {
+  if (stops.pnl === null && targets.pnl === null) return null;
+  const risk = stops.share < 100 ? 0 : -(stops.pnl ?? 0);
+  const reward = targets.pnl ?? 0;
+  return {
+    stopPnl: stops.pnl,
+    stopShare: stops.share,
+    targetPnl: targets.pnl,
+    targetShare: targets.share,
     ratio: risk > 0 && reward > 0 ? reward / risk : null,
+  };
+}
+
+/** What new exits of the position are measured against: its entry, and the price now. Null without a price. */
+export function positionFrame(position: VenuePositionView, market: VenueMarketView | undefined): ExitFrame | null {
+  const now = Number(market?.mark ?? 0);
+  if (market === undefined || !isPositive(now)) return null;
+  return {
+    long: position.side === 'long',
+    from: position.entryPrice === null ? now : Number(position.entryPrice),
+    now,
+    size: Number(position.size),
+    rule: market.price,
+    minNotional: Number(market.minNotional),
   };
 }
 

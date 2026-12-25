@@ -89,7 +89,7 @@ const sale = (venueOrderId: string, at: Date): VenueFillRecord => ({
 });
 
 describe('OrderSender where each order is an action', () => {
-  it('sends an entry with its stop together, and every other order on its own', async () => {
+  it('sends an entry with its stop together, every other order on its own, and stops first', async () => {
     const h = setup();
     hold(h, HELD);
     const entry = h.store.add(buy());
@@ -100,7 +100,7 @@ describe('OrderSender where each order is an action', () => {
 
     expect(await h.sender.sendPending()).toBe(true);
 
-    expect(h.signer.calls.map((c) => c.unsigned.orderIds)).toEqual([[entry, attached], [first], [second]]);
+    expect(h.signer.calls.map((c) => c.unsigned.orderIds)).toEqual([[first], [second], [entry, attached]]);
     expect([entry, first, second].map((id) => h.store.status(id))).toEqual(['open', 'open', 'open']);
   });
 

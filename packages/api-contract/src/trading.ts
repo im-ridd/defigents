@@ -72,9 +72,9 @@ export const venueCandlesResponse = z.object({
 });
 export type VenueCandlesResponse = z.infer<typeof venueCandlesResponse>;
 
-/** A take profit for a share of the position, in whole percent; the shares add up to 100. */
-export const takeProfitStep = z.object({ price: positiveDecimal, percent: z.number().int().min(1).max(100) });
-export type TakeProfitStepBody = z.infer<typeof takeProfitStep>;
+/** A take profit or a stop for a share of the position, in whole percent; the shares add up to 100 at most. */
+export const exitStep = z.object({ price: positiveDecimal, percent: z.number().int().min(1).max(100) });
+export type ExitStepBody = z.infer<typeof exitStep>;
 
 /** A trailing stop's distance: basis points of the best price (100 = 1%), or USDC. */
 export const trailingBody = z.discriminatedUnion('unit', [
@@ -89,8 +89,8 @@ export type TrailingBody = z.infer<typeof trailingBody>;
 
 /** The exits of an order or of an open position (Agents 3-7a). */
 const exitFields = {
-  takeProfits: z.array(takeProfitStep).min(1).max(4).optional(),
-  stopLoss: positiveDecimal.optional(),
+  takeProfits: z.array(exitStep).min(1).max(4).optional(),
+  stopLosses: z.array(exitStep).min(1).max(4).optional(),
   /** Kept by the engine: the stop follows the best price. */
   trailing: trailingBody.optional(),
   /** Kept by the engine: the stop goes to the entry once the position gains this much (basis points). */
@@ -101,9 +101,9 @@ const exitFields = {
 
 const market = z.string().min(3).max(200);
 
-/** A new order: an entry, with its exits. */
+/** A new order: an entry, with its exits. Strict: an exit under a name nobody reads would be lost in silence. */
 export const placeOrderBody = z
-  .object({
+  .strictObject({
     market,
     side: z.enum(['buy', 'sell']),
     /** Coins of the market (BTC for the BTC perp), rounded down to the lot. */
@@ -121,16 +121,22 @@ export const placeOrderBody = z
   });
 export type PlaceOrderBody = z.infer<typeof placeOrderBody>;
 
-export const closePositionBody = z.object({
+export const closePositionBody = z.strictObject({
   market,
   /** The share of the position to close, whole percent; all of it by default. */
   percent: z.number().int().min(1).max(100).default(100),
+  /** Closes at this price or better, whenever it comes; at the market without it. */
+  price: positiveDecimal.optional(),
 });
 export type ClosePositionBody = z.infer<typeof closePositionBody>;
 
 /** Exits added to a position already open. */
-export const protectPositionBody = z.object({ market, ...exitFields });
+export const protectPositionBody = z.strictObject({ market, ...exitFields });
 export type ProtectPositionBody = z.infer<typeof protectPositionBody>;
+
+/** Another price for an order that waits: a limit, a take profit or a stop (Agents 8-4d). */
+export const moveOrderBody = z.strictObject({ price: positiveDecimal });
+export type MoveOrderBody = z.infer<typeof moveOrderBody>;
 
 export const tradeOrderParams = venueWalletParams.extend({ orderId: uuid });
 
@@ -164,6 +170,8 @@ export const tradeOrderView = z.object({
   parentId: uuid.nullable(),
   /** The entry this waits for, or the exit the engine placed this stop or close for. */
   managedBy: uuid.nullable(),
+  /** The order this one takes the place of, at another price. */
+  replaces: uuid.nullable(),
   /** `bps` (100 = 1%) or USDC, with the price that starts it. */
   trailing: z
     .object({ unit: z.enum(['bps', 'price']), value: z.string(), activationPrice: decimalString.nullable() })

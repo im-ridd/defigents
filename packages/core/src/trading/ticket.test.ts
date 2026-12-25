@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildTicket, checkCloseAt, closeTicket, InvalidOrderError, protectPosition, ticketMandate } from './ticket.ts';
+import { checkCloseAt, InvalidOrderError } from './exit-plan.ts';
+import { buildTicket, closeTicket, protectPosition, ticketMandate } from './ticket.ts';
 import { BTC, BTC_PERP, d } from './trading-fixtures.test-support.ts';
 
 const MARK = d('100000');
@@ -26,7 +27,7 @@ describe('buildTicket', () => {
       limitPrice: d('101234.56'),
       postOnly: true,
       takeProfits: [{ price: d('90000'), percent: 100 }],
-      stopLoss: d('110000'),
+      stopLosses: [{ price: d('110000'), percent: 100 }],
       reduceOnly: false,
     });
     expect(ticket.entry.type).toEqual({ kind: 'limit', price: '101235', timeInForce: 'post-only' });
@@ -56,12 +57,14 @@ describe('buildTicket', () => {
     expect(() => buildTicket(BTC_PERP, MARK, { ...buy, takeProfits: [{ price: d('99000'), percent: 100 }] })).toThrow(
       /above the price/,
     );
-    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, stopLoss: d('101000') })).toThrow(/below the price/);
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, stopLosses: [{ price: d('101000'), percent: 100 }] })).toThrow(
+      /below the price/,
+    );
     expect(() => buildTicket(BTC_PERP, MARK, { ...buy, size: d('0.000001') })).toThrow(InvalidOrderError);
     expect(() => buildTicket(BTC_PERP, MARK, { ...buy, kind: 'limit' })).toThrow(/limit price/);
-    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, reduceOnly: true, stopLoss: d('90000') })).toThrow(
-      /closing order/,
-    );
+    expect(() =>
+      buildTicket(BTC_PERP, MARK, { ...buy, reduceOnly: true, stopLosses: [{ price: d('90000'), percent: 100 }] }),
+    ).toThrow(/closing order/);
   });
 
   it('splits the take profit in steps sent after the fill, the last one taking what is left', () => {
@@ -74,7 +77,7 @@ describe('buildTicket', () => {
         { price: d('105000'), percent: 33 },
         { price: d('110000'), percent: 67 },
       ],
-      stopLoss: d('95000'),
+      stopLosses: [{ price: d('95000'), percent: 100 }],
     });
     expect(ticket.exits.map((e) => [e.intent.size, e.withEntry, e.intent.type.kind])).toEqual([
       ['0.00033', false, 'trigger'],
@@ -83,10 +86,63 @@ describe('buildTicket', () => {
     ]);
   });
 
-  it('refuses steps that do not add up, are too many or worth too little', () => {
+  it('closes only a part where asked, once the entry has filled', () => {
+    const ticket = buildTicket(BTC_PERP, MARK, {
+      side: 'buy',
+      size: d('0.00101'),
+      kind: 'market',
+      reduceOnly: false,
+      takeProfits: [{ price: d('105000'), percent: 50 }],
+      stopLosses: [{ price: d('95000'), percent: 25 }],
+    });
+    // Each rounded down to the lot: nothing takes what is left.
+    expect(ticket.exits.map((e) => [e.intent.size, e.withEntry])).toEqual([
+      ['0.0005', false],
+      ['0.00025', false],
+    ]);
+  });
+
+  it('sends the stop reached last with the entry, for everything: never without one', () => {
+    const steps = [
+      { price: d('97000'), percent: 50 },
+      { price: d('93000'), percent: 20 },
+      { price: d('95000'), percent: 30 },
+    ];
+    const order = { size: d('0.001'), kind: 'market' as const, reduceOnly: false };
+    const long = buildTicket(BTC_PERP, MARK, { ...order, side: 'buy', stopLosses: steps });
+    const read = (exits: typeof long.exits) =>
+      exits.map(({ intent, withEntry }) => [
+        intent.type.kind === 'trigger' ? intent.type.triggerPrice : null,
+        intent.size,
+        withEntry,
+      ]);
+    expect(read(long.exits)).toEqual([
+      ['97000', '0.0005', false],
+      ['93000', '0.001', true],
+      ['95000', '0.0003', false],
+    ]);
+    const above = steps.map((s, i) => ({ ...s, price: d(String(103000 + i * 1000)) }));
+    const short = buildTicket(BTC_PERP, MARK, { ...order, side: 'sell', stopLosses: above });
+    expect(short.exits.map((e) => e.withEntry)).toEqual([false, false, true]);
+    // On a position already open each goes at once, for its own part.
+    const open = protectPosition(BTC_PERP, MARK, { side: 'long', size: d('0.001') }, { stopLosses: steps });
+    expect(open.map((e) => [e.intent.size, e.withEntry])).toEqual([
+      ['0.0005', false],
+      ['0.0002', false],
+      ['0.0003', false],
+    ]);
+  });
+
+  it('refuses steps that close more than everything, are too many or worth too little', () => {
     const buy = { side: 'buy' as const, size: d('0.001'), kind: 'market' as const, reduceOnly: false };
     const step = (price: string, percent: number) => ({ price: d(price), percent });
-    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, takeProfits: [step('105000', 50)] })).toThrow(/100%/);
+    expect(() =>
+      buildTicket(BTC_PERP, MARK, { ...buy, takeProfits: [step('105000', 60), step('110000', 41)] }),
+    ).toThrow(/take profit shares must be whole percents, 100% in all/);
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, stopLosses: [step('95000', 99.5)] })).toThrow(/stop shares/);
+    expect(() => buildTicket(BTC_PERP, MARK, { ...buy, stopLosses: [step('95000', 10)] })).toThrow(
+      /Each stop must be worth at least 10 USDC/,
+    );
     expect(() => buildTicket(BTC_PERP, MARK, { ...buy, takeProfits: [step('105000', 95), step('110000', 5)] })).toThrow(
       /at least 10 USDC/,
     );
@@ -138,7 +194,7 @@ describe('protectPosition', () => {
       BTC_PERP,
       MARK,
       { side: 'short', size: d('0.002') },
-      { stopLoss: d('103000'), takeProfits: [{ price: d('95000'), percent: 100 }] },
+      { stopLosses: [{ price: d('103000'), percent: 100 }], takeProfits: [{ price: d('95000'), percent: 100 }] },
     );
     expect(exits.map((e) => [e.intent.side, e.intent.size, e.withEntry])).toEqual([
       ['buy', '0.002', false],
@@ -149,7 +205,9 @@ describe('protectPosition', () => {
   it('needs at least one exit, on the right side of the mark', () => {
     const long = { side: 'long' as const, size: d('0.002') };
     expect(() => protectPosition(BTC_PERP, MARK, long, {})).toThrow(/at least one exit/);
-    expect(() => protectPosition(BTC_PERP, MARK, long, { stopLoss: d('101000') })).toThrow(/below the price/);
+    expect(() => protectPosition(BTC_PERP, MARK, long, { stopLosses: [{ price: d('101000'), percent: 100 }] })).toThrow(
+      /below the price/,
+    );
   });
 });
 
@@ -164,21 +222,34 @@ describe('closeTicket', () => {
       reduceOnly: true,
       type: { kind: 'market', worstPrice: '99000' },
     });
-    expect(closeTicket(BTC_PERP, mark, long, 50).entry.size).toBe('0.001');
+    expect(closeTicket(BTC_PERP, mark, long, { percent: 50 }).entry.size).toBe('0.001');
     // 33% is 0.00066; the lot is 0.00001.
-    expect(closeTicket(BTC_PERP, mark, { side: 'short', size: d('0.00201') }, 33).entry).toMatchObject({
+    expect(closeTicket(BTC_PERP, mark, { side: 'short', size: d('0.00201') }, { percent: 33 }).entry).toMatchObject({
       side: 'buy',
       size: '0.00066',
     });
   });
 
+  it('waits for a price when one is given', () => {
+    const ticket = closeTicket(BTC_PERP, mark, long, { percent: 50, limitPrice: d('104000.44') });
+    expect(ticket.entry).toMatchObject({
+      side: 'sell',
+      size: '0.001',
+      reduceOnly: true,
+      type: { kind: 'limit', price: '104001', timeInForce: 'gtc' },
+    });
+    expect(() => closeTicket(BTC_PERP, mark, long, { limitPrice: d('0') })).toThrow(/limit price/);
+  });
+
   it('refuses a part or a rest too small to trade, and a share out of range', () => {
-    expect(() => closeTicket(BTC_PERP, mark, long, 4)).toThrow('The part to close must be worth at least 10 USDC');
-    expect(() => closeTicket(BTC_PERP, mark, long, 96)).toThrow('close the whole position instead');
+    expect(() => closeTicket(BTC_PERP, mark, long, { percent: 4 })).toThrow(
+      'The part to close must be worth at least 10 USDC',
+    );
+    expect(() => closeTicket(BTC_PERP, mark, long, { percent: 96 })).toThrow('close the whole position instead');
     // A position worth less than an order still closes whole.
     expect(closeTicket(BTC_PERP, mark, { side: 'long', size: d('0.00005') }).entry.size).toBe('0.00005');
     for (const percent of [0, 101, 12.5]) {
-      expect(() => closeTicket(BTC_PERP, mark, long, percent)).toThrow(InvalidOrderError);
+      expect(() => closeTicket(BTC_PERP, mark, long, { percent })).toThrow(InvalidOrderError);
     }
   });
 });

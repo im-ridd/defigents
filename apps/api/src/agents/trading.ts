@@ -5,6 +5,7 @@ import type {
   FlattenResponse,
   LiquidationGuardBody,
   LiquidationGuardResponse,
+  MoveOrderBody,
   PlacedOrderResponse,
   PlaceOrderBody,
   ProtectPositionBody,
@@ -29,13 +30,17 @@ import {
   InvalidOrderError,
   isManagedType,
   MARKET_CANDLE_MS,
+  goesOnFirst,
   loosensGuard,
+  movedEntry,
+  movedExit,
   openingLimit,
   protectPosition,
   ticketMandate,
   type AssetId,
   type DecimalString,
   type ExitInput,
+  type ExitStep,
   type Instrument,
   type MarketCandleInterval,
   type OrderIntent,
@@ -50,9 +55,19 @@ import { FlattenInProgressError, NotFoundError, PlatformLimitError, TradingNotEn
 import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository } from './agents-repository.ts';
 import type { ListedMarket } from './bot-view.ts';
+import { checkMovable, exitsOf } from './order-moves.ts';
 import type { Signer } from './signer-client.ts';
 import { historyFills, historyFunding, historyResponse, namedOrders } from './trade-history.ts';
-import { flattenView, tradeOrderView, type NewTradeOrder, type TradingRepository } from './trading-repository.ts';
+import {
+  flattenView,
+  intentOf,
+  tradeOrderView,
+  type MovedOrder,
+  type NewTradeOrder,
+  type OrderFamily,
+  type OrderRow,
+  type TradingRepository,
+} from './trading-repository.ts';
 import { SERVED_VENUES, servedVenue, venueWallet, type VenueWallet, type VenueWalletPath } from './trading-venues.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
@@ -132,10 +147,13 @@ function abs(value: DecimalString): DecimalString {
   return value.startsWith('-') ? decimal(value.slice(1)) : value;
 }
 
-type ExitFields = Pick<PlaceOrderBody, 'takeProfits' | 'stopLoss' | 'trailing' | 'breakevenAfterBps' | 'closeAt'>;
+type ExitFields = Pick<PlaceOrderBody, 'takeProfits' | 'stopLosses' | 'trailing' | 'breakevenAfterBps' | 'closeAt'>;
 
 const optionalDecimal = (text: string | undefined): DecimalString | undefined =>
   text === undefined ? undefined : decimal(text);
+
+const stepsOf = (steps: ExitFields['takeProfits']): readonly ExitStep[] | undefined =>
+  steps?.map((step) => ({ price: decimal(step.price), percent: step.percent }));
 
 /** The exits asked in a body, the closing time checked against now. */
 function exitInput(body: ExitFields, now: Date): ExitInput {
@@ -143,8 +161,8 @@ function exitInput(body: ExitFields, now: Date): ExitInput {
   if (closeAt !== undefined) checkCloseAt(closeAt, now);
   const { trailing } = body;
   return {
-    takeProfits: body.takeProfits?.map((step) => ({ price: decimal(step.price), percent: step.percent })),
-    stopLoss: optionalDecimal(body.stopLoss),
+    takeProfits: stepsOf(body.takeProfits),
+    stopLosses: stepsOf(body.stopLosses),
     trailing:
       trailing === undefined
         ? undefined
@@ -159,6 +177,25 @@ function exitInput(body: ExitFields, now: Date): ExitInput {
     closeAt,
   };
 }
+
+/** An order that opens a position, ready to be written. */
+interface Opening {
+  readonly instrument: Instrument;
+  readonly ticket: Ticket;
+  readonly leverage: number;
+  readonly replaces?: MovedOrder;
+}
+
+/** Orders that only close, and what the audit says of them. */
+interface Reduction {
+  readonly orders: readonly NewTradeOrder[];
+  readonly replaces?: MovedOrder;
+  readonly action: string;
+  readonly data: Readonly<Record<string, unknown>>;
+}
+
+/** What a waiting order asks and how much of it is done. */
+const waitingOf = (row: OrderRow) => ({ intent: intentOf(row), filled: decimal(row.filled) });
 
 function executionOf(intent: OrderIntent): 'native' | 'synthetic' {
   return isManagedType(intent.type) ? 'synthetic' : 'native';
@@ -316,6 +353,20 @@ export class TradingService {
       reduceOnly: false,
       ...exitInput(body, this.#now()),
     });
+    return this.#open(ctx, venue, wallet, { instrument, ticket, leverage });
+  }
+
+  /**
+   * Writes an entry with its exits, its one-time mandate and its alert: a new order, or one that
+   * takes the place of a waiting one at another price.
+   */
+  async #open(
+    ctx: TenantContext,
+    venue: TradingVenue,
+    wallet: VenueWallet,
+    { instrument, ticket, leverage, replaces }: Opening,
+  ): Promise<PlacedOrderResponse> {
+    const walletId = wallet.row.id;
     this.#checkValue(venue, instrument, ticket);
     const mandate = ticketMandate(randomUUID(), instrument, ticket, leverage, this.#later(MANDATE_TTL_MS));
     const entryId = randomUUID();
@@ -336,9 +387,10 @@ export class TradingService {
       network: this.#deps.network,
       mandate,
       orders,
+      ...(replaces === undefined ? {} : { replaces }),
       bots: { kind: 'refuse' },
       audit: {
-        action: 'agents.trading.order',
+        action: replaces === undefined ? 'agents.trading.order' : 'agents.trading.move',
         target: walletId,
         data: {
           orderId: entryId,
@@ -349,6 +401,7 @@ export class TradingService {
           price: ticket.price,
           leverage,
           exits: ticket.exits.length,
+          ...(replaces === undefined ? {} : { replaces: replaces.orderId }),
         },
       },
       alert: {
@@ -367,7 +420,7 @@ export class TradingService {
     return { orders: rows.map(tradeOrderView) };
   }
 
-  /** Closes the position on a market, whole or a share of it, with a reduce-only market order. */
+  /** Closes the position on a market, whole or a share of it, with a reduce-only order at the market or at a limit. */
   async close(session: SessionContext, at: VenueWalletPath, body: ClosePositionBody): Promise<PlacedOrderResponse> {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
@@ -376,35 +429,41 @@ export class TradingService {
     const position = await this.#position(venue, wallet.account, body.market);
     const { instrument, mark } = await this.#market(venue, body.market);
     const open = { side: position.side, size: abs(decimal(position.size)) };
-    const ticket = closeTicket(instrument, mark, open, body.percent);
-    const id = randomUUID();
+    const limitPrice = optionalDecimal(body.price);
+    const ticket = closeTicket(instrument, mark, open, { percent: body.percent, limitPrice });
+    const orders = exitOrders([{ intent: ticket.entry, withEntry: false }], null);
+    return this.#reduce(ctx, walletId, instrument, {
+      orders,
+      action: 'agents.trading.close',
+      data: {
+        orderId: orders[0]?.id,
+        market: instrument.market,
+        side: ticket.entry.side,
+        size: ticket.entry.size,
+        percent: body.percent,
+        ...(limitPrice === undefined ? {} : { price: ticket.price }),
+      },
+    });
+  }
+
+  /**
+   * Writes orders that only close: no mandate, no alert. A live bot on their market is paused: its
+   * position is being handled by hand.
+   */
+  async #reduce(
+    ctx: TenantContext,
+    walletId: string,
+    { market }: Instrument,
+    { orders, replaces, action, data }: Reduction,
+  ): Promise<PlacedOrderResponse> {
     const rows = await this.#deps.repository.place(ctx, {
       walletId,
       network: this.#deps.network,
       mandate: null,
-      orders: [
-        {
-          id,
-          intent: ticket.entry,
-          parentId: null,
-          managedBy: null,
-          leverage: null,
-          execution: 'native',
-          inMandate: false,
-        },
-      ],
-      bots: { kind: 'pause', market: instrument.market },
-      audit: {
-        action: 'agents.trading.close',
-        target: walletId,
-        data: {
-          orderId: id,
-          market: instrument.market,
-          side: ticket.entry.side,
-          size: ticket.entry.size,
-          percent: body.percent,
-        },
-      },
+      orders,
+      ...(replaces === undefined ? {} : { replaces }),
+      bots: { kind: 'pause', market },
+      audit: { action, target: walletId, data },
       alert: null,
     });
     await this.#wake(ctx, walletId);
@@ -430,21 +489,72 @@ export class TradingService {
       exitInput(body, this.#now()),
     );
     const orders = exitOrders(exits, null);
-    const rows = await this.#deps.repository.place(ctx, {
-      walletId,
-      network: this.#deps.network,
-      mandate: null,
+    return this.#reduce(ctx, walletId, instrument, {
       orders,
-      bots: { kind: 'pause', market: instrument.market },
-      audit: {
-        action: 'agents.trading.protect',
-        target: walletId,
-        data: { market: instrument.market, orderIds: orders.map((o) => o.id) },
-      },
-      alert: null,
+      action: 'agents.trading.protect',
+      data: { market: instrument.market, orderIds: orders.map((o) => o.id) },
     });
-    await this.#wake(ctx, walletId);
-    return { orders: rows.map(tradeOrderView) };
+  }
+
+  /**
+   * Another price for a waiting order (8-4d, ADR 0053): a new order takes its place. A limit that
+   * opens a position is a new order for the signer too, so it asks for the passkey and a new mandate;
+   * take profits, stops and closing limits only reduce, so they do not.
+   */
+  async move(
+    session: SessionContext,
+    at: VenueWalletPath,
+    orderId: string,
+    body: MoveOrderBody,
+  ): Promise<PlacedOrderResponse> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, false);
+    const family = await this.#deps.repository.family(ctx, walletId, venue.venue, this.#deps.network, orderId);
+    if (!family) throw new NotFoundError('There is no order with this id');
+    checkMovable(family);
+    const price = decimal(body.price);
+    if (family.order.reduceOnly) return this.#moveExit(ctx, venue, walletId, family, price);
+    this.#deps.access.reauth(session);
+    return this.#moveEntry(ctx, venue, walletId, family, price);
+  }
+
+  async #moveEntry(
+    ctx: TenantContext,
+    venue: TradingVenue,
+    walletId: string,
+    family: OrderFamily,
+    price: DecimalString,
+  ): Promise<PlacedOrderResponse> {
+    const { order } = family;
+    const wallet = await this.#readyToTrade(ctx, walletId, venue);
+    const { instrument } = await this.#market(venue, order.market);
+    if (instrument.closeOnly !== undefined) throw new InvalidOrderError(instrument.closeOnly);
+    const ticket = movedEntry(instrument, waitingOf(order), exitsOf(family), price);
+    const leverage = Math.min(order.leverage ?? 1, instrument.maxLeverage, MAX_LEVERAGE);
+    const replaces = { orderId: order.id, cancelFirst: true };
+    return this.#open(ctx, venue, wallet, { instrument, ticket, leverage, replaces });
+  }
+
+  async #moveExit(
+    ctx: TenantContext,
+    venue: TradingVenue,
+    walletId: string,
+    { order }: OrderFamily,
+    price: DecimalString,
+  ): Promise<PlacedOrderResponse> {
+    const wallet = await this.#wallet(ctx, walletId, venue);
+    const position = await this.#position(venue, wallet.account, order.market);
+    const { instrument, mark } = await this.#market(venue, order.market);
+    const open = { side: position.side, size: abs(decimal(position.size)) };
+    const intent = movedExit(instrument, mark, open, waitingOf(order), price);
+    const orders = exitOrders([{ intent, withEntry: false }], null);
+    return this.#reduce(ctx, walletId, instrument, {
+      orders,
+      replaces: { orderId: order.id, cancelFirst: !goesOnFirst(intent.type) },
+      action: 'agents.trading.move',
+      data: { market: instrument.market, orderId: orders[0]?.id, replaces: order.id, price },
+    });
   }
 
   async cancel(session: SessionContext, at: VenueWalletPath, orderId: string): Promise<void> {

@@ -391,8 +391,10 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    dallo stesso giorno (Hyperliquid identico, [ADR 0049](adr/0049-motore-e-api-per-piu-dex.md)). La 8-3, signer e conto Pacifica
    ([ADR 0050](adr/0050-conto-pacifica-nel-signer.md)), è in produzione
    dallo stesso giorno: signer sbloccato e trading attivato, mancano deposito e prelievo dell'utente con 15–20 USDC. La 8-4, gli ordini
-   a mano ([ADR 0051](adr/0051-ordini-su-pacifica.md)), è in produzione dallo stesso giorno: ordini fino a 20 USDC finché
-   il primo ordine vero non conferma che un ordine senza risposta si ritrova. Poi la 8-5, i bot. Sostituisce la 5-3 di Agents 5.
+   a mano ([ADR 0051](adr/0051-ordini-su-pacifica.md)), è in produzione dallo stesso giorno e provata con i primi ordini
+   veri. Sviluppate, in attesa dell'ok al deploy: la 8-4c, che corregge ciò che la prova ha mostrato (take profit di *Protect*, tetto
+   di 20 USDC, guardia della liquidazione secondo la leva), e la 8-4d, apertura e gestione come sui DEX su Hyperliquid e Pacifica
+   ([ADR 0053](adr/0053-ordini-in-attesa-a-un-altro-prezzo.md)). Poi la 8-5, i bot. Sostituisce la 5-3 di Agents 5.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

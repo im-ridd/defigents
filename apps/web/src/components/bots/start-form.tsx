@@ -73,7 +73,7 @@ function LiveTermsNote({
         <p className="font-semibold text-zinc-100">What your passkey allows</p>
         <p className="mt-1 text-zinc-400">
           {draft.market} orders up to {terms.largestOrder} each, within 50% of the price now, for 30 days. Closing a
-          position is always allowed. While the bot runs, the wallet takes no manual orders; Close, Protect and Flatten
+          position is always allowed. While the bot runs, the wallet takes no manual orders; Close, TP / SL and Flatten
           pause it.
         </p>
       </div>

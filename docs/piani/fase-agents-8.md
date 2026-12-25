@@ -3,7 +3,7 @@
 - **Stato:** confermato il 2026-12-25 con le sei scelte qui sotto. Fatta la 8-1, senza la prova con i fondi. **8-2 in
   produzione dal 2026-12-25** (d9ed400a). **8-3 in produzione dallo stesso
   giorno** (23d466a8), in attesa della prova dell'utente. **8-4 in produzione dal
-  2026-12-25** (cf57b757), in attesa del primo ordine vero.
+  2026-12-25** (cf57b757), provata lo stesso giorno con ordini veri. **8-4c e 8-4d sviluppate**, in attesa dell'ok al deploy.
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
   (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
 - **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
@@ -128,23 +128,30 @@ di produzione e sulle risposte di Pacifica:
 - **Tetto di 20 USDC tolto**, si torna a 500: con `provenLookup` vera per Pacifica.
 - **Guardia della liquidazione proporzionale alla leva:** avvisa quando il prezzo ha percorso metà della distanza iniziale, riduce a tre
   quarti. A 10x: avviso al 4,5% invece che all'apertura. Vale su tutti e due i DEX e cambia la scelta del 2026-12-16. Le soglie scelte
-  (10% e 5% di partenza) restano come massimo, quindi con leva fino a circa 5x non cambia niente.
+  (10% e 5% di partenza) restano come massimo, quindi con leva fino a circa 4x non cambia niente.
 - **Ultimo funding di una posizione chiusa:** oggi si legge solo alla posizione successiva, quindi lo storico può mostrare un guadagno
   leggermente diverso (nella prova 0,0002 USDC). Una lettura in più dopo la chiusura. Riguarda tutti e due i DEX.
 - **Deploy:** senza ordini attivi su Pacifica. Un take profit messo da *Protect* con la versione di prima non si potrebbe togliere dall'app.
 
-### 8-4d — Apertura e gestione come sui DEX (proposto il 2026-12-25)
-Per Hyperliquid e Pacifica insieme, senza modifiche al signer.
-- **Apertura:** *Market* e *Limit* come due schede grandi in cima (oggi *Limit* è un pulsante piccolo e l'utente non l'ha visto). Prezzo
-  limite già compilato con quello attuale. Dimensione anche con i pulsanti 25, 50, 75 e 100%.
-- **Stop e take profit:** stessa riga per tutti e due, con prezzo o percentuale, **parte della posizione**, monete corrispondenti e
-  guadagno o perdita stimati. Fino a quattro per tipo.
-- **Posizione:** *Protect* diventa *TP / SL*. Mostra quelli attivi, con modifica e rimozione, e aggiunge i nuovi. Avvisa se una parte
-  della posizione resta senza stop.
-- **Chiusura:** a mercato oppure a un prezzo limite, tutta o in parte.
-- **Ordini in attesa:** si cambia il prezzo senza cancellare e rifare. Uno stop nuovo si mette prima di togliere il vecchio.
+### 8-4d — Apertura e gestione come sui DEX (sviluppata il 2026-12-25)
+Per Hyperliquid e Pacifica insieme, senza modifiche al signer ([ADR 0053](../adr/0053-ordini-in-attesa-a-un-altro-prezzo.md)). Confermata
+dall'utente il 2026-12-25; il pulsante *Limit* resta dov'è.
+- **Apertura:** dimensione anche con i pulsanti 25, 50, 75% e *Max*. Prezzo limite già compilato con quello attuale. Cambiando moneta si
+  svuotano i prezzi scritti per quella di prima.
+- **Stop e take profit:** stessa riga per tutti e due, con prezzo o percentuale (l'altro si calcola), **parte della posizione**, monete
+  corrispondenti e guadagno o perdita stimati. Fino a quattro per tipo. Se gli stop coprono tutto, l'ultimo a scattare parte con
+  l'ingresso e vale per tutta la posizione.
+- **Posizione:** *Protect* è diventato *TP / SL*. Mostra quelli attivi, con *Edit price* e *Remove*, e aggiunge i nuovi. Avvisa se una
+  parte della posizione resta senza stop, anche nella scheda della posizione.
+- **Chiusura:** a mercato oppure a un prezzo limite, tutta o in parte, con il risultato stimato.
+- **Ordini in attesa:** *Edit* cambia il prezzo senza cancellare e rifare. Uno stop nuovo si mette prima di togliere il vecchio. Per un
+  ordine che apre serve la passkey.
 - **Vincolo dei DEX:** ogni ordine vale almeno 10 USDC, quindi una posizione da 20 si divide al massimo in due.
+- **Corretto strada facendo:** *Max* con il tetto pieno proponeva 500 USDC, e un acquisto a mercato superava il tetto di un soffio.
 - **Fuori:** margine incrociato, ordini di ingresso a scatto, TWAP, libro degli ordini. Si aggiungono se servono.
+- **Deploy:** con la migrazione 0151, senza posizioni aperte né ordini attivi. Il signer non va sbloccato.
+- **Prova dell'utente:** un long da circa 25 USDC con due stop da metà posizione; spostare uno stop e controllare che ne resti sempre uno;
+  un ordine *Limit* lontano dal prezzo, da spostare e poi cancellare; chiudere metà a un prezzo limite.
 
 ### 8-5 — Bot su Pacifica
 - **Prima serve una chiave API gratuita di Pacifica** (300 crediti al minuto invece di 100): oggi motore, pagine e bot in paper si

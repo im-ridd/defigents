@@ -57,11 +57,13 @@ export interface VenueApi {
   history: () => Promise<TradeHistoryResponse>;
   /** A new order, with its take profit and stop: needs a fresh passkey check (`withReauth`). */
   place: (body: PlaceOrderBody) => Promise<PlacedOrderResponse>;
-  /** Closes a position at the market, whole or a share of it: it only reduces risk, no passkey. */
+  /** Closes a position, whole or a share of it, at the market or at a limit: it only reduces risk, no passkey. */
   close: (body: ClosePositionBody) => Promise<PlacedOrderResponse>;
   /** Exits added to a position already open (Agents 3-7a): no passkey, they only reduce it. */
   protect: (body: ProtectPositionBody) => Promise<PlacedOrderResponse>;
   cancel: (orderId: string) => Promise<unknown>;
+  /** Another price for a waiting order (Agents 8-4d): the API asks for the passkey when it opens a position. */
+  reprice: (orderId: string, price: string) => Promise<PlacedOrderResponse>;
   /** Cancels every order of the wallet and closes every position at the market (Agents 3-7b): no passkey. */
   flatten: () => Promise<FlattenResponse>;
   guard: () => Promise<LiquidationGuardResponse>;
@@ -87,6 +89,7 @@ export function venueApi(tenantId: string, walletId: string, venue: AccountVenue
     close: (body) => request('POST', `${base}/positions/close`, placedOrderResponse, body),
     protect: (body) => request('POST', `${base}/positions/protect`, placedOrderResponse, body),
     cancel: (orderId) => request('POST', `${base}/orders/${orderId}/cancel`, ok, {}),
+    reprice: (orderId, price) => request('POST', `${base}/orders/${orderId}/move`, placedOrderResponse, { price }),
     flatten: () => request('POST', `${base}/flatten`, flattenResponse, {}),
     guard: () => request('GET', `${base}/guard`, liquidationGuardResponse),
     setGuard: (body) => request('PUT', `${base}/guard`, liquidationGuardResponse, body),

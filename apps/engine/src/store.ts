@@ -56,6 +56,8 @@ export interface StoredOrder {
   readonly submittedAt: Date | null;
   /** The order it waits for (an entry) or belongs to (a managed exit): `managed_by`. */
   readonly managedBy: string | null;
+  /** The order it takes the place of, at another price (ADR 0053). */
+  readonly replaces: string | null;
   /** A managed exit's memory; null until it has some. */
   readonly engineState: ManagedState | null;
   /** The live bot that placed it (origin `bot`). */

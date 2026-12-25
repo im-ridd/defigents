@@ -85,7 +85,7 @@ Un long BTC da circa 20 USDC, con uscite messe all'apertura e dopo, poi chiuso a
 - **Un secondo stop si aggiunge al primo.**
 - **La guardia della liquidazione tiene conto della leva**, su tutti i DEX. A 10x una posizione nasce al 9% dalla liquidazione, a 20x al
   4%: le soglie fisse (10% e 5%) scattavano appena aperta. Le soglie scelte dall'utente ora sono un massimo: l'avviso arriva al più tardi
-  a metà della distanza iniziale, la riduzione a tre quarti (`guardFor`). Con leva fino a circa 5x non cambia niente.
+  a metà della distanza iniziale, la riduzione a tre quarti (`guardFor`). Con leva fino a circa 4x non cambia niente.
 
 ## Quando rivederla
 - Se Pacifica lega lo stop al suo ordine con un campo: si toglie l'abbinamento per ora e importo.

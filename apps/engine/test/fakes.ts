@@ -172,6 +172,7 @@ export class MemoryStore implements EngineStore {
       cancelRequested: false,
       submittedAt: null,
       managedBy: null,
+      replaces: null,
       engineState: null,
       botId: null,
       ...rest,
@@ -275,6 +276,7 @@ export class MemoryStore implements EngineStore {
         cancelRequested: false,
         submittedAt: null,
         managedBy,
+        replaces: null,
         engineState: null,
         botId: botId ?? null,
       });

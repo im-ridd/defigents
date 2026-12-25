@@ -117,6 +117,13 @@ describe('PostgresEngineStore', () => {
     expect(first).toMatchObject({ submittedAt: T0, order: { status: 'submitted' } });
   });
 
+  it('reads which order another one takes the place of (Agents 8-4d)', async () => {
+    const old = await insertOrder({ status: 'cancelled' });
+    const next = await insertOrder({ status: 'cancelled', replaces: old });
+    const stored = await store.ordersByIds(ref, [next]);
+    expect(stored.map((o) => o.replaces)).toEqual([old]);
+  });
+
   it('stores a reconciliation: fills once, positions replaced, events once', async () => {
     const id = await insertOrder({ status: 'open', venueOrderId: '1234' });
     const [stored] = await store.ordersByIds(ref, [id]);

@@ -1,60 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { liquidationPrice, maxTicketValue, ticketOutcome } from './ticket-outcome.ts';
-import { EMPTY_EXITS, type TicketDraft } from './trade.ts';
+import { EMPTY_EXITS, type ExitDraft, type ExitFrame, type StepDraft } from './exit-draft.ts';
+import { liquidationPrice, maxTicketValue, shareOfValue, ticketOutcome, type TicketOutcome } from './ticket-outcome.ts';
 
-const draft: TicketDraft = {
-  side: 'buy',
-  type: 'market',
-  size: '0.0015',
-  price: '',
-  leverage: 3,
-  exits: EMPTY_EXITS,
+const frame: ExitFrame = {
+  long: true,
+  from: 100_000,
+  now: 100_000,
+  size: 0.0015,
+  rule: { kind: 'significant', figures: 5, maxDecimals: 1 },
+  minNotional: 10,
 };
 
-function withExits(over: Partial<TicketDraft['exits']>, side: TicketDraft['side'] = 'buy'): TicketDraft {
-  return { ...draft, side, exits: { ...EMPTY_EXITS, ...over } };
+const at = (price: string, percent = '100'): StepDraft => ({ id: price, by: 'price', typed: price, percent });
+
+function outcomeOf(exits: Partial<ExitDraft>, change: Partial<ExitFrame> = {}): TicketOutcome | null {
+  return ticketOutcome({ leverage: 3, exits: { ...EMPTY_EXITS, ...exits } }, { ...frame, ...change }, 20);
 }
 
 describe('ticket outcome (3-10b)', () => {
-  it('gives the PnL of each take profit share and of the stop, and reward over risk', () => {
-    const outcome = ticketOutcome(
-      withExits({
-        takeProfits: [
-          { id: 'a', price: '103000', percent: '50' },
-          { id: 'b', price: '106000', percent: '50' },
-        ],
-        stopLoss: '96000',
-      }),
-      100_000,
-      20,
-    );
+  it('gives the PnL of each take profit and stop share, and reward over risk', () => {
+    const outcome = outcomeOf({ takeProfits: [at('103000', '50'), at('106000', '50')], stopLosses: [at('96000')] });
     expect(outcome?.takeProfits.map((s) => [s.price, s.percent])).toEqual([
       [103_000, 50],
       [106_000, 50],
     ]);
     expect(outcome?.takeProfits[0]?.pnl).toBeCloseTo(2.25);
     expect(outcome?.takeProfits[1]?.pnl).toBeCloseTo(4.5);
-    expect(outcome?.stop?.pnl).toBeCloseTo(-6);
+    expect(outcome?.stops.map((s) => s.pnl)).toEqual([expect.closeTo(-6)]);
     // 6.75 gained for 6 lost.
-    expect(outcome?.rewardRisk).toBeCloseTo(1.125);
+    expect(outcome?.riskReward?.ratio).toBeCloseTo(1.125);
   });
 
-  it('reads a single take profit as closing everything, and a short the other way', () => {
-    const outcome = ticketOutcome(
-      withExits({ takeProfits: [{ id: 'a', price: '95000', percent: '30' }], stopLoss: '102000' }, 'sell'),
-      100_000,
-      20,
+  it('reads a short the other way, and percents from where the order starts', () => {
+    const outcome = outcomeOf(
+      {
+        takeProfits: [{ id: 'a', by: 'move', typed: '5', percent: '100' }],
+        stopLosses: [{ id: 'b', by: 'move', typed: '2', percent: '100' }],
+      },
+      { long: false },
     );
-    expect(outcome?.takeProfits[0]?.percent).toBe(100);
-    expect(outcome?.takeProfits[0]?.pnl).toBeCloseTo(7.5);
-    expect(outcome?.stop?.pnl).toBeCloseTo(-3);
-    expect(outcome?.rewardRisk).toBeCloseTo(2.5);
+    expect(outcome?.takeProfits[0]).toMatchObject({ price: 95_000, pnl: expect.closeTo(7.5) as number });
+    expect(outcome?.stops[0]).toMatchObject({ price: 102_000, pnl: expect.closeTo(-3) as number });
+    expect(outcome?.riskReward?.ratio).toBeCloseTo(2.5);
+  });
+
+  it('adds up more stops, and gives no reward over risk while a part has none (Agents 8-4d)', () => {
+    const takeProfits = [at('106000')];
+    const both = outcomeOf({ takeProfits, stopLosses: [at('98000', '50'), at('96000', '50')] });
+    // 9 gained for 1.5 + 3 lost.
+    expect(both?.riskReward?.ratio).toBeCloseTo(2);
+    expect(outcomeOf({ takeProfits, stopLosses: [at('98000', '50')] })?.riskReward?.ratio).toBeNull();
   });
 
   it('has no reward over risk without both sides, and nothing without a size', () => {
-    expect(ticketOutcome(withExits({ stopLoss: '96000' }), 100_000, 20)?.rewardRisk).toBeNull();
-    expect(ticketOutcome(draft, 100_000, 20)?.stop).toBeNull();
-    expect(ticketOutcome({ ...draft, size: '' }, 100_000, 20)).toBeNull();
+    expect(outcomeOf({ stopLosses: [at('96000')] })?.riskReward?.ratio).toBeNull();
+    expect(outcomeOf({})).toMatchObject({ stops: [], riskReward: null });
+    expect(outcomeOf({}, { size: null })).toBeNull();
   });
 
   it('places the liquidation of an isolated position as Hyperliquid does', () => {
@@ -69,5 +70,15 @@ describe('ticket outcome (3-10b)', () => {
     expect(maxTicketValue('100', 3, '500')).toBe('297.00');
     expect(maxTicketValue('400', 5, '500')).toBe('500.00');
     expect(maxTicketValue('0', 3, '500')).toBeNull();
+    // At 1% over the mark it is still worth 500 at most.
+    expect(maxTicketValue('400', 5, '500', 100)).toBe('495.04');
+  });
+
+  it('cuts a share of the largest order to the cent', () => {
+    expect(['25', '50', '100'].map((share) => shareOfValue('297.01', Number(share)))).toEqual([
+      '74.25',
+      '148.50',
+      '297.01',
+    ]);
   });
 });

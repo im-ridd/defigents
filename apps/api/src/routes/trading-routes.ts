@@ -3,6 +3,7 @@ import {
   flattenResponse,
   liquidationGuardBody,
   liquidationGuardResponse,
+  moveOrderBody,
   placedOrderResponse,
   placeOrderBody,
   protectPositionBody,
@@ -86,6 +87,14 @@ export function registerTradingRoutes(
     async (request, reply) => {
       const placed = await trading.protect(requireSession(request), request.params, request.body);
       return reply.code(201).send(placed);
+    },
+  );
+  typed.post(
+    `${venue}/orders/:orderId/move`,
+    { schema: { tags, params: tradeOrderParams, body: moveOrderBody, response: { 201: placedOrderResponse } } },
+    async (request, reply) => {
+      const { orderId, ...at } = request.params;
+      return reply.code(201).send(await trading.move(requireSession(request), at, orderId, request.body));
     },
   );
   typed.post(

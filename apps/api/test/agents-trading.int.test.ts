@@ -14,7 +14,7 @@ import type {
   VenueMarketsResponse,
 } from '@defigents/api-contract';
 import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { EngineWaker } from '../src/agents/trading.ts';
 import { FakeVenueGateway } from './support/fake-network.ts';
@@ -187,7 +187,7 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
       type: 'market',
       leverage: 20,
       takeProfits: [{ price: '110000', percent: 100 }],
-      stopLoss: '95000',
+      stopLosses: [{ price: '95000', percent: 100 }],
     });
     const [entry, ...exits] = orders;
     expect(entry).toMatchObject({
@@ -276,6 +276,8 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
       'INVALID_INPUT',
     );
     expect(errorCode(await place({ ...base, size: '0.001', type: 'limit' }))).toBe('INVALID_INPUT');
+    // The name an older page used: refused, not placed without its stop.
+    expect(errorCode(await place({ ...base, size: '0.001', stopLoss: '95000' }))).toBe('INVALID_INPUT');
     expect(errorCode(await place({ ...base, size: '1', market: 'venue:hyperliquid/perp:QUIET' }))).toBe(
       'INVALID_ORDER',
     );
@@ -291,7 +293,7 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
       type: 'limit',
       price: '90000',
       leverage: 2,
-      stopLoss: '85000',
+      stopLosses: [{ price: '85000', percent: 100 }],
     });
     const later = await loginWithPasskey(t.app, alice.authenticator);
     const cancel = `${hyperliquid()}/orders/${entry?.id ?? ''}/cancel`;
@@ -319,6 +321,12 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
     expectStatus(half, 201);
     expect((half.body as PlacedOrderResponse).orders).toEqual([
       expect.objectContaining({ side: 'sell', size: '0.001', type: 'market', reduceOnly: true }),
+    ]);
+    // At a price instead: a limit that waits, and can only close.
+    const waiting = await later.post(`${hyperliquid()}/positions/close`, { market: BTC, percent: 50, price: '105000' });
+    expectStatus(waiting, 201);
+    expect((waiting.body as PlacedOrderResponse).orders).toEqual([
+      expect.objectContaining({ side: 'sell', size: '0.001', type: 'limit', price: '105000', reduceOnly: true }),
     ]);
     const close = (percent: number) => later.post(`${hyperliquid()}/positions/close`, { market: BTC, percent });
     expect(errorCode(await close(1))).toBe('INVALID_ORDER');
@@ -349,7 +357,7 @@ describe('exits the engine keeps (Agents 3-7a)', () => {
         { price: '105000', percent: 50 },
         { price: '110000', percent: 50 },
       ],
-      stopLoss: '95000',
+      stopLosses: [{ price: '95000', percent: 100 }],
       trailing: { unit: 'bps', value: 150, activationPrice: '102000' },
       breakevenAfterBps: 100,
       closeAt,
@@ -389,7 +397,10 @@ describe('exits the engine keeps (Agents 3-7a)', () => {
     const later = await loginWithPasskey(t.app, alice.authenticator);
     const protect = (body: Record<string, unknown>) =>
       later.post(`${hyperliquid()}/positions/protect`, { market: BTC, ...body });
-    const response = await protect({ stopLoss: '95000', trailing: { unit: 'price', value: '1500' } });
+    const response = await protect({
+      stopLosses: [{ price: '95000', percent: 100 }],
+      trailing: { unit: 'price', value: '1500' },
+    });
     expectStatus(response, 201);
     expect(
       (response.body as PlacedOrderResponse).orders.map((o) => [o.type, o.side, o.size, o.parentId, o.managedBy]),
@@ -398,8 +409,10 @@ describe('exits the engine keeps (Agents 3-7a)', () => {
       ['trailing', 'sell', '0.002', null, null],
     ]);
     expect(errorCode(await protect({}))).toBe('INVALID_ORDER');
-    expect(errorCode(await protect({ stopLoss: '101000' }))).toBe('INVALID_ORDER');
-    expect(errorCode(await protect({ market: 'venue:hyperliquid/perp:ETH', stopLoss: '1' }))).toBe('NOT_FOUND');
+    expect(errorCode(await protect({ stopLosses: [{ price: '101000', percent: 100 }] }))).toBe('INVALID_ORDER');
+    expect(
+      errorCode(await protect({ market: 'venue:hyperliquid/perp:ETH', stopLosses: [{ price: '1', percent: 100 }] })),
+    ).toBe('NOT_FOUND');
     expect(await auditActions()).toContain('agents.trading.protect');
     expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
   });
@@ -449,6 +462,108 @@ describe('exits the engine keeps (Agents 3-7a)', () => {
     expect(orders.some((o) => o.id === replaced)).toBe(false);
     expect(orders.find((o) => o.id === current)).toMatchObject({ managedBy, sendMs: 300, triggerMs: 800 });
     expect(orders.find((o) => o.id === managedBy)).toMatchObject({ type: 'trailing', currentStop: '99990' });
+  });
+});
+
+describe('waiting orders at another price (Agents 8-4d)', () => {
+  type Row = typeof schema.tradeOrders.$inferSelect;
+  const inTenant = <T>(work: Parameters<typeof withTenant<T>>[2]): Promise<T> =>
+    withTenant(t.database.db, { tenantId: tenant }, work);
+  const stored = async (id: string): Promise<Row | undefined> =>
+    (await inTenant((tx) => tx.select().from(schema.tradeOrders).where(eq(schema.tradeOrders.id, id))))[0];
+  /** What the engine would write once the venue has the orders. */
+  const settle = (ids: readonly string[], change: Partial<Row>): Promise<unknown> =>
+    inTenant((tx) =>
+      tx
+        .update(schema.tradeOrders)
+        .set(change)
+        .where(inArray(schema.tradeOrders.id, [...ids])),
+    );
+  const move = (id: string, price: string, client: TestClient = alice.client): Promise<ApiResponse> =>
+    client.post(`${hyperliquid()}/orders/${id}/move`, { price });
+  const movedTo = (response: ApiResponse): TradeOrderView[] => {
+    expectStatus(response, 201);
+    return (response.body as PlacedOrderResponse).orders;
+  };
+  const protect = async (body: Record<string, unknown>): Promise<TradeOrderView[]> =>
+    movedTo(await alice.client.post(`${hyperliquid()}/positions/protect`, { market: BTC, ...body }));
+
+  it('moves a stop without a passkey: the old one stays until the engine has the new one on', async () => {
+    const [stop] = await protect({ stopLosses: [{ price: '95000', percent: 50 }] });
+    const id = stop?.id ?? '';
+    expect(stop).toMatchObject({ type: 'stop', size: '0.001', replaces: null });
+    expect(errorCode(await move(id, '97000'))).toBe('ORDER_NOT_MOVABLE');
+    await settle([id], { status: 'open' });
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await move(id, '101000', later))).toBe('INVALID_ORDER');
+    const [next] = movedTo(await move(id, '97000', later));
+    expect(next).toMatchObject({ type: 'stop', size: '0.001', triggerPrice: '97000', replaces: id, parentId: null });
+    expect((await stored(id))?.cancelRequestedAt).toBeNull();
+    expect(waker.woken.at(-1)).toEqual({ tenantId: tenant, walletId: wallet.id });
+    // One move at a time.
+    expect(errorCode(await move(id, '96000', later))).toBe('ORDER_NOT_MOVABLE');
+    expect(errorCode(await move(id, '96000', stranger))).toBe('NOT_FOUND');
+    expect(errorCode(await move(crypto.randomUUID(), '96000'))).toBe('NOT_FOUND');
+    expect(await auditActions()).toContain('agents.trading.move');
+    await settle([id, next?.id ?? ''], { status: 'cancelled' });
+    expect(errorCode(await move(id, '96000'))).toBe('ORDER_NOT_MOVABLE');
+  });
+
+  it('takes a take profit off first, and never moves an exit the engine keeps', async () => {
+    const [profit, trailing] = await protect({
+      takeProfits: [{ price: '110000', percent: 100 }],
+      trailing: { unit: 'bps', value: 100 },
+    });
+    const ids = [profit?.id ?? '', trailing?.id ?? ''] as const;
+    await settle(ids, { status: 'open' });
+    const [next] = movedTo(await move(ids[0], '108000'));
+    expect(next).toMatchObject({ type: 'take-profit', triggerPrice: '108000', replaces: ids[0] });
+    expect((await stored(ids[0]))?.cancelRequestedAt).not.toBeNull();
+    expect(errorCode(await move(ids[1], '99000'))).toBe('ORDER_NOT_MOVABLE');
+    await settle([...ids, next?.id ?? ''], { status: 'cancelled' });
+  });
+
+  it('writes a limit entry again with its exits and a mandate of its own, after a passkey check', async () => {
+    const [entry, ...exits] = await placed({
+      market: BTC,
+      side: 'buy',
+      size: '0.001',
+      type: 'limit',
+      price: '95000',
+      leverage: 4,
+      takeProfits: [
+        { price: '105000', percent: 50 },
+        { price: '110000', percent: 50 },
+      ],
+      stopLosses: [{ price: '90000', percent: 100 }],
+    });
+    const id = entry?.id ?? '';
+    const stop = exits.find((e) => e.type === 'stop')?.id ?? '';
+    await settle([id], { status: 'open' });
+    await settle([stop], { status: 'submitted' });
+    // The stop goes with an entry not filled yet: it moves with it, not on its own.
+    expect(errorCode(await move(stop, '91000'))).toBe('ORDER_NOT_MOVABLE');
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await move(id, '96000', later))).toBe('REAUTH_REQUIRED');
+    expect(errorCode(await move(id, '89000'))).toBe('INVALID_ORDER');
+    expect((await stored(id))?.cancelRequestedAt).toBeNull();
+
+    const before = (await mandates()).length;
+    const [next, ...others] = movedTo(await move(id, '96000'));
+    expect(next).toMatchObject({ type: 'limit', price: '96000', size: '0.001', leverage: 4, replaces: id });
+    const read = (list: readonly TradeOrderView[]) =>
+      list
+        .map((e) => `${e.type} ${String(e.triggerPrice)} ${e.size} ${e.parentId === null ? 'waits' : 'with'}`)
+        .toSorted((a, b) => a.localeCompare(b));
+    expect(read(others)).toEqual(read(exits));
+    expect(others.map((e) => [e.parentId ?? e.managedBy, e.replaces])).toEqual(others.map(() => [next?.id, null]));
+    const mandate = (await stored(next?.id ?? ''))?.mandateId;
+    expect((await mandates()).find((m) => m.id === mandate)?.markets).toEqual([
+      { asset: BTC, venueRef: '0', maxBuyPrice: '96000', minSellPrice: null },
+    ]);
+    expect(await mandates()).toHaveLength(before + 1);
+    const old = await Promise.all([id, ...exits.map((e) => e.id)].map(stored));
+    expect(old.every((row) => row?.cancelRequestedAt !== null)).toBe(true);
   });
 });
 
@@ -641,7 +756,7 @@ describe('manual trading on Pacifica (Agents 8-4)', () => {
     const response = await alice.client.post(`${pacifica()}/orders`, {
       ...order,
       takeProfits: [{ price: '110', percent: 100 }],
-      stopLoss: '95',
+      stopLosses: [{ price: '95', percent: 100 }],
     });
     expectStatus(response, 201);
     const [entry, ...exits] = (response.body as PlacedOrderResponse).orders;
@@ -685,7 +800,10 @@ describe('manual trading on Pacifica (Agents 8-4)', () => {
     } as const;
     venue.positions = [{ ...held, asset: 'venue:pacifica/perp:NVDA', size: '0.2', value: '40' }];
     const market = 'venue:pacifica/perp:NVDA';
-    const stop = await alice.client.post(`${pacifica()}/positions/protect`, { market, stopLoss: '180' });
+    const stop = await alice.client.post(`${pacifica()}/positions/protect`, {
+      market,
+      stopLosses: [{ price: '180', percent: 100 }],
+    });
     expectStatus(stop, 201);
     const closing = await alice.client.post(`${pacifica()}/positions/close`, { market });
     expectStatus(closing, 201);

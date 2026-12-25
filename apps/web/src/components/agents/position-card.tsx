@@ -1,18 +1,20 @@
 'use client';
 
-import type { TradeOrderView, VenuePositionView } from '@defigents/api-contract';
+import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Badge, Button, cn } from '@/components/ui.tsx';
-import { formatAmount, formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
-import { positionFigures, type LinkedExit, type RiskReward } from '@/lib/position.ts';
+import { formatAmount, formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
+import { positionFigures, type LinkedExit } from '@/lib/position.ts';
 import { coinOf } from '@/lib/trade.ts';
-import { ClosePosition } from './close-position.tsx';
+import { ClosePosition, type CloseChoice } from './close-position.tsx';
+import { ExitLine } from './exit-line.tsx';
+import { pnlTone, RiskRewardBlock } from './risk-reward.tsx';
 
 /** What can be done to a position from here; absent when nothing (trading off, wallet removed). */
 export interface PositionActions {
-  /** Closes this share (whole percent) at the market. */
-  close: (market: string, percent: number) => Promise<void>;
-  protect: (market: string) => void;
+  close: (market: string, choice: CloseChoice) => Promise<void>;
+  /** Opens its take profits and stops. */
+  exits: (market: string) => void;
 }
 
 const ORIGIN: Readonly<Record<TradeOrderView['origin'], string>> = {
@@ -21,23 +23,6 @@ const ORIGIN: Readonly<Record<TradeOrderView['origin'], string>> = {
   guard: 'Opened by the guard',
   bot: 'Opened by a bot',
 };
-
-const EXIT_LABEL: Readonly<Record<LinkedExit['kind'], string>> = {
-  'take-profit': 'TP',
-  stop: 'SL',
-  trailing: 'Trailing SL',
-  breakeven: 'Break-even SL',
-  'time-exit': 'Close',
-};
-
-function signed(value: number): string {
-  return `${value > 0 ? '+' : ''}${formatUsd(String(value))}`;
-}
-
-function toneOf(value: number | null): string {
-  if (value === null || value === 0) return 'text-zinc-300';
-  return value > 0 ? 'text-emerald-300' : 'text-red-300';
-}
 
 /** A bar that empties as the mark nears the liquidation price: full at 50% away or more. */
 function LiquidationBar({ distance, near }: Readonly<{ distance: number; near: boolean }>): JSX.Element {
@@ -49,20 +34,6 @@ function LiquidationBar({ distance, near }: Readonly<{ distance: number; near: b
         style={{ width: `${String(width)}%` }}
       />
     </span>
-  );
-}
-
-function ExitLine({ exit }: Readonly<{ exit: LinkedExit }>): JSX.Element {
-  let where = 'waiting for its stop';
-  if (exit.kind === 'time-exit') where = `at ${formatDateTime(exit.closeAt)}`;
-  else if (exit.price !== null) where = formatPrice(exit.price);
-  return (
-    <li className="flex items-baseline justify-between gap-3">
-      <span className="text-zinc-400">
-        {EXIT_LABEL[exit.kind]} <span className="text-zinc-200 tabular-nums">{where}</span>
-      </span>
-      <span className={cn('tabular-nums', toneOf(exit.pnl))}>{exit.pnl === null ? '' : signed(exit.pnl)}</span>
-    </li>
   );
 }
 
@@ -91,55 +62,36 @@ function LiquidationBlock({
 function ExitsBlock({ exits }: Readonly<{ exits: readonly LinkedExit[] }>): JSX.Element {
   if (exits.length === 0) {
     return (
-      <p className="border-t border-zinc-800 pt-2 text-xs text-zinc-500">No take profit or stop: Protect sets them.</p>
+      <p className="border-t border-zinc-800 pt-2 text-xs text-zinc-500">No take profit or stop: TP / SL sets them.</p>
     );
   }
   return (
     <ul className="space-y-1 border-t border-zinc-800 pt-2 text-xs">
       {exits.map((exit) => (
-        <ExitLine key={exit.id} exit={exit} />
+        <li key={exit.id}>
+          <ExitLine exit={exit} />
+        </li>
       ))}
     </ul>
   );
 }
 
-function RiskText({ stopPnl }: Readonly<{ stopPnl: number | null }>): JSX.Element {
-  if (stopPnl === null) return <span className="text-amber-300">Risk: no stop</span>;
-  if (stopPnl >= 0) return <span className="text-emerald-300">Locked in {signed(stopPnl)}</span>;
-  return <span className="text-zinc-400">Risk {formatUsd(String(-stopPnl))}</span>;
-}
-
-/** Reward over risk from the entry, as the exits stand now. Fees and funding are left out. */
-function RiskRewardBlock({ figures }: Readonly<{ figures: RiskReward }>): JSX.Element {
-  const { stopPnl, targetPnl, targetShare, ratio } = figures;
-  const part = targetShare < 100 ? ` on ${String(targetShare)}%` : '';
-  return (
-    <div className="space-y-0.5 border-t border-zinc-800 pt-2 text-xs tabular-nums">
-      <p className="flex justify-between gap-3">
-        <span className="text-zinc-400">Reward / risk</span>
-        <span className="font-medium text-zinc-100">{ratio === null ? '—' : `1 : ${ratio.toFixed(2)}`}</span>
-      </p>
-      <p className="flex justify-between gap-3">
-        <RiskText stopPnl={stopPnl} />
-        <span className="text-zinc-400">
-          {targetPnl === null ? 'Reward: no take profit' : `Reward ${formatUsd(String(targetPnl))}${part}`}
-        </span>
-      </p>
-    </div>
-  );
-}
-
 function PositionActionsRow({
   position,
+  market,
   actions,
-}: Readonly<{ position: VenuePositionView; actions: PositionActions }>): JSX.Element {
+}: Readonly<{
+  position: VenuePositionView;
+  market: VenueMarketView | undefined;
+  actions: PositionActions;
+}>): JSX.Element {
   const [closing, setClosing] = useState(false);
-  const { market } = position;
   if (closing) {
     return (
       <ClosePosition
         position={position}
-        onClose={(percent) => actions.close(market, percent)}
+        market={market}
+        onClose={(choice) => actions.close(position.market, choice)}
         onDone={() => {
           setClosing(false);
         }}
@@ -151,10 +103,10 @@ function PositionActionsRow({
       <Button
         variant="secondary"
         onClick={() => {
-          actions.protect(market);
+          actions.exits(position.market);
         }}
       >
-        Protect
+        TP / SL
       </Button>
       <Button
         variant="ghost"
@@ -175,19 +127,21 @@ function PositionActionsRow({
  */
 export function PositionCard({
   position,
-  mark,
+  market,
   orders,
   alertAt,
   actions,
 }: Readonly<{
   position: VenuePositionView;
-  mark: string | null;
+  /** Its market, with the price now; undefined while it loads. */
+  market: VenueMarketView | undefined;
   orders: readonly TradeOrderView[];
   /** Distance to liquidation (percent) under which it shows as near: the guard's alert. */
   alertAt: number;
   actions: PositionActions | undefined;
 }>): JSX.Element {
   const coin = coinOf(position.market);
+  const mark = market?.mark ?? null;
   const figures = positionFigures(position, mark, orders);
   const pnl = Number(position.unrealizedPnl);
   const long = position.side === 'long';
@@ -214,8 +168,8 @@ export function PositionCard({
             {mark === null ? '—' : formatPrice(mark)}
           </p>
         </div>
-        <div className={cn('shrink-0 text-right tabular-nums', toneOf(pnl))}>
-          <p className="text-base font-semibold">{signed(pnl)}</p>
+        <div className={cn('shrink-0 text-right tabular-nums', pnlTone(pnl))}>
+          <p className="text-base font-semibold">{signedUsd(pnl)}</p>
           <p className="text-xs">{roeText(figures.roePercent)}</p>
         </div>
       </div>
@@ -223,8 +177,8 @@ export function PositionCard({
         <LiquidationBlock price={position.liquidationPrice} distance={figures.liquidationDistance} alertAt={alertAt} />
       )}
       <ExitsBlock exits={figures.exits} />
-      {figures.riskReward === null ? null : <RiskRewardBlock figures={figures.riskReward} />}
-      {actions ? <PositionActionsRow position={position} actions={actions} /> : null}
+      {figures.riskReward === null ? null : <RiskRewardBlock figures={figures.riskReward} className="text-xs" />}
+      {actions ? <PositionActionsRow position={position} market={market} actions={actions} /> : null}
     </li>
   );
 }

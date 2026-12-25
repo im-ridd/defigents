@@ -302,6 +302,11 @@ export class FlattenInProgressError extends DomainError {
   readonly code = 'FLATTEN_IN_PROGRESS';
 }
 
+/** The order cannot change price (8-4d): it is over, not on the venue yet, or already moving. */
+export class OrderMoveError extends DomainError {
+  readonly code = 'ORDER_NOT_MOVABLE';
+}
+
 /** No route, the price moved, not enough funds, a swap that cannot be valued (Agents 3-8b). */
 export class SwapRefusedError extends DomainError {
   readonly code = 'SWAP_REFUSED';

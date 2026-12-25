@@ -1,6 +1,17 @@
-import type { TradeOrderView, VenuePositionView } from '@defigents/api-contract';
+import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { closeShare, linkedExits, openedBy, partOf, pnlAt, positionFigures, roePercent, totalPnl } from './position.ts';
+import {
+  closedShares,
+  closeShare,
+  linkedExits,
+  openedBy,
+  partOf,
+  pnlAt,
+  positionFigures,
+  positionFrame,
+  roePercent,
+  totalPnl,
+} from './position.ts';
 
 const BTC = 'venue:hyperliquid/perp:BTC';
 
@@ -32,6 +43,7 @@ function order(over: Partial<TradeOrderView>): TradeOrderView {
     leverage: null,
     parentId: null,
     managedBy: null,
+    replaces: null,
     trailing: null,
     breakevenAfterBps: null,
     closeAt: null,
@@ -63,7 +75,7 @@ describe('position figures (3-10)', () => {
     expect(pnlAt('long', null, '1', '1')).toBeNull();
   });
 
-  it('links the live exits of the market, take profits first, without the engine carriers', () => {
+  it('links the live exits of the market, take profits first, each in the order it comes', () => {
     const trailing = order({ type: 'trailing', currentStop: '98500', trailing: null });
     const orders = [
       order({ type: 'stop', triggerPrice: '92000' }),
@@ -81,12 +93,15 @@ describe('position figures (3-10)', () => {
     expect(exits.map((e) => [e.kind, e.price])).toEqual([
       ['take-profit', '105000'],
       ['take-profit', '110000'],
-      ['stop', '92000'],
       ['trailing', '98500'],
+      ['stop', '92000'],
       ['time-exit', null],
     ]);
     expect(exits[0]?.pnl).toBeCloseTo(10);
-    expect(exits[2]?.pnl).toBeCloseTo(-6);
+    expect(exits[2]?.pnl).toBeCloseTo(7);
+    // Behind a stop that closes everything: it has something to do only once that one is gone.
+    expect(exits[3]).toMatchObject({ idle: true, share: 100 });
+    expect(exits[3]?.pnl).toBeCloseTo(-6);
     expect(exits[4]?.closeAt).toBe('2026-12-17T10:00:00.000Z');
   });
 
@@ -97,7 +112,7 @@ describe('position figures (3-10)', () => {
     const second = order({ type: 'take-profit', triggerPrice: '110000', size: '0.001' });
     // Risk 3000 × 0.002 = 6; reward 10 + 15 = 25.
     const both = figures(stop, first, second);
-    expect(both).toMatchObject({ stopPnl: -6, targetPnl: 25, targetShare: 100 });
+    expect(both).toMatchObject({ stopPnl: -6, stopShare: 100, targetPnl: 25, targetShare: 100 });
     expect(both?.ratio).toBeCloseTo(25 / 6);
     expect(figures(stop, first)).toMatchObject({ targetPnl: 10, targetShare: 50 });
     // The stop nearest the price fires first; past the entry it locks a gain in, so there is no ratio.
@@ -119,6 +134,7 @@ describe('position figures (3-10)', () => {
     ];
     expect(positionFigures(short, '94000', orders).riskReward).toEqual({
       stopPnl: -4,
+      stopShare: 100,
       targetPnl: 12,
       targetShare: 100,
       ratio: 3,
@@ -135,6 +151,69 @@ describe('position figures (3-10)', () => {
     const figures = positionFigures(half, '100000', orders);
     expect(figures.exits.find((e) => e.kind === 'stop')?.pnl).toBeCloseTo(-3);
     expect(figures.riskReward).toMatchObject({ stopPnl: -3, targetPnl: 10, targetShare: 100 });
+  });
+
+  it('adds up more stops, each for what the ones before it leave (Agents 8-4d)', () => {
+    // Opened with stops for half each: the last one went with the entry, for all that is left.
+    const stops = [
+      order({ type: 'stop', triggerPrice: '90000', size: '0.002' }),
+      order({ type: 'stop', triggerPrice: '93000', size: '0.001' }),
+    ];
+    const target = order({ type: 'take-profit', triggerPrice: '102000' });
+    const { exits, riskReward } = positionFigures(long, '100000', [...stops, target]);
+    expect(exits.map((e) => [e.price, e.share, e.idle])).toEqual([
+      ['102000', 100, false],
+      ['93000', 50, false],
+      ['90000', 50, false],
+    ]);
+    // 2 + 5 lost for 14 gained.
+    expect(riskReward).toMatchObject({ stopPnl: -7, stopShare: 100, ratio: 2 });
+  });
+
+  it('says how much of the position has no stop, and gives no ratio then', () => {
+    const half = order({ type: 'stop', triggerPrice: '93000', size: '0.001' });
+    const target = order({ type: 'take-profit', triggerPrice: '102000' });
+    const { exits, riskReward } = positionFigures(long, '100000', [half, target]);
+    expect(closedShares(long, exits)).toEqual({ target: 100, stop: 50 });
+    expect(riskReward).toMatchObject({ stopPnl: -2, stopShare: 50, ratio: null });
+    expect(closedShares(long, [])).toEqual({ target: 0, stop: 0 });
+  });
+
+  it('counts a limit that closes among the take profits', () => {
+    const limit = order({ type: 'limit', price: '101000', size: '0.001' });
+    const [exit] = linkedExits(long, [limit]);
+    expect(exit).toMatchObject({ kind: 'limit', price: '101000', share: 50, movable: true, pnl: 6 });
+  });
+
+  it('leaves out exits being taken off, moved, or waiting for another entry', () => {
+    const entry = order({ type: 'limit', side: 'buy', reduceOnly: false, price: '90000' });
+    const old = order({ type: 'stop', triggerPrice: '92000' });
+    const next = order({ type: 'stop', triggerPrice: '94000', replaces: old.id, status: 'pending' });
+    const exits = linkedExits(long, [
+      next,
+      old,
+      order({ type: 'stop', triggerPrice: '91000', cancelRequested: true }),
+      order({ type: 'stop', triggerPrice: '85000', parentId: entry.id }),
+      entry,
+    ]);
+    expect(exits.map((e) => [e.price, e.moving, e.movable])).toEqual([['94000', true, false]]);
+  });
+
+  it('measures new exits from the entry, against the price now', () => {
+    const market: VenueMarketView = {
+      market: BTC,
+      symbol: 'BTC',
+      lot: '0.00001',
+      price: { kind: 'significant', figures: 5, maxDecimals: 1 },
+      minNotional: '10',
+      maxLeverage: 20,
+      closeOnly: null,
+      mark: '100000',
+    };
+    expect(positionFrame(long, market)).toMatchObject({ long: true, from: 95_000, now: 100_000, size: 0.002 });
+    expect(positionFrame({ ...long, entryPrice: null }, market)?.from).toBe(100_000);
+    expect(positionFrame(long, { ...market, mark: null })).toBeNull();
+    expect(positionFrame(long, undefined)).toBeNull();
   });
 
   it('reads the share to close, and how many coins it is', () => {

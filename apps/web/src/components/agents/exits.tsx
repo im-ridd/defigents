@@ -1,119 +1,30 @@
 'use client';
 
-import type { ProtectPositionBody, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
-import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Button, Field, Toggle } from '@/components/ui.tsx';
-import { formatAmount, formatUsd } from '@/lib/format.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
-import { coinOf, EMPTY_EXITS, exitsOf, hasExits, type ExitDraft, type StepDraft } from '@/lib/trade.ts';
+import type { JSX } from 'react';
+import { Field, Toggle } from '@/components/ui.tsx';
+import type { ExitDraft, ExitFrame } from '@/lib/exit-draft.ts';
+import { ExitSteps } from './exit-steps.tsx';
 
 /**
- * The exits of an order or of an open position (Agents 3-7a): take profits in steps and a stop,
- * held by the venue, and the exits the engine keeps itself (trailing, break-even, a closing time).
+ * The exits of an order or of an open position (Agents 3-7a, 8-4d): take profits and stops held by
+ * the venue, each for a share of it, and the exits the engine keeps itself (trailing, break-even, a
+ * closing time).
  */
 
-const MAX_STEPS = 4;
-let stepCount = 0;
-
-function newStepId(): string {
-  stepCount += 1;
-  return `tp-${stepCount}`;
-}
 const CHECKBOX = 'accent-emerald-400';
 
 type Patch = (change: Partial<ExitDraft>) => void;
 
-type ExitProps = Readonly<{ venueName: string; draft: ExitDraft; onChange: Patch }>;
-
-function StepRow({
-  step,
-  index,
-  many,
-  onChange,
-  onRemove,
-}: Readonly<{
-  step: StepDraft;
-  index: number;
-  many: boolean;
-  onChange: (step: StepDraft) => void;
-  onRemove: () => void;
-}>): JSX.Element {
-  return (
-    <div className="flex items-end gap-2">
-      <div className="min-w-0 flex-1">
-        <Field
-          label={many ? `Take profit ${index + 1}` : 'Take profit'}
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="Optional"
-          value={step.price}
-          onChange={(event) => {
-            onChange({ ...step, price: event.target.value });
-          }}
-        />
-      </div>
-      {many ? (
-        <>
-          <div className="w-20">
-            <Field
-              label="Share %"
-              inputMode="numeric"
-              autoComplete="off"
-              value={step.percent}
-              onChange={(event) => {
-                onChange({ ...step, percent: event.target.value });
-              }}
-            />
-          </div>
-          <Button variant="ghost" onClick={onRemove} aria-label={`Remove take profit ${index + 1}`}>
-            ✕
-          </Button>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-function TakeProfits({ steps, onChange }: Readonly<{ steps: StepDraft[]; onChange: Patch }>): JSX.Element {
-  const many = steps.length > 1;
-  const set = (next: StepDraft[]): void => {
-    const only = next[0];
-    onChange({ takeProfits: next.length === 1 && only ? [{ ...only, percent: '100' }] : next });
-  };
-  const split = (): void => {
-    const share = String(Math.floor(100 / (steps.length + 1)));
-    const next = [...steps, { id: newStepId(), price: '', percent: share }].map((step) => ({
-      ...step,
-      percent: share,
-    }));
-    const rest = 100 - Number(share) * (next.length - 1);
-    set(next.map((step, i) => (i === next.length - 1 ? { ...step, percent: String(rest) } : step)));
-  };
-  return (
-    <div className="space-y-2">
-      {steps.map((step, i) => (
-        <StepRow
-          key={step.id}
-          step={step}
-          index={i}
-          many={many}
-          onChange={(changed) => {
-            set(steps.map((s, j) => (j === i ? changed : s)));
-          }}
-          onRemove={() => {
-            set(steps.filter((_, j) => j !== i));
-          }}
-        />
-      ))}
-      {steps.length < MAX_STEPS ? (
-        <button type="button" className="text-xs text-emerald-300 hover:underline" onClick={split}>
-          {many ? 'Add a step' : 'Take profit in steps'}
-        </button>
-      ) : null}
-    </div>
-  );
-}
+type ExitProps = Readonly<{
+  venueName: string;
+  coin: string;
+  /** What percents, gains and losses are measured against; null while unknown. */
+  frame: ExitFrame | null;
+  /** The share of the position the stops already set close: none for a new order. */
+  covered?: number;
+  draft: ExitDraft;
+  onChange: Patch;
+}>;
 
 function Check({
   label,
@@ -190,7 +101,11 @@ function TrailingFields({ draft, onChange }: Readonly<{ draft: ExitDraft; onChan
   );
 }
 
-function ManagedFields({ venueName, draft, onChange }: ExitProps): JSX.Element {
+function ManagedFields({
+  venueName,
+  draft,
+  onChange,
+}: Pick<ExitProps, 'venueName' | 'draft' | 'onChange'>): JSX.Element {
   const { breakeven, closeAt } = draft;
   return (
     <details
@@ -251,90 +166,30 @@ function ManagedFields({ venueName, draft, onChange }: ExitProps): JSX.Element {
   );
 }
 
-/** Take profits, a stop, and the exits the engine keeps. */
-export function ExitFields({ venueName, draft, onChange }: ExitProps): JSX.Element {
+/** Take profits, stops, and the exits the engine keeps. */
+export function ExitFields({ venueName, coin, frame, covered = 0, draft, onChange }: ExitProps): JSX.Element {
   return (
-    <div className="space-y-3">
-      <TakeProfits steps={draft.takeProfits} onChange={onChange} />
-      <Field
-        label="Stop loss"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="Optional"
-        value={draft.stopLoss}
-        onChange={(event) => {
-          onChange({ stopLoss: event.target.value });
+    <div className="space-y-4">
+      <ExitSteps
+        kind="take-profit"
+        steps={draft.takeProfits}
+        frame={frame}
+        coin={coin}
+        onChange={(takeProfits) => {
+          onChange({ takeProfits });
+        }}
+      />
+      <ExitSteps
+        kind="stop"
+        steps={draft.stopLosses}
+        frame={frame}
+        coin={coin}
+        covered={covered}
+        onChange={(stopLosses) => {
+          onChange({ stopLosses });
         }}
       />
       <ManagedFields venueName={venueName} draft={draft} onChange={onChange} />
     </div>
-  );
-}
-
-/**
- * Exits for a position already open. They only reduce it: no passkey, allowed while the wallet is
- * paused.
- */
-export function ProtectSheet({
-  venueName,
-  position,
-  market,
-  onClose,
-  onProtect,
-}: Readonly<{
-  venueName: string;
-  position: VenuePositionView;
-  market: VenueMarketView | undefined;
-  onClose: () => void;
-  onProtect: (body: ProtectPositionBody) => Promise<void>;
-}>): JSX.Element {
-  const [draft, setDraft] = useState<ExitDraft>(EMPTY_EXITS);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const coin = coinOf(position.market);
-  const mark = market?.mark ?? null;
-  const checked =
-    mark === null
-      ? { problem: 'This market has no price right now' }
-      : exitsOf(draft, position.side === 'long', Number(mark), new Date());
-  const body = 'value' in checked ? checked.value : null;
-  const problem = 'problem' in checked ? checked.problem : undefined;
-  const submit = (): void => {
-    if (body === null) return;
-    setBusy(true);
-    setError(null);
-    onProtect({ market: position.market, ...body })
-      .catch((failure: unknown) => {
-        setError(errorMessage(failure));
-      })
-      .finally(() => {
-        setBusy(false);
-      });
-  };
-  return (
-    <Sheet open onClose={onClose} title={`Protect ${coin} ${position.side}`}>
-      <div className="space-y-4">
-        <p className="text-sm text-zinc-400">
-          {formatAmount(position.size)} {coin}
-          {position.entryPrice === null ? '' : ` from ${formatUsd(position.entryPrice)}`}
-          {mark === null ? '' : ` · now ${formatUsd(mark)}`}
-        </p>
-        <ExitFields
-          venueName={venueName}
-          draft={draft}
-          onChange={(change) => {
-            setDraft((previous) => ({ ...previous, ...change }));
-          }}
-        />
-        {problem ? <Alert tone="warning">{problem}</Alert> : null}
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        <Button className="w-full" busy={busy} disabled={body === null || !hasExits(body)} onClick={submit}>
-          Add exits
-        </Button>
-        <p className="text-center text-xs text-zinc-500">
-          No passkey needed: these only close the position. They also work while the wallet is paused.
-        </p>
-      </div>
-    </Sheet>
   );
 }

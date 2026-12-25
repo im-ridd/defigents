@@ -514,20 +514,24 @@ export {
 } from './trading/risk.ts';
 export {
   buildTicket,
-  checkCloseAt,
   closeTicket,
-  DEFAULT_TICKET_OPTIONS,
-  InvalidOrderError,
   protectPosition,
   ticketMandate,
-  type ExitInput,
+  type CloseInput,
   type OpenPosition,
-  type TakeProfitStep,
   type Ticket,
-  type TicketExit,
   type TicketInput,
-  type TicketOptions,
 } from './trading/ticket.ts';
+export {
+  checkCloseAt,
+  DEFAULT_TICKET_OPTIONS,
+  InvalidOrderError,
+  type ExitInput,
+  type ExitStep,
+  type TicketExit,
+  type TicketOptions,
+} from './trading/exit-plan.ts';
+export { goesOnFirst, movedEntry, movedExit, replacementStep, stopsToTakeOff } from './trading/move.ts';
 export {
   BREAKEVEN_OFFSET_BPS,
   breakevenStop,

@@ -7,7 +7,6 @@ import type {
   ManagedWalletView,
   PlaceOrderBody,
   PortfolioResponse,
-  ProtectPositionBody,
   TradeOrderView,
   VenueAccountResponse,
   VenueMarketsResponse,
@@ -25,13 +24,15 @@ import { useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { useVenueApi, type VenueApi } from '@/lib/venue-api.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
+import type { CloseChoice } from './close-position.tsx';
 import { GLASS } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
-import { ProtectSheet } from './exits.tsx';
+import { ExitsSheet, type ExitActions } from './exits-sheet.tsx';
+import { OrdersList, type OrderActions } from './orders-list.tsx';
 import { AccountFigures, blockOf, PerpActions, VenueTitle, type Move } from './perp-account.tsx';
 import { PerpHistory } from './perp-history.tsx';
 import { PositionCard, type PositionActions } from './position-card.tsx';
-import { OrdersList, TradeSheet, type LoadCandles } from './trade.tsx';
+import { TradeSheet, type LoadCandles } from './trade.tsx';
 import { FundsGuide, MoveSheet, useAccountMoves, type FundsMove } from './venue-moves.tsx';
 import { TransferSheet } from './venue-transfer.tsx';
 
@@ -40,15 +41,18 @@ const ORDERS_POLL_MS = 4000;
 /** And while the perp section shows, also when none is live: a take profit or a stop may have filled meanwhile. */
 const ORDERS_LIVE_POLL_MS = 15_000;
 
+/** The venue's markets by id, with the price of each now. */
+type Markets = ReadonlyMap<string, VenueMarketView>;
+
 function Positions({
   account,
-  marks,
+  markets,
   orders,
   guard,
   actions,
 }: Readonly<{
   account: VenueAccountResponse;
-  marks: ReadonlyMap<string, string | null>;
+  markets: Markets;
   orders: readonly TradeOrderView[];
   guard: LiquidationGuardBody | undefined;
   actions: PositionActions | undefined;
@@ -60,7 +64,7 @@ function Positions({
         <PositionCard
           key={p.market}
           position={p}
-          mark={marks.get(p.market) ?? null}
+          market={markets.get(p.market)}
           orders={orders}
           alertAt={alertPercent(guard, p)}
           actions={actions}
@@ -116,21 +120,19 @@ function perpTabs(account: VenueAccountResponse | undefined, live: number): { va
 function PerpTabs({
   calls,
   account,
-  marks,
+  markets,
   orders,
   emergency,
   positionActions,
-  canCancel,
-  onCancel,
+  orderActions,
 }: Readonly<{
   calls: VenueApi;
   account: VenueAccountResponse | undefined;
-  marks: ReadonlyMap<string, string | null>;
+  markets: Markets;
   orders: readonly TradeOrderView[] | undefined;
   emergency: Emergency;
   positionActions: PositionActions | undefined;
-  canCancel: boolean;
-  onCancel: (orderId: string) => Promise<void>;
+  orderActions: OrderActions | undefined;
 }>): JSX.Element {
   const [tab, setTab] = useState<PerpTab>('positions');
   const visited = useVisited(tab, PERP_TAB_KEYS);
@@ -141,7 +143,7 @@ function PerpTabs({
         {account ? (
           <Positions
             account={account}
-            marks={marks}
+            markets={markets}
             orders={orders ?? []}
             guard={emergency.guard}
             actions={positionActions}
@@ -151,7 +153,7 @@ function PerpTabs({
         )}
       </KeptSection>
       <KeptSection shown={tab === 'orders'} visited={visited.has('orders')}>
-        {orders ? <OrdersList orders={orders} canCancel={canCancel} onCancel={onCancel} /> : loading}
+        {orders ? <OrdersList orders={orders} actions={orderActions} /> : loading}
       </KeptSection>
       <KeptSection shown={tab === 'history'} visited={visited.has('history')}>
         <PerpHistory calls={calls} openPositions={account?.positions.length} />
@@ -160,8 +162,8 @@ function PerpTabs({
   );
 }
 
-function marksOf(markets: readonly VenueMarketView[] | undefined): ReadonlyMap<string, string | null> {
-  return new Map((markets ?? []).map((m) => [m.market, m.mark]));
+function byId(markets: readonly VenueMarketView[] | undefined): Markets {
+  return new Map((markets ?? []).map((m) => [m.market, m]));
 }
 
 /**
@@ -206,7 +208,7 @@ interface SheetHandlers {
   transfer: (direction: TransferDirection, units: string) => Promise<void>;
   place: (body: PlaceOrderBody) => Promise<void>;
   saveGuard: (body: LiquidationGuardBody) => Promise<void>;
-  protect: (body: ProtectPositionBody) => Promise<void>;
+  exits: ExitActions;
   candles: LoadCandles;
 }
 
@@ -219,7 +221,8 @@ function CardSheets({
   holdings,
   markets,
   guard,
-  protectedPosition,
+  orders,
+  exitsOf: position,
   onClose,
   handlers,
 }: Readonly<{
@@ -230,18 +233,21 @@ function CardSheets({
   walletName: string;
   markets: { data?: VenueMarketsResponse | undefined; error?: unknown };
   guard: LiquidationGuardBody | undefined;
-  protectedPosition: VenuePositionView | undefined;
+  orders: readonly TradeOrderView[] | undefined;
+  /** The position whose take profits and stops are shown. */
+  exitsOf: VenuePositionView | undefined;
   onClose: () => void;
   handlers: SheetHandlers;
 }>): JSX.Element | null {
-  if (protectedPosition) {
+  if (position) {
     return (
-      <ProtectSheet
+      <ExitsSheet
         venueName={venue.name}
-        position={protectedPosition}
-        market={markets.data?.markets.find((m) => m.market === protectedPosition.market)}
+        position={position}
+        market={markets.data?.markets.find((m) => m.market === position.market)}
+        orders={orders ?? []}
         onClose={onClose}
-        onProtect={handlers.protect}
+        actions={handlers.exits}
       />
     );
   }
@@ -288,25 +294,25 @@ function PerpCard({
   account,
   walletName,
   error,
-  marks,
+  markets,
   orders,
   emergency,
   canReduce,
   positionActions,
-  onCancel,
+  orderActions,
 }: Readonly<{
   venue: PerpVenue;
   calls: VenueApi;
   account: ApiData<VenueAccountResponse>;
   walletName: string;
   error: string | null;
-  marks: ReadonlyMap<string, string | null>;
+  markets: Markets;
   orders: readonly TradeOrderView[] | undefined;
   emergency: Emergency;
-  /** Closing, protecting and cancelling are allowed (also while paused). */
+  /** Closing, setting exits, moving and cancelling orders are allowed (also while paused). */
   canReduce: boolean;
   positionActions: PositionActions;
-  onCancel: (orderId: string) => Promise<void>;
+  orderActions: OrderActions;
 }>): JSX.Element {
   const data = account.data;
   const trading = data?.trading === 'enabled';
@@ -325,12 +331,11 @@ function PerpCard({
       <PerpTabs
         calls={calls}
         account={data}
-        marks={marks}
+        markets={markets}
         orders={orders}
         emergency={emergency}
         positionActions={canReduce && trading ? positionActions : undefined}
-        canCancel={canReduce}
-        onCancel={onCancel}
+        orderActions={canReduce ? orderActions : undefined}
       />
     </section>
   );
@@ -342,7 +347,7 @@ function PerpCard({
  * with the account's figures, the guard, Flatten, and its positions and orders in tabs. While it
  * shows, the account and the marks are read again every few seconds (`PerpVenue.pollMs`), so prices,
  * PnL and the positions follow the market (3-10i). Enabling trading, depositing, withdrawing
- * and placing an order ask for the passkey; closing or protecting a position, cancelling an order,
+ * and placing an order ask for the passkey; closing a position, setting its exits, moving or cancelling them,
  * Flatten and moving USDC between spot and perp do not. Deposits and withdrawals show up among the
  * wallet's sends. The account itself is read by the page, which shows its value in the hero.
  */
@@ -377,8 +382,8 @@ export function PerpSection({
   usePoll(orders.reload, ORDERS_LIVE_POLL_MS, live);
   const guard = useApiData(calls.guard, calls.key('guard'));
   const [open, setOpen] = useState<Open>(null);
-  /** The market of the position whose exits are being set. */
-  const [protecting, setProtecting] = useState<string | null>(null);
+  /** The market of the position whose take profits and stops are shown. */
+  const [exitsMarket, setExitsMarket] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { enabling, enable, move } = useAccountMoves({
     calls,
@@ -399,27 +404,34 @@ export function PerpSection({
     setOpen(null);
     await orders.reload();
   };
-  const closePosition = async (market: string, percent: number): Promise<void> => {
-    setError(null);
-    try {
-      await calls.close({ market, percent });
-      await orders.reload();
-    } catch (failure) {
-      setError(errorMessage(failure));
-    }
-  };
-  const protect = async (body: ProtectPositionBody): Promise<void> => {
-    await calls.protect(body);
-    setProtecting(null);
+  const closePosition = async (market: string, choice: CloseChoice): Promise<void> => {
+    await calls.close({ market, ...choice });
     await orders.reload();
   };
-  const openProtect = (market: string): void => {
-    setProtecting(market);
+  const openExits = (market: string): void => {
+    setExitsMarket(market);
     void markets.reload();
   };
   const cancel = async (orderId: string): Promise<void> => {
     await calls.cancel(orderId);
     await orders.reload();
+  };
+  const reprice = async (orderId: string, price: string): Promise<void> => {
+    await calls.reprice(orderId, price);
+    await orders.reload();
+  };
+  const exits: ExitActions = {
+    add: async (body) => {
+      await calls.protect(body);
+      await orders.reload();
+    },
+    move: reprice,
+    remove: cancel,
+  };
+  const orderActions: OrderActions = {
+    cancel,
+    // An entry opens a position: it asks for the passkey, as placing it did.
+    move: (order, price) => (order.reduceOnly ? reprice(order.id, price) : withReauth(() => reprice(order.id, price))),
   };
   const flatten = async (): Promise<void> => {
     setError(null);
@@ -437,6 +449,8 @@ export function PerpSection({
   };
   const openTrade = (): void => {
     setOpen('trade');
+    // Left over when a position closed with its sheet open: it must not come back with a new one.
+    setExitsMarket(null);
     void markets.reload();
   };
   const data = account.data;
@@ -467,12 +481,12 @@ export function PerpSection({
         account={account}
         walletName={wallet.name}
         error={error}
-        marks={marksOf(markets.data?.markets)}
+        markets={byId(markets.data?.markets)}
         orders={orders.orders}
         emergency={emergency}
         canReduce={canReduce}
-        positionActions={{ close: closePosition, protect: openProtect }}
-        onCancel={cancel}
+        positionActions={{ close: closePosition, exits: openExits }}
+        orderActions={orderActions}
       />
       <CardSheets
         venue={venue}
@@ -482,12 +496,13 @@ export function PerpSection({
         holdings={holdings}
         markets={markets}
         guard={guard.data}
-        protectedPosition={data?.positions.find((p) => p.market === protecting)}
+        orders={orders.orders}
+        exitsOf={data?.positions.find((p) => p.market === exitsMarket)}
         onClose={() => {
           setOpen(null);
-          setProtecting(null);
+          setExitsMarket(null);
         }}
-        handlers={{ move, transfer, place, saveGuard, protect, candles: calls.candles }}
+        handlers={{ move, transfer, place, saveGuard, exits, candles: calls.candles }}
       />
     </div>
   );

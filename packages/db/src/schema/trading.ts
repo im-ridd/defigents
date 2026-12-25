@@ -248,6 +248,8 @@ export const tradeOrders = pgTable(
      * for its entry to fill; a stop or close the engine placed belongs to its managed exit.
      */
     managedBy: uuid('managed_by'),
+    /** The order this one takes the place of, at another price (8-4d, ADR 0053). */
+    replaces: uuid('replaces'),
     /** What the engine remembers of a managed exit between rounds (best price, stop placed). */
     engineState: jsonb('engine_state'),
     /** For an order the engine placed: when it saw the condition (the trigger-to-send latency). */
@@ -278,6 +280,12 @@ export const tradeOrders = pgTable(
     foreignKey({ name: 'trade_orders_managed_by_fk', columns: [t.managedBy], foreignColumns: [t.id] }).onDelete(
       'cascade',
     ),
+    foreignKey({ name: 'trade_orders_replaces_fk', columns: [t.replaces], foreignColumns: [t.id] }).onDelete(
+      'set null',
+    ),
+    index('trade_orders_replaces_idx')
+      .on(t.replaces)
+      .where(sql`${t.replaces} IS NOT NULL`),
     index('trade_orders_managed_by_idx')
       .on(t.managedBy)
       .where(sql`${t.managedBy} IS NOT NULL`),

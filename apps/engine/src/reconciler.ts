@@ -8,6 +8,7 @@ import {
   OrderStateError,
   orphanedExits,
   reconcile,
+  stopsToTakeOff,
   type ArmedExit,
   type FundingPayment,
   type Order,
@@ -196,8 +197,24 @@ export class Reconciler {
         venueName: this.#deps.info.name,
       });
     }
-    const released = changed.some((o) => live.some((w) => w.managedBy === o.id && w.order.status === 'pending'));
-    return (await this.#endOrphans(live, this.#orphaned(live, account, now), now)) || released;
+    // An entry filled: its steps leave. An order taken off for another price: the new one leaves.
+    const released = changed.some((o) =>
+      live.some((w) => (w.managedBy === o.id || w.replaces === o.id) && w.order.status === 'pending'),
+    );
+    const moved = await this.#takeOffMoved(live, changed);
+    return (await this.#endOrphans(live, this.#orphaned(live, account, now), now)) || moved || released;
+  }
+
+  /**
+   * Stops moved to another price: the old one is taken off once the new one is on the venue; the new
+   * one, when the old one closed its part first (ADR 0053).
+   */
+  async #takeOffMoved(live: readonly StoredOrder[], changed: readonly Order[]): Promise<boolean> {
+    const now = new Map(changed.map((o) => [o.id, o]));
+    const ids = stopsToTakeOff(live.map((o) => ({ ...o, order: now.get(o.order.id) ?? o.order })));
+    const asked = ids.filter((id) => live.some((o) => o.order.id === id && !o.cancelRequested));
+    await this.#deps.store.requestCancels(this.#ref, asked);
+    return asked.length > 0;
   }
 
   /**

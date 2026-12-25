@@ -1,0 +1,3 @@
+ALTER TABLE "trade_orders" ADD COLUMN "replaces" uuid;--> statement-breakpoint
+ALTER TABLE "trade_orders" ADD CONSTRAINT "trade_orders_replaces_fk" FOREIGN KEY ("replaces") REFERENCES "public"."trade_orders"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "trade_orders_replaces_idx" ON "trade_orders" USING btree ("replaces") WHERE "trade_orders"."replaces" IS NOT NULL;

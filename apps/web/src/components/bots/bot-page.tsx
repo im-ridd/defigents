@@ -3,7 +3,7 @@
 import type { BotDetailResponse, BotPositionView, BotView } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, type JSX } from 'react';
-import { OrdersList } from '@/components/agents/trade.tsx';
+import { OrdersList } from '@/components/agents/orders-list.tsx';
 import { Alert, Card, Stat } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
@@ -84,9 +84,6 @@ function Header({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
   );
 }
 
-/** Nothing to cancel from here: the wallet's page does it. */
-const noCancel = (): Promise<void> => Promise.resolve();
-
 function Detail({
   tenantId,
   data,
@@ -138,7 +135,8 @@ function Detail({
       </Card>
       {bot.mode === 'live' ? (
         <Card title="Orders" description="What it sent to Hyperliquid.">
-          <OrdersList orders={data.orders} canCancel={false} onCancel={noCancel} />
+          {/* Nothing to cancel or move from here: the wallet's page does it. */}
+          <OrdersList orders={data.orders} actions={undefined} />
         </Card>
       ) : null}
       <Card title="Trades" description={tradesNote(data)}>

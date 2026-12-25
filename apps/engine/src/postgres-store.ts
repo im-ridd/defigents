@@ -97,6 +97,7 @@ function storedOf(row: OrderRow): StoredOrder {
     cancelRequested: row.cancelRequestedAt !== null,
     submittedAt: row.submittedAt,
     managedBy: row.managedBy,
+    replaces: row.replaces,
     engineState: managedStateOf(row.engineState),
     botId: row.botId,
   };

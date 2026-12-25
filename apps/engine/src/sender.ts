@@ -6,6 +6,8 @@ import {
   dependencyOf,
   multiplyDecimals,
   negateDecimal,
+  goesOnFirst,
+  replacementStep,
   riskRefusals,
   riskRefusalText,
   VenueRefusedError,
@@ -54,9 +56,18 @@ export function groupsOf(pending: readonly StoredOrder[]): { groups: StoredOrder
   return { groups, orphans };
 }
 
+/** Stops before anything else: what protects a position leaves first. `orderOf`: the order that tells. */
+function stopsFirst<T>(items: readonly T[], orderOf: (item: T) => StoredOrder | undefined): T[] {
+  const isStop = (item: T): boolean => {
+    const type = orderOf(item)?.order.intent.type;
+    return type !== undefined && goesOnFirst(type);
+  };
+  return [...items.filter(isStop), ...items.filter((item) => !isStop(item))];
+}
+
 /**
- * Orders whose wait is over, one action per order they waited for: the take profit steps of an
- * entry leave together, in the order they were made, right after the entry fills.
+ * Orders whose wait is over, one action per order they waited for: the exits of an entry leave
+ * together, in the order given, right after the entry fills.
  */
 export function readyGroups(ready: readonly StoredOrder[]): StoredOrder[][] {
   const groups = new Map<string, StoredOrder[]>();
@@ -125,10 +136,11 @@ export class OrderSender {
     const live = await store.liveOrders(this.#ref, scopeOf(this.#deps));
     // Managed exits never go to the venue themselves: their stops and closes do.
     // Those asked to be cancelled are not sent: the cancel round ends them here.
-    const pending = live.filter(
+    const asked = live.filter(
       (o) => o.order.status === 'pending' && o.order.execution === 'native' && !o.cancelRequested,
     );
-    if (pending.length === 0) return false;
+    if (asked.length === 0) return false;
+    const { pending, dropped } = await this.#replacing(live, asked);
     const { groups, orphans } = groupsOf(pending);
     const { ready, gone } = await this.#waiting(live, pending);
     const now = this.#deps.now();
@@ -139,10 +151,40 @@ export class OrderSender {
         now,
       ),
       ...gone,
+      ...dropped,
     ]);
     let sent = false;
-    for (const group of [...groups, ...readyGroups(ready)]) sent = (await this.#send(trader, group)) || sent;
+    const exits = readyGroups(stopsFirst(ready, (o) => o));
+    for (const group of stopsFirst([...groups, ...exits], ([first]) => first))
+      sent = (await this.#send(trader, group)) || sent;
     return sent;
+  }
+
+  /**
+   * Orders at another price wait for the one they replace to be over, but for stops, which go on
+   * first (ADR 0053). One whose old order filled meanwhile is dropped with its exits.
+   */
+  async #replacing(
+    live: readonly StoredOrder[],
+    asked: readonly StoredOrder[],
+  ): Promise<{ pending: StoredOrder[]; dropped: Order[] }> {
+    const moving = asked.filter((o) => o.replaces !== null);
+    if (moving.length === 0) return { pending: [...asked], dropped: [] };
+    const known = new Map(live.map((o) => [o.order.id, o.order]));
+    const missing = moving.flatMap((o) => (o.replaces !== null && !known.has(o.replaces) ? [o.replaces] : []));
+    for (const found of await this.#deps.store.ordersByIds(this.#ref, missing)) known.set(found.order.id, found.order);
+    const steps = new Map(
+      moving.map((o) => [o.order.id, replacementStep(o.order, known.get(o.replaces ?? ''))] as const),
+    );
+    // The exits sent with an entry follow it.
+    const stepOf = (o: StoredOrder) => steps.get(o.parentId ?? o.order.id) ?? 'send';
+    const now = this.#deps.now();
+    return {
+      pending: asked.filter((o) => stepOf(o) === 'send'),
+      dropped: asked
+        .filter((o) => stepOf(o) === 'drop')
+        .map((o) => cancelledLocally(o.order, 'the order it replaces filled first', now)),
+    };
   }
 
   /**
@@ -273,6 +315,10 @@ export class OrderSender {
     };
     const [entry, ...exits] = group.map((o) => o.order.intent);
     if (!entry) return [];
+    // Exits on their own: each against what is held. Take profits and stops close the same coins, one or the other.
+    if (entry.reduceOnly) {
+      return [...new Set([entry, ...exits].flatMap((exit) => riskRefusals(exit, context, limits)))];
+    }
     const refusals = [...riskRefusals(entry, context, limits)];
     // The exits close what the entry opens.
     const after = addDecimals(held, signed(entry.size, entry.side));

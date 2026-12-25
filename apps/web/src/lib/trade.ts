@@ -1,10 +1,12 @@
-import type { ProtectPositionBody, TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
+import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
+import { decimalsOf, isPositive, scaled, unscaled } from './decimal-text.ts';
+import { exitsOf, type ExitDraft, type ExitFrame } from './exit-draft.ts';
 import { formatDateTime, formatPrice, formatUsd } from './format.ts';
 
 /**
  * Manual trading on a venue (Agents 3-6b, 3-7a), the parts the page computes: sizes from a USDC
- * value, exits as the API takes them, estimates shown before the passkey, and how orders read. The
- * API checks everything again, exactly.
+ * value, estimates shown before the passkey, and how orders read. The API checks everything again,
+ * exactly.
  */
 
 const LIVE: ReadonlySet<TradeOrderView['status']> = new Set([
@@ -23,28 +25,6 @@ export function isLive(order: TradeOrderView): boolean {
 /** `venue:hyperliquid/perp:BTC` → `BTC`. */
 export function coinOf(market: string): string {
   return market.split(':').at(-1) ?? market;
-}
-
-const DIGITS = /^\d+$/u;
-
-function decimalsOf(value: string): number {
-  return value.split('.')[1]?.length ?? 0;
-}
-
-/** A decimal as an integer of `decimals` places, extra digits cut; null when it is not a plain positive number. */
-function scaled(value: string, decimals: number): bigint | null {
-  const [whole = '', fraction = '', ...rest] = value.trim().split('.');
-  if (rest.length > 0 || !DIGITS.test(whole) || (fraction !== '' && !DIGITS.test(fraction))) return null;
-  return BigInt(whole + fraction.slice(0, decimals).padEnd(decimals, '0'));
-}
-
-function unscaled(value: bigint, decimals: number): string {
-  if (decimals === 0) return value.toString();
-  const digits = value.toString().padStart(decimals + 1, '0');
-  let fraction = digits.slice(-decimals);
-  while (fraction.endsWith('0')) fraction = fraction.slice(0, -1);
-  const whole = digits.slice(0, -decimals);
-  return fraction.length > 0 ? `${whole}.${fraction}` : whole;
 }
 
 /** How many coins a USDC value buys at `mark`, rounded down to the lot; null when it is none. */
@@ -69,37 +49,6 @@ export function sizeFromCoins(typed: string, lot: string): string | null {
   const size = units - (units % step);
   return size > 0n ? unscaled(size, decimals) : null;
 }
-
-/** A take profit step as typed: its price and the share of the position it closes. */
-export interface StepDraft {
-  /** Only for the page to tell the steps apart. */
-  id: string;
-  price: string;
-  percent: string;
-}
-
-/** The exits as typed, for a new order or for a position already open. */
-export interface ExitDraft {
-  /** One step closes everything; more need shares that add up to 100. */
-  takeProfits: StepDraft[];
-  stopLoss: string;
-  trailing: { on: boolean; unit: 'percent' | 'usdc'; value: string; activation: string };
-  breakeven: { on: boolean; percent: string };
-  /** `datetime-local` text, in the browser's time zone. */
-  closeAt: { on: boolean; at: string };
-}
-
-export const EMPTY_EXITS: ExitDraft = {
-  takeProfits: [{ id: 'tp-0', price: '', percent: '100' }],
-  stopLoss: '',
-  trailing: { on: false, unit: 'percent', value: '', activation: '' },
-  breakeven: { on: false, percent: '' },
-  closeAt: { on: false, at: '' },
-};
-
-export type ExitsBody = Omit<ProtectPositionBody, 'market'>;
-
-type Checked<T> = { value: T } | { problem: string };
 
 export interface TicketDraft {
   side: 'buy' | 'sell';
@@ -132,7 +81,7 @@ export function estimateTicket(draft: TicketDraft, mark: string, slippageBps: nu
   const slip = (draft.side === 'buy' ? 1 : -1) * (slippageBps / 10_000);
   const expected = draft.type === 'limit' ? Number(draft.price) : Number(mark);
   const price = draft.type === 'limit' ? expected : expected * (1 + slip);
-  if (!positive(size) || !positive(price)) return null;
+  if (!isPositive(size) || !isPositive(price)) return null;
   const leverage = Math.max(draft.leverage, 1);
   const value = size * price;
   const expectedValue = size * expected;
@@ -146,8 +95,22 @@ export function estimateTicket(draft: TicketDraft, mark: string, slippageBps: nu
   };
 }
 
-function positive(value: number): boolean {
-  return Number.isFinite(value) && value > 0;
+/** What the exits of an order are measured against: where it starts. Null while that is unknown. */
+export function ticketFrame(
+  draft: Pick<TicketDraft, 'side' | 'type' | 'size' | 'price'>,
+  market: Pick<VenueMarketView, 'mark' | 'price' | 'minNotional'>,
+): ExitFrame | null {
+  const start = Number(draft.type === 'limit' ? draft.price : market.mark);
+  if (!isPositive(start)) return null;
+  const size = Number(draft.size);
+  return {
+    long: draft.side === 'buy',
+    from: start,
+    now: start,
+    size: isPositive(size) ? size : null,
+    rule: market.price,
+    minNotional: Number(market.minNotional),
+  };
 }
 
 /** What the account has for the order's margin (3-10g): its free margin and its position on the market. */
@@ -203,113 +166,10 @@ export function ticketProblem(
   if (estimate.value > Number(maxValue)) return `An order may be worth at most ${maxValue} USDC for now`;
   const lacking = funds === undefined ? undefined : fundsProblem(draft, estimate, funds);
   if (lacking !== undefined) return lacking;
-  const reference = draft.type === 'limit' ? Number(draft.price) : Number(market.mark);
-  const exits = exitsOf(draft.exits, draft.side === 'buy', reference, new Date());
+  const frame = ticketFrame(draft, market);
+  if (frame === null) return 'This market has no price right now';
+  const exits = exitsOf(draft.exits, frame, new Date());
   return 'problem' in exits ? exits.problem : undefined;
-}
-
-/** A percent typed with at most two decimals, in basis points (1.5 → 150); null when it is not one. */
-export function bpsOf(percent: string): number | null {
-  const units = scaled(percent, 2);
-  if (units === null || (percent.trim().split('.')[1]?.length ?? 0) > 2) return null;
-  return Number(units);
-}
-
-function filledSteps(steps: readonly StepDraft[]): StepDraft[] {
-  return steps.filter((step) => step.price.trim() !== '');
-}
-
-function takeProfitsOf(
-  steps: readonly StepDraft[],
-  long: boolean,
-  reference: number,
-): Checked<ExitsBody['takeProfits']> {
-  const filled = filledSteps(steps);
-  if (filled.length === 0) return { value: undefined };
-  if (filled.some((step) => (long ? Number(step.price) <= reference : Number(step.price) >= reference))) {
-    return { problem: `The take profit must be ${long ? 'above' : 'below'} the price` };
-  }
-  if (filled.length === 1) return { value: [{ price: filled[0]?.price.trim() ?? '', percent: 100 }] };
-  const shares = filled.map((step) => Number(step.percent));
-  if (shares.some((share) => !Number.isInteger(share) || share < 1) || shares.reduce((a, b) => a + b, 0) !== 100) {
-    return { problem: 'The take profit shares must add up to 100%' };
-  }
-  return { value: filled.map((step, i) => ({ price: step.price.trim(), percent: shares[i] ?? 0 })) };
-}
-
-function stopOf(stop: string, long: boolean, reference: number): Checked<string | undefined> {
-  const typed = stop.trim();
-  if (typed === '') return { value: undefined };
-  const price = Number(typed);
-  if (long ? price >= reference : price <= reference) {
-    return { problem: `The stop loss must be ${long ? 'below' : 'above'} the price` };
-  }
-  return { value: typed };
-}
-
-function trailingOf(trailing: ExitDraft['trailing'], reference: number): Checked<ExitsBody['trailing']> {
-  if (!trailing.on) return { value: undefined };
-  const activation = trailing.activation.trim() === '' ? {} : { activationPrice: trailing.activation.trim() };
-  if (trailing.unit === 'percent') {
-    const bps = bpsOf(trailing.value);
-    if (bps === null || bps < 10 || bps > 5000)
-      return { problem: 'The trailing distance must be between 0.1% and 50%' };
-    return { value: { unit: 'bps', value: bps, ...activation } };
-  }
-  const amount = Number(trailing.value);
-  if (!positive(amount) || amount >= reference) {
-    return { problem: 'The trailing distance must be above zero and below the price' };
-  }
-  return { value: { unit: 'price', value: trailing.value.trim(), ...activation } };
-}
-
-function breakevenOf(breakeven: ExitDraft['breakeven']): Checked<number | undefined> {
-  if (!breakeven.on) return { value: undefined };
-  const bps = bpsOf(breakeven.percent);
-  if (bps === null || bps <= 10 || bps > 5000) return { problem: 'The break-even gain must be between 0.11% and 50%' };
-  return { value: bps };
-}
-
-const MINUTE_MS = 60_000;
-const MAX_CLOSE_AHEAD_MS = 30 * 86_400_000;
-
-function closeAtOf(closeAt: ExitDraft['closeAt'], now: Date): Checked<string | undefined> {
-  if (!closeAt.on) return { value: undefined };
-  const at = new Date(closeAt.at);
-  const ahead = at.getTime() - now.getTime();
-  if (Number.isNaN(ahead) || ahead < MINUTE_MS || ahead > MAX_CLOSE_AHEAD_MS) {
-    return { problem: 'The closing time must be between a minute and 30 days from now' };
-  }
-  return { value: at.toISOString() };
-}
-
-/**
- * The exits as the API takes them, or what is wrong with them. `reference` is the price the
- * position starts from: the limit, or the mark.
- */
-export function exitsOf(draft: ExitDraft, long: boolean, reference: number, now: Date): Checked<ExitsBody> {
-  const takeProfits = takeProfitsOf(draft.takeProfits, long, reference);
-  if ('problem' in takeProfits) return takeProfits;
-  const stopLoss = stopOf(draft.stopLoss, long, reference);
-  if ('problem' in stopLoss) return stopLoss;
-  const trailing = trailingOf(draft.trailing, reference);
-  if ('problem' in trailing) return trailing;
-  const breakeven = breakevenOf(draft.breakeven);
-  if ('problem' in breakeven) return breakeven;
-  const closeAt = closeAtOf(draft.closeAt, now);
-  if ('problem' in closeAt) return closeAt;
-  const body: ExitsBody = {};
-  if (takeProfits.value) body.takeProfits = takeProfits.value;
-  if (stopLoss.value !== undefined) body.stopLoss = stopLoss.value;
-  if (trailing.value) body.trailing = trailing.value;
-  if (breakeven.value !== undefined) body.breakevenAfterBps = breakeven.value;
-  if (closeAt.value !== undefined) body.closeAt = closeAt.value;
-  return { value: body };
-}
-
-/** At least one exit is asked. */
-export function hasExits(body: ExitsBody): boolean {
-  return Object.keys(body).length > 0;
 }
 
 /** How far the mark is from the liquidation price, in percent of the mark; null without one. */
@@ -317,7 +177,7 @@ export function liquidationDistance(position: VenuePositionView, mark: string | 
   if (position.liquidationPrice === null || mark === null || mark === undefined) return null;
   const now = Number(mark);
   const liquidation = Number(position.liquidationPrice);
-  if (!positive(now)) return null;
+  if (!isPositive(now)) return null;
   const gap = position.side === 'long' ? now - liquidation : liquidation - now;
   return Math.max(0, (gap / now) * 100);
 }
@@ -333,6 +193,7 @@ const TYPE_LABEL: Readonly<Record<TradeOrderView['type'], string>> = {
 };
 
 export function orderTypeLabel(order: TradeOrderView): string {
+  if (order.type === 'limit' && order.reduceOnly) return 'Limit close';
   return TYPE_LABEL[order.type];
 }
 
@@ -373,26 +234,66 @@ export function orderDetail(order: TradeOrderView): string {
   }
 }
 
+const entryOf = (order: TradeOrderView): string | null => order.parentId ?? order.managedBy;
+
+/**
+ * The orders another one took the place of at a new price (Agents 8-4d), with the exits that went
+ * along with them: not rows of their own, unless they did part of their work first.
+ */
+function takenOver(orders: readonly TradeOrderView[]): ReadonlySet<string> {
+  const moving = new Set(orders.flatMap((o) => (o.replaces !== null && isLive(o) ? [o.replaces] : [])));
+  const replaced = new Set(orders.flatMap((o) => (o.replaces === null ? [] : [o.replaces])));
+  const isOver = (o: TradeOrderView): boolean =>
+    isLive(o) ? moving.has(o.id) : replaced.has(o.id) && o.status === 'cancelled' && Number(o.filled) === 0;
+  const gone = new Set(orders.filter(isOver).map((o) => o.id));
+  const wentAlong = orders.filter((o) => gone.has(entryOf(o) ?? '') && Number(o.filled) === 0);
+  return new Set([...gone, ...wentAlong.map((o) => o.id)]);
+}
+
 /**
  * Orders as the list shows them: the stops and closes the engine placed for a managed exit are not
- * rows of their own; the exit shows the latest one's timings.
+ * rows of their own; the exit shows the latest one's timings. An order moved to another price is one
+ * row, the new one.
  */
 export function groupOrders(orders: readonly TradeOrderView[]): {
   rows: TradeOrderView[];
   latestCarrier: ReadonlyMap<string, TradeOrderView>;
 } {
   const managed = new Set(orders.filter(isManaged).map((o) => o.id));
+  const gone = takenOver(orders);
   const latestCarrier = new Map<string, TradeOrderView>();
   const rows: TradeOrderView[] = [];
   // Newest first: the first carrier met is the latest.
   for (const order of orders) {
     if (order.managedBy !== null && managed.has(order.managedBy)) {
       if (!latestCarrier.has(order.managedBy)) latestCarrier.set(order.managedBy, order);
-    } else {
+    } else if (!gone.has(order.id)) {
       rows.push(order);
     }
   }
   return { rows, latestCarrier };
+}
+
+/** The entry this order goes with, while that has not filled yet. */
+export function waitedEntry(order: TradeOrderView, orders: readonly TradeOrderView[]): TradeOrderView | undefined {
+  const entryId = entryOf(order);
+  return entryId === null ? undefined : orders.find((o) => o.id === entryId && !isManaged(o) && isLive(o));
+}
+
+/** The price an order waits for, the one that can be changed; null when it has none of its own. */
+export function waitingPrice(order: TradeOrderView): string | null {
+  if (order.type === 'limit') return order.price;
+  return order.type === 'take-profit' || order.type === 'stop' ? order.triggerPrice : null;
+}
+
+/**
+ * The order can go to another price from here (Agents 8-4d): the user's own, on the venue by itself,
+ * and for an entry with nothing filled yet. The API checks it again.
+ */
+export function isMovable(order: TradeOrderView, orders: readonly TradeOrderView[]): boolean {
+  if (order.origin !== 'user' || order.cancelRequested || waitingPrice(order) === null) return false;
+  const resting = order.status === 'open' || (order.reduceOnly && order.status === 'partially_filled');
+  return resting && waitedEntry(order, orders) === undefined;
 }
 
 function seconds(ms: number): string {
@@ -420,12 +321,17 @@ function openLabel(order: TradeOrderView): string {
   return order.type === 'market' || order.type === 'limit' ? 'Open' : 'Waiting';
 }
 
+function pendingLabel(order: TradeOrderView): string {
+  if (order.replaces !== null) return 'Moving';
+  return order.managedBy === null ? 'Sending' : 'After the fill';
+}
+
 /** The order's state as the page says it. */
 export function orderState(order: TradeOrderView): { label: string; tone: OrderTone } {
   if (order.cancelRequested && isLive(order)) return { label: 'Cancelling', tone: 'warn' };
   switch (order.status) {
     case 'pending':
-      return { label: order.managedBy === null ? 'Sending' : 'After the fill', tone: 'neutral' };
+      return { label: pendingLabel(order), tone: 'neutral' };
     case 'submitted':
       return { label: 'Sending', tone: 'neutral' };
     case 'open':

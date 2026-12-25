@@ -19,6 +19,7 @@ import {
   type Transaction,
 } from '@defigents/db';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
+import { OrderMoveError } from '../errors.ts';
 import { pauseLiveBots, refuseLiveBot } from './live-bot-rules.ts';
 
 const { tradeMandates, tradeOrders, tradeFlattens, tradeFills, tradeFunding, liquidationGuards, managedWallets } =
@@ -69,12 +70,27 @@ export interface NewTradeOrder {
  */
 export type LiveBotRule = { readonly kind: 'refuse' } | { readonly kind: 'pause'; readonly market: string };
 
+export interface MovedOrder {
+  readonly orderId: string;
+  /** Its cancel is asked now; a stop's is not: the engine asks it once the new stop is on the venue. */
+  readonly cancelFirst: boolean;
+}
+
+/** An order with what goes with it: its exits still live, and the order it was sent with or waits for. */
+export interface OrderFamily {
+  readonly order: OrderRow;
+  readonly exits: readonly OrderRow[];
+  readonly entry: OrderRow | undefined;
+}
+
 export interface PlacedOrders {
   readonly walletId: string;
   readonly network: 'mainnet' | 'testnet';
   /** Null for orders that only reduce: they need none. */
   readonly mandate: OrderMandate | null;
   readonly orders: readonly NewTradeOrder[];
+  /** The waiting order whose place the first of `orders` takes, at another price (8-4d). */
+  readonly replaces?: MovedOrder;
   readonly bots: LiveBotRule;
   readonly audit: AuditEvent;
   readonly alert: TradingOrderAlert | null;
@@ -131,6 +147,26 @@ function orderType(row: OrderRow): TypeFields {
   }
 }
 
+/** What the order asks, as the engine and the ticket read it. */
+export function intentOf(row: OrderRow): OrderIntent {
+  const type = row.orderType as OrderIntent['type'];
+  return {
+    venue: row.venue as OrderIntent['venue'],
+    market: row.market as OrderIntent['market'],
+    side: row.side === 'sell' ? 'sell' : 'buy',
+    size: decimal(row.size),
+    // Stored as JSON: the time is its ISO text.
+    type: type.kind === 'time-exit' ? { ...type, at: new Date(type.at) } : type,
+    reduceOnly: row.reduceOnly,
+    bot: null,
+  };
+}
+
+/** Still to be done, and not asked to be cancelled. */
+export function isWaiting(row: OrderRow): boolean {
+  return LIVE.includes(row.status) && row.cancelRequestedAt === null;
+}
+
 function between(from: Date | null, to: Date | null): number | null {
   return from === null || to === null ? null : Math.max(0, to.getTime() - from.getTime());
 }
@@ -154,6 +190,7 @@ export function tradeOrderView(row: OrderRow): TradeOrderView {
     leverage: row.leverage,
     parentId: row.parentId,
     managedBy: row.managedBy,
+    replaces: row.replaces,
     currentStop: currentStop(row),
     status: row.status as TradeOrderView['status'],
     reason: row.reason,
@@ -209,6 +246,55 @@ export async function insertMandate(
   });
 }
 
+/** Asks the cancel of a live order and of what goes with it; the rows asked. */
+async function askCancel(tx: Transaction, walletId: string, orderId: string): Promise<OrderRow[]> {
+  const family = new Set([orderId]);
+  let frontier = [orderId];
+  // An entry, its exits, their stops: three levels at most.
+  for (let depth = 0; depth < 2 && frontier.length > 0; depth += 1) {
+    const children = await tx
+      .select({ id: tradeOrders.id })
+      .from(tradeOrders)
+      .where(
+        and(
+          eq(tradeOrders.walletId, walletId),
+          or(inArray(tradeOrders.parentId, frontier), inArray(tradeOrders.managedBy, frontier)),
+        ),
+      );
+    frontier = children.map((c) => c.id).filter((id) => !family.has(id));
+    for (const id of frontier) family.add(id);
+  }
+  return tx
+    .update(tradeOrders)
+    .set({ cancelRequestedAt: new Date() })
+    .where(
+      and(
+        eq(tradeOrders.walletId, walletId),
+        inArray(tradeOrders.id, [...family]),
+        inArray(tradeOrders.status, LIVE),
+        isNull(tradeOrders.cancelRequestedAt),
+      ),
+    )
+    .returning();
+}
+
+/** The order is still waiting and nothing else is taking its place; its row is held until the end. */
+async function takePlace(tx: Transaction, walletId: string, { orderId, cancelFirst }: MovedOrder): Promise<void> {
+  const [old] = await tx
+    .select()
+    .from(tradeOrders)
+    .where(and(eq(tradeOrders.walletId, walletId), eq(tradeOrders.id, orderId)))
+    .for('update');
+  if (!old || !isWaiting(old)) throw new OrderMoveError('This order is no longer waiting');
+  const [other] = await tx
+    .select({ id: tradeOrders.id })
+    .from(tradeOrders)
+    .where(and(eq(tradeOrders.replaces, orderId), inArray(tradeOrders.status, LIVE)))
+    .limit(1);
+  if (other) throw new OrderMoveError('This order is already moving: wait a moment');
+  if (cancelFirst) await askCancel(tx, walletId, orderId);
+}
+
 export class TradingRepository {
   readonly #db: Database;
 
@@ -225,10 +311,11 @@ export class TradingRepository {
     return withTenant(this.#db, ctx, async (tx) => {
       if (placed.bots.kind === 'refuse') await refuseLiveBot(tx, walletId);
       else await pauseLiveBots(tx, ctx, { walletIds: [walletId], market: placed.bots.market }, PAUSED_BY_HAND);
+      if (placed.replaces) await takePlace(tx, walletId, placed.replaces);
       if (mandate) await insertMandate(tx, ctx, { walletId, network, mandate, botId: null });
       const rows: OrderRow[] = [];
       // Entries first: the exits point at them.
-      for (const order of placed.orders) {
+      for (const [index, order] of placed.orders.entries()) {
         const { intent } = order;
         const [row] = await tx
           .insert(tradeOrders)
@@ -247,6 +334,7 @@ export class TradingRepository {
             execution: order.execution,
             parentId: order.parentId,
             managedBy: order.managedBy,
+            replaces: index === 0 ? (placed.replaces?.orderId ?? null) : null,
             mandateId: order.inMandate ? (mandate?.id ?? null) : null,
             createdBy: ctx.userId ?? null,
           })
@@ -266,8 +354,9 @@ export class TradingRepository {
   }
 
   /**
-   * The wallet's orders on a venue, newest first. The stops the engine replaced while following the
-   * price are left out: one trailing stop moves many times.
+   * The wallet's orders on a venue, newest first: every live one and the latest of the others. The
+   * stops the engine replaced while following the price are left out: one trailing stop moves many
+   * times.
    */
   async orders(
     ctx: TenantContext,
@@ -275,27 +364,64 @@ export class TradingRepository {
     venue: string,
     network: 'mainnet' | 'testnet',
   ): Promise<OrderRow[]> {
-    return withTenant(this.#db, ctx, (tx) =>
-      tx
+    const here = and(
+      eq(tradeOrders.walletId, walletId),
+      eq(tradeOrders.venue, venue),
+      eq(tradeOrders.network, network),
+      not(
+        and(
+          isNotNull(tradeOrders.triggeredAt),
+          eq(tradeOrders.status, 'cancelled'),
+          inArray(tradeOrders.origin, ['user', 'bot']),
+        ) ?? sql`false`,
+      ),
+    );
+    const newest = [desc(tradeOrders.createdAt), desc(tradeOrders.id)];
+    return withTenant(this.#db, ctx, (tx) => {
+      const recent = tx
+        .select({ id: tradeOrders.id })
+        .from(tradeOrders)
+        .where(here)
+        .orderBy(...newest)
+        .limit(RECENT_ORDERS);
+      return tx
         .select()
         .from(tradeOrders)
-        .where(
-          and(
-            eq(tradeOrders.walletId, walletId),
-            eq(tradeOrders.venue, venue),
-            eq(tradeOrders.network, network),
-            not(
-              and(
-                isNotNull(tradeOrders.triggeredAt),
-                eq(tradeOrders.status, 'cancelled'),
-                inArray(tradeOrders.origin, ['user', 'bot']),
-              ) ?? sql`false`,
-            ),
-          ),
-        )
-        .orderBy(desc(tradeOrders.createdAt), desc(tradeOrders.id))
-        .limit(RECENT_ORDERS),
-    );
+        .where(and(here, or(inArray(tradeOrders.status, LIVE), inArray(tradeOrders.id, recent))))
+        .orderBy(...newest);
+    });
+  }
+
+  /** An order of the wallet on a venue with what goes with it; undefined when there is none. */
+  async family(
+    ctx: TenantContext,
+    walletId: string,
+    venue: string,
+    network: 'mainnet' | 'testnet',
+    orderId: string,
+  ): Promise<OrderFamily | undefined> {
+    return withTenant(this.#db, ctx, async (tx) => {
+      const mine = eq(tradeOrders.walletId, walletId);
+      const [order] = await tx
+        .select()
+        .from(tradeOrders)
+        .where(and(mine, eq(tradeOrders.venue, venue), eq(tradeOrders.network, network), eq(tradeOrders.id, orderId)));
+      if (!order) return undefined;
+      const exits = await tx
+        .select()
+        .from(tradeOrders)
+        .where(and(mine, or(eq(tradeOrders.parentId, orderId), eq(tradeOrders.managedBy, orderId))))
+        .orderBy(tradeOrders.createdAt, tradeOrders.id);
+      const above = order.parentId ?? order.managedBy;
+      const [entry] =
+        above === null
+          ? []
+          : await tx
+              .select()
+              .from(tradeOrders)
+              .where(and(mine, eq(tradeOrders.id, above)));
+      return { order, exits: exits.filter(isWaiting), entry };
+    });
   }
 
   /**
@@ -305,34 +431,7 @@ export class TradingRepository {
    */
   async requestCancel(ctx: TenantContext, walletId: string, orderId: string, audit: AuditEvent): Promise<OrderRow[]> {
     return withTenant(this.#db, ctx, async (tx) => {
-      const family = new Set([orderId]);
-      let frontier = [orderId];
-      // An entry, its exits, their stops: three levels at most.
-      for (let depth = 0; depth < 2 && frontier.length > 0; depth += 1) {
-        const children = await tx
-          .select({ id: tradeOrders.id })
-          .from(tradeOrders)
-          .where(
-            and(
-              eq(tradeOrders.walletId, walletId),
-              or(inArray(tradeOrders.parentId, frontier), inArray(tradeOrders.managedBy, frontier)),
-            ),
-          );
-        frontier = children.map((c) => c.id).filter((id) => !family.has(id));
-        for (const id of frontier) family.add(id);
-      }
-      const rows = await tx
-        .update(tradeOrders)
-        .set({ cancelRequestedAt: new Date() })
-        .where(
-          and(
-            eq(tradeOrders.walletId, walletId),
-            inArray(tradeOrders.id, [...family]),
-            inArray(tradeOrders.status, LIVE),
-            isNull(tradeOrders.cancelRequestedAt),
-          ),
-        )
-        .returning();
+      const rows = await askCancel(tx, walletId, orderId);
       if (rows.length > 0) await recordAudit(tx, ctx, audit);
       const botIds = [...new Set(rows.flatMap((r) => (r.botId === null ? [] : [r.botId])))];
       if (botIds.length > 0) await pauseLiveBots(tx, ctx, { walletIds: [walletId], botIds }, CANCELLED_BY_HAND);

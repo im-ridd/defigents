@@ -1,23 +1,24 @@
 import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
+import { EMPTY_EXITS, type ExitDraft } from './exit-draft.ts';
 import {
-  bpsOf,
   coinOf,
-  EMPTY_EXITS,
   endReason,
   estimateTicket,
-  exitsOf,
   groupOrders,
   isLive,
+  isMovable,
   latencyText,
   liquidationDistance,
   orderDetail,
   orderState,
+  orderTypeLabel,
   sizeFromCoins,
   sizeFromValue,
   marginNeeded,
+  ticketFrame,
   ticketProblem,
-  type ExitDraft,
+  waitingPrice,
   type TicketDraft,
 } from './trade.ts';
 
@@ -45,7 +46,7 @@ function withExits(change: Partial<ExitDraft>, base: TicketDraft = draft): Ticke
   return { ...base, exits: { ...EMPTY_EXITS, ...change } };
 }
 
-const tp = (price: string, percent = '100') => ({ id: `tp-${price}`, price, percent });
+const at = (price: string, percent = '100') => ({ id: price, by: 'price' as const, typed: price, percent });
 
 function order(over: Partial<TradeOrderView>): TradeOrderView {
   return {
@@ -62,6 +63,7 @@ function order(over: Partial<TradeOrderView>): TradeOrderView {
     leverage: 2,
     parentId: null,
     managedBy: null,
+    replaces: null,
     trailing: null,
     breakevenAfterBps: null,
     closeAt: null,
@@ -121,12 +123,23 @@ describe('the ticket before it is sent', () => {
     expect(check(draft)).toBeUndefined();
     expect(check({ ...draft, size: '0.00005' })).toMatch(/at least 10/u);
     expect(check({ ...draft, size: '0.01' })).toMatch(/at most 500/u);
-    expect(check(withExits({ takeProfits: [tp('99500')] }))).toMatch(/take profit must be above/u);
-    expect(check(withExits({ stopLoss: '100500' }))).toMatch(/stop loss must be below/u);
+    expect(check(withExits({ takeProfits: [at('99500')] }))).toMatch(/take profit must be above/u);
+    expect(check(withExits({ stopLosses: [at('100500')] }))).toMatch(/stop loss must be below/u);
     expect(
-      check(withExits({ takeProfits: [tp('90000')], stopLoss: '105000' }, { ...draft, side: 'sell' })),
+      check(withExits({ takeProfits: [at('90000')], stopLosses: [at('105000')] }, { ...draft, side: 'sell' })),
     ).toBeUndefined();
     expect(check({ ...draft, type: 'limit' })).toBe('Enter a size and a price');
+  });
+
+  it('measures the exits from the limit of a limit order, from the mark otherwise', () => {
+    expect(ticketFrame(draft, BTC)).toMatchObject({ long: true, from: 100_000, now: 100_000, size: 0.001 });
+    expect(ticketFrame({ ...draft, side: 'sell', type: 'limit', price: '105000', size: '' }, BTC)).toMatchObject({
+      long: false,
+      from: 105_000,
+      size: null,
+    });
+    expect(ticketFrame({ ...draft, type: 'limit' }, BTC)).toBeNull();
+    expect(ticketFrame(draft, { ...BTC, mark: null })).toBeNull();
   });
 
   it('asks for the margin the order takes, none for what closes a position held the other way (3-10g)', () => {
@@ -159,61 +172,6 @@ describe('the ticket before it is sent', () => {
   });
 });
 
-describe('exits', () => {
-  const now = new Date('2026-12-16T10:00:00Z');
-  const check = (change: Partial<ExitDraft>, long = true) => exitsOf({ ...EMPTY_EXITS, ...change }, long, 100_000, now);
-
-  it('reads percents in basis points, two decimals at most', () => {
-    expect(bpsOf('1.5')).toBe(150);
-    expect(bpsOf('0.25')).toBe(25);
-    expect(bpsOf('0.125')).toBeNull();
-    expect(bpsOf('x')).toBeNull();
-  });
-
-  it('turns the typed exits into what the API takes', () => {
-    const closeAt = '2026-12-16T12:00';
-    expect(
-      check({
-        takeProfits: [tp('105000', '40'), tp('110000', '60'), tp('', '0')],
-        stopLoss: '95000',
-        trailing: { on: true, unit: 'percent', value: '1.5', activation: '102000' },
-        breakeven: { on: true, percent: '1' },
-        closeAt: { on: true, at: closeAt },
-      }),
-    ).toEqual({
-      value: {
-        takeProfits: [
-          { price: '105000', percent: 40 },
-          { price: '110000', percent: 60 },
-        ],
-        stopLoss: '95000',
-        trailing: { unit: 'bps', value: 150, activationPrice: '102000' },
-        breakevenAfterBps: 100,
-        closeAt: new Date(closeAt).toISOString(),
-      },
-    });
-    expect(check({})).toEqual({ value: {} });
-    expect(check({ trailing: { on: true, unit: 'usdc', value: '1500', activation: '' } })).toEqual({
-      value: { trailing: { unit: 'price', value: '1500' } },
-    });
-  });
-
-  it('says what is wrong with them', () => {
-    const problem = (change: Partial<ExitDraft>, long = true) => {
-      const result = check(change, long);
-      return 'problem' in result ? result.problem : undefined;
-    };
-    expect(problem({ takeProfits: [tp('105000', '50'), tp('110000', '40')] })).toMatch(/add up to 100/u);
-    expect(problem({ takeProfits: [tp('105000')] }, false)).toMatch(/below the price/u);
-    expect(problem({ trailing: { on: true, unit: 'percent', value: '0.05', activation: '' } })).toMatch(/0.1%/u);
-    expect(problem({ trailing: { on: true, unit: 'usdc', value: '100000', activation: '' } })).toMatch(
-      /below the price/u,
-    );
-    expect(problem({ breakeven: { on: true, percent: '0.1' } })).toMatch(/break-even/u);
-    expect(problem({ closeAt: { on: true, at: '2026-12-16T09:00' } })).toMatch(/closing time/u);
-  });
-});
-
 describe('positions and orders', () => {
   const position: VenuePositionView = {
     market: BTC.market,
@@ -241,6 +199,9 @@ describe('positions and orders', () => {
     expect(orderState(order({ status: 'rejected' })).tone).toBe('bad');
     expect(orderState(order({ type: 'trailing', price: null })).label).toBe('Watching');
     expect(orderState(order({ status: 'pending', managedBy: order({}).id })).label).toBe('After the fill');
+    expect(orderState(order({ status: 'pending', replaces: order({}).id })).label).toBe('Moving');
+    expect(orderTypeLabel(order({}))).toBe('Limit');
+    expect(orderTypeLabel(order({ reduceOnly: true }))).toBe('Limit close');
   });
 
   it('says why an order ended, a lost one in plain words', () => {
@@ -274,5 +235,48 @@ describe('positions and orders', () => {
     expect(latestCarrier.get('e')?.id).toBe('c2');
     expect(latencyText(newest)).toBe('triggered → sent 0.82 s · answered in 0.31 s');
     expect(latencyText(exit)).toBe('');
+  });
+
+  it('shows an order moved to another price once, as the new one (Agents 8-4d)', () => {
+    const shown = (...orders: TradeOrderView[]) => groupOrders(orders).rows.map((o) => o.id);
+    const old = order({ id: 'old' });
+    const next = order({ id: 'new', status: 'pending', replaces: 'old' });
+    // On its way: a stop keeps the old one on the venue until the new one is there.
+    expect(shown(next, old)).toEqual(['new']);
+    expect(shown({ ...next, status: 'open' }, { ...old, status: 'cancelled' })).toEqual(['new']);
+    // The new one did not make it: the old one, if still there, shows again.
+    expect(shown({ ...next, status: 'rejected' }, old)).toEqual(['new', 'old']);
+    expect(shown({ ...next, status: 'rejected' }, { ...old, status: 'cancelled' })).toEqual(['new']);
+    // The old one filled first, or in part: it did something.
+    expect(shown({ ...next, status: 'cancelled' }, { ...old, status: 'filled' })).toEqual(['new', 'old']);
+    expect(shown(next, { ...old, status: 'cancelled', filled: '0.0004' })).toEqual(['new', 'old']);
+    // An entry takes its exits along: the ones of the old entry go with it.
+    const exit = order({ id: 'old-stop', type: 'stop', parentId: 'old', status: 'cancelled' });
+    const newExit = order({ id: 'new-stop', type: 'stop', parentId: 'new' });
+    expect(shown(next, newExit, { ...old, status: 'cancelled' }, exit)).toEqual(['new', 'new-stop']);
+  });
+
+  it('says which waiting orders can change price (Agents 8-4d)', () => {
+    const movable = (over: Partial<TradeOrderView>, ...others: TradeOrderView[]): boolean => {
+      const one = order({ id: 'one', ...over });
+      return isMovable(one, [one, ...others]);
+    };
+    expect(movable({})).toBe(true);
+    expect(movable({ type: 'stop', price: null, triggerPrice: '95000', reduceOnly: true })).toBe(true);
+    expect(movable({ type: 'market', price: null })).toBe(false);
+    expect(movable({ type: 'trailing', price: null, currentStop: '95000', reduceOnly: true })).toBe(false);
+    expect(movable({ origin: 'bot' })).toBe(false);
+    expect(movable({ cancelRequested: true })).toBe(false);
+    expect(movable({ status: 'pending' })).toBe(false);
+    expect(movable({ status: 'filled' })).toBe(false);
+    // Part of an entry has filled: cancel what is left instead. An exit goes on for what is left.
+    expect(movable({ status: 'partially_filled' })).toBe(false);
+    expect(movable({ status: 'partially_filled', reduceOnly: true })).toBe(true);
+    // The exits of an entry not filled yet move with it.
+    const stop = { type: 'stop', price: null, triggerPrice: '85000', reduceOnly: true, parentId: 'entry' } as const;
+    expect(movable(stop, order({ id: 'entry' }))).toBe(false);
+    expect(movable(stop, order({ id: 'entry', status: 'filled' }))).toBe(true);
+    expect(waitingPrice(order({ ...stop }))).toBe('85000');
+    expect(waitingPrice(order({}))).toBe('90000');
   });
 });

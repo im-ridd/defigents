@@ -16,10 +16,10 @@ import {
   subtractDecimals,
   type DecimalString,
   type ExitInput,
+  type ExitStep,
   type Instrument,
   type OrderIntent,
   type OrderSide,
-  type TakeProfitStep,
   type Ticket,
   type TrailDistance,
 } from '@defigents/core';
@@ -162,8 +162,8 @@ function takeProfits(
   decision: Decision,
   side: PositionSide,
   risk: DecimalString,
-): TakeProfitStep[] | null {
-  const steps: TakeProfitStep[] = [];
+): ExitStep[] | null {
+  const steps: ExitStep[] = [];
   for (const step of orders.compiled.definition.exits.takeProfits ?? []) {
     const amount = targetAmount(orders, decision, step.at, risk);
     const price = amount === null ? null : priceAway(orders, decision, side, amount, true);
@@ -220,7 +220,7 @@ function exitsFor(
   const breakeven = breakevenBps(orders, decision, risk);
   if (steps === null || trail === null || breakeven === null) return null;
   return {
-    stopLoss: stop,
+    stopLosses: [{ price: stop, percent: 100 }],
     takeProfits: steps.length > 0 ? steps : undefined,
     trailing: trail,
     breakevenAfterBps: breakeven,

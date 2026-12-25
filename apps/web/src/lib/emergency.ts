@@ -1,5 +1,6 @@
 import type { FlattenView, LiquidationGuardBody, TradeOrderView, VenuePositionView } from '@defigents/api-contract';
-import { bpsOf, liquidationDistance } from './trade.ts';
+import { bpsOf } from './exit-draft.ts';
+import { liquidationDistance } from './trade.ts';
 import { formatTime } from './format.ts';
 
 /**
