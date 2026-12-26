@@ -68,16 +68,18 @@ const recorded = replayFetch(fixture.exchanges);
 describeVenueAccountsContract('HyperliquidVenueAccounts', {
   create: accounts,
   account: { address: HLP_STRATEGY, fetch: recorded },
-  accepted: {
-    signed: ACCEPTED,
-    fetch: replayFetch([
-      {
-        request: { method: 'POST', url: EXCHANGE, body: posted(ACCEPTED) },
-        response: { status: 200, body: { status: 'ok', response: { type: 'default' } } },
-      },
-    ]),
+  actions: {
+    accepted: {
+      signed: ACCEPTED,
+      fetch: replayFetch([
+        {
+          request: { method: 'POST', url: EXCHANGE, body: posted(ACCEPTED) },
+          response: { status: 200, body: { status: 'ok', response: { type: 'default' } } },
+        },
+      ]),
+    },
+    refused: { signed: UNSIGNED_WITHDRAWAL, fetch: recorded },
   },
-  refused: { signed: UNSIGNED_WITHDRAWAL, fetch: recorded },
   deposits: { address: DEPOSITOR, since: DEPOSITS_SINCE, fetch: replayFetch(exchangesOf('hyperliquid-deposits.json')) },
 });
 

@@ -41,9 +41,11 @@ describe('venues where a position is closed whole', () => {
   });
 
   it('closes all of it at the market, and nothing else', () => {
-    const close = (input: Parameters<typeof checkWholeClose>[1], venue = IMPERIAL_VENUE) => (): void => {
-      checkWholeClose(venue, input);
-    };
+    const close =
+      (input: Parameters<typeof checkWholeClose>[1], venue = IMPERIAL_VENUE) =>
+      (): void => {
+        checkWholeClose(venue, input);
+      };
     expect(close({})).not.toThrow();
     expect(close({ percent: 50 })).toThrow(/closed whole/u);
     expect(close({ limitPrice: MARK })).toThrow(/take profit/u);

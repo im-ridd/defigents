@@ -45,5 +45,6 @@ export {
   type AccountMeta,
   type Instruction,
 } from './message.ts';
+export { programAddress } from './program.ts';
 export { SolanaTransfers, type SolanaTransfersOptions } from './transfers.ts';
 export { WHIRLPOOL_PROGRAM, whirlpoolPositions, type PoolToken, type WhirlpoolPosition } from './whirlpools.ts';

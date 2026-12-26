@@ -1,0 +1,180 @@
+import {
+  compareDecimals,
+  decimal,
+  divideDecimals,
+  multiplyDecimals,
+  subtractDecimals,
+  addDecimals,
+  VenueRefusedError,
+  type DecimalString,
+  type OrderSide,
+} from '@defigents/core';
+import { unsupported, type ImperialClose, type ImperialEntry, type ImperialExit } from './actions.ts';
+import { PROFILE_INDEX } from './addresses.ts';
+import type { RawPosition } from './api.ts';
+import { PRICE_PLACES, toUnits, USD_PLACES } from './units.ts';
+
+/**
+ * Imperial's own requests, written from what the signer allowed (ADR 0057). The price an order may
+ * reach is a share of a reference (`slippageBps`): the share is rounded so that it never goes past our
+ * worst price. Pure: what they need of the market and of the position is read before.
+ */
+
+/** Imperial's own venue, the only one that still trades. */
+const VENUE_CODE = 7;
+const MARKET = 0;
+const LIMIT = 1;
+const TRIGGER = 2;
+const OPEN = 0;
+const CLOSE = 1;
+/** Isolated margin: Imperial picks which of the market's two isolated accounts. */
+const ISOLATED = 1;
+const WHOLE_BPS = 10_000;
+/** Of a resting limit, where it does not count: it fills at its price or better. */
+const LIMIT_SLIPPAGE_BPS = 100;
+const BPS = decimal('10000');
+const ZERO = decimal('0');
+const ONE = decimal('1');
+
+/** An order as Imperial takes it. */
+export type OrderBody = Readonly<Record<string, unknown>>;
+
+export interface OrderPlace {
+  readonly wallet: string;
+  readonly symbol: string;
+}
+
+/** What an order at market needs to know of its market, read just before. */
+export interface MarketNow {
+  readonly mark: DecimalString;
+  readonly sizeDecimals: number;
+}
+
+/** Imperial takes JSON numbers: one past 2^53 would not arrive as written. */
+function whole(units: bigint): number {
+  if (units < 0n || units > BigInt(Number.MAX_SAFE_INTEGER)) throw unsupported('the order is too large to write');
+  return Number(units);
+}
+
+const dollars = (value: DecimalString): number => whole(toUnits(value, USD_PLACES, 'up'));
+const LONG = 0;
+const SHORT = 1;
+/** The side of the position an order opens, or closes. */
+const opens = (side: OrderSide): number => (side === 'buy' ? LONG : SHORT);
+const closes = (side: OrderSide): number => (side === 'sell' ? LONG : SHORT);
+
+/** How far from the reference the order may go before our worst price, in whole basis points. */
+export function slippageBps(side: OrderSide, reference: DecimalString, worst: DecimalString): number {
+  const room = side === 'buy' ? subtractDecimals(worst, reference) : subtractDecimals(reference, worst);
+  const bps = divideDecimals(multiplyDecimals(room, BPS), reference, 0);
+  if (bps === undefined || compareDecimals(room, ZERO) <= 0 || compareDecimals(bps, ONE) < 0) {
+    throw new VenueRefusedError('rejected', 'the price moved past the worst one accepted: nothing was sent');
+  }
+  return Math.min(Number(bps), WHOLE_BPS);
+}
+
+function bodyOf(place: OrderPlace, fields: OrderBody): OrderBody {
+  return {
+    wallet: place.wallet,
+    symbol: place.symbol,
+    profileIndex: PROFILE_INDEX,
+    underwriter: VENUE_CODE,
+    requestedHedgeVenue: 0,
+    priority: 0,
+    ...fields,
+  };
+}
+
+/** The worst fill of a size within the slippage, in dollars: what its margin must cover. */
+function worstValue(size: DecimalString, mark: DecimalString, bps: number): DecimalString {
+  const share = divideDecimals(addDecimals(BPS, decimal(String(bps))), BPS, 4) ?? ONE;
+  return multiplyDecimals(size, multiplyDecimals(mark, share));
+}
+
+const marginOf = (value: DecimalString, leverage: number): DecimalString =>
+  divideDecimals(value, decimal(String(leverage)), USD_PLACES + 2) ?? value;
+
+export function entryBody(place: OrderPlace, entry: ImperialEntry, now: MarketNow): OrderBody {
+  const { side, size, price, leverage } = entry;
+  const common = { action: OPEN, side: opens(side), leverage, extraData: { sunriseSeat: ISOLATED } };
+  if (entry.kind === 'limit') {
+    const value = multiplyDecimals(size, price);
+    return bodyOf(place, {
+      ...common,
+      orderType: LIMIT,
+      // Imperial cuts value / price down to the lot: rounded up here, it gives exactly our coins.
+      sizeUsd: dollars(value),
+      collateralAmount: dollars(marginOf(value, leverage)),
+      marketPrice: dollars(price),
+      triggerPrice: whole(toUnits(price, PRICE_PLACES, 'down')),
+      // A buy waits for the price at or below its own, a sell at or above.
+      triggerCondition: side === 'buy' ? 1 : 0,
+      slippageBps: LIMIT_SLIPPAGE_BPS,
+    });
+  }
+  const bps = slippageBps(side, now.mark, price);
+  const value = worstValue(size, now.mark, bps);
+  return bodyOf(place, {
+    ...common,
+    orderType: MARKET,
+    sizeUsd: dollars(value),
+    sizeBaseLots: whole(toUnits(size, now.sizeDecimals, 'down')),
+    sizeDecimals: now.sizeDecimals,
+    collateralAmount: dollars(marginOf(value, leverage)),
+    marketPrice: whole(toUnits(now.mark, USD_PLACES, 'down')),
+    triggerPrice: 0,
+    triggerCondition: 0,
+    slippageBps: bps,
+  });
+}
+
+/** The position an exit or a close is for: a later one on the same side is never touched. */
+export function targetOf(position: Pick<RawPosition, 'sunriseMarginSeat' | 'openingSlot'>): OrderBody {
+  const seat = position.sunriseMarginSeat ?? null;
+  let sunriseSeat = 0;
+  if (seat !== null) sunriseSeat = seat.endsWith('#2') ? 2 : ISOLATED;
+  return { sunriseSeat, sunrisePositionEpoch: position.openingSlot };
+}
+
+/** An exit that waits for its price: of a position held, or of the entry it is sent with. */
+export function exitBody(place: OrderPlace, exit: ImperialExit, target?: OrderBody): OrderBody {
+  const { kind, side, trigger, price } = exit;
+  const profit = kind === 'take-profit';
+  // A long takes its profit above and stops below; a short the other way round.
+  const above = profit === (side === 'sell');
+  return bodyOf(place, {
+    action: CLOSE,
+    orderType: TRIGGER,
+    side: closes(side),
+    sizeUsd: 0,
+    closeBps: WHOLE_BPS,
+    collateralAmount: 0,
+    marketPrice: dollars(trigger),
+    triggerPrice: whole(toUnits(trigger, PRICE_PLACES, 'down')),
+    triggerCondition: above ? 0 : 1,
+    slippageBps: slippageBps(side, trigger, price),
+    extraData: { closeRole: profit ? 'tp' : 'sl', ...(target ?? { sunriseSeat: ISOLATED }) },
+  });
+}
+
+export function closeBody(place: OrderPlace, close: ImperialClose, now: MarketNow, target: OrderBody): OrderBody {
+  return bodyOf(place, {
+    action: CLOSE,
+    orderType: MARKET,
+    side: closes(close.side),
+    sizeUsd: 0,
+    closeBps: WHOLE_BPS,
+    collateralAmount: 0,
+    marketPrice: whole(toUnits(now.mark, USD_PLACES, 'down')),
+    triggerPrice: 0,
+    triggerCondition: 0,
+    slippageBps: slippageBps(close.side, now.mark, close.price),
+    extraData: target,
+  });
+}
+
+export const cancelBody = (wallet: string, orderPda: string): OrderBody => ({
+  wallet,
+  profileIndex: PROFILE_INDEX,
+  orderPda,
+});

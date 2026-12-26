@@ -81,11 +81,12 @@ export type OrderToFind = Pick<Order, 'id' | 'intent' | 'venueOrderId' | 'sendBy
 /**
  * The venue's answer for one item of a sent action, in the order sent: an order resting or filled; a
  * take profit or stop `waiting` for its entry to fill (its venue id comes later, with the open
- * orders); a cancel or a setting `done`; or refused alone.
+ * orders); a cancel or a setting `done`; refused alone; or `unknown`, when the venue itself cannot say
+ * whether the item went through, and the order is looked up.
  */
 export type SubmitOutcome =
   | { readonly status: 'open' | 'filled'; readonly venueOrderId: string }
-  | { readonly status: 'waiting' | 'done' }
+  | { readonly status: 'waiting' | 'done' | 'unknown' }
   | { readonly status: 'rejected'; readonly reason: string };
 
 export interface OpenVenueOrder extends VenueOrderView {
@@ -278,7 +279,7 @@ export interface VenueAccounts extends Provider {
 
 /** How USDC reaches an account on a venue, and comes back from it. */
 export interface VenueDepositRoute {
-  /** A plain transfer to `bridge`, or a call to the venue's program at `bridge` (`VenueDepositCalls`). */
+  /** A plain transfer to `bridge`, or a call to the venue's program at `bridge` (`VenueCalls`). */
   readonly method: 'transfer' | 'program';
   readonly chain: ChainId;
   readonly asset: AssetId;

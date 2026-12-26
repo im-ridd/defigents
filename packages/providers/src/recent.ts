@@ -1,4 +1,4 @@
-import type { Clock } from '@defigents/providers';
+import type { Clock } from './clock.ts';
 
 /**
  * A reading that is the same for everyone (the markets, their prices), used again for a while: those

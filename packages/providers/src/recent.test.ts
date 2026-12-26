@@ -1,4 +1,4 @@
-import { ManualClock } from '@defigents/providers/testing';
+import { ManualClock } from './testing/fixtures.ts';
 import { describe, expect, it } from 'vitest';
 import { Recent } from './recent.ts';
 

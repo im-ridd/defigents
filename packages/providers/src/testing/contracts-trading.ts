@@ -55,8 +55,11 @@ export interface VenueAdapterContract {
   readonly orders: readonly VenueOrderRequest[];
   /** An order the venue cannot hold natively, when there is such a kind. */
   readonly unsupported?: VenueOrderRequest;
-  /** Answers what the venue reads before it sets a market's leverage; without it nothing may be read. */
-  readonly settings?: FetchFn;
+  /**
+   * Answers what the venue reads before it sets a market's leverage; without it nothing may be read.
+   * Null for a venue that takes the leverage with the entry: it has no such actions.
+   */
+  readonly settings?: FetchFn | null;
   /** A signed action, as recorded on the testnet, with the venue's answer for each order. */
   readonly submitted: {
     readonly signed: SignedVenueAction;
@@ -65,6 +68,8 @@ export interface VenueAdapterContract {
   };
   /** A signed action the venue refused as a whole (an invalid signature, say). */
   readonly refused: { readonly signed: SignedVenueAction; readonly fetch: FetchFn };
+  /** Fails only the sending, for a venue that reads something before it: without that, nothing was sent. */
+  readonly outage?: FetchFn;
   /** An account with open orders, fills and funding since `since`, and a position. */
   readonly account: { readonly address: string; readonly since: Date; readonly fetch: FetchFn };
   /** Lookups of our orders: one the venue has, one it never saw. */
@@ -193,18 +198,17 @@ function describeVenueActions(contract: VenueAdapterContract): void {
         orderId: o.orderId,
         type: o.intent.type,
         withEntry: o.parentId !== undefined,
+        venueOrderId: o.orderId,
       })),
       now,
     );
     expectActionsFor(venue, cancels, { purpose: 'venue-cancel', orderIds }, now);
     const instrument = contract.orders[0]?.instrument;
-    if (instrument) {
-      const reading = adapter(contract.settings ?? silentFetch);
-      const market = { instrument, leverage: 1, cross: false };
-      const settings = await reading.leverageActions(address, market, now);
-      expect(settings.length).toBeGreaterThan(0);
-      expectActionsFor(reading, settings, { purpose: 'venue-order', orderIds: [] }, now);
-    }
+    if (!instrument) return;
+    const reading = adapter(contract.settings ?? silentFetch);
+    const settings = await reading.leverageActions(address, { instrument, leverage: 1, cross: false }, now);
+    expect(settings.length > 0).toBe(contract.settings !== null);
+    expectActionsFor(reading, settings, { purpose: 'venue-order', orderIds: [] }, now);
   });
 
   it('refuses to build an order it cannot hold natively', () => {
@@ -223,7 +227,10 @@ function describeVenueActions(contract: VenueAdapterContract): void {
     const refused = await rejectionOf(() => adapter(contract.refused.fetch).submit(address, contract.refused.signed));
     expect(refused).toBeInstanceOf(VenueRefusedError);
     const outage = await rejectionOf(() =>
-      adapter(failureScenarios(undefined)[1]?.fetch ?? silentFetch).submit(address, contract.submitted.signed),
+      adapter(contract.outage ?? failureScenarios(undefined)[1]?.fetch ?? silentFetch).submit(
+        address,
+        contract.submitted.signed,
+      ),
     );
     // Unknown outcome: never a refusal, or the engine would think the order is not there.
     expect(outage).toBeInstanceOf(ProviderError);
@@ -242,10 +249,15 @@ export interface VenueAccountsContract {
   readonly create: AdapterFactory<VenueAccounts>;
   /** A public account with a position, and the answers of its reading. */
   readonly account: { readonly address: string; readonly fetch: FetchFn };
-  /** A signed account action the venue accepted, and its answer. */
-  readonly accepted: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
-  /** One it refused as a whole (an invalid signature, say), as recorded. */
-  readonly refused: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
+  /** False for a venue that keeps no value over time: it says so with no points. */
+  readonly keepsValues?: false;
+  /** Signed account actions; none where the wallet moves its account with its own transactions. */
+  readonly actions?: {
+    /** One the venue accepted, and its answer. */
+    readonly accepted: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
+    /** One it refused as a whole (an invalid signature, say), as recorded. */
+    readonly refused: { readonly signed: SignedAccountAction; readonly fetch: FetchFn };
+  };
   /** A public account with a deposit from `since` on, and the answers of its reading. */
   readonly deposits: { readonly address: string; readonly since: Date; readonly fetch: FetchFn };
   readonly rateLimitBody?: unknown;
@@ -258,6 +270,7 @@ export interface VenueAccountsContract {
 export function describeVenueAccountsContract(name: string, contract: VenueAccountsContract): void {
   describe(`VenueAccounts contract: ${name}`, () => {
     const accounts = (fetch: FetchFn) => contract.create(fetch, new ManualClock());
+    const { actions } = contract;
 
     it('reads the account with exact amounts', async () => {
       const overview = await accounts(contract.account.fetch).overview(contract.account.address);
@@ -277,7 +290,7 @@ export function describeVenueAccountsContract(name: string, contract: VenueAccou
 
     it("reads the account's value over time, oldest first, with exact amounts", async () => {
       const points = await accounts(contract.account.fetch).valueHistory(contract.account.address);
-      expect(points.length).toBeGreaterThan(0);
+      expect(points.length > 0).toBe(contract.keepsValues !== false);
       for (const point of points) expect(point.value).toMatch(DECIMAL);
       const times = points.map((p) => p.at.getTime());
       expect(times).toEqual([...times].sort((a, b) => a - b));
@@ -295,13 +308,11 @@ export function describeVenueAccountsContract(name: string, contract: VenueAccou
       expect(times).toEqual(times.toSorted((a, b) => a - b));
     });
 
-    it('sends an accepted action and says when the venue refuses one', async () => {
-      await expect(accounts(contract.accepted.fetch).submitAccountAction(contract.accepted.signed)).resolves.toBe(
-        undefined,
-      );
-      const refused = await rejectionOf(() =>
-        accounts(contract.refused.fetch).submitAccountAction(contract.refused.signed),
-      );
+    it.skipIf(!actions)('sends an accepted action and says when the venue refuses one', async () => {
+      if (!actions) return;
+      const { accepted, refused: denied } = actions;
+      await expect(accounts(accepted.fetch).submitAccountAction(accepted.signed)).resolves.toBe(undefined);
+      const refused = await rejectionOf(() => accounts(denied.fetch).submitAccountAction(denied.signed));
       expect(refused).toBeInstanceOf(VenueRefusedError);
       expect((refused as VenueRefusedError).reason).toBe('rejected');
       expect((refused as VenueRefusedError).message.length).toBeGreaterThan(0);
@@ -310,9 +321,12 @@ export function describeVenueAccountsContract(name: string, contract: VenueAccou
     it.each(failureScenarios(contract.rateLimitBody).map((s) => [s.name, s] as const))(
       'never mistakes %s for a refusal',
       async (_label, scenario) => {
-        const failed = await rejectionOf(() => accounts(scenario.fetch).submitAccountAction(contract.accepted.signed));
-        expect(failed).toBeInstanceOf(ProviderError);
-        expect(failed).not.toBeInstanceOf(VenueRefusedError);
+        if (actions) {
+          const { signed } = actions.accepted;
+          const failed = await rejectionOf(() => accounts(scenario.fetch).submitAccountAction(signed));
+          expect(failed).toBeInstanceOf(ProviderError);
+          expect(failed).not.toBeInstanceOf(VenueRefusedError);
+        }
         await expectCleanFailure(async () => {
           await accounts(scenario.fetch).overview(contract.account.address);
           return { failedCount: 0, requested: 1 };

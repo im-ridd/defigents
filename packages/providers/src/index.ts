@@ -49,4 +49,5 @@ export {
   type RoutedBalanceReport,
   type RoutedPrices,
 } from './routers.ts';
+export { Recent } from './recent.ts';
 export { WeightBudget } from './weight-budget.ts';

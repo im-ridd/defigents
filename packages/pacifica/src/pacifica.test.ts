@@ -85,8 +85,10 @@ const WITHDRAWAL = signed('withdraw', { amount: '5' });
 describeVenueAccountsContract('PacificaVenueAccounts', {
   create: accounts,
   account: { address: PUBLIC_ACCOUNT, fetch: recorded },
-  accepted: { signed: WITHDRAWAL, fetch: answered(WITHDRAWAL, '/account/withdraw', 200, ok(null)) },
-  refused: { signed: UNSIGNED_WITHDRAWAL, fetch: recorded },
+  actions: {
+    accepted: { signed: WITHDRAWAL, fetch: answered(WITHDRAWAL, '/account/withdraw', 200, ok(null)) },
+    refused: { signed: UNSIGNED_WITHDRAWAL, fetch: recorded },
+  },
   deposits: { address: PUBLIC_ACCOUNT, since: DEPOSITS_SINCE, fetch: recordedDeposits },
 });
 
@@ -231,8 +233,8 @@ describe('account actions', () => {
 });
 
 describe('PacificaDeposits', () => {
-  it('writes the call of the exchange program for the amount asked', () => {
-    const call = new PacificaDeposits().depositCall(KEY, 15_000_000n);
+  it('writes the call of the exchange program for the amount asked', async () => {
+    const call = await new PacificaDeposits().call(KEY, { kind: 'deposit', amount: 15_000_000n });
     if (call.family !== 'solana') throw new Error('a Solana call');
     const [deposit] = call.instructions;
     expect([call.instructions.length, call.lookupTables, deposit?.program]).toEqual([
@@ -268,9 +270,15 @@ describe('PacificaDeposits', () => {
     ]);
   });
 
-  it('serves Pacifica on the mainnet, and nothing under what the exchange credits', () => {
+  it('serves Pacifica on the mainnet, and nothing under what the exchange credits', async () => {
     const deposits = new PacificaDeposits();
     expect([deposits.venue, deposits.network]).toEqual([PACIFICA, 'mainnet']);
-    expect(() => deposits.depositCall(KEY, 9_999_999n)).toThrow(RangeError);
+    for (const move of [
+      { kind: 'deposit', amount: 9_999_999n },
+      { kind: 'withdraw', amount: 15_000_000n },
+      { kind: 'trading-key', address: null },
+    ] as const) {
+      await expect(deposits.call(KEY, move)).rejects.toBeInstanceOf(VenueRefusedError);
+    }
   });
 });
