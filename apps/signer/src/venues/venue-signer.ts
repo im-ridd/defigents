@@ -3,12 +3,14 @@ import type { VenueRef } from '../vault/key-store.ts';
 import { createVenueContext } from './context.ts';
 import { HYPERLIQUID } from './hyperliquid/network.ts';
 import { createHyperliquidSigner } from './hyperliquid/signer.ts';
+import { IMPERIAL } from './imperial/network.ts';
+import { createImperialSigner } from './imperial/signer.ts';
 import { PACIFICA } from './pacifica/network.ts';
 import { createPacificaSigner } from './pacifica/signer.ts';
 import type { VenueDeps, VenueRequest, VenueScheme, VenueSigner } from './types.ts';
 
 /**
- * Signing on venues (ADR 0042, 0050): Hyperliquid and Pacifica. The signer receives the action as
+ * Signing on venues (ADR 0042, 0050, 0057): Hyperliquid, Pacifica, Imperial. The signer receives the action as
  * data, checks it against the purpose, the pause, the mandate and the platform's caps, writes it
  * again, picks the nonce, records the signature and only then signs. It never reaches the venue.
  */
@@ -18,6 +20,7 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
   const schemes: ReadonlyMap<string, VenueScheme> = new Map([
     [HYPERLIQUID, createHyperliquidSigner(context)],
     [PACIFICA, createPacificaSigner(context)],
+    [IMPERIAL, createImperialSigner(context)],
   ]);
 
   const at = (request: VenueRequest): { ref: VenueRef; scheme: VenueScheme } => {
@@ -65,6 +68,11 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
     async deposit(request) {
       const { ref, scheme } = at(request);
       return scheme.deposit(ref, request.transaction);
+    },
+    async call(request) {
+      const { ref, scheme } = at(request);
+      if (!scheme.call) throw new ActionRefusedError('this venue takes signed actions, not transactions');
+      return scheme.call(ref, request);
     },
   };
 }

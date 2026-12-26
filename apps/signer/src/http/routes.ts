@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cancelActionSchema, orderActionSchema } from '../venues/hyperliquid/actions.ts';
+import { imperialCancelSchema, imperialOrderSchema } from '../venues/imperial/actions.ts';
 import { pacificaCancelSchema, pacificaOrderSchema } from '../venues/pacifica/actions.ts';
 import type { Vault } from '../vault/vault.ts';
 
@@ -69,8 +70,13 @@ const venueRef = walletRef.extend({
 });
 const expiresAfter = z.number().int().positive().nullable();
 /** One of the venues' own actions; the venue's signer then checks it is that venue's. */
-const venueOrder = z.union([orderActionSchema, pacificaOrderSchema]);
-const venueCancel = z.union([cancelActionSchema, pacificaCancelSchema]);
+const venueOrder = z.union([orderActionSchema, pacificaOrderSchema, imperialOrderSchema]);
+const venueCancel = z.union([cancelActionSchema, pacificaCancelSchema, imperialCancelSchema]);
+/** Hex on Arbitrum, base64 on Solana: the venue's signer reads its own. */
+const venueTransaction = z
+  .string()
+  .regex(/^[0-9a-zA-Z+/]+={0,2}$/u)
+  .max(4096);
 
 export const ROUTES: readonly Route[] = [
   route('GET', '/status', z.undefined(), async (vault) => ({ state: await vault.state() })),
@@ -156,16 +162,13 @@ export const ROUTES: readonly Route[] = [
     venueRef.extend({ amount: z.string().min(1).max(40), toPerp: z.boolean() }),
     (vault, body) => vault.venues.classTransfer(body),
   ),
+  route('POST', '/sign/venue-deposit', venueRef.extend({ transaction: venueTransaction }), (vault, body) =>
+    vault.venues.deposit(body),
+  ),
   route(
     'POST',
-    '/sign/venue-deposit',
-    // Hex on Arbitrum, base64 on Solana: the venue's signer reads its own.
-    venueRef.extend({
-      transaction: z
-        .string()
-        .regex(/^[0-9a-zA-Z+/]+={0,2}$/u)
-        .max(4096),
-    }),
-    (vault, body) => vault.venues.deposit(body),
+    '/sign/venue-call',
+    venueRef.extend({ kind: z.enum(['withdraw', 'trading-key']), transaction: venueTransaction }),
+    (vault, body) => vault.venues.call(body),
   ),
 ];

@@ -4,6 +4,7 @@ import type { KeyedQueue } from '../vault/serial.ts';
 import type { CancelAction, OrderAction } from './hyperliquid/actions.ts';
 import type { Packable } from './hyperliquid/msgpack.ts';
 import type { HyperliquidSignature } from './hyperliquid/signing.ts';
+import type { ImperialCancel, ImperialOrder } from './imperial/actions.ts';
 import type { PacificaCancel, PacificaOrder } from './pacifica/actions.ts';
 import type { PlatformCaps } from './policy.ts';
 
@@ -17,8 +18,8 @@ export interface VenueRequest extends WalletRef {
 }
 
 /** An order action as its venue writes it; each venue's signer checks it is one of its own. */
-export type VenueOrderAction = OrderAction | PacificaOrder;
-export type VenueCancelAction = CancelAction | PacificaCancel;
+export type VenueOrderAction = OrderAction | PacificaOrder | ImperialOrder;
+export type VenueCancelAction = CancelAction | PacificaCancel | ImperialCancel;
 
 export interface OrderTerms {
   /** The mandate that covers the orders opening risk; null when every order only reduces. */
@@ -47,6 +48,16 @@ export interface ClassTransferRequest extends VenueRequest {
   amount: string;
   toPerp: boolean;
 }
+
+/** A transaction of the wallet on the venue's chain, besides a deposit (Imperial, ADR 0057). */
+export interface CallTerms {
+  /** What it must do: USDC back to the wallet, or the trading key registered or taken away. */
+  kind: 'withdraw' | 'trading-key';
+  /** The unsigned message, base64. */
+  transaction: string;
+}
+
+export type CallRequest = VenueRequest & CallTerms;
 
 export interface DepositRequest extends VenueRequest {
   /** The unsigned transaction: `0x02…` hex on Arbitrum (Hyperliquid), a base64 message on Solana (Pacifica). */
@@ -77,6 +88,7 @@ export interface TradingApproval {
   actions: SignedVenueAction[];
 }
 
+/** A signed transaction, and the USDC it moves in base units (zero for a trading key). */
 export interface SignedDeposit {
   signed: string;
   hash: string;
@@ -121,6 +133,8 @@ export interface VenueScheme {
   withdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction>;
   classTransfer(ref: VenueRef, amount: string, toPerp: boolean): Promise<SignedVenueAction>;
   deposit(ref: VenueRef, transaction: string): Promise<SignedDeposit>;
+  /** Only where the account is moved with transactions of the wallet. */
+  call?(ref: VenueRef, terms: CallTerms): Promise<SignedDeposit>;
 }
 
 export interface VenueSigner {
@@ -136,4 +150,6 @@ export interface VenueSigner {
   /** Moves USDC between spot and perp: the funds stay in the wallet's own account. */
   classTransfer(request: ClassTransferRequest): Promise<SignedVenueAction>;
   deposit(request: DepositRequest): Promise<SignedDeposit>;
+  /** A withdrawal or a change of the trading key made with a transaction of the wallet. */
+  call(request: CallRequest): Promise<SignedDeposit>;
 }
