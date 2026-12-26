@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
-import { HYPERLIQUID_VENUE, PACIFICA_VENUE, venueOfMarket, type AssetId } from '@defigents/core';
+import { HYPERLIQUID_VENUE, IMPERIAL_VENUE, PACIFICA_VENUE, venueOfMarket, type AssetId } from '@defigents/core';
 import { claimEngineLeases, createDatabase, releaseEngineLeases } from '@defigents/db';
 import { AGENTS_QUEUE, ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
 import { venueCosts } from '@defigents/strategies';
@@ -11,6 +11,7 @@ import { PostgresBotStore } from './bots/postgres-bot-store.ts';
 import { WalletBots, type BotDeps } from './bots/wallet-bots.ts';
 import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
 import { botMarketData, hyperliquidParts } from './hyperliquid.ts';
+import { imperialParts } from './imperial.ts';
 import { errorText, log } from './log.ts';
 import { pacificaParts } from './pacifica.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
@@ -146,8 +147,14 @@ async function main(): Promise<void> {
   const hyperliquid = new VenueDesk({ ...shared, info: HYPERLIQUID_VENUE, venue, stream });
   const { funding: pacificaFunding, ...pacificaDesk } = pacificaParts(config.network);
   const pacifica = new VenueDesk({ ...shared, info: PACIFICA_VENUE, ...pacificaDesk });
+  // Imperial has no testnet.
+  const imperial = config.network === 'mainnet' ? imperialParts(config.heliusKey) : undefined;
   /** Every venue the engine serves. */
-  const desks: readonly VenueDesk[] = [hyperliquid, pacifica];
+  const desks: readonly VenueDesk[] = [
+    hyperliquid,
+    pacifica,
+    ...(imperial ? [new VenueDesk({ ...shared, info: IMPERIAL_VENUE, ...imperial })] : []),
+  ];
   const markOf = (market: AssetId) =>
     desks.find((desk) => desk.deps.info === venueOfMarket(market))?.deps.prices.mark(market) ?? null;
   const botData = botMarketData(config, api, database.db, [pacificaFunding]);
@@ -206,6 +213,8 @@ async function main(): Promise<void> {
     for (const desk of desks) desk.close();
     stopCandles();
     await running.stop();
+    // The last orders have left: the sign-in codes go back.
+    await imperial?.close();
     await Promise.all([...swapExecutors.values()].map((e) => e.idle()));
     await swaps?.close();
     await redis?.quit();

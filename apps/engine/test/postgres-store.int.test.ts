@@ -338,4 +338,16 @@ describe('PostgresEngineStore', () => {
     const [stored] = await store.ordersByIds(ref, [reduction.id]);
     expect(stored).toMatchObject({ origin: 'guard', managedBy: null, order: { status: 'pending' } });
   });
+
+  it('writes the close of a position its stop left open, and queues the message', async () => {
+    const close = newOrder(randomUUID(), marketBuy('0.0005', '103000', { reduceOnly: true }), 'native', T0);
+    const order = { order: close, managedBy: null, origin: 'guard', triggeredAt: T0 } as const;
+    const position = { venue: 'Imperial', market: 'BTC', side: 'short', size: '0.0005' } as const;
+    await store.missedStop(ref, SCOPE, order, { ...position, trigger: '101000', again: false, stopId: randomUUID() });
+    expect(await store.ordersByIds(ref, [close.id])).toMatchObject([{ origin: 'guard', order: { status: 'pending' } }]);
+    const queued = await withTenant(handle.db, ref, (tx) =>
+      tx.select().from(schema.auditLog).where(eq(schema.auditLog.action, 'agents.trading.stop-missed')),
+    );
+    expect(queued).toMatchObject([{ target: ref.walletId, data: { orderId: close.id } }]);
+  });
 });

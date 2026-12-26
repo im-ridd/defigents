@@ -23,6 +23,8 @@ const envSchema = z.object({
   SIGNER_VENUE_NETWORK: unsetIfEmpty(z.enum(['mainnet', 'testnet'])),
   /** Hyperliquid's weight shared with the worker on the same address: the worker keeps 900 of 1200. */
   ENGINE_HYPERLIQUID_WEIGHT_PER_MINUTE: integer(30, 300, 300),
+  /** Reads Solana for Imperial's accounts (ADR 0057); its public address without it. */
+  HELIUS_API_KEY: unsetIfEmpty(z.string().min(1)),
   ENGINE_RECONCILE_SECONDS: integer(15, 600, 60),
   /** How far from the mid a manual order may pay (buy) or take (sell), in basis points. */
   ENGINE_PRICE_BAND_BPS: integer(10, 5000, 500),
@@ -35,6 +37,7 @@ export interface EngineConfig {
   readonly signer: { readonly url: string; readonly token: string };
   readonly network: 'mainnet' | 'testnet';
   readonly hyperliquidWeightPerMinute: number;
+  readonly heliusKey: string | undefined;
   readonly reconcileMs: number;
   /** Checks of the risk engine on manual orders (ADR 0042); loss limits belong to bots (Agents 4). */
   readonly manualLimits: RiskLimits;
@@ -74,6 +77,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): EngineConfig {
     signer: { url: e.SIGNER_URL, token: e.SIGNER_ENGINE_TOKEN },
     network,
     hyperliquidWeightPerMinute: e.ENGINE_HYPERLIQUID_WEIGHT_PER_MINUTE,
+    heliusKey: e.HELIUS_API_KEY,
     reconcileMs: e.ENGINE_RECONCILE_SECONDS * 1000,
     manualLimits: {
       maxOrderNotional: decimal(MANUAL_ORDER_NOTIONAL),

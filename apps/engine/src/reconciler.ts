@@ -126,7 +126,7 @@ function withIdsOf(ours: OurOrders, orders: Iterable<Order>): OurOrders {
 
 /** What the lookups found out. */
 interface LookedUp {
-  /** A stop triggered and goes on under another id: what was left out may be its. */
+  /** An order goes on under another id, or got its first: what was left out may be its. */
   readonly renumbered: boolean;
   /** Sent, never answered and not found. */
   readonly lost: readonly Order[];
@@ -219,7 +219,7 @@ export class Reconciler {
 
   /**
    * What the venue's answers mean for our orders: compared once, then again with what the lookups
-   * found, when a stop triggered and goes on under another id.
+   * found, when an order got its id, or a stop triggered and goes on under another.
    */
   async #compare(
     address: string,
@@ -299,7 +299,8 @@ export class Reconciler {
       const events = eventsOfLookup(order, await venue.findOrder(address, order), this.#deps.now(), graceMs);
       const after = applyAll(order, events, conflicts);
       updated.set(id, after);
-      renumbered ||= events.some((e) => e.type === 'renumbered');
+      const identified = order.venueOrderId === null && after.venueOrderId !== null;
+      renumbered ||= identified || events.some((e) => e.type === 'renumbered');
       if (after.status === 'expired' && after.reason === NEVER_ARRIVED) lost.push(order);
     }
     return { renumbered, lost };

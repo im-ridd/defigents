@@ -34,6 +34,8 @@ export const PACIFICA_FEATURES: VenueFeatures = {
   endsExits: false,
   // Seen on 2026-12-25 with real orders of every kind sent from here.
   provenLookup: true,
+  sureStops: true,
+  stopMovesPerHour: null,
 };
 
 export interface PacificaAction {

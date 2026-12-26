@@ -84,6 +84,17 @@ describe('renderAlert', () => {
     expect(reduced.split('\n')[0]).toBe('<b>🛟 Long BTC of wallet Perp: the guard is closing 0.0025 BTC</b>');
   });
 
+  it('tells that a stop closed nothing, and that the app does it', () => {
+    const position = { wallet: 'Perp', venue: 'Imperial', market: 'ZEC', side: 'long', size: '0.024' } as const;
+    const data = { ...position, trigger: '700', again: false };
+    expect(renderAlert({ kind: 'agents.trading.stop-missed', data })).toBe(
+      '<b>🛟 Long ZEC of wallet Perp: the stop did not close it</b>\n' +
+        'On Imperial: the price passed the stop at 700. The app is closing 0.024 ZEC at market.',
+    );
+    const again = renderAlert({ kind: 'agents.trading.stop-missed', data: { ...data, again: true } });
+    expect(again).toContain('is still open past its stop');
+  });
+
   it('tells what happened to a live bot, with the reason when there is one', () => {
     const data = { stage: 'mandate', wallet: 'Bot', strategy: 'Trend following v1', market: 'BTC' } as const;
     expect(renderAlert({ kind: 'agents.bot', data: { ...data, reason: 'It expires in 6 days.' } })).toBe(

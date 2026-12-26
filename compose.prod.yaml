@@ -186,6 +186,7 @@ services:
       VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379
       SIGNER_URL: http://signer:3002
       SIGNER_ENGINE_TOKEN: ${SIGNER_ENGINE_TOKEN:?missing in /opt/defigents/.env}
+      HELIUS_API_KEY: ${HELIUS_API_KEY:-}
     networks: [defigents, signer]
     depends_on:
       postgres: { condition: service_healthy }

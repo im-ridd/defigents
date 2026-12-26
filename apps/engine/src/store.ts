@@ -5,6 +5,7 @@ import type {
   LiquidationAlert,
   LiquidationGuard,
   ManagedState,
+  MissedStopAlert,
   Order,
   OurOrders,
   OwnedFill,
@@ -171,6 +172,11 @@ export interface GuardView {
 /** A liquidation alert without the wallet's name: the store adds it. */
 export type LiquidationNotice = Omit<LiquidationAlert['data'], 'wallet'>;
 
+/** A stop that closed nothing, without the wallet's name; told once per stop, and once more when a close fails too. */
+export interface MissedStopNotice extends Omit<MissedStopAlert['data'], 'wallet'> {
+  readonly stopId: string;
+}
+
 export interface EngineStore {
   /** Undefined when the wallet is gone or cannot trade (pending, no address). */
   wallet(ref: WalletRef): Promise<EngineWallet | undefined>;
@@ -224,4 +230,6 @@ export interface EngineStore {
   liquidationNear(ref: WalletRef, notice: LiquidationNotice): Promise<void>;
   /** Writes the guard's reduction and tells the members, in one transaction. */
   guardReduce(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: LiquidationNotice): Promise<void>;
+  /** Writes the close of a position its stop left open and tells the members, in one transaction. */
+  missedStop(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: MissedStopNotice): Promise<void>;
 }

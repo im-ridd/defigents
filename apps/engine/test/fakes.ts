@@ -52,6 +52,7 @@ import type {
   ForeignActivity,
   GuardView,
   LiquidationNotice,
+  MissedStopNotice,
   ReconcileWrite,
   SendTimes,
   StoredOrder,
@@ -374,6 +375,13 @@ export class MemoryStore implements EngineStore {
   async guardReduce(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: LiquidationNotice): Promise<void> {
     await this.addOrders(ref, scope, [order]);
     this.notices.push(notice);
+  }
+
+  readonly missedStops: MissedStopNotice[] = [];
+
+  async missedStop(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: MissedStopNotice): Promise<void> {
+    await this.addOrders(ref, scope, [order]);
+    this.missedStops.push(notice);
   }
 
   foreignActivity(ref: WalletRef, _scope: VenueScope, activity: ForeignActivity): Promise<void> {

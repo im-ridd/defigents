@@ -84,6 +84,13 @@ export interface VenueFeatures {
    * found" is not proof enough: the wallet is paused and its members are told.
    */
   readonly provenLookup: boolean;
+  /**
+   * A stop that triggers closes its position. Where it may not (Imperial), the engine watches, and
+   * closes at market what a stop left open.
+   */
+  readonly sureStops: boolean;
+  /** How many times an hour a stop may move to another price; null where nothing limits it. */
+  readonly stopMovesPerHour: number | null;
 }
 
 /** `native`: the venue keeps it, even if our server stops; `synthetic`: the engine watches the price. */

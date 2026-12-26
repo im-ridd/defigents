@@ -110,6 +110,9 @@ function eventsOfOutcome(outcome: SubmitOutcome | undefined, at: Date): OrderEve
       return [{ type: 'accepted', at, venueOrderId: outcome.venueOrderId }];
     case 'rejected':
       return [{ type: 'rejected', at, reason: outcome.reason }];
+    case 'unknown':
+      // The venue cannot say either: looked up like a send without an answer.
+      return [{ type: 'timed-out', at }];
     case 'waiting':
     case 'done':
     case undefined:
@@ -234,6 +237,7 @@ export class OrderSender {
           instrument: check.instrument,
           intent: o.order.intent,
           parentId: o.parentId ?? undefined,
+          leverage: o.leverage,
         })),
         now,
       );
@@ -284,21 +288,37 @@ export class OrderSender {
       if (trader.paused) return { ok: false, reason: 'the wallet is paused' };
       if (instrument.closeOnly !== undefined) return { ok: false, reason: instrument.closeOnly };
     }
-    const refusals = await this.#refusals(trader.account, group, instrument, now);
+    const account = await this.#deps.venue.account(trader.account);
+    const taken = await this.#taken(account, entry);
+    if (taken !== undefined) return { ok: false, reason: taken };
+    const refusals = await this.#refusals(account, group, instrument, now);
     if (refusals.length === 0) return { ok: true, instrument };
     const event: TradeEvent = { kind: 'risk-refused', orderId: entry.order.id, details: { refusals } };
     await this.#deps.store.recordEvents(this.#ref, scopeOf(this.#deps), [event]);
     return { ok: false, reason: `Refused: ${riskRefusalText(refusals)}` };
   }
 
+  /** Where one order opens a position (`TradingVenue.wholePositions`): what is in the way of another. */
+  async #taken(account: VenueAccountState, { order }: StoredOrder): Promise<string | undefined> {
+    const { info, store } = this.#deps;
+    const { market, reduceOnly } = order.intent;
+    if (!info.wholePositions || reduceOnly) return undefined;
+    if (account.positions.some((p) => p.market === market)) return 'a position is already open on this market';
+    const live = await store.liveOrders(this.#ref, scopeOf(this.#deps));
+    const other = live.some(({ order: o }) => {
+      const opens = o.intent.market === market && !o.intent.reduceOnly;
+      return opens && o.id !== order.id && o.status !== 'pending';
+    });
+    return other ? 'another order is already opening a position on this market' : undefined;
+  }
+
   async #refusals(
-    address: string,
+    account: VenueAccountState,
     group: readonly StoredOrder[],
     instrument: Instrument,
     now: Date,
   ): Promise<RiskRefusal[]> {
-    const { venue, prices, store, limits } = this.#deps;
-    const account = await venue.account(address);
+    const { prices, store, limits } = this.#deps;
     const market = instrument.market;
     const held = account.positions.find((p) => p.market === market)?.size ?? ZERO;
     const context = {
@@ -443,7 +463,8 @@ export class OrderSender {
     for (const { order, parentId } of due) {
       const instrument = await this.#deps.instruments.get(order.intent.market);
       if (!instrument) continue;
-      requests.push({ instrument, orderId: order.id, type: order.intent.type, withEntry: parentId !== null });
+      const { id: orderId, intent, venueOrderId } = order;
+      requests.push({ instrument, orderId, type: intent.type, withEntry: parentId !== null, venueOrderId });
     }
     if (requests.length === 0) return false;
     const trader = await tradingAccount(this.#deps, this.#ref);

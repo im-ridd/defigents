@@ -99,6 +99,18 @@ describe('parseAlert', () => {
           reduced: '0.001',
         },
       },
+      'agents.trading.stop-missed': {
+        kind: 'agents.trading.stop-missed',
+        data: {
+          wallet: 'Trading',
+          venue: 'Imperial',
+          market: 'ZEC',
+          side: 'long',
+          size: '0.024',
+          trigger: '700',
+          again: false,
+        },
+      },
       'agents.bot': {
         kind: 'agents.bot',
         data: {

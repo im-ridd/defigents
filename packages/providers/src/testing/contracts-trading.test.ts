@@ -90,6 +90,8 @@ const FEATURES: VenueFeatures = {
   stableIds: true,
   endsExits: true,
   provenLookup: true,
+  sureStops: true,
+  stopMovesPerHour: null,
 };
 
 class TestVenue implements VenueAdapter {

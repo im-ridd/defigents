@@ -1,4 +1,11 @@
-import { openingLimit, type MarketStream, type TradingVenue, type VenueAdapter } from '@defigents/core';
+import {
+  DEFAULT_MANAGED_OPTIONS,
+  openingLimit,
+  type ManagedOptions,
+  type MarketStream,
+  type TradingVenue,
+  type VenueAdapter,
+} from '@defigents/core';
 import type { TraderDeps } from './deps.ts';
 import { ExitManager } from './exits.ts';
 import { Flattener } from './flatten.ts';
@@ -8,6 +15,7 @@ import { InstrumentBook, PriceBoard } from './market.ts';
 import { Reconciler } from './reconciler.ts';
 import { eachOf, type WalletWork } from './runner.ts';
 import { OrderSender } from './sender.ts';
+import { StopWatch } from './stop-watch.ts';
 import type { WalletRef } from './store.ts';
 
 /**
@@ -24,6 +32,17 @@ export interface VenueDeskOptions extends Pick<TraderDeps, 'store' | 'signer' | 
   readonly venue: VenueAdapter;
   readonly stream: MarketStream;
   readonly retryMs?: number;
+}
+
+/** The managed exits move their stops no more often than the venue takes it. */
+function managedOptionsOf({ features }: VenueAdapter): ManagedOptions {
+  const { stopMovesPerHour } = features;
+  if (stopMovesPerHour === null) return DEFAULT_MANAGED_OPTIONS;
+  const { minMoveIntervalMs } = DEFAULT_MANAGED_OPTIONS;
+  return {
+    ...DEFAULT_MANAGED_OPTIONS,
+    minMoveIntervalMs: Math.max(minMoveIntervalMs, Math.ceil(3_600_000 / stopMovesPerHour)),
+  };
 }
 
 /** The wallet's bots that trade on the venue. */
@@ -99,12 +118,18 @@ export class VenueDesk {
     const { deps } = this;
     const sender = new OrderSender(deps, ref);
     const reconciler = new Reconciler(deps, ref);
-    const exits = new ExitManager(deps, ref);
+    const exits = new ExitManager(deps, ref, managedOptionsOf(deps.venue));
     const flattener = new Flattener(deps, ref);
     const guard = new LiquidationGuardian(deps, ref);
     const at = { walletId: ref.walletId, venue: deps.info.slug };
     const sending = [() => flattener.run(), () => sender.sendCancels(), () => sender.sendPending()];
-    const managing = [() => guard.run(), () => exits.run(), ...(bots ? [() => bots.run()] : [])];
+    const stops = deps.venue.features.sureStops ? undefined : new StopWatch(deps, ref);
+    const managing = [
+      () => guard.run(),
+      ...(stops ? [() => stops.run()] : []),
+      () => exits.run(),
+      ...(bots ? [() => bots.run()] : []),
+    ];
     const whenReady = (work: () => Promise<boolean>) => (): Promise<boolean> =>
       this.ready ? work() : Promise.resolve(false);
     return {

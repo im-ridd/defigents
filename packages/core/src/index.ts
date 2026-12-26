@@ -411,6 +411,7 @@ export {
   type UnansweredOrderAlert,
   type TradingFlattenAlert,
   type LiquidationAlert,
+  type MissedStopAlert,
   type PauseChangedAlert,
   type PauseChannel,
   type ProviderQuotaAlert,

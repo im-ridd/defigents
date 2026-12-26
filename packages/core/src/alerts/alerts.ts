@@ -112,6 +112,26 @@ export interface LiquidationAlert {
 }
 
 /**
+ * A stop's price was reached and its position is still open, on a venue whose stops may close nothing
+ * (ADR 0057): the engine closes it at market, again and again until it is gone.
+ */
+export interface MissedStopAlert {
+  readonly kind: 'agents.trading.stop-missed';
+  readonly data: {
+    readonly wallet: string;
+    readonly venue: string;
+    /** `BTC`. */
+    readonly market: string;
+    readonly side: 'long' | 'short';
+    readonly size: string;
+    /** The stop's price. */
+    readonly trigger: string;
+    /** An earlier close of the app did not work either. */
+    readonly again: boolean;
+  };
+}
+
+/**
  * What happened to a live bot (Agents 4-7): started, stopped (with the kill switch or not), paused
  * (by the user, a flatten, a position it does not know), resumed, an error it cannot get past, a
  * loss limit reached, its mandate to renew (price band left, total used, expiry near).
@@ -227,6 +247,7 @@ export type Alert =
   | VenueAccountAlert
   | TradingFlattenAlert
   | LiquidationAlert
+  | MissedStopAlert
   | BotAlert
   | TradingSwapAlert
   | PaperAlert
@@ -249,6 +270,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.venue.move',
   'agents.trading.flatten',
   'agents.trading.liquidation',
+  'agents.trading.stop-missed',
   'agents.bot',
   'agents.trading.swap',
   'paper.bot',
@@ -318,6 +340,22 @@ function liquidationLines(data: LiquidationAlert['data']): readonly string[] {
   const where = `On ${e(venue)}: ${e(distance)}% from the liquidation price (${e(liquidationPrice)}).`;
   if (reduced === null) return [`<b>⚠️ ${position} is near liquidation</b>`, where];
   return [`<b>🛟 ${position}: the guard is closing ${e(reduced)} ${e(market)}</b>`, where];
+}
+
+function missedStopLines(data: MissedStopAlert['data']): readonly string[] {
+  const e = escapeHtml;
+  const { wallet, venue, market, side, size, trigger, again } = data;
+  const position = `${side === 'long' ? 'Long' : 'Short'} ${e(market)} of wallet ${e(wallet)}`;
+  if (again) {
+    return [
+      `<b>🚨 ${position} is still open past its stop</b>`,
+      `On ${e(venue)}: the app is trying again to close ${e(size)} ${e(market)} at market. Look at it, if you can.`,
+    ];
+  }
+  return [
+    `<b>🛟 ${position}: the stop did not close it</b>`,
+    `On ${e(venue)}: the price passed the stop at ${e(trigger)}. The app is closing ${e(size)} ${e(market)} at market.`,
+  ];
 }
 
 const BOT_HEADLINES: Readonly<Record<BotStage, string>> = {
@@ -426,6 +464,8 @@ function lines(alert: Alert): readonly string[] {
       return flattenLines(alert.data);
     case 'agents.trading.liquidation':
       return liquidationLines(alert.data);
+    case 'agents.trading.stop-missed':
+      return missedStopLines(alert.data);
     case 'agents.bot':
       return botLines(alert.data);
     case 'agents.trading.swap':

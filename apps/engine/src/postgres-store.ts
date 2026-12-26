@@ -25,6 +25,7 @@ import type {
   ForeignActivity,
   GuardView,
   LiquidationNotice,
+  MissedStopNotice,
   OrderOrigin,
   ReconcileWrite,
   SendTimes,
@@ -55,6 +56,8 @@ const FOREIGN_ALERT_COOLDOWN_S = 3600;
 /** A position near liquidation is told again at most every half hour... */
 const NEAR_ALERT_COOLDOWN_S = 1800;
 /** ...and each reduction once (they come at most every two minutes). */
+/** A close that fails again and again is told every ten minutes. */
+const MISSED_STOP_COOLDOWN_S = 600;
 const REDUCE_ALERT_COOLDOWN_S = 60;
 const ORIGINS: ReadonlySet<string> = new Set<OrderOrigin>(['user', 'flatten', 'guard', 'bot']);
 
@@ -687,6 +690,24 @@ export class PostgresEngineStore implements EngineStore {
         tx,
         { kind: 'agents.trading.liquidation', data: { ...notice, wallet: await walletName(tx, ref) } },
         { dedupKey: `liquidation-reduce:${order.order.id}`, cooldownSeconds: REDUCE_ALERT_COOLDOWN_S },
+      );
+    });
+  }
+
+  async missedStop(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: MissedStopNotice): Promise<void> {
+    const { stopId, ...told } = notice;
+    await withTenant(this.#db, ref, async (tx) => {
+      await insertEngineOrders(tx, ref, scope, [order]);
+      const { id, intent } = order.order;
+      await recordAudit(tx, ref, {
+        action: 'agents.trading.stop-missed',
+        target: ref.walletId,
+        data: { orderId: id, stopId, market: intent.market, side: intent.side, size: intent.size },
+      });
+      await raiseAlert(
+        tx,
+        { kind: 'agents.trading.stop-missed', data: { ...told, wallet: await walletName(tx, ref) } },
+        { dedupKey: `stop-missed:${stopId}:${String(told.again)}`, cooldownSeconds: MISSED_STOP_COOLDOWN_S },
       );
     });
   }

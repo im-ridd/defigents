@@ -35,6 +35,10 @@ export const IMPERIAL_FEATURES: VenueFeatures = {
   endsExits: false,
   // Until a real order sent from here was found again (ADR 0057).
   provenLookup: false,
+  // One that finds no price in time is taken off, and leaves the position as it was.
+  sureStops: false,
+  // It takes 50 resting orders an hour from a wallet: the others are for entries and exits.
+  stopMovesPerHour: 40,
 };
 
 const side = z.enum(['buy', 'sell']);
