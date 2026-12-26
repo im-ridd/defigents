@@ -160,3 +160,8 @@ cffe5a7393e0fefa08b34dd3ad1054a6ca1262d4:packages/adapters-smart-money/fixtures/
 # The "tokenAddress" of a withdrawal of fake USDC on the testnet of TxFlow, in a spike (checked 2026-12-26: a 20-byte
 # address, so not a private key, and not the address of the account). Not a secret.
 a576562cbaf217dccab34ee02d949072ca91c6f5:spikes/execution/src/perp/txflow-position.mjs:generic-api-key:40
+
+# The same public address of USDC on Solana, next to the word "token" (checked 2026-12-26: both lines hold only that
+# mint). Not a secret.
+5822bb105dc0457df77f8118670e91911152b882:apps/api/test/agents-venues.int.test.ts:generic-api-key:336
+ace05e576e4435ca0bff3130dadd9eddb8bc32bc:packages/core/src/trading/imperial.ts:generic-api-key:15
