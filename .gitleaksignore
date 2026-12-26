@@ -165,3 +165,7 @@ a576562cbaf217dccab34ee02d949072ca91c6f5:spikes/execution/src/perp/txflow-positi
 # mint). Not a secret.
 5822bb105dc0457df77f8118670e91911152b882:apps/api/test/agents-venues.int.test.ts:generic-api-key:336
 ace05e576e4435ca0bff3130dadd9eddb8bc32bc:packages/core/src/trading/imperial.ts:generic-api-key:15
+
+# Public address of USDC on Solana again, next to the word "token" (checked 2026-12-26: the line holds only that
+# mint). Not a secret.
+8a396ad3cc449c269ab7024e17be85642913b9ba:packages/core/src/deposit-swaps/coins.ts:generic-api-key:29
