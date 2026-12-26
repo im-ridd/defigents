@@ -212,7 +212,7 @@ describe('transactions', () => {
   const opening: TestInstruction = {
     program: IMPERIAL_PROGRAM,
     accounts: [own.user, OWN, OWN, SYSTEM_PROGRAM],
-    data: Uint8Array.from(Buffer.from('02fa00000000000000', 'hex')),
+    data: Uint8Array.from([2, ...u64(BigInt(own.userBump))]),
   };
   const creation: TestInstruction = {
     program: ASSOCIATED_TOKEN_PROGRAM,
@@ -275,6 +275,7 @@ describe('transactions', () => {
       legacyMessage(OWN, [creation, creation, good]),
       legacyMessage(OWN, [stranger(creation, 2), good]),
       legacyMessage(OWN, [stranger(opening, 1), good]),
+      legacyMessage(OWN, [{ ...opening, data: Uint8Array.from([2, ...u64(1n)]) }, good]),
       legacyMessage(OWN, [{ ...good, data: Uint8Array.from([4, ...u64(15_000_000n)]) }]),
       legacyMessage(OWN, [keyChange(STRANGER), good]),
       legacyMessage(OWN, [withdrawal(1n), good]),

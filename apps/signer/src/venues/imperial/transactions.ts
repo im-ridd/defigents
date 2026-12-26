@@ -30,7 +30,7 @@ export type ImperialStep =
   /** The key that may sign in; null takes it away. */
   | { kind: 'trading-key'; address: string | null };
 
-const OPEN_ACCOUNT = '02fa00000000000000';
+const OPEN_ACCOUNT = 0x02;
 const WITHDRAW = 0x0d;
 const SET_TRADING_KEY = 0x22;
 const TOKEN_TRANSFER = 0x03;
@@ -49,7 +49,12 @@ function sameAccounts(instruction: ReadInstruction, expected: readonly string[])
 function ownInstruction(instruction: ReadInstruction, own: ImperialAccounts): ImperialStep {
   const data = Buffer.from(instruction.data);
   const { wallet, user, profile, walletUsdc, profileUsdc } = own;
-  if (data.toString('hex') === OPEN_ACCOUNT && sameAccounts(instruction, [user, wallet, wallet, SYSTEM_PROGRAM])) {
+  if (
+    data[0] === OPEN_ACCOUNT &&
+    data.length === 9 &&
+    sameAccounts(instruction, [user, wallet, wallet, SYSTEM_PROGRAM])
+  ) {
+    if (data.readBigUInt64LE(1) !== BigInt(own.userBump)) refuse("this does not open the wallet's own account");
     return { kind: 'open' };
   }
   if (data[0] === SET_TRADING_KEY && data.length === 33 && sameAccounts(instruction, [user, wallet])) {
@@ -68,7 +73,7 @@ function tokenTransfer(instruction: ReadInstruction, own: ImperialAccounts): Imp
   const data = Buffer.from(instruction.data);
   const expected = [own.walletUsdc, own.profileUsdc, own.wallet];
   if (data[0] !== TOKEN_TRANSFER || data.length !== 9 || !sameAccounts(instruction, expected)) {
-    refuse("a deposit moves USDC from this wallet to its own account on Imperial, nothing else");
+    refuse('a deposit moves USDC from this wallet to its own account on Imperial, nothing else');
   }
   return { kind: 'deposit', amount: data.readBigUInt64LE(1) };
 }

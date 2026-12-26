@@ -166,18 +166,27 @@ function onCurve(bytes: Uint8Array): boolean {
   }
 }
 
+/** A program derived address, and the bump that makes it: some programs want to be told that too. */
+export interface DerivedAddress {
+  address: string;
+  bump: number;
+}
+
 /** Solana's `findProgramAddress`: the first bump, from 255, whose hash is off the curve. */
-export function programAddress(seeds: readonly Uint8Array[], program: string): string {
+export function derivedAddress(seeds: readonly Uint8Array[], program: string): DerivedAddress {
   const programBytes = base58.decode(program);
   for (let bump = 255; bump >= 0; bump--) {
     const hash = createHash('sha256');
     for (const seed of seeds) hash.update(seed);
     hash.update(Uint8Array.of(bump)).update(programBytes).update('ProgramDerivedAddress');
     const candidate = new Uint8Array(hash.digest());
-    if (!onCurve(candidate)) return base58.encode(candidate);
+    if (!onCurve(candidate)) return { address: base58.encode(candidate), bump };
   }
   return refuse('no program address');
 }
+
+export const programAddress = (seeds: readonly Uint8Array[], program: string): string =>
+  derivedAddress(seeds, program).address;
 
 /** The associated token account of an owner for a mint, under the classic or the 2022 token program. */
 export function associatedTokenAccount(owner: string, mint: string, program: string): string {

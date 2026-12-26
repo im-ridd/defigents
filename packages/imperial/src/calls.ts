@@ -19,7 +19,7 @@ import type { ImperialChain } from './chain.ts';
  */
 
 /** First byte of each instruction of Imperial's program. */
-const OPEN_ACCOUNT = 0xfa;
+const OPEN_ACCOUNT = 0x02;
 const WITHDRAW = 0x0d;
 const SET_TRADING_KEY = 0x22;
 /** The associated token program's "create, unless it is there". */
@@ -72,12 +72,12 @@ export class ImperialCalls implements VenueCalls {
   /** A transfer to the wallet's USDC account there; the first one opens the account before it. */
   async #deposit(wallet: string, amount: bigint): Promise<SwapCall> {
     if (amount < LEAST_DEPOSIT) throw new VenueRefusedError('unsupported', 'the deposit is under the minimum');
-    const { user, profile, walletUsdc, profileUsdc } = addressesOf(wallet);
+    const { user, userBump, profile, walletUsdc, profileUsdc } = addressesOf(wallet);
     const known = await this.#chain.user(wallet);
     const open = instruction(
       PROGRAM,
       [write(user), signs(wallet), signs(wallet), read(SYSTEM_PROGRAM)],
-      Uint8Array.of(OPEN_ACCOUNT, 0, 0, 0, 0, 0, 0, 0),
+      Uint8Array.of(OPEN_ACCOUNT, ...u64(BigInt(userBump))),
     );
     const createTokenAccount = instruction(
       ASSOCIATED_TOKEN_PROGRAM,

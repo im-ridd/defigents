@@ -48,7 +48,9 @@ describe('ImperialCalls', () => {
   it('opens the account with the first deposit only', async () => {
     const deposit = { kind: 'deposit', amount: 5_000_000n } as const;
     const first = await written(calls(absent).call(TRADING_ACCOUNT, deposit));
-    expect(first.map((i) => i.data)).toEqual(['fa00000000000000', '01', '03404b4c0000000000']);
+    // The bump of the wallet's own account there: read from Imperial's transactions for six wallets.
+    const bump = addressesOf(TRADING_ACCOUNT).userBump.toString(16);
+    expect(first.map((i) => i.data)).toEqual([`02${bump}00000000000000`, '01', '03404b4c0000000000']);
     expect(first[0]?.program).toBe(program);
     const later = await written(calls().call(TRADING_ACCOUNT, deposit));
     expect(later).toEqual(first.slice(1));

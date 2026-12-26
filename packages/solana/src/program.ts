@@ -19,16 +19,25 @@ function onCurve(bytes: Uint8Array): boolean {
   }
 }
 
-/** Program derived address (Solana's `findProgramAddress`): the first bump, from 255, that is off the curve. */
-export function programAddress(seeds: readonly Uint8Array[], program: string): string {
+/** A program derived address, and the bump that makes it: some programs want to be told that too. */
+export interface DerivedAddress {
+  readonly address: string;
+  readonly bump: number;
+}
+
+/** Solana's `findProgramAddress`: the first bump, from 255, that is off the curve. */
+export function derivedAddress(seeds: readonly Uint8Array[], program: string): DerivedAddress {
   const programBytes = base58.decode(program);
   const marker = new TextEncoder().encode('ProgramDerivedAddress');
   for (let bump = 255; bump >= 0; bump--) {
     const candidate = sha256(...seeds, Uint8Array.of(bump), programBytes, marker);
-    if (!onCurve(candidate)) return base58.encode(candidate);
+    if (!onCurve(candidate)) return { address: base58.encode(candidate), bump };
   }
   throw new Error('no program address found');
 }
+
+export const programAddress = (seeds: readonly Uint8Array[], program: string): string =>
+  derivedAddress(seeds, program).address;
 
 /** The first bytes of every account of a type, in the programs written with Anchor. */
 export const accountDiscriminator = (type: string): Uint8Array =>

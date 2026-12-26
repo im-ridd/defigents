@@ -1,5 +1,5 @@
 import { base58 } from '@scure/base';
-import { associatedTokenAccount, programAddress, SPL_CLASSIC_PROGRAM } from '../../signing/solana.ts';
+import { associatedTokenAccount, derivedAddress, programAddress, SPL_CLASSIC_PROGRAM } from '../../signing/solana.ts';
 
 /** Imperial as the signer knows it (ADR 0057): constants, never from a request. */
 
@@ -22,6 +22,8 @@ export interface ImperialAccounts {
   wallet: string;
   /** Where the program keeps the wallet's trading key. */
   user: string;
+  /** The bump of `user`, which the program wants to open the account. */
+  userBump: number;
   profile: string;
   walletUsdc: string;
   profileUsdc: string;
@@ -29,10 +31,12 @@ export interface ImperialAccounts {
 
 export function imperialAccounts(wallet: string): ImperialAccounts {
   const owner = base58.decode(wallet);
+  const user = derivedAddress([seed('user'), owner], IMPERIAL_PROGRAM);
   const profile = programAddress([seed('profile'), owner, Uint8Array.of(PROFILE)], IMPERIAL_PROGRAM);
   return {
     wallet,
-    user: programAddress([seed('user'), owner], IMPERIAL_PROGRAM),
+    user: user.address,
+    userBump: user.bump,
     profile,
     walletUsdc: associatedTokenAccount(wallet, USDC, SPL_CLASSIC_PROGRAM),
     profileUsdc: associatedTokenAccount(profile, USDC, SPL_CLASSIC_PROGRAM),

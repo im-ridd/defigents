@@ -1,5 +1,5 @@
 import { IMPERIAL_DEPOSITS, parseAssetId, VenueRefusedError } from '@defigents/core';
-import { associatedTokenAccount, programAddress, TOKEN_PROGRAMS } from '@defigents/solana';
+import { associatedTokenAccount, derivedAddress, programAddress, TOKEN_PROGRAMS } from '@defigents/solana';
 import { base58 } from '@scure/base';
 
 /**
@@ -22,6 +22,8 @@ const seed = (text: string): Uint8Array => new TextEncoder().encode(text);
 export interface ImperialAddresses {
   /** Where the program keeps the wallet's trading key; it exists from the first deposit. */
   readonly user: string;
+  /** The bump of `user`: the program wants it to open the account. */
+  readonly userBump: number;
   readonly profile: string;
   readonly walletUsdc: string;
   readonly profileUsdc: string;
@@ -29,9 +31,11 @@ export interface ImperialAddresses {
 
 export function addressesOf(wallet: string): ImperialAddresses {
   const owner = publicKey(wallet);
+  const user = derivedAddress([seed('user'), owner], PROGRAM);
   const profile = programAddress([seed('profile'), owner, Uint8Array.of(PROFILE_INDEX)], PROGRAM);
   return {
-    user: programAddress([seed('user'), owner], PROGRAM),
+    user: user.address,
+    userBump: user.bump,
     profile,
     walletUsdc: associatedTokenAccount(wallet, USDC, TOKEN_PROGRAM),
     profileUsdc: associatedTokenAccount(profile, USDC, TOKEN_PROGRAM),
