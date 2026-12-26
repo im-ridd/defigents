@@ -2,93 +2,24 @@
 
 import type { AgentsStatusResponse, BotView, ManagedWalletView, PortfolioResponse } from '@defigents/api-contract';
 import Link from 'next/link';
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 import { BotCard } from '@/components/bots/bot-card.tsx';
 import { Result } from '@/components/bots/parts.tsx';
-import { Alert, Badge, Button, Card, SectionTitle, Stat } from '@/components/ui.tsx';
+import { Badge, Button, Card, SectionTitle, Stat } from '@/components/ui.tsx';
 import { goalLabel } from '@/lib/agents.ts';
 import { agentHref, avatarSeed } from '@/lib/agents-view.ts';
-import { api } from '@/lib/api.ts';
 import { activeBots, botCount, modeTotals } from '@/lib/bots.ts';
-import { formatDateTime } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
-import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { openRows, openTotals, waitingRows, type OpenTotals } from '@/lib/open-perps.ts';
+import { signed, tone } from '@/lib/pnl.ts';
+import { useOpenPerps } from '@/lib/use-open-perps.ts';
 import { withVenues } from '@/lib/wallet-value.ts';
-import { ConfirmButton } from './emergency.tsx';
 import { AgentsLog } from './log.tsx';
 import { AgentAvatar } from './look.tsx';
+import { OpenPositions } from './open-positions.tsx';
 import { SignerNotice } from './parts.tsx';
+import { PausedNotice } from './pause-all.tsx';
 import { DayChange } from './values.tsx';
-
-/**
- * "Pause all" (ADR 0041, 0042): no new risk for the workspace's wallets, only cancels and closing
- * orders. Pausing needs no passkey, resuming does. "Flatten all" (Agents 3-7b) pauses and also closes
- * every position at the market, without a passkey.
- */
-function PauseAll({
-  tenantId,
-  status,
-  onChanged,
-}: Readonly<{ tenantId: string; status: AgentsStatusResponse; onChanged: () => Promise<void> }>): JSX.Element | null {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  /** Wallets that Flatten all is closing. */
-  const [flattened, setFlattened] = useState<number | null>(null);
-  const paused = status.pausedAt !== null;
-  if (!status.canManage && !paused) return null;
-  const toggle = (): void => {
-    setBusy(true);
-    setError(null);
-    const call = (): Promise<unknown> => api.setAgentsPaused(tenantId, !paused);
-    (paused ? withReauth(call) : call())
-      .then(() => onChanged())
-      .catch((failure: unknown) => {
-        setError(errorMessage(failure));
-      })
-      .finally(() => {
-        setBusy(false);
-      });
-  };
-  const flattenAll = async (): Promise<void> => {
-    setError(null);
-    try {
-      setFlattened((await api.flattenAll(tenantId)).wallets);
-      await onChanged();
-    } catch (failure) {
-      setError(errorMessage(failure));
-    }
-  };
-  return (
-    <div className="space-y-2">
-      {paused ? (
-        <Alert tone="warning">
-          All wallets are paused since {formatDateTime(status.pausedAt)}: no sends and no new positions. Cancels and
-          closing orders still go through.
-        </Alert>
-      ) : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      {status.canManage ? (
-        <div className="flex flex-wrap justify-end gap-2">
-          <ConfirmButton
-            label="Flatten all"
-            confirm="Pause and close everything?"
-            onConfirm={flattenAll}
-            title="Pauses Agents, cancels every order and closes every position at the market"
-          />
-          <Button variant={paused ? 'primary' : 'secondary'} busy={busy} onClick={toggle}>
-            {paused ? 'Resume all' : 'Pause all'}
-          </Button>
-        </div>
-      ) : null}
-      {flattened === null ? null : (
-        <Alert tone="info">
-          Flattening {flattened === 1 ? '1 wallet' : `${String(flattened)} wallets`}: every order is cancelled and every
-          position closed at the market. Each wallet's page shows how it goes.
-        </Alert>
-      )}
-    </div>
-  );
-}
 
 /** The day of the bots that trade real funds; the paper ones are only counted. Opens the Bots tab. */
 function BotsTile({ bots, onBots }: Readonly<{ bots: readonly BotView[]; onBots: () => void }>): JSX.Element {
@@ -100,6 +31,30 @@ function BotsTile({ bots, onBots }: Readonly<{ bots: readonly BotView[]; onBots:
       hint={botCount(bots) || 'No live bot'}
       onClick={onBots}
     />
+  );
+}
+
+/** The open profit on every exchange, and what is free there to open more. */
+function PerpTiles({ totals, money }: Readonly<{ totals: OpenTotals; money: Money }>): JSX.Element {
+  const { known } = totals;
+  if (known === undefined) {
+    return (
+      <>
+        <Stat label="Open PnL" value="…" />
+        <Stat label="Free to trade" value="…" />
+      </>
+    );
+  }
+  const pnl = money.convert(String(known.pnl));
+  return (
+    <>
+      <Stat
+        label="Open PnL"
+        value={known.positions === 0 ? '—' : <span className={tone(pnl)}>{signed(pnl, money, 'fine')}</span>}
+        hint={known.positions === 1 ? '1 position' : `${String(known.positions)} positions`}
+      />
+      <Stat label="Free to trade" value={money.format(String(known.free))} hint="On the exchanges" />
+    </>
   );
 }
 
@@ -193,7 +148,8 @@ function LiveBots({ bots }: Readonly<{ bots: readonly BotView[] }>): JSX.Element
 
 /**
  * The Overview tab of Agents, where the real money is: the value of the managed wallets (outside
- * the total of the home), each wallet, the live bots and the latest movements, with "Pause all".
+ * the total of the home), what is open on the exchanges, the live bots, each wallet and the latest
+ * movements. Pausing or closing everything is on the Wallets tab.
  */
 export function AgentsOverview({
   tenantId,
@@ -204,6 +160,7 @@ export function AgentsOverview({
   money,
   bots,
   allBots,
+  live,
   onBots,
   onWallets,
   onChanged,
@@ -219,22 +176,29 @@ export function AgentsOverview({
   /** Those of the Bots tab, without the operator's trials. */
   bots: readonly BotView[];
   allBots: readonly BotView[];
+  /** The tab shows. */
+  live: boolean;
   onBots: () => void;
   onWallets: () => void;
   onChanged: () => Promise<void>;
 }>): JSX.Element {
+  const perps = useOpenPerps(tenantId, wallets, live);
+  const totals = openTotals(perps);
   return (
     <div className="space-y-5">
       <SignerNotice signer={status.signer} />
-      <PauseAll tenantId={tenantId} status={status} onChanged={onChanged} />
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      <PausedNotice tenantId={tenantId} status={status} onChanged={onChanged} />
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Stat
           label="Value"
           value={portfolio ? money.format(withVenues(portfolio)) : '…'}
           hint={portfolio ? <DayChange portfolio={portfolio} money={money} /> : null}
         />
+        <PerpTiles totals={totals} money={money} />
         <BotsTile bots={bots} onBots={onBots} />
       </div>
+      <OpenPositions rows={openRows(perps)} waiting={waitingRows(perps)} totals={totals} money={money} />
+      <LiveBots bots={bots} />
       <Wallets
         wallets={wallets}
         values={values}
@@ -243,7 +207,6 @@ export function AgentsOverview({
         canManage={status.canManage}
         onWallets={onWallets}
       />
-      <LiveBots bots={bots} />
       <AgentsLog tenantId={tenantId} wallets={wallets} portfolio={portfolio} onSettled={onChanged} />
     </div>
   );

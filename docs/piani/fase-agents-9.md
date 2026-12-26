@@ -56,7 +56,8 @@ Come la 9-2, con le protezioni decise nella 9-3. Un altro sblocco del signer.
 - **Primo tentativo, 2026-12-26:** deposito e *Enable* riusciti; due ordini a mercato rifiutati da Imperial, senza spese. Li vuole in
   dollari, non in monete come dice la sua documentazione: corretto, da riprovare.
 - **Secondo tentativo, 2026-12-26:** ordine a mercato eseguito per intero e ritrovato, stop e take profit partiti con lui. Rifiutati invece
-  quelli aggiunti o spostati dopo e la chiusura: Imperial vuole anche il valore della posizione. Corretto, da riprovare.
+  quelli aggiunti o spostati dopo e la chiusura: Imperial vuole anche il valore della posizione. Corretto e in
+  produzione alle 21:51 UTC: stop, take profit e trailing su una posizione aperta sono accettati. Resta da provare la chiusura.
 
 ### 9-5 — Arch sulla sua rete di prova
 Lo stesso giro della 9-1, con dollari finti: chiave nuova, chiave per gli ordini da 30 giorni, ordine con stop e take profit, ricerca con

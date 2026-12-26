@@ -25,8 +25,8 @@ import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatDateTime, shortAddress } from '@/lib/format.ts';
 import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { useWalletSection, WALLET_SECTIONS, type WalletSection as Section } from '@/lib/perp-choice.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
-import { useChoicePreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { arrivalLines } from '@/lib/live-wallet.ts';
 import { useArrivals, useLiveWallet, type LiveState } from '@/lib/use-live-wallet.ts';
@@ -59,9 +59,6 @@ import { PerpAccounts, useWalletPerps, type WalletPerps } from './wallet-perps.t
 import { DeleteWallet, EditWallet, ExportWallet } from './wallet-sheets.tsx';
 
 type Tab = 'holdings' | 'activity' | 'sends' | 'swaps';
-/** The two sides of a managed wallet's page (3-10): what it holds on chain, and its perp account. */
-type Section = 'spot' | 'perp';
-const SECTION_KEYS: readonly Section[] = ['spot', 'perp'];
 const TAB_KEYS: readonly Tab[] = ['holdings', 'activity', 'sends', 'swaps'];
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'holdings', label: 'Holdings' },
@@ -729,11 +726,11 @@ export function AgentWallet({
 }>): JSX.Element {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('holdings');
-  const [chosen, setSection] = useChoicePreference<Section>('agents-wallet-section', SECTION_KEYS, 'spot');
+  const [chosen, setSection] = useWalletSection();
   const perps = useWalletPerps(tenantId, wallet);
   // A wallet without an address of a venue's kind has no account there: only its spot side.
   const section: Section = perps === null ? 'spot' : chosen;
-  const sections = useVisited(section, SECTION_KEYS);
+  const sections = useVisited(section, WALLET_SECTIONS);
   const [open, setOpen] = useState<Open>('none');
   const [error, setError] = useState<string | null>(null);
   const loadPortfolio = useCallback(

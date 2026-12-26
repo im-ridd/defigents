@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { AgentsIntro } from '@/components/agents/intro.tsx';
 import { AgentsOverview } from '@/components/agents/overview.tsx';
+import { StopEverything } from '@/components/agents/pause-all.tsx';
 import { useAgentsPortfolio } from '@/components/agents/values.tsx';
 import { ManagedWallets } from '@/components/agents/wallets.tsx';
 import { WithdrawalAddresses } from '@/components/agents/withdrawal-addresses.tsx';
@@ -132,6 +133,7 @@ function Agents(): JSX.Element {
             money={money}
             bots={shownBots}
             allBots={allBots}
+            live={tab === 'overview'}
             onBots={toBots}
             onWallets={toWallets}
             onChanged={reload}
@@ -151,6 +153,7 @@ function Agents(): JSX.Element {
               onChanged={reload}
             />
             <WithdrawalAddresses tenantId={tenantId} status={status.data} />
+            <StopEverything tenantId={tenantId} status={status.data} onChanged={reload} />
           </div>
         </KeptSection>
         <KeptSection shown={tab === 'bots'} visited={visited.has('bots')}>
@@ -175,8 +178,8 @@ function Agents(): JSX.Element {
 
 /**
  * Agents (ADR 0040): turning it on after the notice, then the Overview of the real money (value,
- * wallets, live bots, latest movements, "Pause all"), the managed wallets with the addresses they
- * may withdraw to, the bots with the catalog of strategies (4-9) and, for the operator, the Lab.
+ * open positions, live bots, wallets, latest movements), the managed wallets with the addresses they
+ * may withdraw to and what stops them all, the bots with the catalog of strategies (4-9) and, for the operator, the Lab.
  */
 export default function AgentsPage(): JSX.Element {
   return (

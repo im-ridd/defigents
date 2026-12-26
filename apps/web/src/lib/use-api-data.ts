@@ -60,6 +60,61 @@ function listen(key: string, listener: (data: unknown) => void): () => void {
   };
 }
 
+/** One request of a list: its cache key and what sends it. */
+export interface ApiRequest<T> {
+  readonly key: string;
+  readonly fetcher: () => Promise<T>;
+}
+
+export type ApiAnswer<T> = Pick<ApiData<T>, 'data' | 'error'>;
+
+/**
+ * As `useApiData`, for a number of requests that changes: one answer each, in their order, each
+ * shown as soon as it lands. `requests` must be stable (`useMemo`). `reload` asks again for those
+ * whose key it is given, or for all.
+ */
+export function useApiDataList<T>(requests: readonly ApiRequest<T>[]): {
+  answers: readonly ApiAnswer<T>[];
+  reload: (keys?: ReadonlySet<string>) => Promise<void>;
+} {
+  const [states, setStates] = useState<ReadonlyMap<string, ApiAnswer<T>>>(new Map());
+
+  const ask = useCallback(async ({ key, fetcher }: ApiRequest<T>, send: typeof askAgain): Promise<void> => {
+    try {
+      const data = await send(key, fetcher);
+      remember(key, data);
+      setStates((now) => new Map(now).set(key, { data, error: undefined }));
+    } catch (error) {
+      // The last answer, when there is one, still shows.
+      setStates((now) => new Map(now).set(key, { data: now.get(key)?.data ?? (peek(key) as T | undefined), error }));
+    }
+  }, []);
+
+  useEffect(() => {
+    for (const request of requests) void ask(request, shareInFlight);
+  }, [requests, ask]);
+
+  const reload = useCallback(
+    async (keys?: ReadonlySet<string>): Promise<void> => {
+      await Promise.all(requests.filter((r) => keys?.has(r.key) ?? true).map((r) => ask(r, askAgain)));
+    },
+    [requests, ask],
+  );
+
+  useEffect(() => {
+    const again = (): Promise<void> => reload();
+    reloaders.add(again);
+    return () => {
+      reloaders.delete(again);
+    };
+  }, [reload]);
+
+  const answers = requests.map(
+    ({ key }): ApiAnswer<T> => states.get(key) ?? { data: peek(key) as T | undefined, error: undefined },
+  );
+  return { answers, reload };
+}
+
 /**
  * Loads data when the component mounts or `fetcher` changes. `fetcher` must be stable
  * (module-level function or `useCallback`), otherwise it would refetch on every render.

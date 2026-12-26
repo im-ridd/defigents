@@ -1,3 +1,4 @@
+import type { AccountVenueSlug } from '@defigents/api-contract';
 import type { JSX, ReactNode } from 'react';
 import { cn } from '@/components/ui.tsx';
 import { avatarColors, chainInitials, chainLogo } from '@/lib/agents-view.ts';
@@ -24,6 +25,20 @@ export function AgentAvatar({
     >
       {name.trim().charAt(0).toUpperCase() || '?'}
     </span>
+  );
+}
+
+/** An exchange's logo, as round as a wallet's avatar. */
+export function VenueLogo({ slug }: Readonly<{ slug: AccountVenueSlug }>): JSX.Element {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a small file of ours, nothing to optimise
+    <img
+      src={`/venues/${slug}.webp`}
+      alt=""
+      width={40}
+      height={40}
+      className="size-10 shrink-0 rounded-full bg-zinc-800 ring-2 ring-white/15"
+    />
   );
 }
 

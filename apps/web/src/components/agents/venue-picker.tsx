@@ -7,7 +7,7 @@ import { cn } from '@/components/ui.tsx';
 import { signedUsd } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { fundedFirst, type PerpSummary } from '@/lib/wallet-value.ts';
-import { GLASS } from './look.tsx';
+import { GLASS, VenueLogo } from './look.tsx';
 
 /** An exchange the wallet has an account on, with that account in one figure and one line. */
 export interface PickableVenue {
@@ -26,14 +26,7 @@ function VenueLine({ venue, money }: Readonly<{ venue: PickableVenue; money: Mon
   const { text, pnl } = venue.summary;
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- a small file of ours, nothing to optimise */}
-      <img
-        src={`/venues/${venue.slug}.webp`}
-        alt=""
-        width={40}
-        height={40}
-        className="size-10 shrink-0 rounded-full bg-zinc-800 ring-2 ring-white/15"
-      />
+      <VenueLogo slug={venue.slug} />
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate text-sm font-semibold text-zinc-50">{venue.name}</span>
         <span className="block truncate text-xs text-zinc-400">

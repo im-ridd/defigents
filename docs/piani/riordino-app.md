@@ -17,6 +17,9 @@
 2. **Agents.** ✅ Sviluppato il 2026-12-23. Da cinque schede a tre: **Overview** (valore, wallet, bot live, ultimi movimenti, pausa), **Wallets** (wallet
    con i bot che li usano e indirizzi di prelievo), **Bots** (bot e strategie pubblicate). **Lab** è la quarta, solo per
    l'operatore. La pagina di un wallet mostra i suoi bot.
+   - Dal 2026-12-26 l'**Overview** mostra le posizioni aperte di tutti i wallet su ogni DEX (guadagno, stop e take profit, distanza dalla
+     liquidazione), gli ordini a limite in attesa e i dollari liberi. *Pause all* e *Flatten all* stanno in fondo a **Wallets**; con tutto in
+     pausa l'Overview lo dice e offre *Resume all*.
    - Le vecchie schede Log e Security portano a Overview e Wallets; `/agents/lab` porta alla scheda Lab, che esce dal menu
      dell'account.
    - I bot in prova dell'operatore (in paper, su strategie non pubblicate) si vedono nel Lab e sul loro wallet, non in Bots.

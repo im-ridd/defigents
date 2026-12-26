@@ -1,7 +1,6 @@
 'use client';
 
 import type {
-  AccountVenueSlug,
   AgentsStatusResponse,
   ManagedWalletView,
   PortfolioResponse,
@@ -11,7 +10,7 @@ import type {
 import { useCallback, useEffect, useRef, type JSX } from 'react';
 import { KeptSection, useVisited } from '@/components/swipe-sections.tsx';
 import type { Money } from '@/lib/money.tsx';
-import { useChoicePreference } from '@/lib/preferences.ts';
+import { usePerpVenueChoice, VENUE_KEYS } from '@/lib/perp-choice.ts';
 import { useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { useVenueApi } from '@/lib/venue-api.ts';
 import { hasAccount, PERP_VENUES, type PerpVenue } from '@/lib/venues.ts';
@@ -95,8 +94,6 @@ export function useWalletPerps(tenantId: string, wallet: ManagedWalletView): Wal
   };
 }
 
-const VENUE_KEYS: readonly AccountVenueSlug[] = Object.values(PERP_VENUES).map((v) => v.slug);
-
 /**
  * The perp section of a managed wallet's page: its account on the exchange picked (Agents 8-3), the
  * choice kept for the next visit. Each account stays mounted once opened; only the one in view is
@@ -124,7 +121,7 @@ export function PerpAccounts({
   /** A deposit or a withdrawal was recorded. */
   onMoved: () => void;
 }>): JSX.Element {
-  const [chosen, setChosen] = useChoicePreference<AccountVenueSlug>('agents-perp-venue', VENUE_KEYS, 'hyperliquid');
+  const [chosen, setChosen] = usePerpVenueChoice();
   const shown = (accounts.find((a) => a.venue.slug === chosen) ?? accounts[0])?.venue.slug ?? chosen;
   const visited = useVisited(shown, VENUE_KEYS);
   return (
