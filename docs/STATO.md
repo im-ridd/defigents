@@ -98,8 +98,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
     collegamento dalla pagina Telegram alerts; comandi `/status` e `/pause`. Tutto quello che succede in Agents: ordini, posizioni
     aperte e chiuse con il risultato, stop e take profit, ordini rifiutati o scaduti, invii, versamenti e prelievi arrivati, fondi
     ricevuti o usciti senza l'app, swap, pause, bot live; in una categoria a parte bot simulati e prove del Lab. Per l'operatore
-    signer bloccato, job che falliscono, quote dei fornitori, backup. Gli avvisi dell'ADR 0055 sono **scritti il 2026-12-26, da
-    mettere in produzione**.
+    signer bloccato, job che falliscono, quote dei fornitori, backup. Gli avvisi dell'ADR 0055 sono in produzione dal
+    2026-12-26, da vedere con un'operazione vera.
   - Provati dall'utente in produzione con pochi dollari: perp con stop, take profit, trailing e Flatten, deposito,
     uno swap immediato su EVM. Da provare: limit e stop loss su uno swap, prelievo da Hyperliquid, swap su Solana.
 - **Strategie e bot (4, [ADR 0044](adr/0044-strategie-e-bot.md), sviluppo finito il 2026-12-23):**
