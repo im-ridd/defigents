@@ -93,6 +93,15 @@ describe('order life', () => {
     expect(open.status).toBe('open');
   });
 
+  it('ends filled in about the coins asked where the venue turns dollars into coins', () => {
+    const about = (size: string) => ({ type: 'fill', at, fill: fill('buy', size, '1'), aboutSize: true }) as const;
+    expect(run(submitted(), about('0.0029'))).toMatchObject({ status: 'filled', filled: '0.0029' });
+    // Never more than asked: the fills tell the coins.
+    expect(run(submitted(), about('0.0031'))).toMatchObject({ status: 'filled', filled: '0.003' });
+    expect(run(submitted(), about('0.001'))).toMatchObject({ status: 'partially_filled', filled: '0.001' });
+    expect(() => run(submitted(), about('0.004'))).toThrow(OrderStateError);
+  });
+
   it('refuses contradictions', () => {
     const rejected = run(submitted(), { type: 'rejected', at, reason: 'margin' });
     expect(rejected).toMatchObject({ status: 'rejected', reason: 'margin' });

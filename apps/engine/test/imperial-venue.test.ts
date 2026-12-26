@@ -129,7 +129,11 @@ describe('OrderSender where one order opens a position', () => {
 });
 
 describe('Reconciler where an order at market is told only by its trade', () => {
-  it('gives the trade to the order as soon as the lookup tells its id', async () => {
+  it.each([
+    ['0.001', '0.001'],
+    ['0.00098', '0.00098'],
+    ['0.00102', '0.001'],
+  ])('gives a trade of %s to the order of 0.001, as soon as the lookup tells its id', async (coins, filled) => {
     const h = setup();
     h.venue.onSubmit = () => {
       throw new Error('timeout');
@@ -142,7 +146,7 @@ describe('Reconciler where an order at market is told only by its trade', () => 
       id: 'f-1',
       market: MARKET,
       side: 'buy',
-      size: d('0.001'),
+      size: d(coins),
       price: d('100000'),
       fee: d('0.05'),
       at: later(15_000),
@@ -156,7 +160,7 @@ describe('Reconciler where an order at market is told only by its trade', () => 
 
     await h.reconciler.run();
 
-    expect(h.store.get(entry).order).toMatchObject({ status: 'filled', venueOrderId: 'tx-1' });
+    expect(h.store.get(entry).order).toMatchObject({ status: 'filled', filled, venueOrderId: 'tx-1' });
     expect(h.store.fillOwners.get('f-1')).toBe(entry);
     expect(h.store.foreign).toEqual([]);
   });

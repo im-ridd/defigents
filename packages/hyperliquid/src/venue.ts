@@ -57,6 +57,7 @@ export const HYPERLIQUID_FEATURES: VenueFeatures = {
   provenLookup: true,
   sureStops: true,
   stopMovesPerHour: null,
+  exactSizes: true,
 };
 
 /** The venue refuses an order worth less than 10 USDC. */

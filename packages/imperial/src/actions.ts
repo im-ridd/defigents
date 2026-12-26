@@ -39,6 +39,8 @@ export const IMPERIAL_FEATURES: VenueFeatures = {
   sureStops: false,
   // It takes 50 resting orders an hour from a wallet: the others are for entries and exits.
   stopMovesPerHour: 40,
+  // A market order goes in dollars: it takes no size in coins.
+  exactSizes: false,
 };
 
 const side = z.enum(['buy', 'sell']);

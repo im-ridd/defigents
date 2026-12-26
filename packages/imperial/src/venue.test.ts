@@ -166,7 +166,7 @@ describe('ImperialVenue sending', () => {
     return { outcomes, sent: posts.at(-1), posts };
   };
 
-  it('sends an entry at market with exact coins, within the worst price, its exits next to it', async () => {
+  it('sends an entry at market in dollars, within the worst price, its exits next to it', async () => {
     const { sent, posts } = await sending([entry, takeProfit, stop], { '/mobile/orders/batch': [[200, batchAnswer]] });
     expect(posts.map((p) => p.path)).toEqual(['/mobile/connect', '/mobile/exchange', '/mobile/orders/batch']);
     expect(sent?.token).toBe('Bearer token-1');
@@ -177,10 +177,9 @@ describe('ImperialVenue sending', () => {
       requestedHedgeVenue: 0,
       action: 0,
       orderType: 0,
-      sizeBaseLots: 40,
-      sizeDecimals: 5,
-      sizeUsd: 19_958_051,
-      collateralAmount: 3_991_611,
+      // 0.0004 BTC and half a lot, at the mark: Imperial takes no size in coins at market.
+      sizeUsd: 20_011_415,
+      collateralAmount: 4_002_283,
       leverage: 5,
       marketPrice: 49_410_900_000,
       triggerPrice: 0,
@@ -269,7 +268,7 @@ describe('ImperialVenue sending', () => {
     };
     await refusedWith([request(ENTRY, 'buy', atMarket('49400'))]);
     await refusedWith([request(ENTRY, 'sell', atMarket('49000'), { symbol: 'BTC', reduceOnly: true })]);
-    await refusedWith([request(ENTRY, 'buy', atMarket('71'), { symbol: 'HYPE', reduceOnly: true, size: '4.8' })]);
+    await refusedWith([request(ENTRY, 'buy', atMarket('71'), { symbol: 'HYPE', reduceOnly: true, size: '4.3' })]);
   });
 
   it('sends nothing once the permission is over, nor when Imperial cannot be read', async () => {
@@ -399,8 +398,13 @@ describe('ImperialVenue looking orders up', () => {
       reason: null,
       successorId: lost?.venueOrderId,
     });
-    const larger = { ...intent, size: decimal('5') };
+    // Dollars turned into coins come out a little under or over what was asked.
+    for (const size of ['4.79', '4.83']) {
+      expect(await find({ ...sent, intent: { ...intent, size: decimal(size) } })).toMatchObject({ status: 'filled' });
+    }
+    const larger = { ...intent, size: decimal('6') };
     expect(await find({ ...sent, intent: larger })).toMatchObject({ status: 'cancelled', reason: 'filled in part' });
+    expect(await find({ ...sent, intent: { ...intent, size: decimal('4') } })).toBeNull();
   });
 
   it('gives an order Imperial answered for five minutes to be listed', async () => {

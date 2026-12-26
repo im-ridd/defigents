@@ -12,7 +12,7 @@ import {
 import { unsupported, type ImperialClose, type ImperialEntry, type ImperialExit } from './actions.ts';
 import { PROFILE_INDEX } from './addresses.ts';
 import type { RawPosition } from './api.ts';
-import { PRICE_PLACES, toUnits, USD_PLACES } from './units.ts';
+import { fromUnits, PRICE_PLACES, toUnits, USD_PLACES } from './units.ts';
 
 /**
  * Imperial's own requests, written from what the signer allowed (ADR 0057). The price an order may
@@ -85,10 +85,14 @@ function bodyOf(place: OrderPlace, fields: OrderBody): OrderBody {
   };
 }
 
-/** The worst fill of a size within the slippage, in dollars: what its margin must cover. */
-function worstValue(size: DecimalString, mark: DecimalString, bps: number): DecimalString {
-  const share = divideDecimals(addDecimals(BPS, decimal(String(bps))), BPS, 4) ?? ONE;
-  return multiplyDecimals(size, multiplyDecimals(mark, share));
+/**
+ * What an order at market is worth, in dollars: Imperial takes no size in coins there ("not available
+ * yet"), and cuts the dollars at the price it trades at down to the lot. Half a lot more keeps our
+ * coins when the price moves a little; when it moves more they come out a few lots away.
+ */
+function marketValue(size: DecimalString, { mark, sizeDecimals }: MarketNow): DecimalString {
+  const halfLot = fromUnits(5n, sizeDecimals + 1);
+  return multiplyDecimals(addDecimals(size, halfLot), mark);
 }
 
 const marginOf = (value: DecimalString, leverage: number): DecimalString =>
@@ -113,13 +117,11 @@ export function entryBody(place: OrderPlace, entry: ImperialEntry, now: MarketNo
     });
   }
   const bps = slippageBps(side, now.mark, price);
-  const value = worstValue(size, now.mark, bps);
+  const value = marketValue(size, now);
   return bodyOf(place, {
     ...common,
     orderType: MARKET,
     sizeUsd: dollars(value),
-    sizeBaseLots: whole(toUnits(size, now.sizeDecimals, 'down')),
-    sizeDecimals: now.sizeDecimals,
     collateralAmount: dollars(marginOf(value, leverage)),
     marketPrice: whole(toUnits(now.mark, USD_PLACES, 'down')),
     triggerPrice: 0,

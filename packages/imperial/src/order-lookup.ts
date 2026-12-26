@@ -2,6 +2,7 @@ import {
   compareDecimals,
   decimal,
   divideDecimals,
+  isAboutSize,
   type DecimalString,
   type OrderToFind,
   type VenueFillRecord,
@@ -59,13 +60,12 @@ function isLike(row: RawPastOrder, order: OrderToFind): boolean {
   );
 }
 
-/** Whether it filled less than asked, by more than a rounding. */
+/** Whether it filled other coins than the ones asked, by more than dollars turned into coins explain. */
 function filledShort(row: RawPastOrder, wanted: DecimalString): boolean {
   const value = fromUnits(row.filledSizeUsd ?? '0', USD_PLACES);
   const price = fromUnits(row.avgFillPrice ?? '0', PRICE_PLACES);
   const coins = divideDecimals(value, price, PLACES) ?? ZERO;
-  const share = divideDecimals(coins, wanted, 4) ?? ZERO;
-  return compareDecimals(share, decimal('0.999')) < 0;
+  return compareDecimals(coins, wanted) < 0 && !isAboutSize(coins, wanted);
 }
 
 const reasonOf = (row: RawPastOrder): string | null => {
@@ -133,7 +133,7 @@ export class OrderLookup {
       trades.find((f) => f.venueOrderId === order.venueOrderId) ?? trades.find((f) => this.#couldBe(f, order, from));
     if (own === undefined) return this.#notListed(order);
     const venueOrderId = order.venueOrderId ?? own.venueOrderId;
-    const short = compareDecimals(own.size, order.intent.size) < 0;
+    const short = compareDecimals(own.size, order.intent.size) < 0 && !isAboutSize(own.size, order.intent.size);
     return {
       venueOrderId,
       status: short ? 'cancelled' : 'filled',
@@ -142,13 +142,13 @@ export class OrderLookup {
     };
   }
 
-  /** A trade at market of the same market and side, no larger, done when the order was. */
+  /** A trade at market of the same market and side, no larger than about ours, done when the order was. */
   #couldBe(fill: VenueFillRecord, { intent }: OrderToFind, from: number): boolean {
     const at = fill.at.getTime();
     return (
       fill.market === intent.market &&
       fill.side === intent.side &&
-      compareDecimals(fill.size, intent.size) <= 0 &&
+      (compareDecimals(fill.size, intent.size) <= 0 || isAboutSize(fill.size, intent.size)) &&
       at >= from &&
       at <= from + DONE_WITHIN_MS
     );

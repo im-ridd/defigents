@@ -36,6 +36,7 @@ export const PACIFICA_FEATURES: VenueFeatures = {
   provenLookup: true,
   sureStops: true,
   stopMovesPerHour: null,
+  exactSizes: true,
 };
 
 export interface PacificaAction {

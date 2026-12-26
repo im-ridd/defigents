@@ -471,6 +471,7 @@ export {
   applyOrderEvent,
   chooseExecution,
   eventsOfLookup,
+  isAboutSize,
   isFinalStatus,
   NEVER_ARRIVED,
   newOrder,

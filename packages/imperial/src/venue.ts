@@ -3,6 +3,7 @@ import {
   decimal,
   divideDecimals,
   IMPERIAL,
+  isAboutSize,
   negateDecimal,
   roundDecimal,
   VenueRefusedError,
@@ -188,7 +189,10 @@ export class ImperialVenue implements VenueAdapter {
     return batchOutcomes(service, await send(BATCH, { entry, closeOrders }));
   }
 
-  /** An order for all of a position: refused when it holds more coins than were allowed to be sold. */
+  /**
+   * An order for all of a position: refused when it holds more coins than were allowed to be sold, by
+   * more than an entry in dollars explains.
+   */
   async #closing(place: OrderPlace, order: ImperialClose | ImperialExit): Promise<OrderBody> {
     const { positions, now } = await this.#reading(async () => ({
       positions: await this.#api.positions(place.wallet),
@@ -198,7 +202,9 @@ export class ImperialVenue implements VenueAdapter {
     const [position, ...others] = held;
     if (position === undefined) throw new VenueRefusedError('rejected', 'there is no such position to close');
     const { sizeDecimals } = now;
-    if (others.length > 0 || compareDecimals(coinsOf(position, sizeDecimals), order.size) > 0) {
+    const coins = coinsOf(position, sizeDecimals);
+    const larger = compareDecimals(coins, order.size) > 0 && !isAboutSize(coins, order.size);
+    if (others.length > 0 || larger) {
       throw new VenueRefusedError('rejected', 'the position is larger than the order: nothing was sent');
     }
     const target = targetOf(position);

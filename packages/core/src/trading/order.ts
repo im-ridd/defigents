@@ -1,6 +1,6 @@
 import { DomainError } from '../errors.ts';
 import { decimal, type DecimalString } from '../decimal.ts';
-import { addDecimals, compareDecimals } from '../decimal-math.ts';
+import { addDecimals, compareDecimals, multiplyDecimals } from '../decimal-math.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import type { OrderSide } from './instrument.ts';
 
@@ -91,6 +91,11 @@ export interface VenueFeatures {
   readonly sureStops: boolean;
   /** How many times an hour a stop may move to another price; null where nothing limits it. */
   readonly stopMovesPerHour: number | null;
+  /**
+   * An order is done in exactly the coins asked. Where it goes in dollars (Imperial), the price of
+   * that moment decides, and the coins come out about as asked (`isAboutSize`).
+   */
+  readonly exactSizes: boolean;
 }
 
 /** `native`: the venue keeps it, even if our server stops; `synthetic`: the engine watches the price. */
@@ -171,7 +176,8 @@ export type OrderEvent =
   | { readonly type: 'accepted'; readonly at: Date; readonly venueOrderId: string }
   /** A stop that triggered goes on under another venue id (`VenueFeatures.stableIds`). */
   | { readonly type: 'renumbered'; readonly at: Date; readonly venueOrderId: string }
-  | { readonly type: 'fill'; readonly at: Date; readonly fill: TradeFill }
+  /** `aboutSize`: the venue does orders in about the coins asked (`VenueFeatures.exactSizes`). */
+  | { readonly type: 'fill'; readonly at: Date; readonly fill: TradeFill; readonly aboutSize?: boolean }
   | { readonly type: 'cancelled'; readonly at: Date }
   | { readonly type: 'expired'; readonly at: Date; readonly reason: string }
   | { readonly type: 'rejected'; readonly at: Date; readonly reason: string }
@@ -206,6 +212,17 @@ function isComplete(order: Order, filled: DecimalString): boolean {
   return compareDecimals(filled, order.intent.size) === 0;
 }
 
+const LEAST_SHARE = decimal('0.9');
+const MOST_SHARE = decimal('1.1');
+
+/** Whether these coins are the ones asked, on a venue that turns dollars into coins: within a tenth. */
+export function isAboutSize(coins: DecimalString, asked: DecimalString): boolean {
+  return (
+    compareDecimals(coins, multiplyDecimals(asked, LEAST_SHARE)) >= 0 &&
+    compareDecimals(coins, multiplyDecimals(asked, MOST_SHARE)) <= 0
+  );
+}
+
 function onAccepted(order: Order, event: Extract<OrderEvent, { type: 'accepted' }>): Order {
   if (isFinalStatus(order.status)) return order;
   const venueOrderId = order.venueOrderId ?? event.venueOrderId;
@@ -221,11 +238,18 @@ function onFill(order: Order, event: Extract<OrderEvent, { type: 'fill' }>): Ord
     throw new OrderStateError(`fill ${fill.id} is not of order ${order.id}`);
   }
   const filled = addDecimals(order.filled, fill.size);
+  const fillIds = [...order.fillIds, fill.id];
+  const { size } = order.intent;
+  if (event.aboutSize === true && isAboutSize(filled, size)) {
+    // Never more than asked, as for any order: the fills tell the coins.
+    const counted = compareDecimals(filled, size) > 0 ? size : filled;
+    return { ...order, status: 'filled', reason: null, filled: counted, fillIds, updatedAt: event.at };
+  }
   if (compareDecimals(filled, order.intent.size) > 0) {
     throw new OrderStateError(`order ${order.id} filled past its size (${filled} of ${order.intent.size})`);
   }
   const status = statusAfterFill(order, filled);
-  return { ...order, status, filled, fillIds: [...order.fillIds, fill.id], updatedAt: event.at };
+  return { ...order, status, filled, fillIds, updatedAt: event.at };
 }
 
 function statusAfterFill(order: Order, filled: DecimalString): OrderStatus {

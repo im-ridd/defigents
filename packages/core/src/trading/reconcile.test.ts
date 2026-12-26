@@ -53,6 +53,7 @@ describe('reconciliation', () => {
     const known = order(B, submitted, accepted('20'));
     const result = reconcile({
       stableIds: true,
+      exactSizes: true,
       now: at,
       orders: [waiting, known],
       ours: ours(waiting, known),
@@ -72,6 +73,7 @@ describe('reconciliation', () => {
     const second = venueFill('20', undefined);
     const result = reconcile({
       stableIds: true,
+      exactSizes: true,
       now: at,
       orders: [byClient, byVenue],
       ours: ours(byClient, byVenue),
@@ -94,6 +96,7 @@ describe('reconciliation', () => {
     const synthetic = { ...order('44444444-4444-4444-8444-444444444444', submitted), execution: 'synthetic' as const };
     const result = reconcile({
       stableIds: true,
+      exactSizes: true,
       now: at,
       orders: [gone, unknown, pending, synthetic],
       ours: ours(gone, unknown, pending, synthetic),
@@ -107,6 +110,7 @@ describe('reconciliation', () => {
     const mine = order(A, submitted, accepted('10'));
     const result = reconcile({
       stableIds: true,
+      exactSizes: true,
       now: at,
       orders: [mine],
       ours: ours(mine),
@@ -123,6 +127,7 @@ describe('reconciliation', () => {
     const late = venueFill('10', A);
     const result = reconcile({
       stableIds: true,
+      exactSizes: true,
       now: at,
       orders: [cancelled],
       ours: ours(cancelled),
@@ -146,6 +151,7 @@ describe('reconciliation', () => {
       const seen = new Date(at.getTime() - secondsAgo * 1000);
       return reconcile({
         stableIds,
+        exactSizes: true,
         now: at,
         orders: [stop],
         ours: ours(stop),

@@ -30,6 +30,8 @@ export interface ReconcileInput {
   readonly fills: readonly VenueFillRecord[];
   /** The venue keeps an order's ids for life (`VenueFeatures.stableIds`). */
   readonly stableIds: boolean;
+  /** Orders are done in exactly the coins asked (`VenueFeatures.exactSizes`). */
+  readonly exactSizes: boolean;
 }
 
 export interface OwnedFill {
@@ -158,7 +160,7 @@ function readFills(input: ReconcileInput, byId: ReadonlyMap<string, Order>, even
     if (order.venueOrderId === null && !events.get(order.id)?.some((e) => e.type === 'accepted')) {
       push(events, order.id, { type: 'accepted', at: input.now, venueOrderId: fill.venueOrderId });
     }
-    push(events, order.id, { type: 'fill', at: fill.at, fill });
+    push(events, order.id, { type: 'fill', at: fill.at, fill, ...(input.exactSizes ? {} : { aboutSize: true }) });
   }
   const foreignFills = fills.flatMap((f) => (f.orderId === null && f.fill.kind === 'trade' ? [f.fill] : []));
   return { fills, unsettled, foreignFills };

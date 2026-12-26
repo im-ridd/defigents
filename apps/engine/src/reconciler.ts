@@ -178,7 +178,8 @@ export class Reconciler {
       return id === undefined || liveIds.has(id) ? [] : [id];
     });
     const earlier = await store.ordersByIds(this.#ref, [...new Set(named)]);
-    const read = { now, ours, open, fills, stableIds: venue.features.stableIds };
+    const { stableIds, exactSizes } = venue.features;
+    const read = { now, ours, open, fills, stableIds, exactSizes };
     const { result, changed, conflicts } = await this.#compare(trader.account, [...live, ...earlier], read);
 
     await store.saveReconciliation(this.#ref, scope, {
