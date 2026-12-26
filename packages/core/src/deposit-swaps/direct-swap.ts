@@ -7,6 +7,9 @@ import {
   type DepositSwapRequest,
 } from './quote.ts';
 
+/** Its id among the services it is compared with. */
+export const DIRECT_SWAP = 'direct';
+
 const BPS = 10_000n;
 /** How far the price may move before the swap would not go through: 1%, as asked to the services. */
 const SLIPPAGE_BPS = 100;
@@ -35,7 +38,7 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
   readonly #now: () => number;
 
   constructor(options: DirectSwapOptions) {
-    this.id = options.id ?? 'direct';
+    this.id = options.id ?? DIRECT_SWAP;
     this.#routes = options.routes;
     this.#now = options.now;
   }

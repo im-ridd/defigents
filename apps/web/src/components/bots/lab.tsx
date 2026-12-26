@@ -11,6 +11,7 @@ import { fundingTrialOf, ordersTrial } from '@/lib/funding-trials.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { pointsPlanOf } from '@/lib/points-plans.ts';
 import { strategyTrial } from '@/lib/strategy-trials.ts';
+import { swapTrial } from '@/lib/swap-comparison.ts';
 import { count, labSummary, trialsOf, type Trial, type TrialGroup } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
@@ -27,6 +28,7 @@ const GROUPS: readonly { group: TrialGroup; title: string; hint: string }[] = [
     hint: 'Earning what traders pay each other to keep a position open, whatever the price does.',
   },
   { group: 'points', title: 'Airdrop points', hint: 'Trading to earn points for an airdrop, at the least cost.' },
+  { group: 'swaps', title: 'Swaps', hint: 'What each way to swap for a user would cost them, and leave us.' },
 ];
 
 interface LabData {
@@ -48,20 +50,31 @@ function useLab(tenantId: string): LabData {
   const orders = useApiData(api.fundingOrders, cacheKey('funding-orders'));
   const plans = useApiData(api.pointsPlans, cacheKey('points-plans'));
   const baskets = useApiData(api.coinBaskets, cacheKey('coin-baskets'));
+  const swaps = useApiData(api.swapComparison, cacheKey('swap-comparison'));
   const reloadBots = bots.reload;
   const reloadStrategies = strategies.reload;
   const reloadFunding = funding.reload;
   const reloadOrders = orders.reload;
   const reloadPlans = plans.reload;
   const reloadBaskets = baskets.reload;
+  const reloadSwaps = swaps.reload;
   const reload = useCallback(
     () =>
-      Promise.all([reloadBots(), reloadStrategies(), reloadFunding(), reloadOrders(), reloadPlans(), reloadBaskets()]),
-    [reloadBots, reloadStrategies, reloadFunding, reloadOrders, reloadPlans, reloadBaskets],
+      Promise.all([
+        reloadBots(),
+        reloadStrategies(),
+        reloadFunding(),
+        reloadOrders(),
+        reloadPlans(),
+        reloadBaskets(),
+        reloadSwaps(),
+      ]),
+    [reloadBots, reloadStrategies, reloadFunding, reloadOrders, reloadPlans, reloadBaskets, reloadSwaps],
   );
   usePoll(reload, POLL_MS, useContext(SectionShown));
-  const sources = [bots, strategies, funding, orders, plans, baskets];
+  const sources = [bots, strategies, funding, orders, plans, baskets, swaps];
   const ownBots = bots.data?.bots;
+  const swapWays = swaps.data === undefined ? undefined : swapTrial(swaps.data);
   const fundingTrials = funding.data?.trials ?? [];
   return {
     trials: [
@@ -71,6 +84,7 @@ function useLab(tenantId: string): LabData {
       ...(orders.data === undefined || fundingTrials.length === 0 ? [] : [ordersTrial(orders.data)]),
       ...(baskets.data?.baskets ?? []).map((b) => coinBasketOf(b)),
       ...(plans.data?.plans ?? []).map((p) => pointsPlanOf(p)),
+      ...(swapWays === undefined ? [] : [swapWays]),
     ],
     loading: sources.some((s) => s.data === undefined && s.error === undefined),
     failure: sources.find((s) => s.error !== undefined)?.error,

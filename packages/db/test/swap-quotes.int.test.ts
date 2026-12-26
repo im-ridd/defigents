@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { swapQuoteSamples } from '../src/schema/index.ts';
-import { recordSwapQuotes, swapQuoteRounds, type SwapQuoteSample } from '../src/swap-quotes.ts';
+import { recordSwapQuotes, swapQuoteRounds, swapQuoteSummaries, type SwapQuoteSample } from '../src/swap-quotes.ts';
 import { appDatabase, expectDbRefusal } from './helpers.ts';
 
 const INSUFFICIENT_PRIVILEGE = '42501';
@@ -84,6 +84,43 @@ describe('swap quote samples (ADR 0056)', () => {
     );
     await recordSwapQuotes(handle.db, NEXT, [QUOTE]);
     expect(await swapQuoteRounds(handle.db)).toEqual({ first: ROUND, last: NEXT });
+  });
+
+  it('sums up the rounds: the median share delivered, and the last one', async () => {
+    const swap = {
+      ...QUOTE,
+      sell: 'LTC',
+      provider: 'relay',
+      sellAmount: 100n,
+      sellPrice: '2',
+      buyPrice: '1',
+      minBuy: 1n,
+    };
+    const rounds: [string, bigint | null][] = [
+      ['2026-12-26T20:00:00Z', 190n],
+      ['2026-12-26T21:00:00Z', 100n],
+      ['2026-12-26T22:00:00Z', 180n],
+      ['2026-12-26T23:00:00Z', null],
+    ];
+    const save = (at: string, expectedBuy: bigint | null) =>
+      recordSwapQuotes(handle.db, new Date(at), [
+        expectedBuy === null
+          ? { ...swap, expectedBuy, minBuy: null, missing: 'unavailable', sellAmount: 90n }
+          : { ...swap, expectedBuy },
+        { ...REFUSED, sell: 'LTC' },
+      ]);
+    const read = async () => {
+      const rows = (await swapQuoteSummaries(handle.db)).filter((r) => r.sell === 'LTC');
+      return new Map(rows.map((r) => [r.provider, { ...r, typical: r.typical && Number(r.typical) }]));
+    };
+    for (const [at, expectedBuy] of rounds.slice(0, 3)) await save(at, expectedBuy);
+    const quoted = (await read()).get('relay');
+    expect(quoted).toMatchObject({ buy: 'ETH', usd: 1000, appFeeBps: 40, sellAmount: 100n, typical: 0.9 });
+    expect(Number(quoted?.latest)).toBeCloseTo(0.9);
+    await save('2026-12-26T23:00:00Z', null);
+    // Without a quote in the last round only the median is left; a service that never had one has neither.
+    expect((await read()).get('relay')).toMatchObject({ typical: 0.9, latest: null, sellAmount: 90n });
+    expect((await read()).get('exolix')).toMatchObject({ typical: null, latest: null, appFeeBps: 0 });
   });
 
   it('refuses rows that do not hold together, and anything but a list', async () => {

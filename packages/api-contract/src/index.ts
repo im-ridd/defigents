@@ -25,3 +25,4 @@ export * from './airdrops.ts';
 export * from './agents.ts';
 export * from './trading.ts';
 export * from './swaps.ts';
+export * from './swap-comparison.ts';

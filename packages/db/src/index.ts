@@ -159,7 +159,14 @@ export {
 } from './alerts.ts';
 export { claimEngineLeases, releaseEngineLeases, type LeasedWallet } from './engine.ts';
 export { raiseSwapAlert } from './swaps.ts';
-export { recordSwapQuotes, swapQuoteRounds, type SwapQuoteRounds, type SwapQuoteSample } from './swap-quotes.ts';
+export {
+  recordSwapQuotes,
+  swapQuoteRounds,
+  swapQuoteSummaries,
+  type SwapQuoteRounds,
+  type SwapQuoteSample,
+  type SwapQuoteSummary,
+} from './swap-quotes.ts';
 export {
   coinBasket,
   fundingTrial,

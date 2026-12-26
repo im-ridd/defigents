@@ -28,6 +28,7 @@ import {
   operatorScansResponse,
   operatorStrategiesResponse,
   operatorStrategy,
+  operatorSwapComparisonResponse,
   operatorSystemResponse,
   strategyVersionParams,
 } from '@defigents/api-contract';
@@ -44,6 +45,7 @@ import { operatorScans } from '../operator/operator-scans.ts';
 import type { PointsPlanService } from '../operator/points-plan-service.ts';
 import { operatorSystem } from '../operator/operator-system.ts';
 import type { StrategyService } from '../operator/strategy-service.ts';
+import type { SwapComparisonService } from '../operator/swap-comparison-service.ts';
 
 export interface OperatorServices {
   readonly repository: OperatorRepository;
@@ -56,6 +58,7 @@ export interface OperatorServices {
   readonly fundingTrials: FundingTrialService;
   readonly pointsPlans: PointsPlanService;
   readonly coinBaskets: CoinBasketService;
+  readonly swapComparison: SwapComparisonService;
 }
 
 /** The operator page (ADR 0031): for the platform's own account; any other account finds nothing. */
@@ -69,6 +72,7 @@ export function operatorRoutes({
   fundingTrials,
   pointsPlans,
   coinBaskets,
+  swapComparison,
 }: OperatorServices): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.get(
@@ -123,6 +127,12 @@ export function operatorRoutes({
           .header('content-disposition', `attachment; filename="${name}"`)
           .send(file.stream);
       },
+    );
+    // The ways to do a swap with a deposit address (ADR 0056): the quotes collected by the worker.
+    app.get(
+      '/operator/swap-comparison',
+      { schema: { tags: ['operator'], response: { 200: operatorSwapComparisonResponse } } },
+      (request) => swapComparison.overview(requireSession(request)),
     );
     // Backtests of the catalog's strategies (Agents 4-5): run by the worker, read back here.
     app.get(

@@ -67,3 +67,41 @@ export async function swapQuoteRounds(db: Executor): Promise<SwapQuoteRounds | u
   const [row] = await db.select({ first: min(q.roundAt), last: max(q.roundAt) }).from(q);
   return row?.first && row.last ? { first: row.first, last: row.last } : undefined;
 }
+
+/** What a service answered for one swap over all the rounds. */
+export interface SwapQuoteSummary {
+  readonly provider: string;
+  readonly sell: string;
+  readonly buy: string;
+  readonly usd: number;
+  readonly appFeeBps: number;
+  /** Base units, in its last round. */
+  readonly sellAmount: bigint;
+  /**
+   * Base units delivered times their price, over base units sent times theirs: the median round and the
+   * last round of all. Null without a quote.
+   */
+  readonly typical: string | null;
+  readonly latest: string | null;
+}
+
+/** The rounds in short, worked out by the database: a week of them is over thirty thousand rows. */
+export async function swapQuoteSummaries(db: Executor): Promise<SwapQuoteSummary[]> {
+  const q = swapQuoteSamples;
+  const share = sql`${q.expectedBuy} * ${q.buyPrice} / (${q.sellAmount} * ${q.sellPrice})`;
+  const lastRound = sql`(select max(${q.roundAt}) from ${q})`;
+  const rows = await db
+    .select({
+      provider: q.provider,
+      sell: q.sellAsset,
+      buy: q.buyAsset,
+      usd: q.usd,
+      appFeeBps: q.appFeeBps,
+      sellAmount: sql<string>`(array_agg(${q.sellAmount} order by ${q.roundAt} desc))[1]::text`,
+      typical: sql<string | null>`(percentile_disc(0.5) within group (order by ${share}))::text`,
+      latest: sql<string | null>`(max(${share}) filter (where ${q.roundAt} = ${lastRound}))::text`,
+    })
+    .from(q)
+    .groupBy(q.provider, q.sellAsset, q.buyAsset, q.usd, q.appFeeBps);
+  return rows.map((row) => ({ ...row, sellAmount: BigInt(row.sellAmount) }));
+}

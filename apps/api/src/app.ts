@@ -25,6 +25,8 @@ import {
   setStrategyStage,
   strategyRun,
   strategyVersionRows,
+  swapQuoteRounds,
+  swapQuoteSummaries,
   type Database,
 } from '@defigents/db';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -91,6 +93,7 @@ import { FundingTrialService, type FundingStepper } from './operator/funding-tri
 import { PointsPlanService } from './operator/points-plan-service.ts';
 import { StrategyResultsRepository } from './operator/strategy-results.ts';
 import { StrategyService } from './operator/strategy-service.ts';
+import { SwapComparisonService } from './operator/swap-comparison-service.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
 import { operatorRoutes } from './routes/operator-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
@@ -561,6 +564,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
   });
+  const swapComparison = new SwapComparisonService({
+    quotes: { rounds: () => swapQuoteRounds(deps.db), summaries: () => swapQuoteSummaries(deps.db) },
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+  });
   registerSessionResolution(app, auth);
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
@@ -579,6 +586,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       fundingTrials,
       pointsPlans,
       coinBaskets,
+      swapComparison,
     }),
     { prefix: '/api' },
   );

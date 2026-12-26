@@ -110,6 +110,17 @@ solo per la coin della rete: un token avrebbe bisogno di gas mandato da noi. Le 
 **In produzione dal 2026-12-26.** Primo giro alle 16:20 UTC: 120 righe su 120 in 39 secondi, 93 con un preventivo e 27 per coppie che il
 servizio non offre; nessun servizio fermo. L'ultimo giro è il 2 gennaio 2027 alle 15:20 UTC.
 
+### Pagina nel Lab
+Chiesta dall'utente il 2026-12-26: Agents → Lab → Swaps, visibile solo all'operatore (`/agents/lab/swaps`).
+- **Per uno scambio e una cifra:** tutte le strade in fila, dalla più economica per l'utente. Di ognuna si vede quanto paga l'utente di
+  solito (l'ora mediana), quanto pagherebbe con gli ultimi preventivi e quanto resta a noi.
+- **Per tutti gli scambi insieme:** il miglior servizio esterno accanto alla migliore strada dai nostri wallet.
+- FixedFloat ed Exolix compaiono due volte: usati direttamente, senza niente per noi, e dai nostri wallet, con lo 0,40% e un trasferimento
+  in più. Il trasferimento è contato ai costi di rete del 26 dicembre 2026.
+- I conti stanno in `packages/core` (`compareSwapWays`). Il riassunto delle righe lo fa il database, perché una settimana sono più di
+  trentamila righe.
+- Mostra i preventivi raccolti: dopo l'ultimo giro resta ferma a quelli.
+
 ### S-1c — Risultato
 - Uno script che legge la tabella e risponde alle cinque domande. Per ogni scambio e cifra mette in fila **tutte le strade, con quanto paga
   l'utente e quanto resta a noi**: i servizi esterni, FixedFloat ed Exolix usati dai nostri wallet con la commissione trattenuta da noi, e

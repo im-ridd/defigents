@@ -110,9 +110,11 @@ import {
   coinBasketSummary,
   operatorCoinBasketsResponse,
   operatorStrategiesResponse,
+  operatorSwapComparisonResponse,
   strategyCatalogResponse,
   operatorStrategy,
   type OperatorStrategiesResponse,
+  type OperatorSwapComparisonResponse,
   type StrategyCatalogResponse,
   type OperatorStrategy,
   type StrategyStage,
@@ -407,6 +409,9 @@ export const api = {
     request('POST', '/operator/coin-baskets', coinBasketSummary, body),
   stopCoinBasket: (id: string): Promise<CoinBasketSummary> =>
     request('POST', `/operator/coin-baskets/${id}/stop`, coinBasketSummary, {}),
+  /** The ways to do a swap with a deposit address (ADR 0056): quotes only. */
+  swapComparison: (): Promise<OperatorSwapComparisonResponse> =>
+    request('GET', '/operator/swap-comparison', operatorSwapComparisonResponse),
   operatorStrategies: (): Promise<OperatorStrategiesResponse> =>
     request('GET', '/operator/strategies', operatorStrategiesResponse),
   /** Moves a version to its next stage; publishing needs a fresh passkey check (`withReauth`). */

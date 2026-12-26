@@ -11,7 +11,7 @@ export const DAY = 86_400_000;
 export const DAYS_A_MONTH = 30.44;
 
 /** What a trial is for: the sections of the Lab. */
-export type TrialGroup = 'trading' | 'funding' | 'points';
+export type TrialGroup = 'trading' | 'funding' | 'points' | 'swaps';
 
 /** One of the things that are missing to decide. */
 export interface Goal {

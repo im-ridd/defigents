@@ -644,7 +644,16 @@ export {
 } from './trading/swap-trigger.ts';
 export { DEPOSIT_SWAP_COINS, depositSwapCoin, type DepositSwapCoin } from './deposit-swaps/coins.ts';
 export { swapCostPercent, type PricedAmount } from './deposit-swaps/cost.ts';
-export { DirectSwapQuotes, type DirectSwapOptions } from './deposit-swaps/direct-swap.ts';
+export {
+  compareSwapWays,
+  keptFeeBps,
+  SWAP_COMPARISON_DAYS,
+  SWAP_FEE_BPS,
+  type SwapQuoteHistory,
+  type SwapWay,
+  type SwapWayKind,
+} from './deposit-swaps/comparison.ts';
+export { DIRECT_SWAP, DirectSwapQuotes, type DirectSwapOptions } from './deposit-swaps/direct-swap.ts';
 export {
   DepositSwapRefusedError,
   rankDepositSwapQuotes,

@@ -5,6 +5,8 @@ import {
   DepositSwapRefusedError,
   divideDecimals,
   parseUnits,
+  SWAP_COMPARISON_DAYS,
+  SWAP_FEE_BPS,
   type AssetId,
   type DecimalString,
   type DepositSwapCoin,
@@ -22,9 +24,7 @@ import { errorText, log } from '../log.ts';
 
 const HOUR = 3_600_000;
 /** From the first round that was saved. */
-const COMPARISON_MS = 7 * 24 * HOUR;
-/** Our fee as it would be, inside the quotes of the services that can take one. */
-const APP_FEE_BPS = 40;
+const COMPARISON_MS = SWAP_COMPARISON_DAYS * 24 * HOUR;
 /** Places of a coin in the amount asked: some services take no more. */
 const MAX_AMOUNT_DECIMALS = 8;
 const MAX_DETAIL = 300;
@@ -95,7 +95,7 @@ async function askEveryone(swap: Swap, deps: SwapQuoteDependencies): Promise<Swa
   const askedAt = new Date(deps.clock.now());
   return Promise.all(
     deps.quoters.map(async (quoter) => {
-      const appFeeBps = quoter.takesAppFee ? APP_FEE_BPS : 0;
+      const appFeeBps = quoter.takesAppFee ? SWAP_FEE_BPS : 0;
       const answer = await ask(quoter, { swap, sellAmount, appFeeBps, addresses: deps.addresses });
       return {
         provider: quoter.id,
