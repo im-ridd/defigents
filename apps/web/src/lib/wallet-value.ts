@@ -60,6 +60,12 @@ export function perpSummary(
   return { value, ...perpNote(read) };
 }
 
+/** The accounts with something in them before the empty ones, otherwise in the order given. */
+export function fundedFirst<T extends { readonly summary: Pick<PerpSummary, 'value'> }>(venues: readonly T[]): T[] {
+  const funded = ({ summary }: T): boolean => (summary.value ?? 0) > 0;
+  return [...venues.filter(funded), ...venues.filter((v) => !funded(v))];
+}
+
 /**
  * A perp account's profit in dollars (3-10f): what the closed positions made after fees and
  * funding, plus the PnL of those still open. Undefined while either is read; null without them.

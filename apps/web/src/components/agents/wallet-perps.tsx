@@ -9,16 +9,15 @@ import type {
   VenueAccountResponse,
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useRef, type JSX } from 'react';
-import { WIDE } from '@/components/bots/choices.tsx';
 import { KeptSection, useVisited } from '@/components/swipe-sections.tsx';
-import { Toggle } from '@/components/ui.tsx';
 import type { Money } from '@/lib/money.tsx';
 import { useChoicePreference } from '@/lib/preferences.ts';
 import { useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { useVenueApi } from '@/lib/venue-api.ts';
 import { hasAccount, PERP_VENUES, type PerpVenue } from '@/lib/venues.ts';
-import { perpProfits, perpProfitUsd, perpSummary, perpValue, type PerpSummary } from '@/lib/wallet-value.ts';
+import { perpProfits, perpProfitUsd, perpSummary, type PerpSummary } from '@/lib/wallet-value.ts';
 import { PerpSection } from './perp-section.tsx';
+import { VenuePicker } from './venue-picker.tsx';
 
 /** A wallet's account on one venue, as the page reads it. */
 interface PerpAccount {
@@ -98,32 +97,6 @@ export function useWalletPerps(tenantId: string, wallet: ManagedWalletView): Wal
 
 const VENUE_KEYS: readonly AccountVenueSlug[] = Object.values(PERP_VENUES).map((v) => v.slug);
 
-/** The exchange whose account shows, each with what the wallet holds there; nothing to pick with one. */
-function VenuePicker({
-  accounts,
-  value,
-  money,
-  onChange,
-}: Readonly<{
-  accounts: readonly PerpAccount[];
-  value: AccountVenueSlug;
-  money: Money;
-  onChange: (venue: AccountVenueSlug) => void;
-}>): JSX.Element | null {
-  if (accounts.length < 2) return null;
-  const worth = ({ data }: ApiData<VenueAccountResponse>): string =>
-    data ? ` · ${money.format(String(perpValue(data)))}` : '';
-  return (
-    <Toggle
-      label="Exchange"
-      options={accounts.map((a) => ({ value: a.venue.slug, label: `${a.venue.name}${worth(a.account)}` }))}
-      value={value}
-      onChange={onChange}
-      className={WIDE}
-    />
-  );
-}
-
 /**
  * The perp section of a managed wallet's page: its account on the exchange picked (Agents 8-3), the
  * choice kept for the next visit. Each account stays mounted once opened; only the one in view is
@@ -156,7 +129,16 @@ export function PerpAccounts({
   const visited = useVisited(shown, VENUE_KEYS);
   return (
     <div className="space-y-5">
-      <VenuePicker accounts={accounts} value={shown} money={money} onChange={setChosen} />
+      <VenuePicker
+        venues={accounts.map(({ venue: { slug, name }, account }) => ({
+          slug,
+          name,
+          summary: perpSummary([{ venue: name, account }]),
+        }))}
+        value={shown}
+        money={money}
+        onChange={setChosen}
+      />
       {accounts.map(({ venue, account }) => (
         <KeptSection key={venue.slug} shown={shown === venue.slug} visited={visited.has(venue.slug)}>
           <PerpSection

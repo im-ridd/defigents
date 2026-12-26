@@ -1,7 +1,15 @@
 import type { VenuePositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import { steadyMinHeight } from './use-steady-height.ts';
-import { perpProfits, perpProfitUsd, perpSummary, perpValue, walletTotal, withVenues } from './wallet-value.ts';
+import {
+  fundedFirst,
+  perpProfits,
+  perpProfitUsd,
+  perpSummary,
+  perpValue,
+  walletTotal,
+  withVenues,
+} from './wallet-value.ts';
 
 const position: VenuePositionView = {
   market: 'venue:hyperliquid/perp:BTC',
@@ -61,6 +69,14 @@ describe('wallet value', () => {
     expect(perpProfits([1.5, null, -0.5])).toBe(1);
     expect(perpProfits([null])).toBeNull();
     expect(perpProfits([1.5, undefined])).toBeUndefined();
+  });
+});
+
+describe('the exchanges to pick from', () => {
+  it('puts the accounts with funds first, and keeps the given order otherwise', () => {
+    const venue = (name: string, value: number | null | undefined) => ({ name, summary: { value } });
+    const venues = [venue('A', 0), venue('B', 12), venue('C', undefined), venue('D', null), venue('E', 90)];
+    expect(fundedFirst(venues).map((v) => v.name)).toEqual(['B', 'E', 'A', 'C', 'D']);
   });
 });
 
