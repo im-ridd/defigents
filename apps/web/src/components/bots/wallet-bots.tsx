@@ -1,6 +1,6 @@
 'use client';
 
-import type { BotView } from '@defigents/api-contract';
+import type { AgentsStatusResponse, BotView, ManagedWalletView } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, type JSX } from 'react';
 import { Alert, Card } from '@/components/ui.tsx';
@@ -10,6 +10,7 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { PausedBots } from './paused-bots.tsx';
 import { BotBadges, Result, resultPercent } from './parts.tsx';
 
 const POLL_MS = 30_000;
@@ -45,17 +46,27 @@ function note(bots: readonly BotView[]): string {
 /** The bots that use a managed wallet, on its page; nothing while there are none. */
 export function WalletBots({
   tenantId,
-  walletId,
-}: Readonly<{ tenantId: string; walletId: string }>): JSX.Element | null {
+  wallet,
+  status,
+}: Readonly<{ tenantId: string; wallet: ManagedWalletView; status: AgentsStatusResponse }>): JSX.Element | null {
   const { me } = useSession();
   const load = useCallback(() => api.bots(tenantId), [tenantId]);
   const { data, error, reload } = useApiData(load, cacheKey('bots', tenantId));
   usePoll(reload, POLL_MS, true);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  const bots = activeBots(data?.bots ?? [], walletId);
+  const bots = activeBots(data?.bots ?? [], wallet.id);
   if (data === undefined || bots.length === 0) return null;
   return (
     <Card title="Bots" description={note(bots)}>
+      <PausedBots
+        tenantId={tenantId}
+        status={status}
+        wallets={[wallet]}
+        bots={bots}
+        onChanged={() => {
+          reload().catch(() => undefined);
+        }}
+      />
       <ul className="divide-y divide-zinc-800">
         {bots.map((bot) => (
           <BotRow key={bot.id} bot={bot} lab={me.operator && onTrial(bot, data.strategies)} />

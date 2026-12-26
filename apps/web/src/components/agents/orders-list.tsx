@@ -119,8 +119,64 @@ function OrderRow({
 }
 
 const PAST_SHOWN = 5;
+/** What is over cannot be cancelled. */
+const noCancel = (): void => undefined;
 
-/** The wallet's orders: the live ones, to move or cancel, then the last ones done. */
+/** The orders that are over, folded to their number until asked for: the last ones first. */
+function PastOrders({
+  orders,
+  carriers,
+}: Readonly<{
+  orders: readonly TradeOrderView[];
+  carriers: ReadonlyMap<string, TradeOrderView>;
+}>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const [all, setAll] = useState(false);
+  const shown = all ? orders : orders.slice(0, PAST_SHOWN);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((now) => !now);
+        }}
+        className="flex w-full items-center justify-between gap-3 py-2 text-xs font-medium tracking-wide text-zinc-400 uppercase hover:text-zinc-100"
+      >
+        Past orders ({orders.length})
+        <span aria-hidden className={cn('text-base text-zinc-500 transition', open ? 'rotate-90' : '')}>
+          ›
+        </span>
+      </button>
+      {open ? (
+        <>
+          <ul className="divide-y divide-zinc-800 opacity-80">
+            {shown.map((o) => (
+              <OrderRow
+                key={o.id}
+                order={o}
+                carrier={carriers.get(o.id)}
+                movable={false}
+                actions={undefined}
+                onCancel={noCancel}
+              />
+            ))}
+          </ul>
+          <ShowMore
+            hidden={orders.length - shown.length}
+            open={all}
+            onToggle={() => {
+              setAll((now) => !now);
+            }}
+            what="orders"
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** The wallet's orders: the live ones, to move or cancel, then the ones done, folded. */
 export function OrdersList({
   orders,
   actions,
@@ -128,13 +184,11 @@ export function OrdersList({
   orders: readonly TradeOrderView[];
   actions: OrderActions | undefined;
 }>): JSX.Element {
-  const [allPast, setAllPast] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (orders.length === 0) return <p className="text-sm text-zinc-500">No orders yet.</p>;
   const { rows, latestCarrier } = groupOrders(orders);
   const live = rows.filter(isLive);
   const past = rows.filter((o) => !isLive(o));
-  const shownPast = allPast ? past : past.slice(0, PAST_SHOWN);
   const cancel = (id: string): void => {
     setError(null);
     actions?.cancel(id).catch((failure: unknown) => {
@@ -160,31 +214,7 @@ export function OrdersList({
       ) : (
         <p className="text-sm text-zinc-500">No open orders.</p>
       )}
-      {past.length > 0 ? (
-        <div>
-          <h3 className="pt-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Past orders</h3>
-          <ul className="divide-y divide-zinc-800 opacity-80">
-            {shownPast.map((o) => (
-              <OrderRow
-                key={o.id}
-                order={o}
-                carrier={latestCarrier.get(o.id)}
-                movable={false}
-                actions={undefined}
-                onCancel={cancel}
-              />
-            ))}
-          </ul>
-          <ShowMore
-            hidden={past.length - shownPast.length}
-            open={allPast}
-            onToggle={() => {
-              setAllPast((open) => !open);
-            }}
-            what="orders"
-          />
-        </div>
-      ) : null}
+      {past.length > 0 ? <PastOrders orders={past} carriers={latestCarrier} /> : null}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import type {
   BotsResponse,
   BotTradeView,
   BotView,
+  ManagedWalletView,
 } from '@defigents/api-contract';
 import type { ChartLevel } from './price-chart.ts';
 
@@ -35,6 +36,18 @@ export function modeTotals(bots: readonly BotView[], mode: BotMode): ModeTotals 
 export function activeBots(bots: readonly BotView[], walletId?: string): BotView[] {
   const active = bots.filter((b) => b.status !== 'stopped' && (walletId === undefined || b.walletId === walletId));
   return [...active.filter((b) => b.mode === 'live'), ...active.filter((b) => b.mode === 'paper')];
+}
+
+/** The simulated bots that are paused: those that can start again now, and how many wait for their wallet. */
+export function pausedPaperBots(
+  bots: readonly BotView[],
+  { agentsPaused, wallets }: { agentsPaused: boolean; wallets: readonly Pick<ManagedWalletView, 'id' | 'pausedAt'>[] },
+): { ready: BotView[]; held: number } {
+  const paused = bots.filter((b) => b.mode === 'paper' && b.status === 'paused');
+  const stopped = new Set(wallets.filter((w) => w.pausedAt !== null).map((w) => w.id));
+  // The engine pauses again at once a bot resumed while its wallet is still paused.
+  const ready = agentsPaused ? [] : paused.filter((b) => !stopped.has(b.walletId));
+  return { ready, held: paused.length - ready.length };
 }
 
 /** "1 live bot · 3 paper bots": those not stopped; empty without any. */

@@ -850,7 +850,7 @@ export function AgentWallet({
           />
         </KeptSection>
       )}
-      <WalletBots tenantId={tenantId} walletId={wallet.id} />
+      <WalletBots tenantId={tenantId} wallet={wallet} status={status} />
       <ValueCard tenantId={tenantId} walletId={wallet.id} money={money} />
       <OpenSheets
         open={open}

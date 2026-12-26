@@ -11,6 +11,7 @@ import {
   mandateDue,
   modeTotals,
   onTrial,
+  pausedPaperBots,
   tradeMarks,
   waitingEntries,
 } from './bots.ts';
@@ -70,6 +71,19 @@ describe('the bots of a workspace', () => {
     expect(activeBots(bots, BOT.walletId).map((b) => b.id)).toEqual(['live', BOT.id]);
     expect(botCount(bots)).toBe('1 live bot · 2 paper bots');
     expect(botCount([])).toBe('');
+  });
+
+  it('starts again together the simulated bots a pause left still, not the live ones nor those still held', () => {
+    const paused: BotView = { ...BOT, status: 'paused' };
+    const other: BotView = { ...paused, id: 'other', walletId: 'w2' };
+    const live: BotView = { ...paused, id: 'live', mode: 'live' };
+    const wallets = [
+      { id: BOT.walletId, pausedAt: null },
+      { id: 'w2', pausedAt: '2026-12-26T21:42:00.000Z' },
+    ];
+    const bots = [{ ...BOT, id: 'running' }, paused, other, live];
+    expect(pausedPaperBots(bots, { agentsPaused: false, wallets })).toEqual({ ready: [paused], held: 1 });
+    expect(pausedPaperBots(bots, { agentsPaused: true, wallets })).toEqual({ ready: [], held: 2 });
   });
 
   it('calls a trial only what is simulated on a strategy not published', () => {

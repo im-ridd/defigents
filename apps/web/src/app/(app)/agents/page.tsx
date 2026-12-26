@@ -11,6 +11,7 @@ import { ManagedWallets } from '@/components/agents/wallets.tsx';
 import { WithdrawalAddresses } from '@/components/agents/withdrawal-addresses.tsx';
 import { BotsTab } from '@/components/bots/bots-tab.tsx';
 import { Lab } from '@/components/bots/lab.tsx';
+import { PausedBots } from '@/components/bots/paused-bots.tsx';
 import { KeptSection, SwipeSections, useVisited } from '@/components/swipe-sections.tsx';
 import { Alert, Page } from '@/components/ui.tsx';
 import { managedValues, readWalletsOf } from '@/lib/agents.ts';
@@ -114,6 +115,9 @@ function Agents(): JSX.Element {
       </Page>
     );
   }
+  const reloadBots = (): void => {
+    bots.reload().catch(() => undefined);
+  };
   const values = portfolio.data && read.data ? managedValues(portfolio.data, read.data.wallets) : undefined;
   const allBots = bots.data?.bots ?? [];
   const strategies = bots.data?.strategies ?? [];
@@ -157,18 +161,36 @@ function Agents(): JSX.Element {
           </div>
         </KeptSection>
         <KeptSection shown={tab === 'bots'} visited={visited.has('bots')}>
-          <BotsTab
-            tenantId={tenantId}
-            canManage={status.data.canManage}
-            bots={bots}
-            shown={shownBots}
-            onWallets={toWallets}
-            onLab={toLab}
-          />
+          <div className="space-y-6">
+            <PausedBots
+              tenantId={tenantId}
+              status={status.data}
+              wallets={wallets.data.wallets}
+              bots={shownBots}
+              onChanged={reloadBots}
+            />
+            <BotsTab
+              tenantId={tenantId}
+              canManage={status.data.canManage}
+              bots={bots}
+              shown={shownBots}
+              onWallets={toWallets}
+              onLab={toLab}
+            />
+          </div>
         </KeptSection>
         {me.operator ? (
           <KeptSection shown={tab === 'lab'} visited={visited.has('lab')}>
-            <Lab tenantId={tenantId} />
+            <div className="space-y-6">
+              <PausedBots
+                tenantId={tenantId}
+                status={status.data}
+                wallets={wallets.data.wallets}
+                bots={allBots.filter((b) => onTrial(b, strategies))}
+                onChanged={reloadBots}
+              />
+              <Lab tenantId={tenantId} />
+            </div>
           </KeptSection>
         ) : null}
       </SwipeSections>
