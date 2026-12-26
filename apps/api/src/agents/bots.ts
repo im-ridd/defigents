@@ -76,11 +76,10 @@ const ORDERS_SHOWN = 50;
 
 type Listed = ReadonlyMap<string, ListedMarket>;
 
-/** The venues as the start of a bot offers them. */
-const VENUE_CHOICES: BotsResponse['venues'] = accountVenue.options.map((slug) => ({
-  slug,
-  modes: [...servedVenue(slug).botModes],
-}));
+/** The venues as the start of a bot offers them: those where bots trade. */
+const VENUE_CHOICES: BotsResponse['venues'] = accountVenue.options
+  .map((slug) => ({ slug, modes: [...servedVenue(slug).botModes] }))
+  .filter(({ modes }) => modes.length > 0);
 
 /** The venue as a live bot needs it: the wallet ready to trade and the market now (Agents 4-7). */
 export interface BotVenue {
@@ -161,7 +160,9 @@ function botAlert(bot: BotView, stage: BotStage, reason: string | null, wallet =
 const coinOf = (row: BotRow): string => botParamsView.parse(row.params).market;
 
 function accountsOf(wallet: BotWalletRow): AccountVenueSlug[] {
-  return SERVED_VENUES.filter((v) => venueAccount(v, wallet) !== null).map((v) => accountVenue.parse(v.slug));
+  return SERVED_VENUES.filter((v) => v.botModes.length > 0 && venueAccount(v, wallet) !== null).map((v) =>
+    accountVenue.parse(v.slug),
+  );
 }
 
 /** A bot as the pages show it, with what became of its strategy's version. */

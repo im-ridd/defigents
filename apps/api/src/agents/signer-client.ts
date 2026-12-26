@@ -88,13 +88,15 @@ export interface VenueApproval {
   agentAddress: string;
   /** The key signs nothing until `confirmVenueAgent`: only once the venue took every action. */
   pending: boolean;
+  /** None where the wallet registers the key with a transaction of its own (`signVenueCall`). */
   actions: SignedVenueAction[];
 }
 
-export interface SignedVenueDeposit {
+/** A transaction with a venue, to broadcast. */
+export interface SignedVenueTransaction {
   signed: string;
   hash: string;
-  /** USDC base units, as the signer read the transaction. */
+  /** USDC base units, as the signer read the transaction; zero when it moves none. */
   amount: string;
 }
 
@@ -121,7 +123,12 @@ export interface Signer {
   /** `amount` USDC (a decimal) between the spot and the perp balances of the same account. */
   signVenueClassTransfer(ref: VenueRef, amount: string, toPerp: boolean): Promise<SignedVenueAction>;
   /** USDC to the venue's bridge (Hyperliquid) or program (Pacifica), built by the worker. */
-  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit>;
+  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueTransaction>;
+  /**
+   * A transaction of the wallet itself on a venue that takes no signed actions (Imperial): USDC back
+   * to the wallet, or the key that may trade for it. Built by the worker, read again by the signer.
+   */
+  signVenueCall(ref: VenueRef, kind: 'withdraw' | 'trading-key', transaction: string): Promise<SignedVenueTransaction>;
 }
 
 /** The signer answered something this client does not expect: a bug or a wrong token, never the user's fault. */
@@ -145,6 +152,7 @@ export const noSigner: Signer = {
   signVenueWithdraw: () => Promise.reject(notConfigured()),
   signVenueClassTransfer: () => Promise.reject(notConfigured()),
   signVenueDeposit: () => Promise.reject(notConfigured()),
+  signVenueCall: () => Promise.reject(notConfigured()),
 };
 
 function notConfigured(): SignerUnavailableError {
@@ -171,6 +179,11 @@ const signedVenueAction = z.object({
     z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/),
   ]),
   expiresAfter: z.number().int().positive().nullable(),
+});
+const signedVenueTransaction = z.object({
+  signed: z.string().min(1),
+  hash: z.string().min(1),
+  amount: z.string().regex(/^\d+$/),
 });
 /** A trading key's address: EVM in lowercase, or Solana's base58. */
 const keyAddress = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/);
@@ -354,7 +367,7 @@ export class HttpSigner implements Signer {
       '/venues/agent',
       ref,
       WALLET_TIMEOUT_MS,
-      z.object({ agentAddress: keyAddress, pending: z.boolean(), actions: z.array(signedVenueAction).min(1).max(30) }),
+      z.object({ agentAddress: keyAddress, pending: z.boolean(), actions: z.array(signedVenueAction).max(30) }),
     );
   }
 
@@ -370,13 +383,12 @@ export class HttpSigner implements Signer {
     return this.#call('/sign/venue-class-transfer', { ...ref, amount, toPerp }, WALLET_TIMEOUT_MS, signedVenueAction);
   }
 
-  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit> {
-    return this.#call(
-      '/sign/venue-deposit',
-      { ...ref, transaction },
-      WALLET_TIMEOUT_MS,
-      z.object({ signed: z.string().min(1), hash: z.string().min(1), amount: z.string().regex(/^\d+$/) }),
-    );
+  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueTransaction> {
+    return this.#call('/sign/venue-deposit', { ...ref, transaction }, WALLET_TIMEOUT_MS, signedVenueTransaction);
+  }
+
+  signVenueCall(ref: VenueRef, kind: 'withdraw' | 'trading-key', transaction: string): Promise<SignedVenueTransaction> {
+    return this.#call('/sign/venue-call', { ...ref, kind, transaction }, WALLET_TIMEOUT_MS, signedVenueTransaction);
   }
 
   async #call<S extends z.ZodType>(

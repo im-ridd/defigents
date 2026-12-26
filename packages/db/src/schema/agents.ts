@@ -179,6 +179,11 @@ export const agentOperations = pgTable(
     /** CAIP-2 chain and CAIP-19 asset. */
     chainId: text('chain_id').notNull(),
     assetId: text('asset_id').notNull(),
+    /**
+     * The venue a deposit goes to or a withdrawal comes from (ADR 0057). Null for a plain transfer, and
+     * for the moves of when each chain had one venue (`venueOfMove`).
+     */
+    venue: text('venue'),
     amount: numeric('amount', { precision: 78, scale: 0 }),
     destination: text('destination').notNull(),
     /** Expected cost in the chain's coin, base units. */

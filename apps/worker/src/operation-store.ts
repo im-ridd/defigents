@@ -64,8 +64,8 @@ async function transferAlert(
   outcome: 'confirmed' | 'failed' | 'dropped',
 ): Promise<TransferFinishedAlert | undefined> {
   const facts = await operationFacts(tx, operationId);
-  // A deposit that left the wallet is told when the venue credits it (ADR 0055).
-  if (facts === undefined || (facts.kind === 'venue-deposit' && outcome === 'confirmed')) return undefined;
+  // USDC to a venue or back is told when it shows on the other side (ADR 0055).
+  if (facts === undefined || (facts.kind !== 'transfer' && outcome === 'confirmed')) return undefined;
   const { wallet, amount, symbol, network } = facts;
   return { kind: 'agents.transfer.finished', data: { outcome, wallet, amount, symbol, network } };
 }

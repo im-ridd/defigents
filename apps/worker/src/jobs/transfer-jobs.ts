@@ -7,7 +7,7 @@ import {
   type VenueAccounts,
   type VenueAdapter,
   type VenueCandles,
-  type VenueDepositCalls,
+  type VenueCalls,
 } from '@defigents/core';
 import {
   AGENTS_JOB,
@@ -24,8 +24,8 @@ import { firstAnswer } from './chain-answer.ts';
 import type { LiveWallets } from './live-wallets.ts';
 import { chainTransactionStatus, prepareSwap, quoteSwap, type SwapJobDeps } from './swap-jobs.ts';
 import { FIRST_ARRIVAL_LOOK_MS, trackArrival, type VenueArrivalDeps, type VenueMoveStore } from './venue-arrivals.ts';
-import { prepareVenueDeposit } from './venue-deposit-jobs.ts';
 import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
+import { prepareVenueMove } from './venue-move-jobs.ts';
 
 /**
  * Transfers of managed wallets (Agents 2, ADR 0039) on the worker's side: it holds the RPC keys, so
@@ -52,7 +52,7 @@ export interface OperationStore {
   finish(ref: OperationRef, status: Exclude<TransferStatus, 'pending'>): Promise<void>;
 }
 
-/** A transfer, or USDC to a venue; a venue's withdrawal has no transaction of ours to follow. */
+/** A transfer, or USDC to a venue or back; most venues pay a withdrawal themselves, without one of ours to follow. */
 type AgentOperationKind = 'transfer' | 'venue-deposit' | 'venue-withdraw';
 
 export interface TransferJobDeps {
@@ -60,7 +60,7 @@ export interface TransferJobDeps {
   readonly store: OperationStore;
   /** Schedules the next round of following an operation. */
   readonly schedule: (data: TrackTransferData, delayMs: number) => Promise<void>;
-  /** Starts looking for a deposit in the account on the venue, once it is final on chain (ADR 0052). */
+  /** Starts looking for USDC on the other side, once its transaction is final on chain (ADR 0052). */
   readonly scheduleArrival: VenueArrivalDeps['scheduleArrival'];
   /** Fresh balances and history for the workspace once a transfer landed. */
   readonly refresh: (tenantId: string) => Promise<void>;
@@ -73,8 +73,8 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly venues: readonly VenueAdapter[];
   /** Venues' candles (Agents 3-10c), one adapter per venue and network. */
   readonly venueCandles: readonly VenueCandles[];
-  /** Venues that take deposits through their own program (Agents 8-3). */
-  readonly venueDeposits: readonly VenueDepositCalls[];
+  /** Venues reached through their own program (Agents 8-3, 9-4). */
+  readonly venueCalls: readonly VenueCalls[];
   /** Swap routes and the chains' calls (Agents 3-8). */
   readonly swaps: Omit<SwapJobDeps, 'transfers'>;
   /** The managed wallets whose page is open (ADR 0052). */
@@ -147,7 +147,7 @@ export async function trackTransfer(deps: TransferJobDeps, data: unknown): Promi
     }
     return status;
   }
-  if (status === 'confirmed' && operation.kind === 'venue-deposit') {
+  if (status === 'confirmed' && operation.kind !== 'transfer') {
     await deps.scheduleArrival({ ...ref, round: 0 }, FIRST_ARRIVAL_LOOK_MS);
   }
   await deps.store.finish(ref, status);
@@ -167,8 +167,8 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return trackTransfer(deps, job.data);
       case AGENTS_JOB.trackArrival:
         return trackArrival(deps, job.data);
-      case AGENTS_JOB.prepareVenueDeposit:
-        return prepareVenueDeposit({ deposits: deps.venueDeposits, calls: deps.swaps.calls }, job.data);
+      case AGENTS_JOB.prepareVenueMove:
+        return prepareVenueMove({ venues: deps.venueCalls, calls: deps.swaps.calls }, job.data);
       case AGENTS_JOB.submitVenueAction:
         return submitVenueAction(deps.venueAccounts, job.data);
       case AGENTS_JOB.readVenueAccount:

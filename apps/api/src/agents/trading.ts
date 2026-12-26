@@ -22,12 +22,16 @@ import {
   buildTicket,
   checkCloseAt,
   checkGuard,
+  checkWholeClose,
+  checkWholeExits,
+  checkWholeTicket,
   closedPositions,
   closeTicket,
   compareDecimals,
   decimal,
   DEFAULT_TICKET_OPTIONS,
   InvalidOrderError,
+  isFinalStatus,
   isManagedType,
   MARKET_CANDLE_MS,
   goesOnFirst,
@@ -45,6 +49,7 @@ import {
   type Instrument,
   type MarketCandleInterval,
   type OrderIntent,
+  type OrderStatus,
   type Ticket,
   type TicketExit,
   type TradingExitsAlert,
@@ -373,6 +378,8 @@ export class TradingService {
   ): Promise<PlacedOrderResponse> {
     const walletId = wallet.row.id;
     this.#checkValue(venue, instrument, ticket);
+    checkWholeTicket(venue, ticket);
+    await this.#checkOnlyOne(ctx, venue, wallet, instrument, replaces);
     const mandate = ticketMandate(randomUUID(), instrument, ticket, leverage, this.#later(MANDATE_TTL_MS));
     const entryId = randomUUID();
     const orders: NewTradeOrder[] = [
@@ -415,6 +422,34 @@ export class TradingService {
     return { orders: rows.map(tradeOrderView) };
   }
 
+  /**
+   * Where a position is opened by one order (`TradingVenue.wholePositions`): no second one on a market
+   * with a position, or with an entry that waits. The engine looks again before it sends.
+   */
+  async #checkOnlyOne(
+    ctx: TenantContext,
+    venue: TradingVenue,
+    wallet: VenueWallet,
+    { market, symbol }: Instrument,
+    replaces: MovedOrder | undefined,
+  ): Promise<void> {
+    if (!venue.wholePositions) return;
+    const { repository, network, gateway } = this.#deps;
+    const [orders, { positions }] = await Promise.all([
+      repository.orders(ctx, wallet.row.id, venue.venue, network),
+      gateway.account({ venue: venue.venue, network, account: wallet.account }),
+    ]);
+    const waiting = orders.some(
+      (o) =>
+        o.market === market && !o.reduceOnly && o.id !== replaces?.orderId && !isFinalStatus(o.status as OrderStatus),
+    );
+    if (waiting || positions.some((p) => p.asset === market)) {
+      throw new InvalidOrderError(
+        `On ${venue.name} one order opens a position: close the one on ${symbol}, or cancel its order, first`,
+      );
+    }
+  }
+
   /** Closes the position on a market, whole or a share of it, with a reduce-only order at the market or at a limit. */
   async close(session: SessionContext, at: VenueWalletPath, body: ClosePositionBody): Promise<PlacedOrderResponse> {
     const { walletId } = at;
@@ -425,7 +460,9 @@ export class TradingService {
     const { instrument, mark } = await this.#market(venue, body.market);
     const open = { side: position.side, size: abs(decimal(position.size)) };
     const limitPrice = optionalDecimal(body.price);
-    const ticket = closeTicket(instrument, mark, open, { percent: body.percent, limitPrice });
+    const input = { percent: body.percent, limitPrice };
+    checkWholeClose(venue, input);
+    const ticket = closeTicket(instrument, mark, open, input);
     const orders = exitOrders([{ intent: ticket.entry, withEntry: false }], null);
     return this.#reduce(ctx, walletId, instrument, {
       orders,
@@ -481,12 +518,9 @@ export class TradingService {
     await this.#requireTrading(ctx, walletId, venue);
     const position = await this.#position(venue, wallet.account, body.market);
     const { instrument, mark } = await this.#market(venue, body.market);
-    const exits = protectPosition(
-      instrument,
-      mark,
-      { side: position.side, size: abs(decimal(position.size)) },
-      exitInput(body, this.#now()),
-    );
+    const open = { side: position.side, size: abs(decimal(position.size)) };
+    const exits = protectPosition(instrument, mark, open, exitInput(body, this.#now()));
+    checkWholeExits(venue, exits, open.size);
     const orders = exitOrders(exits, null);
     return this.#reduce(ctx, walletId, instrument, {
       orders,

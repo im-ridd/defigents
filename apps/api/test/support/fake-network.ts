@@ -4,7 +4,7 @@ import type {
   BroadcastTransferResult,
   PrepareTransferData,
   PrepareTransferResult,
-  PrepareVenueDepositData,
+  PrepareVenueMoveData,
   ReadVenueAccountData,
   ReadVenueAccountResult,
   ReadVenueCandlesData,
@@ -51,15 +51,18 @@ export class FakeTransferNetwork implements TransferNetwork {
     return Promise.resolve({ status: 'ready', amount, fee: '21', maxFee: '42', transaction });
   }
 
-  readonly deposits: PrepareVenueDepositData[] = [];
+  readonly moves: PrepareVenueMoveData[] = [];
 
-  /** A deposit through a venue's program: the "transaction" names the venue it pays. */
-  prepareDeposit(data: PrepareVenueDepositData): Promise<PrepareTransferResult> {
-    this.deposits.push(data);
+  /** A call to a venue's program: the "transaction" says what it does there. */
+  prepareVenueMove(data: PrepareVenueMoveData): Promise<PrepareTransferResult> {
+    this.moves.push(data);
     if (this.prepareAnswer === 'down') return Promise.reject(new TransfersUnavailableError());
     if (this.prepareAnswer) return Promise.resolve(this.prepareAnswer);
-    const transaction = JSON.stringify({ to: data.venue, token: null, amount: data.amount });
-    return Promise.resolve({ status: 'ready', amount: data.amount, fee: '21', maxFee: '42', transaction });
+    const { move, venue, account } = data;
+    const amount = move.kind === 'trading-key' ? '0' : move.amount;
+    const to = move.kind === 'trading-key' ? `${account} ${move.address ?? 'nobody'}` : venue;
+    const transaction = JSON.stringify({ to, token: null, amount });
+    return Promise.resolve({ status: 'ready', amount, fee: '21', maxFee: '42', transaction });
   }
 
   broadcast(data: BroadcastTransferData): Promise<BroadcastTransferResult | undefined> {
@@ -87,6 +90,8 @@ export class FakeVenueGateway implements VenueGateway {
   readonly reads: ReadVenueAccountData[] = [];
   /** Withdrawals the worker was asked to follow until they are paid. */
   readonly followed: string[] = [];
+  /** What each account holds as margin. */
+  marginUsed = '50.5';
   /** Overrides the answer to `submit` (`unknown`: no answer in time). */
   submitAnswer: SubmitVenueActionResult | 'unknown' | undefined;
   /** The type of action the venue refuses; the others go through. */
@@ -145,6 +150,17 @@ export class FakeVenueGateway implements VenueGateway {
       closeOnly: 'Only coins are traded on Pacifica from here',
       mark: '200',
     },
+    {
+      asset: 'venue:imperial/perp:ZEC',
+      symbol: 'ZEC',
+      venueRef: 'ZEC',
+      kind: 'perp',
+      lot: '0.001',
+      price: { kind: 'tick', tick: '0.001' },
+      minNotional: '15',
+      maxLeverage: 49,
+      mark: '800',
+    },
   ];
 
   markets(data: ReadVenueMarketsData): Promise<ReadVenueMarketsResult> {
@@ -194,7 +210,7 @@ export class FakeVenueGateway implements VenueGateway {
     return Promise.resolve({
       equity: this.equity,
       withdrawable: '200',
-      marginUsed: '50.5',
+      marginUsed: this.marginUsed,
       spotQuote: this.spotQuote,
       positions: this.positions.filter((p) => isOn(data.venue, p)),
       tradingKeys: data.venue === 'venue:pacifica' ? null : this.#listed(agent),
@@ -203,6 +219,13 @@ export class FakeVenueGateway implements VenueGateway {
 
   #listed(agent: { address: string; validUntil: number | null } | undefined) {
     return agent ? [{ name: 'defigents', ...agent }] : [];
+  }
+
+  /** The key a transaction of the wallet named (Imperial), or none. */
+  register(transaction: string): void {
+    const [account = '', address = ''] = (JSON.parse(transaction) as { to: string }).to.split(' ');
+    if (address === 'nobody') this.#agents.delete(account);
+    else this.approve(account, address);
   }
 
   /** The approval of a trading key lands on the account it was signed for. */

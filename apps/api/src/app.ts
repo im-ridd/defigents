@@ -171,6 +171,8 @@ export interface AppDeps {
   walletLooker?: WalletLooker;
   /** Clock override for tests. */
   now?: () => Date;
+  /** Tests do not wait for a chain. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 const BODY_LIMIT = 64 * 1024;
@@ -426,8 +428,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     access: agentsAccess,
     signer,
     gateway: deps.venueGateway ?? noVenueGateway,
+    transfers,
+    chains: deps.transferNetwork ?? noTransferNetwork,
     network: config.venueNetwork,
     ...clock,
+    ...(deps.sleep ? { sleep: deps.sleep } : {}),
   });
   const engineWaker = deps.engineWaker ?? (deps.redis ? new ValkeyEngineWaker(deps.redis) : quietWaker);
   const trading = new TradingService({

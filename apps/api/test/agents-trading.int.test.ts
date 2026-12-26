@@ -777,9 +777,11 @@ describe('emergencies (Agents 3-7b)', () => {
     expect(open.map((f) => [f.walletId, f.scope])).toEqual([
       [wallet.id, 'all'],
       [wallet.id, 'all'],
+      [wallet.id, 'all'],
     ]);
     expect(open.map((f) => f.venue).sort((a, b) => a.localeCompare(b))).toEqual([
       'venue:hyperliquid',
+      'venue:imperial',
       'venue:pacifica',
     ]);
     expect(await auditActions()).toEqual(expect.arrayContaining(['agents.paused', 'agents.flatten-all']));
@@ -896,5 +898,56 @@ describe('manual trading on Pacifica (Agents 8-4)', () => {
     const url = `${pacifica()}/candles?market=${encodeURIComponent(SOL)}&range=1w`;
     expectStatus(await alice.client.get(url), 200);
     expect(venue.candleReads.at(-1)).toMatchObject({ venue: 'venue:pacifica', market: SOL, interval: '1h' });
+  });
+});
+
+describe('manual trading on Imperial (Agents 9-4)', () => {
+  const ZEC = 'venue:imperial/perp:ZEC';
+  const imperial = (): string => `${agents()}/wallets/${wallet.id}/venues/imperial`;
+  const order = { market: ZEC, side: 'buy', size: '0.024', type: 'limit', price: '790', leverage: 3 };
+  const send = (body: Record<string, unknown>): Promise<ApiResponse> => alice.client.post(`${imperial()}/orders`, body);
+  const reasonOf = (response: ApiResponse): string => (response.body as { error: { message: string } }).error.message;
+
+  beforeAll(async () => {
+    // Its key is registered on the chain: here, as if it had been.
+    const ref = { tenantId: tenant, walletId: wallet.id, venue: 'venue:imperial', network: 'mainnet' } as const;
+    await signer.confirmVenueAgent(ref, (await signer.approveVenueAgent(ref)).agentAddress);
+  });
+
+  it('caps an order at 20 USDC until the first real ones, and has none under 15', async () => {
+    const markets = (await alice.client.get(`${imperial()}/markets`)).body as VenueMarketsResponse;
+    expect(markets).toMatchObject({ venue: 'venue:imperial', maxOrderNotional: '20' });
+    expect(errorCode(await send({ ...order, size: '0.03' }))).toBe('PLATFORM_LIMIT');
+    expect(errorCode(await send({ ...order, size: '0.01' }))).toBe('INVALID_ORDER');
+  });
+
+  it('opens a position with one order, and closes and protects all of it', async () => {
+    expect(reasonOf(await send({ ...order, postOnly: true }))).toContain('no post-only');
+    const half = [{ price: '1000', percent: 80 }];
+    expect(reasonOf(await send({ ...order, takeProfits: half }))).toContain('whole position');
+    const placedOne = await send({ ...order, stopLosses: [{ price: '700', percent: 100 }] });
+    expectStatus(placedOne, 201);
+    expect(reasonOf(await send(order))).toContain('one order opens a position');
+    const [entry] = (placedOne.body as PlacedOrderResponse).orders;
+    expectStatus(await alice.client.post(`${imperial()}/orders/${entry?.id ?? ''}/cancel`, {}), 200);
+
+    const before = venue.positions;
+    const held = {
+      side: 'long',
+      entryPrice: '790',
+      unrealizedPnl: '1',
+      leverage: '3',
+      liquidationPrice: null,
+    } as const;
+    venue.positions = [{ ...held, asset: ZEC, size: '0.024', value: '19' }];
+    expect(reasonOf(await send(order))).toContain('one order opens a position');
+    const close = (body: object) => alice.client.post(`${imperial()}/positions/close`, { market: ZEC, ...body });
+    expect(reasonOf(await close({ percent: 50 }))).toContain('closed whole');
+    expect(reasonOf(await close({ price: '900' }))).toContain('no closing limit');
+    expectStatus(await close({}), 201);
+    const stops = [{ price: '700', percent: 50 }];
+    const partial = await alice.client.post(`${imperial()}/positions/protect`, { market: ZEC, stopLosses: stops });
+    expect(errorCode(partial)).toBe('INVALID_ORDER');
+    venue.positions = before;
   });
 });

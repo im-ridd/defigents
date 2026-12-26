@@ -257,7 +257,7 @@ async function main(): Promise<void> {
       venueAccounts: services.venueAccounts,
       venues: services.venues,
       venueCandles: services.venueCandles,
-      venueDeposits: services.venueDeposits,
+      venueCalls: services.venueCalls,
       swaps: { routes: services.swapRoutes, calls: services.calls, now: () => new Date() },
       liveWallets,
       store: new PostgresOperationStore(database.db),

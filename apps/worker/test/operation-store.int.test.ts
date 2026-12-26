@@ -104,12 +104,15 @@ describe('PostgresOperationStore', () => {
     ]);
   });
 
-  it('leaves a deposit that left the wallet to its credit on the venue, and tells one that failed', async () => {
+  it('leaves USDC on its way to a venue or back to its arrival, and tells one that failed', async () => {
     await member.told();
-    for (const status of ['confirmed', 'failed'] as const) {
-      const operationId = await operation('sent', `0x${status}`, '25000000', 'venue-deposit');
-      await store.finish({ tenantId, operationId }, status);
+    for (const kind of ['venue-deposit', 'venue-withdraw']) {
+      for (const status of ['confirmed', 'failed'] as const) {
+        const operationId = await operation('sent', `0x${kind}-${status}`, '25000000', kind);
+        await store.finish({ tenantId, operationId }, status);
+      }
     }
-    expect((await member.told()).map((a) => a.data)).toEqual([expect.objectContaining({ outcome: 'failed' })]);
+    const failed = expect.objectContaining({ outcome: 'failed' }) as unknown;
+    expect((await member.told()).map((a) => a.data)).toEqual([failed, failed]);
   });
 });

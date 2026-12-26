@@ -23,6 +23,7 @@ import type { OperationRef } from './transfer-jobs.ts';
 /** A deposit that left the wallet, or a withdrawal the venue took or may have taken, not seen arriving yet. */
 export interface AwaitedOperation extends AwaitedMove {
   readonly kind: 'venue-deposit' | 'venue-withdraw';
+  readonly venue: ChainId;
   /** The chain the USDC moves on, and USDC there. */
   readonly chain: ChainId;
   readonly asset: AssetId;
@@ -107,7 +108,7 @@ async function lookFor(deps: VenueArrivalDeps, ref: OperationRef, move: AwaitedO
 async function credited(deps: VenueArrivalDeps, move: AwaitedOperation): Promise<Seen> {
   for (const accounts of deps.venueAccounts) {
     const route = venueDepositRoute(accounts.venue, accounts.network);
-    if (route?.chain !== move.chain) continue;
+    if (accounts.venue !== move.venue || route?.chain !== move.chain) continue;
     const credits = await accounts.deposits(move.account, move.sentAt);
     return {
       arrival: arrivalOf(
@@ -117,7 +118,7 @@ async function credited(deps: VenueArrivalDeps, move: AwaitedOperation): Promise
       soon: false,
     };
   }
-  throw new Error(`no venue takes deposits on ${move.chain}`);
+  throw new Error(`${move.venue} takes no deposits on ${move.chain}`);
 }
 
 /** The venue gives no id of ours: a credit is told by its moment. */

@@ -61,6 +61,7 @@ export async function startApp(
     | 'fundingStepper'
     | 'basketStepper'
     | 'now'
+    | 'sleep'
   > = {},
 ): Promise<TestApp> {
   const config = testConfig(overrides);

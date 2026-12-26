@@ -335,8 +335,8 @@ export const AGENTS_JOB = {
   trackArrival: 'track-arrival',
   /** Agents 3-5: an account action the signer signed, posted to the venue. */
   submitVenueAction: 'submit-venue-action',
-  /** Agents 8-3: a deposit to a venue that takes them through its own program, built and simulated. */
-  prepareVenueDeposit: 'prepare-venue-deposit',
+  /** Agents 8-3, 9-4: what a wallet does with the program of a venue, built and simulated. */
+  prepareVenueMove: 'prepare-venue-move',
   /** Agents 3-5: a managed wallet's account on a venue, read now. */
   readVenueAccount: 'read-venue-account',
   /** Agents 3-6b: a venue's markets and their marks, to price a manual order. */
@@ -472,11 +472,18 @@ export const readVenueAccountResult = z.object({
 export type ReadVenueAccountResult = z.infer<typeof readVenueAccountResult>;
 
 /**
- * A deposit that is a call to the venue's program (Agents 8-3), built and simulated like a transfer:
- * answered with `prepareTransferResult`.
+ * A call to the venue's program (Agents 8-3, 9-4): USDC in or out, or the key that may trade for the
+ * account (null takes it away). Built and simulated like a transfer, and answered with
+ * `prepareTransferResult`; its amount is zero when no USDC moves.
  */
-export const prepareVenueDepositData = venueTarget.extend({ account: venueAccount, amount: baseUnits });
-export type PrepareVenueDepositData = z.infer<typeof prepareVenueDepositData>;
+export const prepareVenueMoveData = venueTarget.extend({
+  account: venueAccount,
+  move: z.discriminatedUnion('kind', [
+    z.object({ kind: z.enum(['deposit', 'withdraw']), amount: baseUnits }),
+    z.object({ kind: z.literal('trading-key'), address: venueAccount.nullable() }),
+  ]),
+});
+export type PrepareVenueMoveData = z.infer<typeof prepareVenueMoveData>;
 
 export const readVenueMarketsData = venueTarget;
 export type ReadVenueMarketsData = z.infer<typeof readVenueMarketsData>;

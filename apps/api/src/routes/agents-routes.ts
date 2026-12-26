@@ -246,6 +246,14 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
         return { ok: true as const };
       },
     );
+    app.delete(
+      `${venue}/trading`,
+      { schema: { tags, params: venueWalletParams, response: { 200: ok } } },
+      async (request) => {
+        await venueAccounts.disableTrading(requireSession(request), request.params);
+        return { ok: true as const };
+      },
+    );
     app.post(
       `${venue}/withdrawals`,
       { schema: { tags, params: venueWalletParams, body: venueAmountBody, response: { 201: agentOperationView } } },

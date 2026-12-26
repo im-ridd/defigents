@@ -32,7 +32,7 @@ import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
 import type { OperationRow, OperationsRepository } from './operations-repository.ts';
 import type { SignedTransfer, Signer, SignTransferRequest, VenueRef } from './signer-client.ts';
-import { servedVenue, type VenueWalletPath } from './trading-venues.ts';
+import { servedVenue, venueWallet, type VenueWalletPath } from './trading-venues.ts';
 import type { TransferNetwork } from './transfer-network.ts';
 
 /** A request that died mid-way leaves its wallet held this long at most. */
@@ -49,9 +49,11 @@ export interface TransferServiceDeps {
   readonly now?: () => Date;
 }
 
-/** What is being sent, who builds it and who signs it: a plain transfer, or a deposit to a venue. */
+/** What is being sent, who builds it and who signs it: a plain transfer, or USDC to a venue or back. */
 interface Flow {
-  readonly kind: Exclude<AgentOperationKind, 'venue-withdraw'>;
+  readonly kind: AgentOperationKind;
+  /** The venue on the other side. */
+  readonly venue?: string;
   /** Audit actions: `<audit>.sent` and `<audit>.refused`. */
   readonly audit: string;
   /** How the worker builds it; a plain transfer unless said otherwise. */
@@ -78,6 +80,7 @@ export function operationView(row: OperationRow): AgentOperationView {
     kind: row.kind as AgentOperationKind,
     chain: row.chainId,
     asset: row.assetId,
+    venue: row.venue,
     amount: row.amount,
     destination: row.destination,
     fee: row.fee,
@@ -229,14 +232,52 @@ export class TransferService {
       to: route.bridge,
     };
     const ref: VenueRef = { tenantId, walletId, venue: venue.venue, network };
-    const viaProgram = () => this.#deps.network.prepareDeposit({ venue: venue.venue, network, account: from, amount });
+    const move = { venue: venue.venue, network, account: from, move: { kind: 'deposit' as const, amount } };
+    const viaProgram = () => this.#deps.network.prepareVenueMove(move);
     const flow: Flow = {
       kind: 'venue-deposit',
+      venue: venue.venue,
       audit: 'agents.venue.deposit',
       ...(route.method === 'program' ? { prepare: viaProgram } : {}),
       sign: async (_ctx, signTarget, transaction) => {
         const signed = await this.#deps.signer.signVenueDeposit(ref, transaction);
         // The signer refuses anything but USDC to the venue: what it paid is the target.
+        return { ...signed, recipient: signTarget.to, token: signTarget.token ?? null };
+      },
+    };
+    return this.#run(ctx, target, amount, flow);
+  }
+
+  /**
+   * USDC back from a venue whose program pays it at once, with a transaction of the wallet (Imperial,
+   * ADR 0057). Allowed while paused, like every withdrawal: the funds only come back to the wallet.
+   */
+  async withdrawFromVenue(ctx: TenantContext, at: VenueWalletPath, amount: string): Promise<AgentOperationView> {
+    const { tenantId, walletId } = at;
+    const venue = servedVenue(at.venue);
+    const { account } = await venueWallet(this.#deps.agents, ctx, walletId, venue);
+    const network = this.#deps.venueNetwork ?? 'mainnet';
+    const route = venueDepositRoute(venue.venue, network);
+    if (!route) throw new TransferRefusedError('unsupported', `Moving USDC on ${venue.name} is not available yet`);
+    const target: Target = {
+      walletId,
+      family: familyOf(route.chain),
+      chain: route.chain,
+      asset: route.asset,
+      token: tokenOf(route.chain, route.asset),
+      from: account,
+      to: account,
+    };
+    const move = { venue: venue.venue, network, account, move: { kind: 'withdraw' as const, amount } };
+    const flow: Flow = {
+      kind: 'venue-withdraw',
+      venue: venue.venue,
+      audit: 'agents.venue.withdraw',
+      prepare: () => this.#deps.network.prepareVenueMove(move),
+      sign: async (_ctx, signTarget, transaction) => {
+        const ref: VenueRef = { tenantId, walletId, venue: venue.venue, network };
+        const signed = await this.#deps.signer.signVenueCall(ref, 'withdraw', transaction);
+        // The signer refuses anything but USDC to the wallet itself.
         return { ...signed, recipient: signTarget.to, token: signTarget.token ?? null };
       },
     };
@@ -257,6 +298,7 @@ export class TransferService {
       kind: flow.kind,
       chainId: target.chain,
       assetId: target.asset,
+      ...(flow.venue === undefined ? {} : { venue: flow.venue }),
       destination: target.to,
     });
     const progress = { mayHaveLeft: false };

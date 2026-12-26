@@ -29,6 +29,7 @@
     "@defigents/exchanges": "workspace:*",
     "@defigents/graphene": "workspace:*",
     "@defigents/hyperliquid": "workspace:*",
+    "@defigents/imperial": "workspace:*",
     "@defigents/jobs": "workspace:*",
     "@defigents/kaspa": "workspace:*",
     "@defigents/pacifica": "workspace:*",

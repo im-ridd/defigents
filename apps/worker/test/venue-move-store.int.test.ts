@@ -108,6 +108,8 @@ describe('PostgresVenueMoveStore', () => {
     const operationId = await operation({});
     expect(await store.awaiting({ tenantId, operationId })).toEqual({
       kind: 'venue-withdraw',
+      // Not written on the moves of when each chain had one.
+      venue: 'venue:hyperliquid',
       chain: ARBITRUM,
       asset: USDC,
       amount: 25_000_000n,
@@ -117,6 +119,11 @@ describe('PostgresVenueMoveStore', () => {
       claimed: new Set(),
     });
     expect(await store.awaiting({ tenantId: randomUUID(), operationId })).toBeUndefined();
+  });
+
+  it('knows the exchange a move was written for', async () => {
+    const operationId = await operation({ venue: 'venue:pacifica' });
+    expect(await store.awaiting({ tenantId, operationId })).toMatchObject({ venue: 'venue:pacifica' });
   });
 
   it('awaits nothing of a transfer, nor of a move that did not leave', async () => {

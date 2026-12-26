@@ -70,7 +70,7 @@ import type {
   VenueAccounts,
   VenueAdapter,
   VenueCandles,
-  VenueDepositCalls,
+  VenueCalls,
   VaultListProvider,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
@@ -191,6 +191,17 @@ import {
   HyperliquidVenue,
   HyperliquidVenueAccounts,
 } from '@defigents/hyperliquid';
+import {
+  IMPERIAL_READ_STATUSES,
+  IMPERIAL_REFUSAL_STATUSES,
+  ImperialApi,
+  ImperialCalls,
+  ImperialCandles,
+  ImperialChain,
+  ImperialExchange,
+  ImperialVenue,
+  ImperialVenueAccounts,
+} from '@defigents/imperial';
 import {
   PACIFICA_READ_STATUSES,
   PACIFICA_REFUSAL_STATUSES,
@@ -449,8 +460,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly swapComparison: SwapComparison | undefined;
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
-  /** Venues whose deposits are a call to their own program (Agents 8-3). */
-  readonly venueDeposits: readonly VenueDepositCalls[];
+  /** Venues reached through their own program: deposits, and on some all the account's moves (Agents 8-3, 9-4). */
+  readonly venueCalls: readonly VenueCalls[];
   /** Venues' markets for manual orders (Agents 3-6b); orders themselves go through the engine. */
   readonly venues: readonly VenueAdapter[];
   /** The live look at the managed wallets in view (ADR 0052), in order of preference for each chain. */
@@ -605,6 +616,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'pacifica-exchange': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300, maxAttempts: 1 },
     // Imperial's site asks its leaderboard every minute: one call every 2 s is far below that.
     imperial: { ...DEFAULT_GATE_POLICY, minIntervalMs: 2000 },
+    // The managed wallets' accounts there (Agents 9-4): 600 calls a minute per IP, shared with the engine.
+    'imperial-accounts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
     // One call per pool, about a hundred an hour.
     'defillama-pool-links': { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     binance: { ...DEFAULT_GATE_POLICY, ...BINANCE_GATE },
@@ -1088,6 +1101,36 @@ function pacificaAdapters(ctx: BuildContext): Pick<WorkerServices, 'venueAccount
 }
 
 /**
+ * Imperial for the managed wallets (Agents 9-4, ADR 0057): their accounts, the markets of the ticket
+ * and the transactions that move their money. It has no testnet and no candles: the charts are the
+ * ones of the same coins on Hyperliquid.
+ */
+function imperialAdapters(
+  ctx: BuildContext,
+  charts: readonly VenueCandles[],
+): Pick<WorkerServices, 'venueAccounts' | 'venues' | 'venueCandles' | 'venueCalls'> {
+  const { helius } = ctx.config.keys;
+  const [service, url] = helius ? ['helius', heliusRpcUrl(helius)] : ['solana-public', SOLANA_PUBLIC_RPC];
+  const { clock } = ctx;
+  const api = new ImperialApi({ http: ctx.http('imperial-accounts', { answered: IMPERIAL_READ_STATUSES }), clock });
+  const chain = new ImperialChain(
+    new SolanaAccounts({ http: ctx.http(service, { rpc: true, precise: true }), url, clock }),
+  );
+  // Only the engine sends orders: this one is never asked to.
+  const exchange = new ImperialExchange({
+    http: ctx.http('imperial-accounts', { answered: IMPERIAL_REFUSAL_STATUSES }),
+    clock,
+  });
+  const source = charts.find((c) => c.network === 'mainnet');
+  return {
+    venueAccounts: [new ImperialVenueAccounts({ id: 'imperial-accounts', api, chain })],
+    venues: [new ImperialVenue({ id: 'imperial-venue', api, chain, exchange, clock })],
+    venueCandles: source ? [new ImperialCandles({ id: 'imperial-candles', source })] : [],
+    venueCalls: [new ImperialCalls(chain)],
+  };
+}
+
+/**
  * Public market context without a key (ADR 0034), read every hour; the venue-wide lists (SM-2h) kept
  * to the coins Hyperliquid describes.
  */
@@ -1540,6 +1583,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     ...hyperliquid
   } = hyperliquidAdapters(ctx);
   const pacifica = pacificaAdapters(ctx);
+  const imperial = imperialAdapters(ctx, hyperliquid.venueCandles);
   const perps = perpVenues(ctx);
   const binanceFunding = new BinanceFundingHistory({ http: ctx.http('binance-futures') });
   const transfers = transferProviders(ctx);
@@ -1550,10 +1594,10 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquid,
-    venueAccounts: [...hyperliquid.venueAccounts, ...pacifica.venueAccounts],
-    venues: [...hyperliquid.venues, ...pacifica.venues],
-    venueCandles: [...hyperliquid.venueCandles, ...pacifica.venueCandles],
-    venueDeposits: [new PacificaDeposits()],
+    venueAccounts: [...hyperliquid.venueAccounts, ...pacifica.venueAccounts, ...imperial.venueAccounts],
+    venues: [...hyperliquid.venues, ...pacifica.venues, ...imperial.venues],
+    venueCandles: [...hyperliquid.venueCandles, ...pacifica.venueCandles, ...imperial.venueCandles],
+    venueCalls: [new PacificaDeposits(), ...imperial.venueCalls],
     market: {
       fast: [hyperliquidMarket],
       hourly: marketSources(ctx, perps),

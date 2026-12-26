@@ -22,6 +22,8 @@ export interface NewTransfer {
   kind?: 'transfer' | 'venue-deposit' | 'venue-withdraw';
   chainId: string;
   assetId: string;
+  /** The venue it goes to or comes from; none for a transfer. */
+  venue?: string;
   destination: string;
 }
 

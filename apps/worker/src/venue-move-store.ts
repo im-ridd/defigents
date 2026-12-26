@@ -1,6 +1,6 @@
 import {
   parseChainId,
-  venueOfDepositChain,
+  venueOfMove,
   type AssetId,
   type ChainId,
   type VenueArrival,
@@ -38,6 +38,7 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
           walletId: agentOperations.walletId,
           chainId: agentOperations.chainId,
           assetId: agentOperations.assetId,
+          venue: agentOperations.venue,
           amount: agentOperations.amount,
           sentAt: agentOperations.sentAt,
           evmAddress: managedWallets.evmAddress,
@@ -53,13 +54,15 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
             isNull(agentOperations.arrivedAt),
           ),
         );
-      if (!row?.sentAt || row.amount === null) return undefined;
+      const venue = row && venueOfMove(row.venue, row.chainId);
+      if (!venue || !row.sentAt || row.amount === null) return undefined;
       const chain = row.chainId as ChainId;
       const evm = parseChainId(chain).namespace === 'eip155';
       const account = evm ? row.evmAddress?.toLowerCase() : row.solanaAddress;
       if (!account) return undefined;
       return {
         kind: row.kind as AwaitedOperation['kind'],
+        venue: venue.venue,
         chain,
         asset: row.assetId as AssetId,
         amount: BigInt(row.amount),
@@ -126,10 +129,10 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
 }
 
 function moveAlert(
-  { kind, chainId, ...names }: OperationFacts,
+  { kind, chainId, venue: named, ...names }: OperationFacts,
   stage: VenueMoveAlert['data']['stage'],
 ): VenueMoveAlert | undefined {
-  const venue = venueOfDepositChain(chainId);
+  const venue = venueOfMove(named, chainId);
   if (venue === undefined) return undefined;
   const direction = kind === 'venue-deposit' ? 'deposit' : 'withdraw';
   return { kind: 'agents.venue.move', data: { direction, stage, venue: venue.name, ...names } };

@@ -3,7 +3,7 @@ import type {
   ConfirmationAnswer,
   SignedTransfer,
   SignedVenueAction,
-  SignedVenueDeposit,
+  SignedVenueTransaction,
   Signer,
   SignerAddresses,
   SignerCreatedWallet,
@@ -147,7 +147,7 @@ export class FakeSigner implements Signer {
   readonly pendingKeys = new Set<string>();
   /** Venue actions signed, in order. */
   readonly venueActions: {
-    kind: 'agent' | 'withdraw' | 'class-transfer' | 'deposit';
+    kind: 'agent' | 'withdraw' | 'class-transfer' | 'deposit' | 'trading-key';
     ref: VenueRef;
     detail: string;
   }[] = [];
@@ -172,7 +172,7 @@ export class FakeSigner implements Signer {
   }
 
   #venueKey(ref: VenueRef): string {
-    return ref.venue === 'venue:pacifica' ? `${this.#key(ref)}/${ref.venue}` : this.#key(ref);
+    return ref.venue === 'venue:hyperliquid' ? this.#key(ref) : `${this.#key(ref)}/${ref.venue}`;
   }
 
   approveVenueAgent(ref: VenueRef): Promise<VenueApproval> {
@@ -183,7 +183,7 @@ export class FakeSigner implements Signer {
     const digest = createHash('sha256')
       .update(`${id}/${String(keys.length)}`)
       .digest('hex');
-    const pending = ref.venue === 'venue:pacifica';
+    const pending = ref.venue !== 'venue:hyperliquid';
     const agentAddress = pending ? digest.replaceAll('0', 'a').slice(0, 44) : `0x${digest.slice(0, 40)}`;
     this.tradingKeys.set(id, [...keys, agentAddress]);
     this.venueActions.push({ kind: 'agent', ref, detail: agentAddress });
@@ -192,7 +192,8 @@ export class FakeSigner implements Signer {
       return Promise.resolve({ agentAddress, pending, actions: [approval] });
     }
     this.pendingKeys.add(agentAddress);
-    const steps = ['bind_agent_wallet', 'list_agent_ip_whitelist'];
+    // Imperial's is registered by a transaction of the wallet: nothing to post.
+    const steps = ref.venue === 'venue:imperial' ? [] : ['bind_agent_wallet', 'list_agent_ip_whitelist'];
     const actions = steps.map((type) => ({
       ...this.#signedAction({ type, data: { agent_wallet: agentAddress } }),
       signature: '1'.repeat(64),
@@ -221,7 +222,7 @@ export class FakeSigner implements Signer {
   }
 
   /** Reads the fake network's "transaction" back, like the real signer, and pays the bridge only. */
-  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueDeposit> {
+  signVenueDeposit(ref: VenueRef, transaction: string): Promise<SignedVenueTransaction> {
     this.#check('signVenueDeposit', true);
     const paid = JSON.parse(transaction) as { to: string; amount: string };
     this.venueActions.push({ kind: 'deposit', ref, detail: paid.to });
@@ -230,5 +231,13 @@ export class FakeSigner implements Signer {
       hash: `0x${String(this.venueActions.length).padStart(64, 'd')}`,
       amount: paid.amount,
     });
+  }
+
+  signVenueCall(ref: VenueRef, kind: 'withdraw' | 'trading-key', transaction: string): Promise<SignedVenueTransaction> {
+    this.#check('signVenueCall', true);
+    const { to, amount } = JSON.parse(transaction) as { to: string; amount: string };
+    this.venueActions.push({ kind, ref, detail: to });
+    const hash = `0x${String(this.venueActions.length).padStart(64, 'c')}`;
+    return Promise.resolve({ signed: transaction, hash, amount });
   }
 }

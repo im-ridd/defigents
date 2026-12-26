@@ -8,6 +8,8 @@ const { agentOperations, assets, chains, managedWallets } = schema;
 export interface OperationFacts {
   readonly kind: string;
   readonly chainId: string;
+  /** Null for a transfer, and on older moves. */
+  readonly venue: string | null;
   readonly wallet: string;
   /** In whole units; `some` when the amount is not known. */
   readonly amount: string;
@@ -25,6 +27,7 @@ export async function operationFacts(
     .select({
       kind: agentOperations.kind,
       chainId: agentOperations.chainId,
+      venue: agentOperations.venue,
       amount: agentOperations.amount,
       wallet: managedWallets.name,
       symbol: assets.symbol,
@@ -41,6 +44,7 @@ export async function operationFacts(
   return {
     kind: row.kind,
     chainId: row.chainId,
+    venue: row.venue,
     wallet: row.wallet,
     amount: raw === null || row.decimals === null ? 'some' : formatUnits(amount(raw, row.decimals)),
     symbol: row.symbol ?? 'tokens',

@@ -1,6 +1,7 @@
 import {
   HYPERLIQUID,
   HYPERLIQUID_DEPOSITS,
+  IMPERIAL,
   PACIFICA,
   PACIFICA_DEPOSITS,
   decimal,
@@ -28,6 +29,7 @@ if (!SOLANA_USDC) throw new Error('Pacifica takes no deposits');
 function move(over: Partial<AwaitedOperation> = {}): AwaitedOperation {
   return {
     kind: 'venue-deposit',
+    venue: HYPERLIQUID,
     chain: ARBITRUM_USDC.chain,
     asset: ARBITRUM_USDC.asset,
     amount: 25_000_000n,
@@ -136,13 +138,14 @@ describe('a deposit to a venue', () => {
     expect(await lateAt(60)).toEqual([]);
   });
 
-  it('on Solana goes to Pacifica', async () => {
+  it('on Solana goes to the exchange it was for, not to the other one there', async () => {
+    const imperial = venue(IMPERIAL, 'mainnet', []);
     const pacifica = venue(PACIFICA, 'mainnet', [{ at: later(5), amount: decimal('25') }]);
-    const t = setup(move({ chain: SOLANA_USDC.chain, asset: SOLANA_USDC.asset }), {
-      venues: [venue(HYPERLIQUID, 'mainnet', []).accounts, pacifica.accounts],
+    const t = setup(move({ venue: PACIFICA, chain: SOLANA_USDC.chain, asset: SOLANA_USDC.asset }), {
+      venues: [venue(HYPERLIQUID, 'mainnet', []).accounts, imperial.accounts, pacifica.accounts],
     });
     expect(await trackArrival(t.deps, round(0))).toBe('arrived');
-    expect(pacifica.asked).toHaveLength(1);
+    expect([imperial.asked, pacifica.asked].map((a) => a.length)).toEqual([0, 1]);
   });
 });
 

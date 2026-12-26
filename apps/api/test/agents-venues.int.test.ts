@@ -63,7 +63,7 @@ async function auditActions(): Promise<string[]> {
 }
 
 beforeAll(async () => {
-  t = await startApp({}, { signer, transferNetwork: network, venueGateway: venue });
+  t = await startApp({}, { signer, transferNetwork: network, venueGateway: venue, sleep: () => Promise.resolve() });
   alice = await setupAccount(t.app, 'Alice venues');
   tenant = alice.me.tenants[0]?.id ?? '';
   const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
@@ -300,14 +300,15 @@ describe('the Pacifica account of a managed wallet (Agents 8-3)', () => {
       chain: SOLANA,
       asset: SOLANA_USDC,
       amount: '15000000',
+      venue: 'venue:pacifica',
       destination: PROGRAM,
       status: 'sent',
     });
-    expect(network.deposits.at(-1)).toEqual({
+    expect(network.moves.at(-1)).toEqual({
       venue: 'venue:pacifica',
       network: 'mainnet',
       account: wallet.solanaAddress,
-      amount: '15000000',
+      move: { kind: 'deposit', amount: '15000000' },
     });
     expect(network.prepared).toHaveLength(plain);
     expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'deposit', ref: { venue: 'venue:pacifica' } });
@@ -328,6 +329,89 @@ describe('the Pacifica account of a managed wallet (Agents 8-3)', () => {
   it('has no spot balance to move USDC from', async () => {
     const move = { amount: '1000000', direction: 'to-perp' };
     expect(errorCode(await alice.client.post(`${pacifica()}/class-transfers`, move))).toBe('INVALID_INPUT');
+  });
+});
+
+describe('the Imperial account of a managed wallet (Agents 9-4, ADR 0057)', () => {
+  const SOLANA_USDC = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const imperial = (): string => `${agents()}/wallets/${wallet.id}/venues/imperial`;
+  const trading = async (): Promise<string> => {
+    const response = await alice.client.get(imperial());
+    expectStatus(response, 200);
+    return (response.body as VenueAccountResponse).trading;
+  };
+  const newestKey = (): string => signer.tradingKeys.get(`${tenant}/${wallet.id}/venue:imperial`)?.at(-1) ?? '';
+  /** The chain shows what the transactions broadcast did. */
+  const land = (): void => {
+    const broadcast = network.broadcast.bind(network);
+    network.broadcast = (data) => {
+      if (data.signed.includes(wallet.solanaAddress ?? '-')) venue.register(data.signed);
+      return broadcast(data);
+    };
+  };
+
+  it('deposits from 1 USDC with a call to its program', async () => {
+    expect(errorCode(await alice.client.post(`${imperial()}/deposits`, { amount: '999999' }))).toBe('TRANSFER_REFUSED');
+    const response = await alice.client.post(`${imperial()}/deposits`, { amount: '25000000' });
+    expectStatus(response, 201);
+    expect(response.body).toMatchObject({ kind: 'venue-deposit', venue: 'venue:imperial', asset: SOLANA_USDC });
+    expect(network.moves.at(-1)).toMatchObject({ venue: 'venue:imperial', move: { kind: 'deposit' } });
+  });
+
+  it('leaves the trading key waiting while the chain does not show it', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(`${imperial()}/trading`, {}))).toBe('REAUTH_REQUIRED');
+    expect(errorCode(await alice.client.post(`${imperial()}/trading`, {}))).toBe('VENUE_UNAVAILABLE');
+    expect(signer.pendingKeys.has(newestKey())).toBe(true);
+    expect(await trading()).toBe('not-enabled');
+  });
+
+  it("says why the wallet's transaction cannot be made: the deposit comes first", async () => {
+    network.prepareAnswer = { status: 'refused', reason: 'rejected', message: 'deposit first' };
+    const refused = await alice.client.post(`${imperial()}/trading`, {});
+    network.prepareAnswer = undefined;
+    expect(errorCode(refused)).toBe('TRANSFER_REFUSED');
+    expect(JSON.stringify(refused.body)).toContain('deposit first');
+  });
+
+  it('enables trading with a transaction of the wallet, read back from the chain, posting nothing', async () => {
+    land();
+    const posted = venue.submitted.length;
+    expectStatus(await alice.client.post(`${imperial()}/trading`, {}), 200);
+    expect(network.moves.at(-1)?.move).toEqual({ kind: 'trading-key', address: newestKey() });
+    expect(signer.venueActions.at(-1)).toMatchObject({ kind: 'trading-key', ref: { venue: 'venue:imperial' } });
+    expect(signer.pendingKeys.has(newestKey())).toBe(false);
+    expect(await trading()).toBe('enabled');
+    expect(venue.submitted).toHaveLength(posted);
+  });
+
+  it('withdraws with a transaction of the wallet, which is then followed on chain', async () => {
+    const response = await alice.client.post(`${imperial()}/withdrawals`, { amount: '5000000' });
+    expectStatus(response, 201);
+    const operation = response.body as AgentOperationView;
+    expect(operation).toMatchObject({
+      kind: 'venue-withdraw',
+      venue: 'venue:imperial',
+      asset: SOLANA_USDC,
+      amount: '5000000',
+      destination: wallet.solanaAddress,
+      status: 'sent',
+    });
+    expect(operation.txHash).not.toBeNull();
+    expect(network.tracked).toContain(operation.id);
+    expect(network.moves.at(-1)?.move).toEqual({ kind: 'withdraw', amount: '5000000' });
+  });
+
+  it('takes the trading key away without a passkey, once nothing is open there', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.delete(`${imperial()}/trading`))).toBe('WALLET_STATE');
+    venue.marginUsed = '0';
+    expectStatus(await later.delete(`${imperial()}/trading`), 200);
+    venue.marginUsed = '50.5';
+    expect(network.moves.at(-1)?.move).toEqual({ kind: 'trading-key', address: null });
+    expect(await trading()).toBe('not-enabled');
+    expect((await auditActions()).at(-1)).toBe('agents.venue.trading-disabled');
+    expect(errorCode(await alice.client.delete(`${hyperliquid()}/trading`))).toBe('VENUE_REFUSED');
   });
 });
 

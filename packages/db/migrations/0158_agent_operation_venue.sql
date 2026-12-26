@@ -1,0 +1,1 @@
+ALTER TABLE "agent_operations" ADD COLUMN "venue" text;

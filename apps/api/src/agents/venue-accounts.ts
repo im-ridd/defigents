@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type {
   AgentOperationView,
   VenueAccountResponse,
@@ -6,6 +7,8 @@ import type {
 } from '@defigents/api-contract';
 import {
   amount,
+  compareDecimals,
+  decimal,
   formatUnits,
   TransferRefusedError,
   venueDepositRoute,
@@ -16,13 +19,14 @@ import {
 import type { TenantContext } from '@defigents/db';
 import type { ReadVenueAccountResult, SubmitVenueActionData } from '@defigents/jobs';
 import type { SessionContext } from '../auth/session.ts';
-import { VenueUnavailableError } from '../errors.ts';
+import { VenueUnavailableError, WalletStateError } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository } from './agents-repository.ts';
 import type { OperationsRepository } from './operations-repository.ts';
-import type { SignedVenueAction, Signer, VenueRef } from './signer-client.ts';
+import type { SignedVenueAction, Signer, VenueApproval, VenueRef } from './signer-client.ts';
 import { servedVenue, venueWallet, type VenueWalletPath } from './trading-venues.ts';
-import { operationView } from './transfers.ts';
+import type { TransferNetwork } from './transfer-network.ts';
+import { operationView, type TransferService } from './transfers.ts';
 import type { VenueGateway } from './venue-gateway.ts';
 
 export interface VenueAccountServiceDeps {
@@ -31,10 +35,18 @@ export interface VenueAccountServiceDeps {
   readonly access: AgentsAccess;
   readonly signer: Signer;
   readonly gateway: VenueGateway;
+  /** For the venues whose accounts move with transactions of the wallet itself (ADR 0057). */
+  readonly transfers: Pick<TransferService, 'withdrawFromVenue'>;
+  readonly chains: Pick<TransferNetwork, 'prepareVenueMove' | 'broadcast'>;
   /** The only network the signer signs for: mainnet in production, testnet in development. */
   readonly network: 'mainnet' | 'testnet';
   readonly now?: () => Date;
+  readonly sleep?: (ms: number) => Promise<void>;
 }
+
+/** The chain is read once it is final, some twenty seconds after the transaction. */
+const KEY_LOOK_EVERY_MS = 3000;
+const KEY_LOOKS = 12;
 
 function unknownOutcome(venue: TradingVenue): VenueUnavailableError {
   return new VenueUnavailableError(
@@ -86,10 +98,12 @@ function tradingState(
 export class VenueAccountService {
   readonly #deps: VenueAccountServiceDeps;
   readonly #now: () => Date;
+  readonly #sleep: (ms: number) => Promise<void>;
 
   constructor(deps: VenueAccountServiceDeps) {
     this.#deps = deps;
     this.#now = deps.now ?? (() => new Date());
+    this.#sleep = deps.sleep ?? ((ms) => setTimeout(ms));
   }
 
   async account(session: SessionContext, at: VenueWalletPath): Promise<VenueAccountResponse> {
@@ -130,7 +144,8 @@ export class VenueAccountService {
   /**
    * Makes a new trading key in the signer and approves it on the venue with the wallet's own key.
    * Asked again, it replaces the key. Where the approval takes more than one step (Pacifica: the
-   * link, then the limit to this server's address), the key trades only once the last one went well.
+   * link, then the limit to this server's address), the key trades only once the last one went well;
+   * where it is a transaction (Imperial), only once it is read back from the chain.
    */
   async enableTrading(session: SessionContext, at: VenueWalletPath): Promise<void> {
     const { walletId } = at;
@@ -139,6 +154,17 @@ export class VenueAccountService {
     const { account } = await venueWallet(this.#deps.agents, ctx, walletId, venue, { unpaused: {} });
     const ref = this.#ref(ctx, walletId, venue);
     const approval = await this.#deps.signer.approveVenueAgent(ref);
+    if (venue.accountMoves === 'transaction') await this.#registerKey(venue, ref, account, approval.agentAddress);
+    else await this.#approveKey(venue, account, approval);
+    if (approval.pending) await this.#deps.signer.confirmVenueAgent(ref, approval.agentAddress);
+    await this.#deps.agents.audit(ctx, {
+      action: 'agents.venue.trading-enabled',
+      target: walletId,
+      data: { venue: venue.venue, network: this.#deps.network, agentAddress: approval.agentAddress },
+    });
+  }
+
+  async #approveKey(venue: TradingVenue, account: string, approval: VenueApproval): Promise<void> {
     for (const signed of approval.actions) {
       const result = await this.#deps.gateway.submit(this.#submission(venue, account, signed));
       if (result === undefined) throw unknownOutcome(venue);
@@ -146,12 +172,62 @@ export class VenueAccountService {
         throw new VenueRefusedError('rejected', `${venue.name} refused the trading key: ${result.message}`);
       }
     }
-    if (approval.pending) await this.#deps.signer.confirmVenueAgent(ref, approval.agentAddress);
+  }
+
+  /**
+   * Takes the trading key away, where the wallet does it with a transaction of its own (ADR 0057).
+   * Allowed while paused, as it only takes a power away; not with something open, which nobody could
+   * close from here any more.
+   */
+  async disableTrading(session: SessionContext, at: VenueWalletPath): Promise<void> {
+    const { walletId } = at;
+    const venue = servedVenue(at.venue);
+    const ctx = await this.#deps.access.manager(session, at.tenantId, false);
+    const { account } = await venueWallet(this.#deps.agents, ctx, walletId, venue);
+    if (venue.accountMoves !== 'transaction') {
+      throw new VenueRefusedError('unsupported', `On ${venue.name} the trading key is replaced, not taken away`);
+    }
+    const read = await this.#deps.gateway.account({ venue: venue.venue, network: this.#deps.network, account });
+    if (read.positions.length > 0 || compareDecimals(decimal(read.marginUsed), decimal('0')) > 0) {
+      throw new WalletStateError(`Close the positions and cancel the orders on ${venue.name} first`);
+    }
+    await this.#registerKey(venue, this.#ref(ctx, walletId, venue), account, null);
     await this.#deps.agents.audit(ctx, {
-      action: 'agents.venue.trading-enabled',
+      action: 'agents.venue.trading-disabled',
       target: walletId,
-      data: { venue: venue.venue, network: this.#deps.network, agentAddress: approval.agentAddress },
+      data: { venue: venue.venue, network: this.#deps.network },
     });
+  }
+
+  /** Names the key that may trade (null: none) with a transaction of the wallet, and waits to read it there. */
+  async #registerKey(venue: TradingVenue, ref: VenueRef, account: string, address: string | null): Promise<void> {
+    const { chains, signer, network } = this.#deps;
+    const { chain } = usdcRoute(venue, network);
+    const move = { kind: 'trading-key' as const, address };
+    const prepared = await chains.prepareVenueMove({ venue: venue.venue, network, account, move });
+    if (prepared.status === 'refused') throw new TransferRefusedError(prepared.reason, prepared.message);
+    const { signed } = await signer.signVenueCall(ref, 'trading-key', prepared.transaction);
+    const sent = await chains.broadcast({ chain, signed });
+    if (sent?.status === 'refused') throw new TransferRefusedError(sent.reason, sent.message);
+    for (let look = 0; look < KEY_LOOKS; look++) {
+      await this.#sleep(KEY_LOOK_EVERY_MS);
+      if (await this.#hasKey(venue, account, address)) return;
+    }
+    throw new VenueUnavailableError(
+      `The transaction was sent, but ${venue.name} does not show it yet: try again in a minute`,
+    );
+  }
+
+  /** A reading that fails is one more look to make. */
+  async #hasKey(venue: TradingVenue, account: string, address: string | null): Promise<boolean> {
+    try {
+      const { network, gateway } = this.#deps;
+      const { tradingKeys } = await gateway.account({ venue: venue.venue, network, account });
+      if (tradingKeys === null) return false;
+      return address === null ? tradingKeys.length === 0 : tradingKeys.some((k) => k.address === address);
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -162,6 +238,7 @@ export class VenueAccountService {
     const { walletId } = at;
     const venue = servedVenue(at.venue);
     const ctx = await this.#deps.access.manager(session, at.tenantId, true);
+    if (venue.accountMoves === 'transaction') return this.#deps.transfers.withdrawFromVenue(ctx, at, units);
     const wallet = await venueWallet(this.#deps.agents, ctx, walletId, venue);
     const route = usdcRoute(venue, this.#deps.network);
     const value = BigInt(units);
@@ -169,6 +246,7 @@ export class VenueAccountService {
     const row = await operations.start(ctx, {
       walletId,
       kind: 'venue-withdraw',
+      venue: venue.venue,
       chainId: route.chain,
       assetId: route.asset,
       destination: wallet.account,

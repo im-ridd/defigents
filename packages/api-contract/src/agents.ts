@@ -81,8 +81,8 @@ export const walletLookResponse = z.object({
 });
 export type WalletLookResponse = z.infer<typeof walletLookResponse>;
 
-/** The perp venues a managed wallet has an account on, as the paths name them (ADR 0049, 0050). */
-export const accountVenue = z.enum(['hyperliquid', 'pacifica']);
+/** The perp venues a managed wallet has an account on, as the paths name them (ADR 0049, 0050, 0057). */
+export const accountVenue = z.enum(['hyperliquid', 'pacifica', 'imperial']);
 export type AccountVenueSlug = z.infer<typeof accountVenue>;
 
 /** A managed wallet's account on a venue. */
@@ -229,6 +229,8 @@ export const agentOperationView = z.object({
   kind: agentOperationKind,
   chain: z.string(),
   asset: z.string(),
+  /** The venue a deposit goes to or a withdrawal comes from; null for a transfer, and on older moves. */
+  venue: z.string().nullable(),
   /** Null until prepared (a `max` not resolved yet, or refused before). */
   amount: baseUnits.nullable(),
   destination: z.string(),
