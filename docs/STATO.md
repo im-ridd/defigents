@@ -404,6 +404,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    ([ADR 0053](adr/0053-ordini-in-attesa-a-un-altro-prezzo.md)). In produzione dal
    2026-12-26: la 8-5a, bot in paper su Pacifica con i segnali di Hyperliquid ([ADR 0054](adr/0054-bot-su-piu-dex.md)). Poi la 8-5b, i
    bot live su Pacifica, dopo il primo bot live su Hyperliquid. Sostituisce la 5-3 di Agents 5.
+   **Agents 9**, trading su TxFlow, Imperial e Arch ([piano](piani/fase-agents-9.md)), confermato il 2026-12-26: la 9-1, TxFlow sulla
+   rete di prova, è fatta. Sulla rete vera TxFlow vuole un'autorizzazione, che chiede l'utente. Prossimo: 9-3, la decisione su Imperial.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

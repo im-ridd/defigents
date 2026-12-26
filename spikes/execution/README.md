@@ -21,5 +21,9 @@ leggere i contratti e decodificare il calldata degli aggregatori).
 | `VPS_SSH=<utente@indirizzo> node src/perp/pacifica-preflight.mjs` | mainnet di Pacifica, senza fondi: il VPS può operare? ([Agents 8](../../docs/piani/fase-agents-8.md)) |
 | `VPS_SSH=<utente@indirizzo> node src/perp/pacifica-agent-key.mjs` | cosa può fare la chiave per gli ordini, e il limite sugli indirizzi IP |
 | `node src/perp/pacifica-agent-escalation.mjs` | la chiave per gli ordini può allargarsi i permessi da sola? |
+| `node spikes/execution/src/perp/txflow-vectors.mjs` | dalla radice del repository, senza rete: rifà le firme di esempio di TxFlow ([Agents 9](../../docs/piani/fase-agents-9.md)) |
+| `node spikes/execution/src/perp/txflow-orders.mjs` | testnet di TxFlow: conto usa e getta, ordine in attesa, nostro id, doppioni |
+| `node spikes/execution/src/perp/txflow-position.mjs` | dopo `txflow-orders`: posizione con stop e take profit, stop spostato, prelievo |
+| `node spikes/execution/src/perp/txflow-stream.mjs` | dopo `txflow-orders`: flusso in tempo reale e uno stop che scatta |
 
 `output/` (chiavi usa e getta della testnet) e `node_modules/` non vanno nel repository.

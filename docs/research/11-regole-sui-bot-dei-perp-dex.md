@@ -47,7 +47,8 @@ aggiungere un DEX al piano punti ([ADR 0047](../adr/0047-piano-punti.md)) e prim
 ## Cosa fare dove il bot è vietato (deciso dall'utente il 2026-12-24)
 - **Non si chiede il permesso a nessuno:** si usano i DEX che ammettono i bot o non li vietano.
 - **Bulk, RISEx, PERPTools, Ondo Perps, Antarctic, Meridian, Decibel, Lighter su Robinhood Chain e Arcus:** si lasciano perdere.
-- **TxFlow:** la scheda resta, con i task da fare a mano. Niente piano e niente promemoria.
+- **TxFlow:** la scheda resta, con i task da fare a mano. Niente piano e niente promemoria. Dal 2026-12-26 l'utente vuole
+  operarci dall'app: lì l'autorizzazione serve comunque e si chiede ([Agents 9](../piani/fase-agents-9.md)).
 - **Imperial** è la terza campagna del piano: blocco 6-2b di [Agents 6](../piani/fase-agents-6.md).
 
 ## Non verificato

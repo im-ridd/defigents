@@ -1,0 +1,74 @@
+# Agents 9 — Trading sui DEX con airdrop: TxFlow, Imperial e Arch — piano breve
+
+- **Stato:** confermato dall'utente il 2026-12-26, con due aggiunte: su TxFlow vuole anche trailing stop e bot, e Arch va analizzato per
+  poterci operare. **9-1 fatto lo stesso giorno.** Da allora TxFlow è fermo in attesa dell'autorizzazione (sotto).
+- **Base:** [ricerca 12](../research/12-trading-sui-dex-con-airdrop.md) (i tre DEX a confronto),
+  [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot), [Agents 8](fase-agents-8.md) e
+  [ADR 0049](../adr/0049-motore-e-api-per-piu-dex.md) (più DEX nella stessa app).
+- **Obiettivo:** aprire, proteggere e chiudere posizioni su questi DEX dalla stessa sezione Perp dove oggi si sceglie fra Hyperliquid e
+  Pacifica.
+- **Wallet:** sempre e solo quelli creati nell'app (l'utente, 2026-12-26). Nessun wallet importato.
+- **Fuori da questa fase:** mercati previsionali e spot di TxFlow, vault.
+
+## Scoperto nella 9-1: TxFlow va autorizzato
+Sulla rete vera TxFlow accetta ordini via API **solo dai conti che ha autorizzato**: lo dice la
+[documentazione](https://docs.txflow.com/api/exchange.md) e lo conferma la sua API (`accountAccessStatus`). La domanda si fa con il
+[modulo](https://txflow.com/apply), senza tempi garantiti. La prima versione di questo piano non lo sapeva.
+
+Il modulo prevede fra le categorie anche "Trading Bot" e "Copy Trading". Una risposta positiva che cita i bot è il permesso scritto che i
+termini chiedono, e risolve anche la richiesta dell'utente. Quindi:
+- **la domanda la manda l'utente**, dicendo chiaramente che l'app fa ordini a mano, trailing stop e bot;
+- **senza risposta** niente TxFlow nell'app: gli ordini sarebbero rifiutati;
+- **se autorizzano solo gli ordini a mano**, bot e trailing restano spenti su TxFlow;
+- **se autorizzano anche i bot**, si accendono come sugli altri DEX.
+
+Supera, solo per TxFlow, la regola del 2026-12-24 "non si chiede il permesso a nessuno".
+
+## Blocchi
+### 9-1 — TxFlow sulla rete di prova: fatto il 2026-12-26
+Chiave usa e getta, USDC finti, tutte le operazioni che servono all'app. Risultati nella
+[ricerca 12](../research/12-trading-sui-dex-con-airdrop.md), risposte vere in `spikes/execution/output/` (fuori dal repository).
+**Un ordine senza risposta si ritrova sempre.** Anche lo spostamento dello stop, che serve al trailing, funziona.
+
+### 9-2 — TxFlow nell'app (dopo l'autorizzazione)
+- **Signer e conto:** chiave per gli ordini, ordini, cancellazioni, leva, deposito da Arbitrum, prelievo solo verso il wallet stesso.
+  Rifiuta vault, invii e tutto il resto. **Il signer riparte bloccato: va sbloccato una volta.**
+- **Ordini:** lo stesso modulo di Hyperliquid e Pacifica, posizioni, storico, *Flatten*, avvisi Telegram. In più l'avviso se uno stop
+  scatta ma non chiude.
+- **Tetti:** quelli di oggi, sommati fra i DEX. Ordini fino a 20 USDC finché un ordine vero non si ritrova con il nostro id.
+- **Finito quando** l'utente ha depositato, aperto con stop e take profit, chiuso e prelevato una parte.
+
+### 9-3 — Imperial: decisione e controllo (prossimo)
+- **ADR:** su Imperial il signer controlla l'accesso ma non il singolo ordine. Da decidere: dove sta il codice d'accesso, quanto dura, quanto
+  denaro tenere lì, come si cerca un ordine senza risposta. Nel caso peggiore chi ruba il codice fa operazioni in perdita, ma non preleva.
+- **Controllo delle transazioni** di deposito e prelievo su un conto pubblico, senza inviarle.
+- **Finito quando** l'utente ha accettato l'ADR.
+
+### 9-4 — Imperial nell'app
+Come la 9-2, con le protezioni decise nella 9-3. Un altro sblocco del signer.
+
+### 9-5 — Arch sulla sua rete di prova
+Lo stesso giro della 9-1, con dollari finti: chiave nuova, chiave per gli ordini da 30 giorni, ordine con stop e take profit, ricerca con
+il numero nostro, deposito e prelievo. Nessuna modifica all'app.
+
+### 9-6 — Arch nell'app
+Un terzo tipo di indirizzo nei wallet, il deposito in USDC dal ponte di Arch, gli ordini. Proposta: **al massimo 100 USDC sul conto**, scritto
+nel codice, finché la solidità del DEX non cambia (sotto).
+
+Ogni blocco si chiude con i controlli del progetto verdi, un commit e, con l'ok dell'utente, il deploy.
+
+## Arch: conviene?
+**Tecnicamente è il migliore dei tre** per la nostra app: ogni ordine è firmato, l'accesso non può prelevare, un ordine perso si ritrova, e
+uno stop che non riesce a chiudere riprova da solo.
+
+**Il problema è chi sta dall'altra parte.** Quasi ogni scambio è contro il market maker di Arch. Il 2026-12-26 ha circa 43.000 dollari, contro
+595.000 di posizioni nette dei clienti, e il fondo di sicurezza ne ha 862. Solo su HYPE i clienti sono al ribasso per circa 230.000 dollari: se
+il market maker non si copre altrove, un calo di HYPE del 19% cancella il suo capitale. Se si copre, non lo pubblica.
+
+Quindi sì a somme che si possono perdere per intero, no a tenerci capitale. Si riguarda se il suo capitale cresce o se pubblica le coperture.
+
+## Rischi
+- **DEX giovani:** i fondi stanno sulle loro reti e contratti. Tenerci solo ciò che serve.
+- **TxFlow può non rispondere** o dire di no. Per questo il blocco successivo è Imperial.
+- **Stop non eseguito su TxFlow:** se scatta e il mercato è troppo lontano, la posizione resta scoperta.
+- **Punti senza valore noto:** nessuno dei DEX lo garantisce.
