@@ -128,6 +128,9 @@ importers:
       '@defigents/hyperliquid':
         specifier: workspace:*
         version: link:../../packages/hyperliquid
+      '@defigents/imperial':
+        specifier: workspace:*
+        version: link:../../packages/imperial
       '@defigents/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
@@ -137,6 +140,9 @@ importers:
       '@defigents/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@defigents/solana':
+        specifier: workspace:*
+        version: link:../../packages/solana
       '@defigents/strategies':
         specifier: workspace:*
         version: link:../../packages/strategies
