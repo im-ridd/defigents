@@ -1,0 +1,194 @@
+{
+  "recordedAt": "2026-12-26T14:49:45.011Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://1click.chaindefuser.com/v0/quote",
+        "body": {
+          "dry": true,
+          "swapType": "EXACT_INPUT",
+          "slippageTolerance": 100,
+          "originAsset": "nep141:btc.omft.near",
+          "depositType": "ORIGIN_CHAIN",
+          "destinationAsset": "nep141:eth.omft.near",
+          "amount": "2000000",
+          "refundTo": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+          "refundType": "ORIGIN_CHAIN",
+          "recipient": "0x52908400098527886E0F7030069857D2E4169EE7",
+          "recipientType": "DESTINATION_CHAIN",
+          "deadline": "2026-12-26T15:49:45.011Z"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "quote": {
+            "amountIn": "2000000",
+            "amountInFormatted": "0.02",
+            "amountInUsd": "987.120000000000",
+            "minAmountIn": "2000000",
+            "amountOut": "624695896507867464",
+            "amountOutFormatted": "0.624695896507867464",
+            "amountOutUsd": "985.014242654640",
+            "minAmountOut": "618448937542788789",
+            "timeEstimate": 812,
+            "refundFee": "1900",
+            "withdrawFee": "35000000000000"
+          },
+          "quoteRequest": {
+            "dry": true,
+            "depositMode": "SIMPLE",
+            "swapType": "EXACT_INPUT",
+            "slippageTolerance": 100,
+            "originAsset": "nep141:btc.omft.near",
+            "depositType": "ORIGIN_CHAIN",
+            "destinationAsset": "nep141:eth.omft.near",
+            "amount": "2000000",
+            "refundTo": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+            "refundType": "ORIGIN_CHAIN",
+            "recipient": "0x52908400098527886E0F7030069857D2E4169EE7",
+            "recipientType": "DESTINATION_CHAIN",
+            "deadline": "2026-12-26T15:49:45.011Z",
+            "confidentiality": "public",
+            "quoteWaitingTimeMs": 0,
+            "insured": false,
+            "appFees": []
+          },
+          "signature": "ed25519:EQfjer89sJ8Fd61DC9WzAnnBM6yQt2Ccc65mfGR2aCV4FixEEdHmbeah3oXkPRSRDtWf8QaFwTj2KrG1DwJj2xN",
+          "timestamp": "2026-12-26T14:49:45.228Z",
+          "correlationId": "fd7f24cb-7f0b-415f-a82f-f8df6d6f1261"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://1click.chaindefuser.com/v0/quote",
+        "body": {
+          "dry": true,
+          "swapType": "EXACT_INPUT",
+          "slippageTolerance": 100,
+          "originAsset": "nep141:btc.omft.near",
+          "depositType": "ORIGIN_CHAIN",
+          "destinationAsset": "nep141:eth.omft.near",
+          "amount": "10",
+          "refundTo": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+          "refundType": "ORIGIN_CHAIN",
+          "recipient": "0x52908400098527886E0F7030069857D2E4169EE7",
+          "recipientType": "DESTINATION_CHAIN",
+          "deadline": "2026-12-26T15:49:45.011Z"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "message": "Amount is too low for bridge, try at least 8300",
+          "correlationId": "646baf93-caeb-4f8d-9da2-ca43cb8fc120",
+          "timestamp": "2026-12-26T14:49:46.343Z",
+          "path": "/v0/quote"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://1click.chaindefuser.com/v0/quote",
+        "body": {
+          "dry": true,
+          "swapType": "EXACT_INPUT",
+          "slippageTolerance": 100,
+          "originAsset": "nep141:btc.omft.near",
+          "depositType": "ORIGIN_CHAIN",
+          "destinationAsset": "nep141:eth.omft.near",
+          "amount": "1000000000000",
+          "refundTo": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+          "refundType": "ORIGIN_CHAIN",
+          "recipient": "0x52908400098527886E0F7030069857D2E4169EE7",
+          "recipientType": "DESTINATION_CHAIN",
+          "deadline": "2026-12-26T15:49:45.011Z"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "message": "No liquidity available",
+          "correlationId": "b022e26c-8f76-4c82-8db5-ff2205e05999",
+          "timestamp": "2026-12-26T14:49:49.444Z",
+          "path": "/v0/quote"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://1click.chaindefuser.com/v0/quote",
+        "body": {
+          "dry": true,
+          "swapType": "EXACT_INPUT",
+          "slippageTolerance": 100,
+          "originAsset": "nep141:btc.omft.near",
+          "depositType": "ORIGIN_CHAIN",
+          "destinationAsset": "nep141:eth.omft.near",
+          "amount": "2000000",
+          "refundTo": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+          "refundType": "ORIGIN_CHAIN",
+          "recipient": "0x52908400098527886E0F7030069857D2E4169EE7",
+          "recipientType": "DESTINATION_CHAIN",
+          "deadline": "2026-12-26T15:49:45.011Z",
+          "appFees": [
+            {
+              "recipient": "wrap.near",
+              "fee": 40
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "quote": {
+            "amountIn": "2000000",
+            "amountInFormatted": "0.02",
+            "amountInUsd": "987.120000000000",
+            "minAmountIn": "2000000",
+            "amountOut": "623447243829752923",
+            "amountOutFormatted": "0.623447243829752923",
+            "amountOutUsd": "983.045379598316",
+            "minAmountOut": "617212771391455393",
+            "timeEstimate": 812,
+            "refundFee": "1900",
+            "withdrawFee": "35000000000000"
+          },
+          "quoteRequest": {
+            "dry": true,
+            "depositMode": "SIMPLE",
+            "swapType": "EXACT_INPUT",
+            "slippageTolerance": 100,
+            "originAsset": "nep141:btc.omft.near",
+            "depositType": "ORIGIN_CHAIN",
+            "destinationAsset": "nep141:eth.omft.near",
+            "amount": "2000000",
+            "refundTo": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+            "refundType": "ORIGIN_CHAIN",
+            "recipient": "0x52908400098527886E0F7030069857D2E4169EE7",
+            "recipientType": "DESTINATION_CHAIN",
+            "deadline": "2026-12-26T15:49:45.011Z",
+            "confidentiality": "public",
+            "quoteWaitingTimeMs": 0,
+            "appFees": [
+              {
+                "recipient": "wrap.near",
+                "fee": 20
+              }
+            ],
+            "insured": false
+          },
+          "signature": "ed25519:5ekus84JZTu4ajLZJgR3x85HsWARDSVT2WhnkxC5Hb4rvtbV9Mj5tGDYWRrb3SLVwqhVRCs3ZhZh47no96rbnVEd",
+          "timestamp": "2026-12-26T14:49:49.501Z",
+          "correlationId": "75a3b164-9e7a-42a9-ac2b-6aa011a45e34"
+        }
+      }
+    }
+  ]
+}

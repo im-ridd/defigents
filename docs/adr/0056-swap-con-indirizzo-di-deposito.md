@@ -35,8 +35,10 @@ L'app lo dice prima di mostrare l'indirizzo.
 ### 3. Vince chi fa arrivare di più
 - Si confronta **solo quanto arriva all'utente**, tolti tutti i costi del servizio, della rete di arrivo e la nostra commissione. A
   parità, il più veloce.
-- **La nostra commissione è la stessa su ogni percorso** e il nostro guadagno non entra mai nella scelta. Oggi NEAR Intents ne trattiene
-  metà, Relay e Chainflip no: è un fatto nostro, l'utente paga uguale.
+- **La nostra commissione è la stessa su ogni percorso** e il nostro guadagno non entra mai nella scelta. NEAR Intents trattiene
+  lo 0,20% anche se noi non chiediamo niente, e se chiediamo lo 0,40% lo prende da lì; Relay e Chainflip ce lo lasciano tutto.
+- **La commissione si chiede dentro il preventivo, mai con un conto a parte.** Misurato il 2026-12-26: chiedere lo 0,40% costa all'utente
+  0,40 punti in più su Relay e Chainflip, ma solo 0,20 su NEAR Intents. Sommarla dopo farebbe scegliere il servizio sbagliato.
 - Il preventivo dice: quanto arriva circa, quanto arriva almeno, i costi separati, il tempo, la scadenza. Il costo per mandare il deposito
   lo paga il wallet di chi manda: si mostra a parte.
 - Un preventivo sotto il minimo del servizio, scaduto o senza un minimo garantito resta fuori, con il motivo.
@@ -88,7 +90,7 @@ un controllo impedisce di accenderla o di aprire la sezione ad altri per sbaglio
 
 ## Conseguenze
 - Un pacchetto nuovo, `packages/adapters-deposit-swaps`, con un adapter per servizio e una suite di contract test. Il signer non cambia.
-- Servono chiavi API di NEAR Intents (senza, aggiunge lo 0,25%) e Relay (senza, limita le richieste). Per Chainflip serve un conto broker
+- Servono chiavi API di NEAR Intents (senza, lo stesso scambio costava 0,10 punti in più) e Relay (senza, limita le richieste). Per Chainflip serve un conto broker
   con circa 10 FLIP, solo quando si aprono scambi veri.
 - I servizi ricevono gli indirizzi di arrivo e di rimborso dell'utente. Nei log quegli indirizzi vanno oscurati.
 - Il supporto agli scambi fermi dipende da altri: l'app può solo mostrare lo stato e i riferimenti da dare al servizio.

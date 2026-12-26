@@ -1,0 +1,211 @@
+{
+  "recordedAt": "2026-12-26T14:49:45.015Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://chainflip-swap.chainflip.io/v2/quote?srcChain=Bitcoin&srcAsset=BTC&destChain=Ethereum&destAsset=ETH&amount=2000000&brokerCommissionBps=0&isVaultSwap=false"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "intermediateAmount": "986988661",
+            "egressAmount": "626573978272702977",
+            "recommendedSlippageTolerancePercent": 1.5,
+            "recommendedLivePriceSlippageTolerancePercent": 1,
+            "includedFees": [
+              {
+                "chain": "Bitcoin",
+                "asset": "BTC",
+                "amount": "156",
+                "type": "INGRESS"
+              },
+              {
+                "chain": "Ethereum",
+                "asset": "USDC",
+                "amount": "987977",
+                "type": "NETWORK"
+              },
+              {
+                "chain": "Ethereum",
+                "asset": "ETH",
+                "amount": "7793017764000",
+                "type": "EGRESS"
+              }
+            ],
+            "lowLiquidityWarning": false,
+            "poolInfo": [
+              {
+                "baseAsset": {
+                  "chain": "Bitcoin",
+                  "asset": "BTC"
+                },
+                "quoteAsset": {
+                  "chain": "Ethereum",
+                  "asset": "USDC"
+                },
+                "fee": {
+                  "chain": "Bitcoin",
+                  "asset": "BTC",
+                  "amount": "0"
+                }
+              },
+              {
+                "baseAsset": {
+                  "chain": "Ethereum",
+                  "asset": "ETH"
+                },
+                "quoteAsset": {
+                  "chain": "Ethereum",
+                  "asset": "USDC"
+                },
+                "fee": {
+                  "chain": "Ethereum",
+                  "asset": "USDC",
+                  "amount": "0"
+                }
+              }
+            ],
+            "estimatedDurationsSeconds": {
+              "swap": 12,
+              "deposit": 906,
+              "egress": 96
+            },
+            "estimatedDurationSeconds": 1014,
+            "estimatedPrice": "31.33153242405242493915",
+            "type": "REGULAR",
+            "srcAsset": {
+              "chain": "Bitcoin",
+              "asset": "BTC"
+            },
+            "destAsset": {
+              "chain": "Ethereum",
+              "asset": "ETH"
+            },
+            "depositAmount": "2000000",
+            "recommendedRetryDurationMinutes": 30
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://chainflip-swap.chainflip.io/v2/quote?srcChain=Bitcoin&srcAsset=BTC&destChain=Ethereum&destAsset=ETH&amount=10&brokerCommissionBps=0&isVaultSwap=false"
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "message": "expected amount is below minimum swap amount (40000)"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://chainflip-swap.chainflip.io/v2/quote?srcChain=Bitcoin&srcAsset=BTC&destChain=Ethereum&destAsset=ETH&amount=1000000000000&brokerCommissionBps=0&isVaultSwap=false"
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "message": "insufficient liquidity for requested amount"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://chainflip-swap.chainflip.io/v2/quote?srcChain=Bitcoin&srcAsset=BTC&destChain=Ethereum&destAsset=ETH&amount=2000000&brokerCommissionBps=40&isVaultSwap=false"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "intermediateAmount": "982942412",
+            "egressAmount": "623942854745602106",
+            "recommendedSlippageTolerancePercent": 1.5,
+            "recommendedLivePriceSlippageTolerancePercent": 1,
+            "includedFees": [
+              {
+                "chain": "Bitcoin",
+                "asset": "BTC",
+                "amount": "156",
+                "type": "INGRESS"
+              },
+              {
+                "chain": "Ethereum",
+                "asset": "USDC",
+                "amount": "987878",
+                "type": "NETWORK"
+              },
+              {
+                "chain": "Ethereum",
+                "asset": "USDC",
+                "amount": "3947560",
+                "type": "BROKER"
+              },
+              {
+                "chain": "Ethereum",
+                "asset": "ETH",
+                "amount": "7793017764000",
+                "type": "EGRESS"
+              }
+            ],
+            "lowLiquidityWarning": false,
+            "poolInfo": [
+              {
+                "baseAsset": {
+                  "chain": "Bitcoin",
+                  "asset": "BTC"
+                },
+                "quoteAsset": {
+                  "chain": "Ethereum",
+                  "asset": "USDC"
+                },
+                "fee": {
+                  "chain": "Bitcoin",
+                  "asset": "BTC",
+                  "amount": "0"
+                }
+              },
+              {
+                "baseAsset": {
+                  "chain": "Ethereum",
+                  "asset": "ETH"
+                },
+                "quoteAsset": {
+                  "chain": "Ethereum",
+                  "asset": "USDC"
+                },
+                "fee": {
+                  "chain": "Ethereum",
+                  "asset": "USDC",
+                  "amount": "0"
+                }
+              }
+            ],
+            "estimatedDurationsSeconds": {
+              "swap": 12,
+              "deposit": 906,
+              "egress": 96
+            },
+            "estimatedDurationSeconds": 1014,
+            "estimatedPrice": "31.19996598551517548369",
+            "type": "REGULAR",
+            "srcAsset": {
+              "chain": "Bitcoin",
+              "asset": "BTC"
+            },
+            "destAsset": {
+              "chain": "Ethereum",
+              "asset": "ETH"
+            },
+            "depositAmount": "2000000",
+            "recommendedRetryDurationMinutes": 30
+          }
+        ]
+      }
+    }
+  ]
+}

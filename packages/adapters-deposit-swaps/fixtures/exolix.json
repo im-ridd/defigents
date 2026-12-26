@@ -1,0 +1,56 @@
+{
+  "recordedAt": "2026-12-26T14:49:45.015Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://exolix.com/api/v2/rate?coinFrom=BTC&networkFrom=BTC&coinTo=ETH&networkTo=ETH&amount=0.02&rateType=float"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "fromAmount": 0.02,
+          "toAmount": 0.620273,
+          "rate": 31.01365,
+          "message": null,
+          "minAmount": 0.00099218,
+          "withdrawMin": 0.000001948950171,
+          "maxAmount": 0.24307982,
+          "priceImpact": "0"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://exolix.com/api/v2/rate?coinFrom=BTC&networkFrom=BTC&coinTo=ETH&networkTo=ETH&amount=0.0000001&rateType=float"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "fromAmount": 1e-7,
+          "toAmount": 0,
+          "message": "Amount to exchange is below the possible min amount to exchange",
+          "minAmount": 0.00099218,
+          "maxAmount": 0.24307982
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://exolix.com/api/v2/rate?coinFrom=BTC&networkFrom=BTC&coinTo=ETH&networkTo=ETH&amount=10000&rateType=float"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "fromAmount": 10000,
+          "toAmount": 0,
+          "message": "Amount to exchange is higher the possible max amount to exchange",
+          "minAmount": 0.00099218,
+          "maxAmount": 10
+        }
+      }
+    }
+  ]
+}

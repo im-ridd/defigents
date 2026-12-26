@@ -1,6 +1,6 @@
 # Swap con indirizzo di deposito — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-26, soglie comprese. In corso S-1a.
+- **Stato:** confermato dall'utente il 2026-12-26, soglie comprese. S-1a fatto lo stesso giorno, S-1b da avviare.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md).
 - **Obiettivo di S-1:** sapere quali servizi conviene usare davvero, con preventivi veri raccolti per sette giorni. Nessun fondo, nessun
   ordine, nessuna pagina nuova.
@@ -17,7 +17,7 @@ la nostra commissione. Relay e Chainflip sono della prima misura, Exolix di un'o
 | LTC → BTC | 0,46–0,48% | assente | assente | 0,90–1,09% | 1,22% |
 | BTC → XMR | assente | assente | assente | assente | 0,93% |
 
-- NEAR Intents comprende lo 0,25% che aggiunge a chi non ha una chiave.
+- NEAR Intents era senza chiave: con la chiave costa circa 0,10 punti in meno (misura in S-1a).
 - Con il prezzo fisso FixedFloat costa circa mezzo punto in più, Exolix circa due.
 - **Le cifre piccole cambiano l'ordine:** 110 $ da USDT (Tron) a BTC costano il 4,24% su Chainflip, l'1,25% su NEAR Intents e lo
   0,77–0,91% su FixedFloat.
@@ -32,7 +32,11 @@ Sono due momenti dello stesso giorno: bastano per scegliere i candidati, non per
 - **Tre cifre:** 120, 1.000 e 5.000 dollari. 120 perché da Tron NEAR Intents parte da 100.
 - **Ogni ora per sette giorni:** circa 120 preventivi l'ora, chiesti poco alla volta. Il più severo è Relay, 50 al minuto con una chiave.
 - **Per ogni preventivo:** quanto arriva, quanto arriva almeno, tempo stimato, prezzo di mercato dello stesso momento, oppure il motivo per
-  cui manca. Commissione nostra a zero, così i servizi si confrontano ad armi pari; lo 0,40% si aggiunge nel calcolo.
+  cui manca.
+- **Con la nostra commissione dello 0,40% già dentro il preventivo**, per i tre candidati. Non si può aggiungere dopo con un conto: NEAR
+  Intents trattiene comunque lo 0,20%, e se chiediamo lo 0,40% all'utente ne costa solo 0,20 in più. Exolix e FixedFloat restano al loro
+  prezzo pubblico. Quale servizio è il migliore si decide quindi tra i tre candidati. *(Corretto in S-1a: il piano diceva di chiedere
+  preventivi senza commissione e di sommarla nel calcolo. Le soglie non cambiano.)*
 
 ## Come si decide
 Soglie scritte prima di partire.
@@ -56,7 +60,32 @@ dicono solo gli scambi veri (S-2).
   altri.
 - **Finito quando** i cinque adapter passano la stessa suite e `pnpm check` è verde.
 
+**Fatto il 2026-12-26.** Un giro dal vivo con gli adapter veri, 27 secondi, costo totale rispetto al mercato. Nei primi tre servizi lo
+0,40% è compreso:
+
+| Scambio da 1.000 $ | NEAR Intents | Chainflip | Relay | FixedFloat | Exolix |
+|---|---|---|---|---|---|
+| BTC → ETH | 0,44% | 0,33% | 0,87% | 0,55% | 0,84% |
+| BTC → USDT (Tron) | 0,57% | 0,85% | 0,94% | 0,61% | coppia assente |
+| ETH → SOL | 0,43% | 0,36% | 0,70% | 0,61% | 0,84% |
+| SOL → USDC (Arbitrum) | 0,42% | 0,44% | 0,53% | 0,56% | 0,86% |
+| USDT (Tron) → BTC | 0,59% | 0,87% | 0,61% | 0,49% | coppia assente |
+| USDT (Tron) → USDC (Arbitrum) | 0,51% | 0,96% | 0,48% | 0,53% | coppia assente |
+| LTC → BTC | 0,56% | assente | assente | 0,99% | 0,93% |
+| BTC → XMR | assente | assente | assente | assente | 0,83% |
+
+Con le tre cifre, il migliore dei nostri costa meno di FixedFloat in 18 casi su 21. I tre persi: USDT → BTC da 1.000 e da 5.000 $,
+LTC → BTC da 120 $. È un momento solo: decide la raccolta di S-1b.
+
+**Quanto costa davvero la commissione**, misurato chiedendo lo stesso preventivo con e senza lo 0,40%:
+
+| Servizio | In più per l'utente |
+|---|---|
+| NEAR Intents | 0,20 punti (0,39 tra stablecoin, dove di suo trattiene solo lo 0,01%) |
+| Relay, Chainflip | 0,40 punti |
+
 ### S-1b — Raccolta
+- Le due chiavi passano al worker (`compose.prod.yaml` e configurazione). Stanno già nel `.env` del server, ma nessuno le legge.
 - Un job ogni ora nel worker, spento di default e acceso da configurazione, che si ferma da solo dopo sette giorni.
 - Tabella globale `swap_quote_samples`, scritta da una funzione dedicata (regole dell'ADR 0008). Circa 20.000 righe in tutto.
 - Un servizio che non risponde lascia una riga con il motivo e non ferma gli altri.
@@ -74,8 +103,10 @@ dicono solo gli scambi veri (S-2).
 - **S-4 — Apertura agli altri e commissione:** solo dopo il parere legale.
 
 ## Cosa serve dall'utente
+Per S-1 niente altro: le due chiavi sono arrivate il 2026-12-26, provate dal PC e dal server. Quella di NEAR Intents scade il 26 dicembre
+2027.
+
 - **Chiave API di NEAR Intents** dal [portale partner](https://partners.near-intents.org/).
 - **Chiave API di Relay** dalla [dashboard](https://dashboard.relay.link).
-- Vanno nel `.env` del server, mai in chat. S-1a può partire senza; S-1b no, perché senza chiavi Relay rifiuta le richieste e NEAR Intents
-  costa di più del vero.
+- Vanno nel `.env` del server, mai in chat. Senza, Relay rifiuta le richieste e NEAR Intents costa di più del vero.
 - Chainflip, Exolix e FixedFloat danno i preventivi senza chiave.

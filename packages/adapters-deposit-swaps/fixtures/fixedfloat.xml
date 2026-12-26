@@ -1,0 +1,100 @@
+<rates>
+	<item>
+		<from>AAVEETH</from>
+		<to>BTC</to>
+		<in>1</in>
+		<out>0.001876011005</out>
+		<amount>365.95809415</amount>
+		<tofee>0.0000046100 BTC</tofee>
+		<minamount>0.1098400000 AAVEETH</minamount>
+		<maxamount>39.3318990000 AAVEETH</maxamount>
+	</item>
+	<item>
+		<from>AAVEETH</from>
+		<to>ETH</to>
+		<in>1</in>
+		<out>0.059505711589</out>
+		<amount>1574.8269242803</amount>
+		<minamount>0.1062000000 AAVEETH</minamount>
+		<maxamount>39.3318990000 AAVEETH</maxamount>
+	</item>
+	<item>
+		<from>AAVEETH</from>
+		<to>USDTTRC</to>
+		<in>1</in>
+		<out>93.859549002934</out>
+		<amount>9745655.652077</amount>
+		<tofee>0.3010000000 USDTTRC</tofee>
+		<minamount>0.4786351500 AAVEETH</minamount>
+		<maxamount>39.3318990000 AAVEETH</maxamount>
+	</item>
+	<item>
+		<from>BTC</from>
+		<to>ETH</to>
+		<in>1</in>
+		<out>31.124001581062</out>
+		<amount>1574.8269242803</amount>
+		<tofee>0.0001376200 ETH</tofee>
+		<minamount>0.0002070800 BTC</minamount>
+		<maxamount>1.2947446500 BTC</maxamount>
+	</item>
+	<item>
+		<from>BTC</from>
+		<to>USDTTRC</to>
+		<in>1</in>
+		<out>49117.876499999998</out>
+		<amount>9745655.652077</amount>
+		<tofee>0.4990000000 USDTTRC</tofee>
+		<minamount>0.0015162364 BTC</minamount>
+		<maxamount>2.7347520200 BTC</maxamount>
+	</item>
+	<item>
+		<from>LTC</from>
+		<to>BTC</to>
+		<in>1</in>
+		<out>0.000845750000</out>
+		<amount>365.95809415</amount>
+		<tofee>0.0000043300 BTC</tofee>
+		<minamount>0.2434000000 LTC</minamount>
+		<maxamount>2117.6470600000 LTC</maxamount>
+	</item>
+	<item>
+		<from>LTC</from>
+		<to>ETH</to>
+		<in>1</in>
+		<out>0.026396497153</out>
+		<amount>1574.8269242803</amount>
+		<minamount>0.2390800000 LTC</minamount>
+		<maxamount>1526.6230200000 LTC</maxamount>
+	</item>
+	<item>
+		<from>LTC</from>
+		<to>USDTTRC</to>
+		<in>1</in>
+		<out>41.775152192040</out>
+		<amount>9745655.652077</amount>
+		<tofee>0.2870000000 USDTTRC</tofee>
+		<minamount>0.1319482500 LTC</minamount>
+		<maxamount>3215.4281500000 LTC</maxamount>
+	</item>
+	<item>
+		<from>USDTTRC</from>
+		<to>BTC</to>
+		<in>1</in>
+		<out>0.000020156063</out>
+		<amount>365.95809415</amount>
+		<tofee>0.0000101100 BTC</tofee>
+		<minamount>10.4990000000 USDTTRC</minamount>
+		<maxamount>88856.9260000000 USDTTRC</maxamount>
+	</item>
+	<item>
+		<from>USDTTRC</from>
+		<to>ETH</to>
+		<in>1</in>
+		<out>0.000630816829</out>
+		<amount>1574.8269242803</amount>
+		<tofee>0.0001838200 ETH</tofee>
+		<minamount>10.2900000000 USDTTRC</minamount>
+		<maxamount>63881.7460000000 USDTTRC</maxamount>
+	</item>
+</rates>

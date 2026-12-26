@@ -1,0 +1,133 @@
+import { DomainError } from '../errors.ts';
+import type { AssetId } from '../ids/caip.ts';
+
+/**
+ * Swaps with a deposit address (ADR 0056): the user sends coins to an address the service makes, and
+ * the service delivers the other coin straight to the recipient. Nothing here is signed or held by us,
+ * unlike `SwapRouteProvider`, whose routes a managed wallet signs. Only the quotes exist for now.
+ */
+
+export interface DepositSwapRequest {
+  readonly sell: AssetId;
+  readonly buy: AssetId;
+  /** Base units of `sell` that reach the deposit address. */
+  readonly amount: bigint;
+  /** Who receives `buy`, and who gets `sell` back when the swap fails: both the user's, never ours. */
+  readonly recipient: string;
+  readonly refundTo: string;
+  /**
+   * Our fee, in basis points, asked to the service with the quote and never added afterwards: some
+   * services keep a part of it in place of their own fee, so the user's cost does not grow by all of it.
+   */
+  readonly appFeeBps: number;
+}
+
+export interface DepositSwapQuote {
+  /** The adapter's id. */
+  readonly provider: string;
+  readonly sell: AssetId;
+  readonly buy: AssetId;
+  readonly sellAmount: bigint;
+  /** What should reach the recipient, every cost of the service and of the arrival network taken out. */
+  readonly expectedBuy: bigint;
+  /** The least it delivers before refunding instead; null when the service promises none. */
+  readonly minBuy: bigint | null;
+  /** The fee of ours the amounts already include. */
+  readonly appFeeBps: number;
+  /** Seconds from the deposit to the delivery, as the service estimates them. */
+  readonly seconds: number | null;
+  readonly expiresAt: Date;
+}
+
+/** Quotes only: asking never creates an order or an address. */
+export interface DepositSwapQuoter {
+  readonly id: string;
+  /** Whether the service can take a fee of ours out of the swap. */
+  readonly takesAppFee: boolean;
+  supports(sell: AssetId, buy: AssetId): boolean;
+  /** What the service offers now; a pair, an amount or an address it does not take is a `DepositSwapRefusedError`. */
+  quote(request: DepositSwapRequest): Promise<DepositSwapQuote>;
+}
+
+export type DepositSwapRefusal =
+  /** The service does not serve this pair, or cannot take our fee. */
+  | 'unsupported'
+  | 'too-small'
+  /** More than the service has or allows for the pair right now. */
+  | 'too-large'
+  | 'no-route'
+  /** An address the service's checks do not let through. */
+  | 'blocked'
+  | 'rejected';
+
+/** The service answered no: the user's concern, unlike an outage. */
+export class DepositSwapRefusedError extends DomainError {
+  readonly code = 'DEPOSIT_SWAP_REFUSED';
+  readonly reason: DepositSwapRefusal;
+
+  constructor(reason: DepositSwapRefusal, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.reason = reason;
+  }
+}
+
+export type DepositSwapExclusion =
+  'other-pair' | 'other-amount' | 'other-fee' | 'expired' | 'inconsistent' | 'no-minimum';
+
+export interface DepositSwapRanking {
+  /** Usable quotes, best for the user first. */
+  readonly ranked: readonly DepositSwapQuote[];
+  readonly excluded: readonly { readonly provider: string; readonly reason: DepositSwapExclusion }[];
+}
+
+function exclusionOf(
+  quote: DepositSwapQuote,
+  request: DepositSwapRequest,
+  now: Date,
+): DepositSwapExclusion | undefined {
+  if (quote.sell !== request.sell || quote.buy !== request.buy) return 'other-pair';
+  if (quote.sellAmount !== request.amount) return 'other-amount';
+  if (quote.appFeeBps !== request.appFeeBps) return 'other-fee';
+  if (quote.expiresAt.getTime() <= now.getTime()) return 'expired';
+  if (quote.minBuy === null) return 'no-minimum';
+  if (quote.minBuy <= 0n || quote.minBuy > quote.expectedBuy) return 'inconsistent';
+  return undefined;
+}
+
+/** Descending on bigints, for `toSorted`. */
+function mostFirst(a: bigint, b: bigint): number {
+  if (a === b) return 0;
+  return a > b ? -1 : 1;
+}
+
+/**
+ * The services in the order the user would choose: the most delivered first, then the fastest, then the
+ * higher minimum, then the name, so the same quotes always give the same order. What we earn is never
+ * part of it (ADR 0056).
+ */
+export function rankDepositSwapQuotes(
+  quotes: readonly DepositSwapQuote[],
+  request: DepositSwapRequest,
+  now: Date,
+): DepositSwapRanking {
+  const ranked: DepositSwapQuote[] = [];
+  const excluded: { provider: string; reason: DepositSwapExclusion }[] = [];
+  for (const quote of quotes) {
+    const reason = exclusionOf(quote, request, now);
+    if (reason === undefined) ranked.push(quote);
+    else excluded.push({ provider: quote.provider, reason });
+  }
+  ranked.sort(
+    (a, b) =>
+      mostFirst(a.expectedBuy, b.expectedBuy) ||
+      secondsOf(a) - secondsOf(b) ||
+      mostFirst(a.minBuy ?? 0n, b.minBuy ?? 0n) ||
+      a.provider.localeCompare(b.provider),
+  );
+  return { ranked, excluded };
+}
+
+/** An unknown time comes after any known one. */
+function secondsOf(quote: DepositSwapQuote): number {
+  return quote.seconds ?? Number.MAX_SAFE_INTEGER;
+}

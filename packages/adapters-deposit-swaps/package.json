@@ -1,0 +1,28 @@
+{
+  "name": "@defigents/adapters-deposit-swaps",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Quotes of swaps with a deposit address (ADR 0056): NEAR Intents, Relay and Chainflip, with Exolix and FixedFloat to compare. Quotes only: no order is ever created.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts"
+  },
+  "dependencies": {
+    "@defigents/core": "workspace:*",
+    "@defigents/providers": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@defigents/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

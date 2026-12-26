@@ -1,0 +1,89 @@
+import {
+  depositSwapCoin,
+  DepositSwapRefusedError,
+  type AssetId,
+  type DecimalString,
+  type DepositSwapCoin,
+  type DepositSwapRefusal,
+  type DepositSwapRequest,
+} from '@defigents/core';
+import { ProviderError } from '@defigents/providers';
+import type { z } from 'zod';
+
+/** A quote is compared and shown for this long, then asked again: none of the services holds a price for free. */
+export const QUOTE_LIFETIME_MS = 60_000;
+/** The most our fee may be, in basis points: 1%. */
+export const MAX_APP_FEE_BPS = 100;
+
+const BPS = 10_000n;
+/** Long runs of letters and digits: addresses, hashes, tokens. They never belong in a log. */
+const LONG_WORD = /[0-9a-zA-Z]{20,}/gu;
+const MAX_REASON = 160;
+
+/** What every service refuses before anyone is called: nothing to send, the same coin, an odd fee. */
+export function checkRequest(request: DepositSwapRequest): void {
+  if (request.amount <= 0n) throw new DepositSwapRefusedError('rejected', 'Nothing to swap');
+  if (request.sell === request.buy) throw new DepositSwapRefusedError('rejected', 'The two coins are the same');
+  const { appFeeBps } = request;
+  if (!Number.isInteger(appFeeBps) || appFeeBps < 0 || appFeeBps > MAX_APP_FEE_BPS) {
+    throw new DepositSwapRefusedError('rejected', 'Our fee must be between 0 and 1%');
+  }
+}
+
+/** The names a service gives the two coins; a pair it does not serve is refused. */
+export function pairNames<T>(names: ReadonlyMap<AssetId, T>, request: DepositSwapRequest): { sell: T; buy: T } {
+  const sell = names.get(request.sell);
+  const buy = names.get(request.buy);
+  if (sell === undefined || buy === undefined) {
+    throw new DepositSwapRefusedError('unsupported', 'The service does not swap this pair');
+  }
+  return { sell, buy };
+}
+
+/** The decimals of a coin, for the services that count in whole coins. */
+export function knownCoin(asset: AssetId): DepositSwapCoin {
+  const coin = depositSwapCoin(asset);
+  if (coin === undefined) throw new DepositSwapRefusedError('unsupported', 'Unknown coin');
+  return coin;
+}
+
+/** Our fee cannot be taken by a service that has no such setting: the quote would hide a loss. */
+export function refuseAppFee(request: DepositSwapRequest): void {
+  if (request.appFeeBps > 0) throw new DepositSwapRefusedError('unsupported', 'The service cannot take our fee');
+}
+
+/** The amount less `bps`, rounded down. */
+export function lessBps(amount: bigint, bps: number): bigint {
+  return (amount * (BPS - BigInt(bps))) / BPS;
+}
+
+/** A plain decimal in base units; places the coin does not have are dropped, never rounded up. */
+export function unitsDown(value: DecimalString, decimals: number): bigint {
+  if (value.startsWith('-')) return 0n;
+  const [whole = '0', fraction = ''] = value.split('.');
+  return BigInt(whole + fraction.slice(0, decimals).padEnd(decimals, '0'));
+}
+
+/** A refusal with the service's own words, addresses cut out. */
+export function refused(service: string, reason: DepositSwapRefusal, words: string): DepositSwapRefusedError {
+  const safe = words.replaceAll(LONG_WORD, '…').slice(0, MAX_REASON);
+  return new DepositSwapRefusedError(reason, `${service}: ${safe}`);
+}
+
+/** The first rule whose pattern fits the service's words: the only way some services tell refusals apart. */
+export function reasonOf(words: string, rules: readonly (readonly [RegExp, DepositSwapRefusal])[]): DepositSwapRefusal {
+  return rules.find(([pattern]) => pattern.test(words))?.[1] ?? 'rejected';
+}
+
+/** The service's answer read with its schema: anything else is an invalid response, never a refusal. */
+export function readAnswer<S extends z.ZodType>(service: string, schema: S, body: unknown, what: string): z.infer<S> {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) throw new ProviderError(service, 'invalid-response', what);
+  return parsed.data;
+}
+
+/** What the service says it would deliver: a quote for another amount, or for nothing, is not an answer. */
+export function checkAmounts(service: string, request: DepositSwapRequest, quotedSell: bigint, buy: bigint): void {
+  if (quotedSell !== request.amount) throw new ProviderError(service, 'invalid-response', 'quote for another amount');
+  if (buy <= 0n) throw new DepositSwapRefusedError('too-small', `${service}: nothing would arrive`);
+}
