@@ -21,7 +21,9 @@ import {
   DefiLlamaPrices,
   DefiLlamaProtocols,
   DefiLlamaYields,
+  isKrakenRateLimit,
   JupiterPrices,
+  KrakenPrices,
   MerklCampaigns,
 } from '@defigents/adapters-prices';
 import type {
@@ -153,6 +155,19 @@ import {
   VELORA_ANSWERED_STATUSES,
   VeloraRoutes,
 } from '@defigents/adapters-swaps';
+import {
+  CHAINFLIP_ANSWERED_STATUSES,
+  ChainflipQuotes,
+  EXOLIX_ANSWERED_STATUSES,
+  ExolixQuotes,
+  FixedFloatQuotes,
+  NEAR_INTENTS_ANSWERED_STATUSES,
+  NearIntentsQuotes,
+  QUOTE_ADDRESSES,
+  QUOTE_FEE_ACCOUNTS,
+  RELAY_ANSWERED_STATUSES,
+  RelayQuotes,
+} from '@defigents/adapters-deposit-swaps';
 import {
   DefiLlamaProjectFacts,
   DefiLlamaTokenQuotes,
@@ -302,6 +317,7 @@ import type { BasketSources } from './jobs/basket-market.ts';
 import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
+import type { SwapComparison } from './jobs/swap-quotes.ts';
 import { log } from './log.ts';
 import { positionRouter } from './position-router.ts';
 
@@ -429,6 +445,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly calls: readonly ChainCallProvider[];
   /** Swap routes (Agents 3-8): Jupiter on Solana, KyberSwap and Velora on the EVM chains. */
   readonly swapRoutes: readonly SwapRouteProvider[];
+  /** The swap services under comparison (ADR 0056); undefined when it is off. */
+  readonly swapComparison: SwapComparison | undefined;
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues whose deposits are a call to their own program (Agents 8-3). */
@@ -633,6 +651,14 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     orca: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     raydium: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     jupiter: { ...DEFAULT_GATE_POLICY, minIntervalMs: config.keys.jupiter ? 1100 : 2100 },
+    // The comparison of the swap services (ADR 0056), a round an hour: Relay allows 50 quotes a minute;
+    // the others state no limit we get near. FixedFloat is one file a round.
+    'near-intents': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    relay: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1300 },
+    chainflip: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    exolix: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
+    fixedfloat: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
+    kraken: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     // Gemini's free tier: about 10 requests a minute; the day's budget stays well under its daily cap.
     gemini: { ...DEFAULT_GATE_POLICY, minIntervalMs: 6500, quota: { perDay: 500 } },
   };
@@ -724,6 +750,42 @@ function swapRoutes(ctx: BuildContext): SwapRouteProvider[] {
       clock,
     }),
   ];
+}
+
+/**
+ * The services whose quotes are compared for a week (ADR 0056), only when asked for and with both keys:
+ * without them NEAR Intents costs more than it would and Relay refuses, so the comparison would be wrong.
+ */
+function swapComparison(ctx: BuildContext): SwapComparison | undefined {
+  const { clock } = ctx;
+  const { nearIntents, relay } = ctx.config.keys;
+  if (!ctx.config.swapQuotes) return undefined;
+  if (nearIntents === undefined || relay === undefined) {
+    log.warn('swap comparison off: it needs INTENTS_API_KEY and RELAY_API_KEY');
+    return undefined;
+  }
+  return {
+    quoters: [
+      new NearIntentsQuotes({
+        http: ctx.http('near-intents', { answered: NEAR_INTENTS_ANSWERED_STATUSES }),
+        apiKey: nearIntents,
+        feeRecipient: QUOTE_FEE_ACCOUNTS.nearIntents,
+        clock,
+      }),
+      new RelayQuotes({
+        http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }),
+        apiKey: relay,
+        feeRecipient: QUOTE_FEE_ACCOUNTS.relay,
+        clock,
+      }),
+      new ChainflipQuotes({ http: ctx.http('chainflip', { answered: CHAINFLIP_ANSWERED_STATUSES }), clock }),
+      new ExolixQuotes({ http: ctx.http('exolix', { answered: EXOLIX_ANSWERED_STATUSES }), clock }),
+      // About 1 MB.
+      new FixedFloatQuotes({ http: ctx.http('fixedfloat', { timeoutMs: 30_000 }), clock }),
+    ],
+    prices: new KrakenPrices({ http: ctx.http('kraken', { rateLimit: isKrakenRateLimit }), clock }),
+    addresses: QUOTE_ADDRESSES,
+  };
 }
 
 function solanaAdapters(ctx: BuildContext): FamilyAdapters {
@@ -1532,6 +1594,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     transfers,
     calls: transfers,
     swapRoutes: swapRoutes(ctx),
+    swapComparison: swapComparison(ctx),
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],

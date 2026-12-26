@@ -293,6 +293,9 @@ importers:
       '@defigents/adapters-alerts':
         specifier: workspace:*
         version: link:../../packages/adapters-alerts
+      '@defigents/adapters-deposit-swaps':
+        specifier: workspace:*
+        version: link:../../packages/adapters-deposit-swaps
       '@defigents/adapters-market':
         specifier: workspace:*
         version: link:../../packages/adapters-market

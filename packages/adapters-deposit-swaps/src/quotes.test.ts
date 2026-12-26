@@ -31,15 +31,8 @@ import { EXOLIX_ANSWERED_STATUSES, ExolixQuotes } from './exolix.ts';
 import { FIXEDFLOAT_RATES, FixedFloatQuotes } from './fixedfloat.ts';
 import { NEAR_INTENTS_ANSWERED_STATUSES, NearIntentsQuotes } from './near-intents.ts';
 import { RELAY_ANSWERED_STATUSES, RelayQuotes } from './relay.ts';
-import {
-  BITCOIN_ADDRESS,
-  BITCOIN_TO_ETHER,
-  EVM_ADDRESS,
-  NEAR_FEE_ACCOUNT,
-  TOO_LARGE,
-  TOO_SMALL,
-  WITH_FEE,
-} from './test-addresses.ts';
+import { BITCOIN_ADDRESS, QUOTE_FEE_ACCOUNTS } from './public-addresses.ts';
+import { BITCOIN_TO_ETHER, TOO_LARGE, TOO_SMALL, WITH_FEE } from './test-requests.ts';
 
 interface Fixture {
   recordedAt: string;
@@ -62,10 +55,14 @@ const create: Record<string, Create> = {
     new NearIntentsQuotes({
       http: http('near-intents', NEAR_INTENTS_ANSWERED_STATUSES, fetch, clock),
       clock,
-      feeRecipient: NEAR_FEE_ACCOUNT,
+      feeRecipient: QUOTE_FEE_ACCOUNTS.nearIntents,
     }),
   relay: (fetch, clock) =>
-    new RelayQuotes({ http: http('relay', RELAY_ANSWERED_STATUSES, fetch, clock), clock, feeRecipient: EVM_ADDRESS }),
+    new RelayQuotes({
+      http: http('relay', RELAY_ANSWERED_STATUSES, fetch, clock),
+      clock,
+      feeRecipient: QUOTE_FEE_ACCOUNTS.relay,
+    }),
   chainflip: (fetch, clock) =>
     new ChainflipQuotes({ http: http('chainflip', CHAINFLIP_ANSWERED_STATUSES, fetch, clock), clock }),
   exolix: (fetch, clock) => new ExolixQuotes({ http: http('exolix', EXOLIX_ANSWERED_STATUSES, fetch, clock), clock }),

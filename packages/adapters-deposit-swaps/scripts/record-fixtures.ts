@@ -14,14 +14,8 @@ import { EXOLIX_ANSWERED_STATUSES, ExolixQuotes } from '../src/exolix.ts';
 import { FIXEDFLOAT_RATES } from '../src/fixedfloat.ts';
 import { NEAR_INTENTS_ANSWERED_STATUSES, NearIntentsQuotes } from '../src/near-intents.ts';
 import { RELAY_ANSWERED_STATUSES, RelayQuotes } from '../src/relay.ts';
-import {
-  BITCOIN_TO_ETHER,
-  EVM_ADDRESS,
-  NEAR_FEE_ACCOUNT,
-  TOO_LARGE,
-  TOO_SMALL,
-  WITH_FEE,
-} from '../src/test-addresses.ts';
+import { QUOTE_FEE_ACCOUNTS } from '../src/public-addresses.ts';
+import { BITCOIN_TO_ETHER, TOO_LARGE, TOO_SMALL, WITH_FEE } from '../src/test-requests.ts';
 
 function key(name: string): string {
   const value = process.env[name]?.trim() ?? '';
@@ -82,12 +76,13 @@ await Promise.all([
   record(
     'near-intents',
     NEAR_INTENTS_ANSWERED_STATUSES,
-    (http, clock) => new NearIntentsQuotes({ http, clock, apiKey: nearKey, feeRecipient: NEAR_FEE_ACCOUNT }),
+    (http, clock) =>
+      new NearIntentsQuotes({ http, clock, apiKey: nearKey, feeRecipient: QUOTE_FEE_ACCOUNTS.nearIntents }),
   ),
   record(
     'relay',
     RELAY_ANSWERED_STATUSES,
-    (http, clock) => new RelayQuotes({ http, clock, apiKey: relayKey, feeRecipient: EVM_ADDRESS }),
+    (http, clock) => new RelayQuotes({ http, clock, apiKey: relayKey, feeRecipient: QUOTE_FEE_ACCOUNTS.relay }),
   ),
   record('chainflip', CHAINFLIP_ANSWERED_STATUSES, (http, clock) => new ChainflipQuotes({ http, clock })),
   record('exolix', EXOLIX_ANSWERED_STATUSES, (http, clock) => new ExolixQuotes({ http, clock })),

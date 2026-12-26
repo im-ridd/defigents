@@ -1,6 +1,6 @@
 # Swap con indirizzo di deposito — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-26, soglie comprese. S-1a fatto lo stesso giorno, S-1b da avviare.
+- **Stato:** confermato dall'utente il 2026-12-26, soglie comprese. S-1a e S-1b fatti lo stesso giorno; la raccolta dura sette giorni, poi S-1c.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md).
 - **Obiettivo di S-1:** sapere quali servizi conviene usare davvero, con preventivi veri raccolti per sette giorni. Nessun fondo, nessun
   ordine, nessuna pagina nuova.
@@ -85,11 +85,21 @@ LTC → BTC da 120 $. È un momento solo: decide la raccolta di S-1b.
 | Relay, Chainflip | 0,40 punti |
 
 ### S-1b — Raccolta
-- Le due chiavi passano al worker (`compose.prod.yaml` e configurazione). Stanno già nel `.env` del server, ma nessuno le legge.
+- Le due chiavi passano al worker (`compose.prod.yaml` e configurazione). Si accende con `SWAP_QUOTES=on` nel `.env` del server.
 - Un job ogni ora nel worker, spento di default e acceso da configurazione, che si ferma da solo dopo sette giorni.
 - Tabella globale `swap_quote_samples`, scritta da una funzione dedicata (regole dell'ADR 0008). Circa 20.000 righe in tutto.
 - Un servizio che non risponde lascia una riga con il motivo e non ferma gli altri.
 - **Finito quando** la prima ora in produzione ha tutte le righe attese.
+
+**Com'è fatto.** Al minuto 20 di ogni ora il job `record-swap-quotes` chiede i 24 scambi uno dopo l'altro. Per ognuno legge il prezzo di
+mercato e subito dopo interroga i cinque servizi insieme, così si confrontano nello stesso momento.
+- **Prezzo di mercato:** Kraken, a metà tra la migliore offerta e la migliore richiesta. Dà tutte le coin in una chiamata, compresi Monero
+  e il prezzo vero di USDT. È un adapter normale (`KrakenPrices`), ma non entra nei prezzi dell'app.
+- **120 righe a giro**, una per servizio e scambio, anche quando il preventivo manca: coppia non servita, cifra troppo piccola o servizio
+  che non risponde.
+- **Se manca il prezzo di mercato** lo scambio salta quel giro, perché non ci sarebbe con cosa confrontarlo.
+- **La settimana parte dalla prima riga salvata**, quindi un riavvio non la allunga e non chiede due volte la stessa ora.
+- Un giro di prova dal PC con i servizi veri: 120 righe su 120 in 38 secondi.
 
 ### S-1c — Risultato
 - Uno script che legge la tabella e risponde alle quattro domande. Il risultato va in una ricerca nuova, `docs/research/13`.

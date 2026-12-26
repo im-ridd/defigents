@@ -157,6 +157,10 @@ services:
       GOOGLE_AI_API_KEY: ${GOOGLE_AI_API_KEY:-}
       # Swap routes on Solana (Agents 3-8): optional, Jupiter's keyless tier without it.
       JUPITER_API_KEY: ${JUPITER_API_KEY:-}
+      # The swap services compared for a week (ADR 0056): quotes only, off unless SWAP_QUOTES is `on`.
+      INTENTS_API_KEY: ${INTENTS_API_KEY:-}
+      RELAY_API_KEY: ${RELAY_API_KEY:-}
+      SWAP_QUOTES: ${SWAP_QUOTES:-}
       STEEM_NODE_URL: ${STEEM_NODE_URL:-}
       HIVE_NODE_URL: ${HIVE_NODE_URL:-}
       # Telegram alerts (ADR 0043): only the worker holds the bot's token; WEB_ORIGIN for the links in the messages.

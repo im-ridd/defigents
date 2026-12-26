@@ -396,6 +396,45 @@ export const fundingLimitProbes = pgTable(
 );
 
 /**
+ * The comparison of the swap services (docs/piani/fase-swap.md, ADR 0056): for a week, every hour, what
+ * each service would deliver for the same swaps, with the market prices of that moment. Quotes only, no
+ * order. GLOBAL table, written only by `app.record_swap_quotes`; it goes away when the services are chosen.
+ */
+export const swapQuoteSamples = pgTable(
+  'swap_quote_samples',
+  {
+    /** The hour the round belongs to. */
+    roundAt: timestamp('round_at', { withTimezone: true }).notNull(),
+    provider: text('provider').notNull(),
+    sellAsset: text('sell_asset').notNull(),
+    buyAsset: text('buy_asset').notNull(),
+    /** The size of the swap in dollars. */
+    usd: integer('usd').notNull(),
+    askedAt: timestamp('asked_at', { withTimezone: true }).notNull(),
+    /** Base units. */
+    sellAmount: numeric('sell_amount').notNull(),
+    /** Market prices in dollars, read just before asking. */
+    sellPrice: numeric('sell_price').notNull(),
+    buyPrice: numeric('buy_price').notNull(),
+    /** Our fee, already inside what arrives; zero for the services that cannot take one. */
+    appFeeBps: integer('app_fee_bps').notNull(),
+    /** Base units that would arrive; null when there is no quote. */
+    expectedBuy: numeric('expected_buy'),
+    minBuy: numeric('min_buy'),
+    seconds: integer('seconds'),
+    /** Why there is no quote: a refusal of the service, or `unavailable` when it did not answer. */
+    missing: text('missing'),
+    detail: text('detail'),
+  },
+  (t) => [
+    primaryKey({
+      name: 'swap_quote_samples_pk',
+      columns: [t.roundAt, t.provider, t.sellAsset, t.buyAsset, t.usd],
+    }),
+  ],
+);
+
+/**
  * Market signals (SM-2d): each rule that fired, once per coin and day, with the coin's price at the
  * first hour it fired; how it went afterwards is read from the price series. GLOBAL table, written
  * only by `app.record_market_signals`.

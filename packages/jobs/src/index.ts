@@ -143,6 +143,8 @@ export const HISTORY_JOB = {
   stepCoinBaskets: 'step-coin-baskets',
   /** Limit orders simulated on the pairs of the funding bots (Agents 5-2). */
   probeLimitOrders: 'probe-limit-orders',
+  /** The hourly quotes of the swap services, for the week of their comparison (ADR 0056). */
+  recordSwapQuotes: 'record-swap-quotes',
 } as const;
 
 /** The step asked after a trial's start or stop: one each, so none is dropped behind a running one. */

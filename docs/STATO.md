@@ -426,8 +426,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    correlazioni). Guida per i nuovi utenti.
 8. **Swap con indirizzo di deposito** ([piano](piani/fase-swap.md), [ADR 0056](adr/0056-swap-con-indirizzo-di-deposito.md)), chiesto
    dall'utente il 2026-12-26: come FixedFloat, ma l'indirizzo lo genera il servizio più conveniente e i fondi non passano da noi. Piano
-   confermato lo stesso giorno. S-1a fatto (preventivi da cinque servizi, solo codice); poi S-1b, sette giorni di
-   preventivi veri senza fondi. Apertura ad altri e commissione solo dopo un parere legale.
+   confermato lo stesso giorno. S-1a (preventivi da cinque servizi) e S-1b (un giro ogni ora per sette
+   giorni, tabella `swap_quote_samples`, si accende con `SWAP_QUOTES=on`) fatti; poi S-1c, il risultato. Apertura ad altri e commissione solo dopo un parere legale.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

@@ -15,6 +15,7 @@
   "dependencies": {
     "@defigents/adapters-airdrops": "workspace:*",
     "@defigents/adapters-alerts": "workspace:*",
+    "@defigents/adapters-deposit-swaps": "workspace:*",
     "@defigents/adapters-market": "workspace:*",
     "@defigents/adapters-portfolio": "workspace:*",
     "@defigents/adapters-prices": "workspace:*",

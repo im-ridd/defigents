@@ -18,6 +18,7 @@
     "record-fixtures:pool-links": "node scripts/record-pool-links.ts",
     "record-fixtures:candles": "node scripts/record-candles.ts",
     "record-fixtures:merkl": "node scripts/record-merkl.ts",
+    "record-fixtures:kraken": "node scripts/record-kraken.ts",
     "record-fixtures:tickers": "node --env-file=../../.env scripts/record-tickers.ts"
   },
   "dependencies": {

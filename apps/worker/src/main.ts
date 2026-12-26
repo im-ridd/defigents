@@ -10,10 +10,12 @@ import {
   recordMarketMetrics,
   poolsDueForLinks,
   raiseOperatorAlert,
+  recordSwapQuotes,
   replaceIncentiveCampaigns,
   replaceProtocols,
   replaceYieldPools,
   savePoolLinks,
+  swapQuoteRounds,
 } from '@defigents/db';
 import { systemClock } from '@defigents/providers';
 import { Queue, Worker } from 'bullmq';
@@ -51,6 +53,7 @@ import {
   type MarketHistoryStore,
 } from './jobs/market-history.ts';
 import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields.ts';
+import { recordSwapQuoteRound, type SwapQuoteStore } from './jobs/swap-quotes.ts';
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresBacktestStore } from './backtest-store.ts';
 import { runStrategyBacktest } from './jobs/backtest.ts';
@@ -112,6 +115,8 @@ const LIMIT_PROBES_INTERVAL_MS = 30 * 60_000;
  * exchanges have published what they paid at the end of the last one.
  */
 const COIN_BASKETS_SCHEDULE = '4 * * * *';
+/** When the swap services are asked for their quotes (ADR 0056): away from the jobs at the hour. */
+const SWAP_QUOTES_SCHEDULE = '20 * * * *';
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
 
@@ -139,6 +144,19 @@ function marketHistoryStore(db: Parameters<typeof recordMarketCandles>[0]): Mark
         rates.map((r) => ({ venue, metric: 'funding', subject: coin, value: r.rate, at: r.at })),
       ),
   };
+}
+
+/** The hourly quotes of the swap services, or no schedule at all: BullMQ keeps the one of an earlier start. */
+async function scheduleSwapQuotes(queue: Queue, on: boolean): Promise<void> {
+  if (!on) {
+    await queue.removeJobScheduler(HISTORY_JOB.recordSwapQuotes);
+    return;
+  }
+  await queue.upsertJobScheduler(
+    HISTORY_JOB.recordSwapQuotes,
+    { pattern: SWAP_QUOTES_SCHEDULE },
+    { name: HISTORY_JOB.recordSwapQuotes, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
 }
 
 async function main(): Promise<void> {
@@ -342,6 +360,12 @@ async function main(): Promise<void> {
     { every: YIELDS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshPoolLinks, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
+  const { swapComparison } = services;
+  await scheduleSwapQuotes(historyQueue, swapComparison !== undefined);
+  const swapQuoteStore: SwapQuoteStore = {
+    rounds: () => swapQuoteRounds(database.db),
+    save: (round, samples) => recordSwapQuotes(database.db, round, samples),
+  };
   const candleStore = new PostgresCandleStore(database.db);
   // Older daily candles too (every coin's full history); the every-minute refresh only the newest.
   const candles = { store: candleStore, providers: services.candles, older: new Set<AssetId>() };
@@ -405,6 +429,10 @@ async function main(): Promise<void> {
       [HISTORY_JOB.stepFundingTrials]: () => fundingTrials.step(),
       [HISTORY_JOB.probeLimitOrders]: () => limitProbes.step(),
       [HISTORY_JOB.stepCoinBaskets]: () => coinBaskets.step(),
+      [HISTORY_JOB.recordSwapQuotes]: async () =>
+        swapComparison === undefined
+          ? 0
+          : recordSwapQuoteRound({ ...swapComparison, store: swapQuoteStore, clock: systemClock }),
       [HISTORY_JOB.refreshCampaigns]: () =>
         refreshCampaigns({
           providers: services.campaigns,
@@ -502,6 +530,7 @@ async function main(): Promise<void> {
       .filter(([, key]) => key !== undefined)
       .map(([name]) => name),
     telegram: services.chat !== undefined,
+    swapQuotes: swapComparison !== undefined,
   });
 
   const shutdown = async (signal: string): Promise<void> => {

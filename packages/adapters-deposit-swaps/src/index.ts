@@ -12,5 +12,6 @@ export {
   NearIntentsQuotes,
   type NearIntentsQuotesOptions,
 } from './near-intents.ts';
+export { QUOTE_ADDRESSES, QUOTE_FEE_ACCOUNTS } from './public-addresses.ts';
 export { RELAY_ANSWERED_STATUSES, RELAY_API, RelayQuotes, type RelayQuotesOptions } from './relay.ts';
 export { MAX_APP_FEE_BPS, QUOTE_LIFETIME_MS } from './shared.ts';

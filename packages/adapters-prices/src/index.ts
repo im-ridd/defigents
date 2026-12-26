@@ -21,3 +21,4 @@ export { DEFILLAMA_HACKS_URL, DEFILLAMA_PROTOCOLS_URL, DefiLlamaProtocols } from
 export { BINANCE_GATE, BINANCE_KLINES_URL, BinanceCandles, type BinanceCandlesOptions } from './binance-candles.ts';
 export { DefiLlamaCandles, type DefiLlamaCandlesOptions } from './defillama-candles.ts';
 export { MERKL_OPPORTUNITIES_URL, MerklCampaigns, type MerklCampaignsOptions } from './merkl-campaigns.ts';
+export { isKrakenRateLimit, KRAKEN_TICKER_URL, KrakenPrices, type KrakenOptions } from './kraken.ts';

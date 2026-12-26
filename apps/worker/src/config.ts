@@ -37,6 +37,10 @@ const envSchema = z.object({
   GOOGLE_AI_API_KEY: optionalKey,
   /** Optional: Jupiter's portal key for the Solana swap routes (Agents 3-8); without it, the free limit. */
   JUPITER_API_KEY: optionalKey,
+  /** The swap services compared for a week (ADR 0056): both keys, and `on` to start. */
+  INTENTS_API_KEY: optionalKey,
+  RELAY_API_KEY: optionalKey,
+  SWAP_QUOTES: z.enum(['on', 'off', '']).optional(),
   /** The user's own Steem/Hive nodes, asked before the public ones. */
   STEEM_NODE_URL: optionalKey.pipe(z.url().optional()),
   HIVE_NODE_URL: optionalKey.pipe(z.url().optional()),
@@ -79,6 +83,8 @@ export interface ProviderKeys {
   nansen: string | undefined;
   googleAi: string | undefined;
   jupiter: string | undefined;
+  nearIntents: string | undefined;
+  relay: string | undefined;
 }
 
 /** Own nodes of chains without API keys (Steem, Hive). */
@@ -108,6 +114,8 @@ export interface WorkerConfig {
   appUrl: string | undefined;
   /** Where the managed wallets' venue accounts live: their values are read there (Agents 3-10f). */
   venueNetwork: 'mainnet' | 'testnet';
+  /** Whether the swap services are asked for quotes every hour (docs/piani/fase-swap.md). */
+  swapQuotes: boolean;
 }
 
 export class ConfigError extends Error {}
@@ -143,6 +151,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
       nansen: e.NANSEN_API_KEY,
       googleAi: e.GOOGLE_AI_API_KEY,
       jupiter: e.JUPITER_API_KEY,
+      nearIntents: e.INTENTS_API_KEY,
+      relay: e.RELAY_API_KEY,
     },
     nodes: { steem: e.STEEM_NODE_URL, hive: e.HIVE_NODE_URL },
     snapshotIntervalMs: e.SNAPSHOT_INTERVAL_MINUTES * 60_000,
@@ -156,5 +166,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     telegramBotToken: e.TELEGRAM_BOT_TOKEN,
     appUrl: e.WEB_ORIGIN === undefined ? undefined : new URL(e.WEB_ORIGIN).origin,
     venueNetwork,
+    swapQuotes: e.SWAP_QUOTES === 'on',
   };
 }

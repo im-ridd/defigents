@@ -1,16 +1,5 @@
 import { DEPOSIT_SWAP_COINS, type DepositSwapRequest } from '@defigents/core';
-
-/**
- * Public addresses the fixtures are asked for: no order is made, so nothing is ever sent to them. Never
- * a user's wallet. Some famous addresses do not work here: Relay's checks block them.
- */
-
-/** The first Bitcoin address ever used (genesis block). */
-export const BITCOIN_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
-/** The public address of the swap fixtures of Agents 3-8. */
-export const EVM_ADDRESS = '0x52908400098527886E0F7030069857D2E4169EE7';
-/** Where the fixtures say our fee goes: placeholders, no fee is ever collected by a quote. */
-export const NEAR_FEE_ACCOUNT = 'wrap.near';
+import { BITCOIN_ADDRESS, EVM_ADDRESS } from './public-addresses.ts';
 
 const { btc, eth } = DEPOSIT_SWAP_COINS;
 

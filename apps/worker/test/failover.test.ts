@@ -45,6 +45,8 @@ const CONFIG: WorkerConfig = {
     nansen: undefined,
     googleAi: undefined,
     jupiter: undefined,
+    nearIntents: undefined,
+    relay: undefined,
   },
   nodes: { steem: undefined, hive: undefined },
   snapshotIntervalMs: 3_600_000,
@@ -58,6 +60,7 @@ const CONFIG: WorkerConfig = {
   telegramBotToken: undefined,
   appUrl: undefined,
   venueNetwork: 'mainnet',
+  swapQuotes: false,
 };
 
 /** Alchemy (Portfolio and RPC) is down; Zerion answers from its recorded fixtures. */
@@ -170,6 +173,25 @@ describe('A restart of the worker', () => {
     expect(calls).toBe(2);
     expect(await start().positions?.getPositions(PUBLIC_WALLET, CHAINS)).toEqual(before);
     expect(calls).toBe(2);
+  });
+});
+
+describe('comparison of the swap services', () => {
+  it('is on only when asked for and with both keys', () => {
+    const clock = new ManualClock();
+    const comparisonWith = (config: WorkerConfig) =>
+      buildServices(config, {
+        quotaStore: new MemoryQuotaStore(clock),
+        readings: new MemoryReadingStore(clock),
+        knownTokens: () => Promise.resolve([]),
+        clock,
+        fetch: () => Promise.reject(new Error('nothing is asked at the start')),
+      }).swapComparison;
+    const keys = { ...CONFIG.keys, nearIntents: 'test-key', relay: 'test-key' };
+    expect(comparisonWith({ ...CONFIG, keys })).toBeUndefined();
+    expect(comparisonWith({ ...CONFIG, swapQuotes: true })).toBeUndefined();
+    const on = comparisonWith({ ...CONFIG, keys, swapQuotes: true });
+    expect(on?.quoters.map((q) => q.id)).toEqual(['near-intents', 'relay', 'chainflip', 'exolix', 'fixedfloat']);
   });
 });
 

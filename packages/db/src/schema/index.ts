@@ -4,6 +4,7 @@ export {
   assets,
   chains,
   fundingLimitProbes,
+  swapQuoteSamples,
   fundingTrialEquity,
   fundingTrialEvents,
   fundingTrials,
