@@ -46,7 +46,7 @@ Soglie scritte prima di partire.
 | Un servizio resta? | Risponde almeno il 95% delle volte sulle coppie che copre, ed è il migliore in almeno il 10% dei casi |
 | Servono più servizi? | Sì, se scegliere ogni volta il migliore fa risparmiare almeno 0,10 punti rispetto a usare sempre il migliore da solo |
 | Siamo convenienti? | Con lo 0,40% costiamo meno di FixedFloat variabile in almeno l'80% dei casi. Altrimenti si rivede la commissione |
-| Conviene ricevere noi i depositi? | Solo se sulla stessa rete la strada diretta fa arrivare almeno 0,10 punti in più del miglior servizio. Altrimenti resta spenta. Anche se sì, serve prima il parere legale |
+| Conviene ricevere noi i depositi? | Nessuna soglia: per ogni scambio si mostrano tutte le strade, con quanto paga l'utente e quanto resta a noi (ADR 0056, sezione 9), e decide l'utente. Per usarla davvero serve prima il parere legale |
 | Monero? | Se Exolix resta sotto l'1,5%, si porta all'utente la scelta se usarlo, con i rischi dell'ADR. Se no, resta fuori |
 
 **Cosa questa prova non dice:** se il servizio consegna davvero quanto promette, in quanto tempo, e come si comporta con un rimborso. Lo
@@ -111,7 +111,9 @@ solo per la coin della rete: un token avrebbe bisogno di gas mandato da noi. Le 
 servizio non offre; nessun servizio fermo. L'ultimo giro è il 2 gennaio 2027 alle 15:20 UTC.
 
 ### S-1c — Risultato
-- Uno script che legge la tabella e risponde alle cinque domande. Il risultato va in una ricerca nuova, `docs/research/13`.
+- Uno script che legge la tabella e risponde alle cinque domande. Per ogni scambio e cifra mette in fila **tutte le strade, con quanto paga
+  l'utente e quanto resta a noi**: i servizi esterni, FixedFloat ed Exolix usati dai nostri wallet con la commissione trattenuta da noi, e
+  lo scambio diretto. Il risultato va in una ricerca nuova, `docs/research/13`.
 - Poi l'utente decide i servizi, e il job e la tabella si tolgono se non servono più.
 
 ### Dopo, con un piano a parte

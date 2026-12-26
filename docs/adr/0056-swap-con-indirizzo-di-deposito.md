@@ -35,7 +35,8 @@ L'app lo dice prima di mostrare l'indirizzo.
 ### 3. Vince chi fa arrivare di più
 - Si confronta **solo quanto arriva all'utente**, tolti tutti i costi del servizio, della rete di arrivo e la nostra commissione. A
   parità, il più veloce.
-- **La nostra commissione è la stessa su ogni percorso** e il nostro guadagno non entra mai nella scelta. NEAR Intents trattiene
+- **La nostra commissione è la stessa su ogni percorso** e il nostro guadagno non entra nella scelta, ma l'operatore lo vede sempre accanto
+  al costo per l'utente (sezione 9). NEAR Intents trattiene
   lo 0,20% anche se noi non chiediamo niente, e se chiediamo lo 0,40% lo prende da lì; Relay e Chainflip ce lo lasciano tutto.
 - **La commissione si chiede dentro il preventivo, mai con un conto a parte.** Misurato il 2026-12-26: chiedere lo 0,40% costa all'utente
   0,40 punti in più su Relay e Chainflip, ma solo 0,20 su NEAR Intents. Sommarla dopo farebbe scegliere il servizio sbagliato.
@@ -85,30 +86,59 @@ scrivono la percentuale e il nostro conto.
 | Relay | un saldo in USDC legato a un nostro indirizzo EVM, da ritirare quando si vuole | 0,40% |
 | Chainflip | sul nostro conto broker, da ritirare; il conto va aperto con circa 10 FLIP | 0,40% |
 | NEAR Intents | sul nostro conto NEAR | 0,20%: divide a metà con noi e tiene almeno lo 0,20% |
-| Exolix, FixedFloat | niente nel preventivo pubblico: servirebbe un accordo di affiliazione | da vedere |
+| FixedFloat | sul conto di affiliazione, si ritira da 0,001 BTC (parametri `refcode` e `afftax`) | 0,40%, ma all'utente costa 0,80–0,90% invece di 0,50% |
+| Exolix | ha un programma di affiliazione, ma le sue pagine non si leggono in automatico | da verificare |
 
 Nelle prove i conti sono segnaposto. Quelli veri si aprono prima di accendere la commissione, e il primo scambio vero deve controllare che
 sia arrivata.
 
-### 9. L'utente vede sempre un indirizzo; ricevere noi i fondi resta spento
+### 9. L'utente vede sempre un indirizzo; la strada con i nostri wallet resta nel confronto
 Deciso con l'utente il 2026-12-26. Chi usa la pagina sceglie le coin, vede quanto arriva e deposita a un indirizzo: quale strada c'è dietro
 lo sceglie l'app, anche quando le due coin stanno sulla stessa rete.
 
-Sulla stessa rete esiste anche una **strada diretta**: il deposito arriva a un indirizzo nostro e lo scambio lo facciamo noi con KyberSwap,
-Velora o Jupiter, come in Agents. Senza commissione costa meno (0,01–0,07% contro 0,06–0,25% su 1.000 $), ma con il nostro 0,40% la
-differenza per l'utente quasi sparisce, perché NEAR Intents ne aggiunge solo 0,20:
+Dietro l'indirizzo le strade possibili sono tre, e **il confronto le mostra sempre tutte, con due cifre accanto: quanto paga l'utente e
+quanto resta a noi**.
 
-| Scambio da 1.000 $, 0,40% compreso | Diretto | Miglior servizio |
+| Strada | Come funziona | Come prendiamo la commissione |
 |---|---|---|
-| ETH → USDC su Arbitrum | 0,42% | 0,40% (NEAR Intents) |
-| ETH → USDC su Ethereum | 0,40% | 0,41% (Chainflip) |
-| SOL → USDC su Solana | 0,41% | 0,41% (NEAR Intents) |
+| Servizio esterno | l'indirizzo è del servizio, che consegna all'utente | dentro il preventivo (sezione 8) |
+| Servizio esterno usato da noi | l'indirizzo è nostro; tolta la commissione, giriamo il resto al servizio, che consegna all'utente | la tratteniamo noi dal deposito |
+| Scambio diretto nostro | l'indirizzo è nostro; scambiamo con KyberSwap, Velora o Jupiter come in Agents, solo sulla stessa rete | la tratteniamo noi |
 
-Il vantaggio sarebbe nostro (0,40 invece di 0,20 quando vince NEAR Intents), in cambio della custodia di fondi altrui. Quindi:
-- si parte con i soli servizi esterni;
-- la strada diretta entra nel confronto **solo come preventivo** (`DirectSwapQuotes`): non crea indirizzi, non costruisce e non firma;
-- si accende solo con una decisione a parte, se i numeri lo giustificano e dopo il parere legale. Prima vanno risolti il gas per i
-  depositi in token, i rimborsi e la custodia.
+La seconda serve per i servizi che non ci lasciano una commissione nel preventivo. Il suo costo si calcola dal preventivo pubblico: più la
+nostra commissione, più un trasferimento sulla rete di partenza. Con Relay e Chainflip non cambia niente, perché ci lasciano già tutto. Con
+NEAR Intents non si può: i suoi termini vietano wallet intermedi che nascondano chi ha mandato i fondi.
+
+Prime misure, scambi da 1.000 $ (mediana di tre giri del 26 dicembre 2026). Tra parentesi quanto resta a noi:
+
+| Scambio | NEAR Intents | Relay | Chainflip | FixedFloat dai nostri wallet | Exolix dai nostri wallet |
+|---|---|---|---|---|---|
+| BTC → ETH | 0,46% (0,20) | 0,88% (0,40) | 0,34% (0,40) | 0,96% (0,40) | 1,22% (0,40) |
+| BTC → USDT (Tron) | 0,58% (0,20) | 0,95% (0,40) | 0,85% (0,40) | 0,98% (0,40) | assente |
+| ETH → SOL | 0,42% (0,20) | 0,71% (0,40) | 0,35% (0,40) | 0,97% (0,40) | 1,29% (0,40) |
+| SOL → USDC (Arbitrum) | 0,42% (0,20) | 0,53% (0,40) | 0,43% (0,40) | 1,00% (0,40) | 1,30% (0,40) |
+| USDT (Tron) → BTC | 0,59% (0,20) | 0,62% (0,40) | 0,86% (0,40) | 1,12% (0,40) | assente |
+| USDT (Tron) → USDC (Arbitrum) | 0,52% (0,20) | 0,48% (0,40) | 0,96% (0,40) | 1,16% (0,40) | assente |
+| LTC → BTC | 0,59% (0,20) | assente | assente | 1,37% (0,40) | 1,52% (0,40) |
+| BTC → XMR | assente | assente | assente | assente | 0,84% (0,40) |
+
+Sulla stessa rete, un momento solo:
+
+| Scambio | Diretto nostro | Miglior servizio |
+|---|---|---|
+| ETH → USDC su Arbitrum | 0,42% (0,40) | 0,40% (0,20), NEAR Intents |
+| ETH → USDC su Ethereum | 0,40% (0,40) | 0,41% (0,40), Chainflip |
+| SOL → USDC su Solana | 0,41% (0,40) | 0,41% (0,20), NEAR Intents |
+
+Per ora quindi:
+- **lo scambio diretto** costa all'utente come il miglior servizio e, quando quello è NEAR Intents, a noi lascia il doppio;
+- **FixedFloat ed Exolix dai nostri wallet** costano all'utente da 1,7 a 2,8 volte la strada migliore. L'eccezione è Monero, che gli
+  altri non hanno;
+- da Tron il giro dai nostri wallet pesa sulle cifre piccole: spostare USDT costa circa 2 $, cioè quasi il 2% su 120 $.
+
+**Usare davvero i nostri wallet è un'altra decisione.** Vuol dire custodire fondi altrui: parere legale prima, poi furti, rimborsi a mano,
+gas per i depositi in token, e un servizio che blocca uno scambio blocca noi. Fino ad allora la strada esiste solo come preventivo
+(`DirectSwapQuotes`): non crea indirizzi, non costruisce e non firma. I primi scambi veri usano i servizi esterni.
 
 ## Alternative
 - **Indirizzi nostri da subito, come in CRYPTO MANAGER** (vedi la sezione 9). Pieno controllo su prezzo e servizi, ma custodia di fondi altrui, gas su ogni rete e
@@ -137,6 +167,8 @@ Il vantaggio sarebbe nostro (0,40 invece di 0,20 quando vince NEAR Intents), in 
   (rapporto atteso entro il 30 giugno 2027).
 
 ## Fonti
+[API di FixedFloat](https://ff.io/api) ·
+[affiliazione FixedFloat](https://ff.io/affiliate) ·
 [Commissioni NEAR Intents](https://docs.near-intents.org/resources/fees) ·
 [termini NEAR Intents](https://docs.near-intents.org/security-compliance/terms-of-service) ·
 [depositi Relay](https://docs.relay.link/features/deposit-addresses) ·
