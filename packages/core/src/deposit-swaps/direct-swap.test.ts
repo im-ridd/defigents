@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { ChainId } from '../ids/caip.ts';
+import { SwapRefusedError, type SwapQuote, type SwapRequest, type SwapRouteProvider } from '../trading/swap.ts';
+import { DEPOSIT_SWAP_COINS } from './coins.ts';
+import { DirectSwapQuotes } from './direct-swap.ts';
+import type { DepositSwapRequest } from './quote.ts';
+
+const NOW = Date.UTC(2026, 11, 26, 18);
+const { btc, eth, sol, ethArbitrum, usdcArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
+
+/** A thousand dollars of ETH on Arbitrum, with our fee. */
+const REQUEST: DepositSwapRequest = {
+  sell: ethArbitrum.asset,
+  buy: usdcArbitrum.asset,
+  amount: 640_000_000_000_000_000n,
+  recipient: 'the user',
+  refundTo: 'the user',
+  appFeeBps: 40,
+};
+
+class Route implements SwapRouteProvider {
+  readonly id: string;
+  readonly asked: SwapRequest[] = [];
+  readonly #family: string;
+  readonly #answer: Partial<SwapQuote> | Error;
+
+  constructor(id: string, answer: Partial<SwapQuote> | Error, family = 'eip155') {
+    this.id = id;
+    this.#answer = answer;
+    this.#family = family;
+  }
+
+  supportsChain(chain: ChainId): boolean {
+    return chain.startsWith(`${this.#family}:`);
+  }
+
+  quote(request: SwapRequest): Promise<SwapQuote> {
+    this.asked.push(request);
+    if (this.#answer instanceof Error) return Promise.reject(this.#answer);
+    return Promise.resolve({
+      provider: this.id,
+      chain: request.chain,
+      sell: request.sell,
+      buy: request.buy,
+      sellAmount: request.amount,
+      expectedBuy: 1_000_000_000n,
+      minBuy: 990_000_000n,
+      networkFeeInBuy: 20_000n,
+      router: 'router',
+      expiresAt: new Date(NOW + 30_000),
+      raw: null,
+      ...this.#answer,
+    });
+  }
+
+  build(): Promise<never> {
+    return Promise.reject(new Error('nothing may be built'));
+  }
+}
+
+const direct = (...routes: Route[]) => new DirectSwapQuotes({ routes, now: () => NOW });
+
+describe('a direct swap of the deposits', () => {
+  it('serves only the coin of a network, on that same network', () => {
+    const quoter = direct(new Route('kyber', {}));
+    expect(quoter.supports(ethArbitrum.asset, usdcArbitrum.asset)).toBe(true);
+    expect(quoter.supports(eth.asset, usdcEthereum.asset)).toBe(true);
+    // Another network, a token to sell, a network without routes, the same coin.
+    expect(quoter.supports(eth.asset, usdcArbitrum.asset)).toBe(false);
+    expect(quoter.supports(usdcArbitrum.asset, ethArbitrum.asset)).toBe(false);
+    expect(quoter.supports(sol.asset, usdcSolana.asset)).toBe(false);
+    expect(quoter.supports(btc.asset, btc.asset)).toBe(false);
+  });
+
+  it('takes the best route and leaves out the swap, the delivery and our fee', async () => {
+    const dear = new Route('dear', { expectedBuy: 1_000_500_000n, networkFeeInBuy: 900_000n });
+    const best = new Route('best', {});
+    const quote = await direct(dear, best).quote(REQUEST);
+    // 1,000 USDC less twice 0.02 and 0.40%.
+    expect(quote).toEqual({
+      provider: 'direct',
+      sell: REQUEST.sell,
+      buy: REQUEST.buy,
+      sellAmount: REQUEST.amount,
+      expectedBuy: 995_960_000n,
+      minBuy: 985_960_000n,
+      appFeeBps: 40,
+      seconds: null,
+      expiresAt: new Date(NOW + 30_000),
+    });
+    expect(best.asked[0]).toMatchObject({ wallet: 'the user', amount: REQUEST.amount, slippageBps: 100 });
+  });
+
+  it('counts two transactions on Solana, whose routes do not tell the cost', async () => {
+    const route = new Route('jupiter', { networkFeeInBuy: null }, 'solana');
+    const request = { ...REQUEST, sell: sol.asset, buy: usdcSolana.asset, amount: 10_000_000_000n, appFeeBps: 0 };
+    // 0.0001 SOL of 10, out of 1,000 USDC.
+    expect((await direct(route).quote(request)).expectedBuy).toBe(999_990_000n);
+    const unknown = new Route('kyber', { networkFeeInBuy: null });
+    await expect(direct(unknown).quote(REQUEST)).rejects.toMatchObject({ reason: 'no-route' });
+  });
+
+  it('tells a missing route from a provider that is down', async () => {
+    const none = () => new Route('none', new SwapRefusedError('no-route', 'nothing'));
+    const down = () => new Route('down', new Error('connection reset'));
+    expect((await direct(none(), down(), new Route('best', {})).quote(REQUEST)).provider).toBe('direct');
+    await expect(direct(none()).quote(REQUEST)).rejects.toMatchObject({ reason: 'no-route' });
+    await expect(direct(none(), down()).quote(REQUEST)).rejects.toThrow('connection reset');
+  });
+
+  it('refuses what the costs would eat, and what it does not serve', async () => {
+    const tiny = new Route('best', { expectedBuy: 30_000n, minBuy: 29_000n });
+    await expect(direct(tiny).quote(REQUEST)).rejects.toMatchObject({ reason: 'too-small' });
+    const other = { ...REQUEST, sell: btc.asset };
+    await expect(direct(new Route('best', {})).quote(other)).rejects.toMatchObject({ reason: 'unsupported' });
+  });
+});

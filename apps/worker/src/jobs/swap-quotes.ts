@@ -35,7 +35,7 @@ interface Swap {
   readonly usd: number;
 }
 
-const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, xmr } = DEPOSIT_SWAP_COINS;
+const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, xmr, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 const PAIRS: readonly (readonly [DepositSwapCoin, DepositSwapCoin])[] = [
   [btc, eth],
   [btc, usdtTron],
@@ -45,6 +45,10 @@ const PAIRS: readonly (readonly [DepositSwapCoin, DepositSwapCoin])[] = [
   [usdtTron, usdcArbitrum],
   [ltc, btc],
   [btc, xmr],
+  // On one network, where a direct swap of ours is compared too (ADR 0056, section 9).
+  [ethArbitrum, usdcArbitrum],
+  [eth, usdcEthereum],
+  [sol, usdcSolana],
 ];
 const SIZES_USD = [120, 1000, 5000];
 export const COMPARED_SWAPS: readonly Swap[] = PAIRS.flatMap(([sell, buy]) =>

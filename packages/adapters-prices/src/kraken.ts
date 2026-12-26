@@ -19,7 +19,7 @@ import { z } from 'zod';
 
 export const KRAKEN_TICKER_URL = 'https://api.kraken.com/0/public/Ticker';
 
-const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, xmr } = DEPOSIT_SWAP_COINS;
+const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, xmr, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 /** The dollar market of each coin, by the name Kraken answers with. */
 const MARKETS: ReadonlyMap<AssetId, string> = new Map([
   [btc.asset, 'XXBTZUSD'],
@@ -29,6 +29,9 @@ const MARKETS: ReadonlyMap<AssetId, string> = new Map([
   [usdtTron.asset, 'USDTZUSD'],
   [usdcArbitrum.asset, 'USDCUSD'],
   [xmr.asset, 'XXMRZUSD'],
+  [ethArbitrum.asset, 'XETHZUSD'],
+  [usdcEthereum.asset, 'USDCUSD'],
+  [usdcSolana.asset, 'USDCUSD'],
 ]);
 const CHAINS: ReadonlySet<ChainId> = new Set([...MARKETS.keys()].map((asset) => parseAssetId(asset).chainId));
 const PRICE_DECIMALS = 8;
@@ -82,7 +85,7 @@ export class KrakenPrices implements PriceProvider {
       if (market !== undefined) asked.set(asset, market);
     }
     if (asked.size === 0) return { prices: [], assets: [] };
-    const body = await this.#http.json({ url: `${KRAKEN_TICKER_URL}?pair=${[...asked.values()].join(',')}` });
+    const body = await this.#http.json({ url: `${KRAKEN_TICKER_URL}?pair=${[...new Set(asked.values())].join(',')}` });
     const errors = Errors.safeParse(body).data?.error ?? [];
     if (errors.length > 0) throw new ProviderError(this.#http.service, 'rejected', errors.join('; ').slice(0, 160));
     const parsed = Answer.safeParse(body);

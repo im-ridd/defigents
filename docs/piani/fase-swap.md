@@ -46,6 +46,7 @@ Soglie scritte prima di partire.
 | Un servizio resta? | Risponde almeno il 95% delle volte sulle coppie che copre, ed è il migliore in almeno il 10% dei casi |
 | Servono più servizi? | Sì, se scegliere ogni volta il migliore fa risparmiare almeno 0,10 punti rispetto a usare sempre il migliore da solo |
 | Siamo convenienti? | Con lo 0,40% costiamo meno di FixedFloat variabile in almeno l'80% dei casi. Altrimenti si rivede la commissione |
+| Conviene ricevere noi i depositi? | Solo se sulla stessa rete la strada diretta fa arrivare almeno 0,10 punti in più del miglior servizio. Altrimenti resta spenta. Anche se sì, serve prima il parere legale |
 | Monero? | Se Exolix resta sotto l'1,5%, si porta all'utente la scelta se usarlo, con i rischi dell'ADR. Se no, resta fuori |
 
 **Cosa questa prova non dice:** se il servizio consegna davvero quanto promette, in quanto tempo, e come si comporta con un rimborso. Lo
@@ -101,15 +102,20 @@ mercato e subito dopo interroga i cinque servizi insieme, così si confrontano n
 - **La settimana parte dalla prima riga salvata**, quindi un riavvio non la allunga e non chiede due volte la stessa ora.
 - Un giro di prova dal PC con i servizi veri: 120 righe su 120 in 38 secondi.
 
+**Aggiunta del 2026-12-26: la stessa rete.** Tre scambi in più, ETH → USDC su Arbitrum, ETH → USDC su Ethereum e SOL → USDC su Solana, e
+un sesto concorrente: la strada diretta (ADR 0056, sezione 9), cioè quanto arriverebbe se il deposito venisse da noi e lo scambiassimo con
+KyberSwap, Velora o Jupiter. I suoi costi sono tutti dentro: lo swap, la consegna contata quanto un secondo swap e il nostro 0,40%. Vale
+solo per la coin della rete: un token avrebbe bisogno di gas mandato da noi. Le righe diventano 198 a giro.
+
 **In produzione dal 2026-12-26.** Primo giro alle 16:20 UTC: 120 righe su 120 in 39 secondi, 93 con un preventivo e 27 per coppie che il
 servizio non offre; nessun servizio fermo. L'ultimo giro è il 2 gennaio 2027 alle 15:20 UTC.
 
 ### S-1c — Risultato
-- Uno script che legge la tabella e risponde alle quattro domande. Il risultato va in una ricerca nuova, `docs/research/13`.
+- Uno script che legge la tabella e risponde alle cinque domande. Il risultato va in una ricerca nuova, `docs/research/13`.
 - Poi l'utente decide i servizi, e il job e la tabella si tolgono se non servono più.
 
 ### Dopo, con un piano a parte
-- **S-2 — Scambi veri, solo per l'operatore:** pagina Swap, indirizzo di deposito, stato, rimborsi, avvisi su Telegram. Commissione zero e
+- **S-2 — Scambi veri, solo per l'operatore:** pagina Swap unica, dove si vede sempre un indirizzo di deposito e la strada la sceglie l'app, stato, rimborsi, avvisi su Telegram. Commissione zero e
   importi piccoli.
 - **S-3 — Agents:** un wallet gestito paga da solo il deposito. Tocca il signer, che oggi manda solo agli indirizzi della rubrica: serve una
   decisione sulla sicurezza.

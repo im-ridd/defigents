@@ -191,7 +191,14 @@ describe('comparison of the swap services', () => {
     expect(comparisonWith({ ...CONFIG, keys })).toBeUndefined();
     expect(comparisonWith({ ...CONFIG, swapQuotes: true })).toBeUndefined();
     const on = comparisonWith({ ...CONFIG, keys, swapQuotes: true });
-    expect(on?.quoters.map((q) => q.id)).toEqual(['near-intents', 'relay', 'chainflip', 'exolix', 'fixedfloat']);
+    expect(on?.quoters.map((q) => q.id)).toEqual([
+      'near-intents',
+      'relay',
+      'chainflip',
+      'exolix',
+      'fixedfloat',
+      'direct',
+    ]);
   });
 });
 

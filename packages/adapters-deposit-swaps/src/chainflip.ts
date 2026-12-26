@@ -28,7 +28,7 @@ interface ChainflipName {
   readonly asset: string;
 }
 
-const { btc, eth, sol, usdtTron, usdcArbitrum } = DEPOSIT_SWAP_COINS;
+const { btc, eth, sol, usdtTron, usdcArbitrum, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 /** Its name for each coin, tried on 2026-12-26. No Litecoin, no Monero. */
 const NAMES: ReadonlyMap<AssetId, ChainflipName> = new Map([
   [btc.asset, { chain: 'Bitcoin', asset: 'BTC' }],
@@ -36,6 +36,9 @@ const NAMES: ReadonlyMap<AssetId, ChainflipName> = new Map([
   [sol.asset, { chain: 'Solana', asset: 'SOL' }],
   [usdtTron.asset, { chain: 'Tron', asset: 'USDT' }],
   [usdcArbitrum.asset, { chain: 'Arbitrum', asset: 'USDC' }],
+  [ethArbitrum.asset, { chain: 'Arbitrum', asset: 'ETH' }],
+  [usdcEthereum.asset, { chain: 'Ethereum', asset: 'USDC' }],
+  [usdcSolana.asset, { chain: 'Solana', asset: 'USDC' }],
 ]);
 
 const Integer = z.string().regex(/^\d+$/u);

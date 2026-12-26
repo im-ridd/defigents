@@ -92,13 +92,13 @@ const sampleOf = (samples: readonly SwapQuoteSample[], provider: string, buy: As
   samples.find((s) => s.provider === provider && s.sell === btc.asset && s.buy === buy && s.usd === usd);
 
 describe('the comparison of the swap services', () => {
-  it('compares eight swaps in three sizes', () => {
-    expect(COMPARED_SWAPS).toHaveLength(24);
+  it('compares eleven swaps in three sizes', () => {
+    expect(COMPARED_SWAPS).toHaveLength(33);
   });
 
   it('saves a row for every service and swap, with our fee where it can be taken', async () => {
     const { deps, services, saved } = setup();
-    expect(await recordSwapQuoteRound(deps)).toBe(48);
+    expect(await recordSwapQuoteRound(deps)).toBe(66);
     expect(saved).toHaveLength(1);
     expect(saved[0]?.round).toEqual(new Date(ROUND));
     const samples = saved[0]?.samples ?? [];
@@ -145,8 +145,8 @@ describe('the comparison of the swap services', () => {
 
   it('leaves out a swap without market prices, and fails when no swap has them', async () => {
     const { deps, saved } = setup();
-    // Two services, three pairs with Tether, three sizes less than all the 48 rows.
-    expect(await recordSwapQuoteRound({ ...deps, prices: pricesWithout(usdtTron.asset) })).toBe(48 - 18);
+    // Two services, three pairs with Tether, three sizes less than all the 66 rows.
+    expect(await recordSwapQuoteRound({ ...deps, prices: pricesWithout(usdtTron.asset) })).toBe(66 - 18);
     const noPrices = { getPrices: () => Promise.reject(new Error('prices are down')) };
     await expect(recordSwapQuoteRound({ ...deps, prices: noPrices })).rejects.toThrow('prices are down');
     expect(saved).toHaveLength(1);
@@ -158,7 +158,7 @@ describe('the comparison of the swap services', () => {
     expect(await recordSwapQuoteRound(again.deps)).toBe(0);
     const week = 7 * 24 * HOUR;
     const lastHour = setup({ first: round(ROUND + HOUR - week), last: round(ROUND - HOUR) });
-    expect(await recordSwapQuoteRound(lastHour.deps)).toBe(48);
+    expect(await recordSwapQuoteRound(lastHour.deps)).toBe(66);
     const over = setup({ first: round(ROUND - week), last: round(ROUND - HOUR) });
     expect(await recordSwapQuoteRound(over.deps)).toBe(0);
     expect(over.services[0].asked).toEqual([]);

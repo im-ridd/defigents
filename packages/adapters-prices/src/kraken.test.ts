@@ -53,7 +53,7 @@ describe('KrakenPrices', () => {
 
   it('asks nothing for coins it does not know, and says when Kraken refuses', async () => {
     const refusing = kraken(constantFetch(200, { error: ['EQuery:Unknown asset pair'] }));
-    const unknown = nativeAssetId(evmChainId(42161), 60);
+    const unknown = nativeAssetId(evmChainId(10), 60);
     expect(await refusing.getPrices({ assets: [unknown] })).toEqual({ prices: [], assets: [] });
     await expect(refusing.getPrices({ assets: [btc.asset] })).rejects.toMatchObject({ kind: 'rejected' });
   });

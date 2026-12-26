@@ -23,6 +23,13 @@ export const DEPOSIT_SWAP_COINS = {
   usdtTron: coin('tron:728126428/trc20:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'USDT', 6),
   usdcArbitrum: coin('eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831', 'USDC', 6),
   xmr: coin(XMR, 'XMR', 12),
+  ethArbitrum: coin('eip155:42161/slip44:60', 'ETH', 18),
+  usdcEthereum: coin('eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', 'USDC', 6),
+  usdcSolana: coin(
+    'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    'USDC',
+    6,
+  ),
 } as const satisfies Record<string, DepositSwapCoin>;
 
 const BY_ASSET: ReadonlyMap<AssetId, DepositSwapCoin> = new Map(

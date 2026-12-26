@@ -32,7 +32,7 @@ interface ExolixName {
   readonly network: string;
 }
 
-const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, xmr } = DEPOSIT_SWAP_COINS;
+const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, xmr, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 /** Its name for each coin. USDT on Tron exists but its pairs were refused on 2026-12-26: the service has the last word. */
 const NAMES: ReadonlyMap<AssetId, ExolixName> = new Map([
   [btc.asset, { coin: 'BTC', network: 'BTC' }],
@@ -42,6 +42,9 @@ const NAMES: ReadonlyMap<AssetId, ExolixName> = new Map([
   [usdtTron.asset, { coin: 'USDT', network: 'TRX' }],
   [usdcArbitrum.asset, { coin: 'USDC', network: 'ARBITRUM' }],
   [xmr.asset, { coin: 'XMR', network: 'XMR' }],
+  [ethArbitrum.asset, { coin: 'ETH', network: 'ARBITRUM' }],
+  [usdcEthereum.asset, { coin: 'USDC', network: 'ETH' }],
+  [usdcSolana.asset, { coin: 'USDC', network: 'SOL' }],
 ]);
 
 const Unavailable = z.object({ error: z.string() });

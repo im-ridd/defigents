@@ -76,8 +76,42 @@ che facciamo ci somiglia molto anche senza toccare i fondi. In Italia il periodo
 L'obiettivo, da confermare dopo il parere, è lo **0,40%**. La commissione è un'impostazione dell'operatore: zero di partenza, e nel codice
 un controllo impedisce di accenderla o di aprire la sezione ad altri per sbaglio.
 
+### 8. Come ci arriva la commissione
+La trattiene il servizio durante lo scambio e la segna a nostro nome: per averla non serve ricevere i fondi dell'utente. Nel preventivo si
+scrivono la percentuale e il nostro conto.
+
+| Servizio | Dove si accumula | Cosa resta a noi su 0,40% |
+|---|---|---|
+| Relay | un saldo in USDC legato a un nostro indirizzo EVM, da ritirare quando si vuole | 0,40% |
+| Chainflip | sul nostro conto broker, da ritirare; il conto va aperto con circa 10 FLIP | 0,40% |
+| NEAR Intents | sul nostro conto NEAR | 0,20%: divide a metà con noi e tiene almeno lo 0,20% |
+| Exolix, FixedFloat | niente nel preventivo pubblico: servirebbe un accordo di affiliazione | da vedere |
+
+Nelle prove i conti sono segnaposto. Quelli veri si aprono prima di accendere la commissione, e il primo scambio vero deve controllare che
+sia arrivata.
+
+### 9. L'utente vede sempre un indirizzo; ricevere noi i fondi resta spento
+Deciso con l'utente il 2026-12-26. Chi usa la pagina sceglie le coin, vede quanto arriva e deposita a un indirizzo: quale strada c'è dietro
+lo sceglie l'app, anche quando le due coin stanno sulla stessa rete.
+
+Sulla stessa rete esiste anche una **strada diretta**: il deposito arriva a un indirizzo nostro e lo scambio lo facciamo noi con KyberSwap,
+Velora o Jupiter, come in Agents. Senza commissione costa meno (0,01–0,07% contro 0,06–0,25% su 1.000 $), ma con il nostro 0,40% la
+differenza per l'utente quasi sparisce, perché NEAR Intents ne aggiunge solo 0,20:
+
+| Scambio da 1.000 $, 0,40% compreso | Diretto | Miglior servizio |
+|---|---|---|
+| ETH → USDC su Arbitrum | 0,42% | 0,40% (NEAR Intents) |
+| ETH → USDC su Ethereum | 0,40% | 0,41% (Chainflip) |
+| SOL → USDC su Solana | 0,41% | 0,41% (NEAR Intents) |
+
+Il vantaggio sarebbe nostro (0,40 invece di 0,20 quando vince NEAR Intents), in cambio della custodia di fondi altrui. Quindi:
+- si parte con i soli servizi esterni;
+- la strada diretta entra nel confronto **solo come preventivo** (`DirectSwapQuotes`): non crea indirizzi, non costruisce e non firma;
+- si accende solo con una decisione a parte, se i numeri lo giustificano e dopo il parere legale. Prima vanno risolti il gas per i
+  depositi in token, i rimborsi e la custodia.
+
 ## Alternative
-- **Indirizzi nostri, come in CRYPTO MANAGER.** Pieno controllo su prezzo e servizi, ma custodia di fondi altrui, gas su ogni rete e
+- **Indirizzi nostri da subito, come in CRYPTO MANAGER** (vedi la sezione 9). Pieno controllo su prezzo e servizi, ma custodia di fondi altrui, gas su ogni rete e
   rimborsi a mano. In più i termini di NEAR Intents vietano wallet intermedi che nascondano chi ha mandato i fondi.
 - **Un servizio solo.** Più semplice, ma il migliore cambia con la coppia e con la cifra, e chi si ferma blocca tutto. Il confronto dirà se
   il guadagno giustifica i servizi in più.

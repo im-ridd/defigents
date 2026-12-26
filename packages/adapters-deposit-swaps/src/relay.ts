@@ -22,7 +22,7 @@ interface RelayName {
   readonly currency: string;
 }
 
-const { btc, eth, sol, usdtTron, usdcArbitrum } = DEPOSIT_SWAP_COINS;
+const { btc, eth, sol, usdtTron, usdcArbitrum, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 /** Its name for each coin, tried on 2026-12-26. No Litecoin, no Monero. */
 const NAMES: ReadonlyMap<AssetId, RelayName> = new Map([
   [btc.asset, { chain: 8_253_038, currency: 'bc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmql8k8' }],
@@ -30,6 +30,9 @@ const NAMES: ReadonlyMap<AssetId, RelayName> = new Map([
   [sol.asset, { chain: 792_703_809, currency: '11111111111111111111111111111111' }],
   [usdtTron.asset, { chain: 728_126_428, currency: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' }],
   [usdcArbitrum.asset, { chain: 42_161, currency: '0xaf88d065e77c8cc2239327c5edb3a432268e5831' }],
+  [ethArbitrum.asset, { chain: 42_161, currency: '0x0000000000000000000000000000000000000000' }],
+  [usdcEthereum.asset, { chain: 1, currency: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' }],
+  [usdcSolana.asset, { chain: 792_703_809, currency: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' }],
 ]);
 
 const Integer = z.string().regex(/^\d+$/u);

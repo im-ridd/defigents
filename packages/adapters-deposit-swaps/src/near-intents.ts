@@ -15,7 +15,7 @@ export const NEAR_INTENTS_API = 'https://1click.chaindefuser.com';
 /** Its refusals carry the reason in the body. */
 export const NEAR_INTENTS_ANSWERED_STATUSES = [400] as const;
 
-const { btc, eth, sol, ltc, usdtTron, usdcArbitrum } = DEPOSIT_SWAP_COINS;
+const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 /** Its name for each coin, from `GET /v0/tokens` on 2026-12-26. No Monero. */
 const NAMES: ReadonlyMap<AssetId, string> = new Map([
   [btc.asset, 'nep141:btc.omft.near'],
@@ -24,6 +24,9 @@ const NAMES: ReadonlyMap<AssetId, string> = new Map([
   [ltc.asset, 'nep141:ltc.omft.near'],
   [usdtTron.asset, 'nep141:tron-d28a265909efecdcee7c5028585214ea0b96f015.omft.near'],
   [usdcArbitrum.asset, 'nep141:arb-0xaf88d065e77c8cc2239327c5edb3a432268e5831.omft.near'],
+  [ethArbitrum.asset, 'nep141:arb.omft.near'],
+  [usdcEthereum.asset, 'nep141:eth-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.omft.near'],
+  [usdcSolana.asset, 'nep141:sol-5ce3bf3a31af18be40ba30f721101b4341690186.omft.near'],
 ]);
 /** How far the price may move before it refunds instead of delivering: 1%. */
 const SLIPPAGE_BPS = 100;

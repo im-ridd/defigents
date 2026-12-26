@@ -20,7 +20,7 @@ import { checkRequest, knownCoin, pairNames, QUOTE_LIFETIME_MS, refuseAppFee, un
 /** The file of floating rates FixedFloat publishes for every pair (ADR 0056): no key, about 1 MB. */
 export const FIXEDFLOAT_RATES = 'https://ff.io/rates/float.xml';
 
-const { btc, eth, sol, ltc, usdtTron, usdcArbitrum } = DEPOSIT_SWAP_COINS;
+const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 /** Its code for each coin, from the file of 2026-12-26. No Monero. */
 const NAMES: ReadonlyMap<AssetId, string> = new Map([
   [btc.asset, 'BTC'],
@@ -29,6 +29,9 @@ const NAMES: ReadonlyMap<AssetId, string> = new Map([
   [ltc.asset, 'LTC'],
   [usdtTron.asset, 'USDTTRC'],
   [usdcArbitrum.asset, 'USDCARBITRUM'],
+  [ethArbitrum.asset, 'ETHARBITRUM'],
+  [usdcEthereum.asset, 'USDCETH'],
+  [usdcSolana.asset, 'USDCSOL'],
 ]);
 const CODES: ReadonlySet<string> = new Set(NAMES.values());
 /** One download answers every pair of a round. */

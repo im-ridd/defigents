@@ -73,7 +73,7 @@ import type {
   VenueCalls,
   VaultListProvider,
 } from '@defigents/core';
-import { CEX_NAMESPACE, cexChainId, evmChainId, exchangeOfAddress } from '@defigents/core';
+import { CEX_NAMESPACE, cexChainId, DirectSwapQuotes, evmChainId, exchangeOfAddress } from '@defigents/core';
 import {
   BinanceExchangeCandles,
   BinancePrices,
@@ -795,6 +795,8 @@ function swapComparison(ctx: BuildContext): SwapComparison | undefined {
       new ExolixQuotes({ http: ctx.http('exolix', { answered: EXOLIX_ANSWERED_STATUSES }), clock }),
       // About 1 MB.
       new FixedFloatQuotes({ http: ctx.http('fixedfloat', { timeoutMs: 30_000 }), clock }),
+      // What it would cost to swap the deposits ourselves: quotes of the routes Agents uses, nothing is built.
+      new DirectSwapQuotes({ routes: swapRoutes(ctx), now: () => clock.now() }),
     ],
     prices: new KrakenPrices({ http: ctx.http('kraken', { rateLimit: isKrakenRateLimit }), clock }),
     addresses: QUOTE_ADDRESSES,
