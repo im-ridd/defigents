@@ -295,6 +295,28 @@ un altro conto, perché il nome dell'operazione nella documentazione non corrisp
 - **Testnet:** un programma sulla devnet di Solana dà USDC finti, ma la rete chiede prima SOL di prova da
   [faucet.solana.com](https://faucet.solana.com), con un accesso GitHub.
 
+## Trailing stop dei tre DEX (2026-12-26)
+Dalle documentazioni ufficiali lette oggi; su Hyperliquid anche dal giro con i fondi qui sopra. Su Pacifica e Imperial **non è ancora
+stato provato con un ordine vero**.
+
+| | Hyperliquid | Pacifica | Imperial |
+|---|---|---|---|
+| **Come si chiama** | azione `trailingStop` | "order strategy" `trailing_stop`, dal 2026-09-13 | tipo d'ordine 4, `Ratchet` |
+| **Distanza** | percentuale o dollari | percentuale (0,01%–99,99%) o dollari | solo dollari (`ratchetSize`) |
+| **Prezzo seguito** | mark | mark, medio o ultimo | mark, come ogni suo scatto |
+| **Prezzo di partenza** | sì | sì | non documentato |
+| **Quantità** | fissa | fissa, o tutta la posizione al momento dello scatto | percentuale della posizione |
+| **Se la posizione finisce** | non documentato | sparisce, se legato alla posizione (`position_exit`) | non documentato |
+| **Modifica** | non documentata: si toglie e si rimette | sì, anche mentre segue il prezzo | sì (`ratchetSize`, `worstPrice`) |
+| **Il nostro id** | no, risponde con il suo numero | no, risponde con `strategy_id` | no, risponde con `orderPda` |
+| **Limiti** | non documentati | 100 strategie aperte per conto | 50 fra limiti e stop l'ora; non è scritto se il trailing conta |
+| **Allo scatto** | ordine a mercato | ordine a mercato, una volta sola, anche parziale | a mercato entro lo scarto accettato; se fallisce, la posizione resta scoperta |
+
+- Su Imperial `worstPrice` è obbligatorio e non spiegato. I trailing si vedono nella posizione (`tpslOrders`) o con `includeTrailingStops=true`.
+- Fonti: [Hyperliquid](https://hyperliquid.gitbook.io/hyperliquid-docs/support/faq/trailing-stops),
+  [Pacifica](https://docs.pacifica.fi/api-documentation/api/rest-api/order-strategies/strategy-parameters.md),
+  [Imperial](https://docs.imperial.trade/trading/order-types.md) e la sua API. Decisione: [ADR 0058](../adr/0058-trailing-della-piattaforma.md).
+
 ## Effetti sul piano e sull'ADR 0042
 - **Trailing:** su Hyperliquid diventa nativo (`trailingStop`, verificato, ma senza cloid). Il trailing sintetico del motore serve per gli swap e per le piattaforme che non lo hanno. Nella 3-7 resta lo stop nativo come rete di sicurezza.
 - **`venue-deposit` su Hyperliquid:** è un invio di USDC al Bridge2, con un minimo di 5 USDC controllato dal signer.

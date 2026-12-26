@@ -60,6 +60,15 @@ Come la 9-2, con le protezioni decise nella 9-3. Un altro sblocco del signer.
   produzione alle 21:51 UTC: stop, take profit e trailing su una posizione aperta sono accettati,
   il trailing si è spostato da solo e la chiusura a mercato è riuscita alle 22:11.
 
+### 9-4b — Trailing stop del DEX (proposto, [ADR 0058](../adr/0058-trailing-della-piattaforma.md))
+Vale per Hyperliquid, Pacifica e Imperial. Per i bot resta quello del motore.
+- **Codice:** il trailing nativo nei tre adapter, nel motore (con il ritorno al nostro stop se il DEX rifiuta) e nel signer. Nell'app il
+  livello detto dal DEX.
+- **Rilascio:** il signer riparte bloccato, **va sbloccato una volta**.
+- **La prova dell'utente:** su ogni DEX una posizione piccola con un trailing stretto, fino allo scatto. Un DEX alla volta, si parte da
+  Imperial.
+- **Finito quando** sui tre DEX il trailing ha seguito il prezzo, chiuso la posizione e il risultato è giusto nello storico.
+
 ### 9-5 — Arch sulla sua rete di prova
 Lo stesso giro della 9-1, con dollari finti: chiave nuova, chiave per gli ordini da 30 giorni, ordine con stop e take profit, ricerca con
 il numero nostro, deposito e prelievo. Nessuna modifica all'app.
