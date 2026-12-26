@@ -1,6 +1,6 @@
 # 0054 — Bot su più DEX, con i segnali di Hyperliquid
 
-- **Stato:** Proposto il 2026-12-26 (sviluppato, si accetta con il via dell'utente al deploy della 8-5a).
+- **Stato:** Accettato il 2026-12-26, con il via dell'utente al deploy della 8-5a.
 - **Data:** 2026-12-26
 - **Base:** [ADR 0044](0044-strategie-e-bot.md) (strategie e bot) · [ADR 0049](0049-motore-e-api-per-piu-dex.md) (un banco per DEX) ·
   [ADR 0051](0051-ordini-su-pacifica.md) (Pacifica) · [piano Agents 8](../piani/fase-agents-8.md), blocco 8-5

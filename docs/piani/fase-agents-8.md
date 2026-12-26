@@ -4,8 +4,8 @@
   produzione dal 2026-12-25** (d9ed400a). **8-3 in produzione dallo stesso
   giorno** (23d466a8), in attesa della prova dell'utente. **8-4 in produzione dal
   2026-12-25** (cf57b757), provata lo stesso giorno con ordini veri. **8-4c e 8-4d in
-  produzione dallo stesso giorno** (05550c54), in attesa della prova dell'utente con ordini veri. **8-5a sviluppata il 2026-12-26**,
-  da mettere in produzione.
+  produzione dallo stesso giorno** (05550c54), in attesa della prova dell'utente con ordini veri. **8-5a in
+  produzione dal 2026-12-26** (9a47d5a2), in attesa del primo bot in paper su Pacifica.
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
   (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
 - **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
@@ -155,7 +155,7 @@ dall'utente il 2026-12-25; il pulsante *Limit* resta dov'è.
 - **Prova dell'utente:** un long da circa 25 USDC con due stop da metà posizione; spostare uno stop e controllare che ne resti sempre uno;
   un ordine *Limit* lontano dal prezzo, da spostare e poi cancellare; chiudere metà a un prezzo limite.
 
-### 8-5a — Bot in paper su Pacifica (sviluppata il 2026-12-26, da mettere in produzione)
+### 8-5a — Bot in paper su Pacifica (in produzione dal 2026-12-26)
 Anticipata rispetto al piano, perché un bot in paper non manda ordini: il live resta dopo ([ADR 0054](../adr/0054-bot-su-piu-dex.md)).
 - **All'avvio di un bot si sceglie il DEX**, per tutte le strategie su una moneta sola. In live resta solo Hyperliquid.
 - **I segnali restano sulle candele di Hyperliquid**, le stesse dei backtest. Prezzi, stop, commissioni e funding sono quelli di Pacifica.
