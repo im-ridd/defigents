@@ -44,8 +44,8 @@ export interface Reconciliation {
   /** Every fill read, to store once each. */
   readonly fills: readonly OwnedFill[];
   /**
-   * Our native orders the venue does not list as open, and the stops that may just have triggered:
-   * to look up one by one.
+   * Our native orders the venue does not list as open, and those an unknown order or trade may
+   * belong to: to look up one by one.
    */
   readonly lookups: readonly string[];
   /** Open orders that are not ours. */
@@ -59,6 +59,11 @@ export interface Reconciliation {
  * the stop is looked up, and for this long the unknown one is left out, neither ours nor foreign.
  */
 export const UNSETTLED_MS = 45_000;
+/**
+ * The same for an order whose venue id is not known for sure: sent without an answer, or a market
+ * order on a venue that tells it only by its trade. A trade may be listed late.
+ */
+export const UNIDENTIFIED_MS = 150_000;
 
 /** Sent to the venue, so it may hold or have closed them; `pending` has not left yet. */
 const ON_THE_VENUE: ReadonlySet<OrderStatus> = new Set(['submitted', 'open', 'partially_filled', 'unknown']);
@@ -69,19 +74,34 @@ function ownerOf(ours: OurOrders, orderId: string | undefined, venueOrderId: str
   return ours.byVenueId.get(venueOrderId) ?? null;
 }
 
-/** Our triggers on the venue that an unknown order or trade without our id may have come from. */
-function possibleTriggers(
+/** For how long an unknown order or trade may still turn out to be this order's. */
+function unsettledFor({ intent, venueOrderId }: Order): number {
+  if (venueOrderId === null || intent.type.kind === 'market') return UNIDENTIFIED_MS;
+  return intent.type.kind === 'trigger' ? UNSETTLED_MS : Number.NEGATIVE_INFINITY;
+}
+
+/**
+ * Our orders on the venue that an unknown order or trade without our id may be, or may have come
+ * from. An order found resting closes if ours does; a trade does not say.
+ */
+function possibleOwners(
   input: ReconcileInput,
-  found: { readonly orderId: string | undefined; readonly market: AssetId; readonly side: OrderSide },
+  found: {
+    readonly orderId: string | undefined;
+    readonly market: AssetId;
+    readonly side: OrderSide;
+    readonly reduceOnly?: boolean;
+  },
   at: Date | undefined,
 ): string[] {
   if (input.stableIds || found.orderId !== undefined || at === undefined) return [];
-  if (input.now.getTime() - at.getTime() > UNSETTLED_MS) return [];
+  const age = input.now.getTime() - at.getTime();
   return input.orders
     .filter((o) => {
-      const { type, market, side } = o.intent;
-      const waits = o.execution === 'native' && type.kind === 'trigger' && ON_THE_VENUE.has(o.status);
-      return waits && market === found.market && side === found.side;
+      const { market, side, reduceOnly } = o.intent;
+      const waits = o.execution === 'native' && ON_THE_VENUE.has(o.status) && age <= unsettledFor(o);
+      const same = market === found.market && side === found.side;
+      return waits && same && (found.reduceOnly ?? reduceOnly) === reduceOnly;
     })
     .map((o) => o.id);
 }
@@ -95,11 +115,11 @@ function push(events: Map<string, OrderEvent[]>, orderId: string, event: OrderEv
 /** Open orders: ours are accepted if they were waiting for an answer, the others are someone else's. */
 function readOpen(input: ReconcileInput, byId: ReadonlyMap<string, Order>, events: Map<string, OrderEvent[]>) {
   const listed = new Set<string>();
-  const unknown: { readonly open: OpenVenueOrder; readonly triggers: readonly string[] }[] = [];
+  const unknown: { readonly open: OpenVenueOrder; readonly owners: readonly string[] }[] = [];
   for (const open of input.open) {
     const owner = ownerOf(input.ours, open.orderId, open.venueOrderId);
     if (owner === null) {
-      unknown.push({ open, triggers: open.reduceOnly ? possibleTriggers(input, open, open.placedAt) : [] });
+      unknown.push({ open, owners: possibleOwners(input, open, open.placedAt) });
       continue;
     }
     listed.add(owner);
@@ -110,27 +130,27 @@ function readOpen(input: ReconcileInput, byId: ReadonlyMap<string, Order>, event
   }
   return {
     listed,
-    triggered: unknown.flatMap((u) => u.triggers),
-    foreignOrders: unknown.filter((u) => u.triggers.length === 0).map((u) => u.open),
+    unsettled: unknown.flatMap((u) => u.owners),
+    foreignOrders: unknown.filter((u) => u.owners.length === 0).map((u) => u.open),
   };
 }
 
-/** Whose each fill is; a trade of no order may be of a stop that has just triggered. */
+/** Whose each fill is; a trade of no order may be of a stop that has just triggered, or of an order without an id. */
 function ownedFills(input: ReconcileInput) {
   const read = input.fills.map((fill) => {
     const orderId = ownerOf(input.ours, fill.orderId, fill.venueOrderId);
-    const triggers = orderId === null && fill.kind === 'trade' ? possibleTriggers(input, fill, fill.at) : [];
-    return { fill, orderId, triggers };
+    const owners = orderId === null && fill.kind === 'trade' ? possibleOwners(input, fill, fill.at) : [];
+    return { fill, orderId, owners };
   });
   return {
-    triggered: read.flatMap((r) => r.triggers),
-    fills: read.filter((r) => r.triggers.length === 0).map(({ fill, orderId }): OwnedFill => ({ fill, orderId })),
+    unsettled: read.flatMap((r) => r.owners),
+    fills: read.filter((r) => r.owners.length === 0).map(({ fill, orderId }): OwnedFill => ({ fill, orderId })),
   };
 }
 
 /** Fills: each one stored with its owner; ours move their order on, trades of no order are foreign. */
 function readFills(input: ReconcileInput, byId: ReadonlyMap<string, Order>, events: Map<string, OrderEvent[]>) {
-  const { fills, triggered } = ownedFills(input);
+  const { fills, unsettled } = ownedFills(input);
   for (const { fill, orderId } of fills) {
     const order = orderId === null ? undefined : byId.get(orderId);
     if (!order) continue;
@@ -141,18 +161,18 @@ function readFills(input: ReconcileInput, byId: ReadonlyMap<string, Order>, even
     push(events, order.id, { type: 'fill', at: fill.at, fill });
   }
   const foreignFills = fills.flatMap((f) => (f.orderId === null && f.fill.kind === 'trade' ? [f.fill] : []));
-  return { fills, triggered, foreignFills };
+  return { fills, unsettled, foreignFills };
 }
 
 export function reconcile(input: ReconcileInput): Reconciliation {
   const byId = new Map(input.orders.map((o) => [o.id, o]));
   const events = new Map<string, OrderEvent[]>();
   const open = readOpen(input, byId, events);
-  const { fills, triggered, foreignFills } = readFills(input, byId, events);
-  const maybeTriggered = new Set([...open.triggered, ...triggered]);
+  const { fills, unsettled, foreignFills } = readFills(input, byId, events);
+  const maybeOwners = new Set([...open.unsettled, ...unsettled]);
   const lookups = input.orders
     .filter((o) => o.execution === 'native' && ON_THE_VENUE.has(o.status))
-    .filter((o) => !open.listed.has(o.id) || maybeTriggered.has(o.id))
+    .filter((o) => !open.listed.has(o.id) || maybeOwners.has(o.id))
     .map((o) => o.id);
   return { events, fills, lookups, foreignOrders: open.foreignOrders, foreignFills };
 }

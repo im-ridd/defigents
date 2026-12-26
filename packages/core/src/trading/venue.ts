@@ -60,6 +60,8 @@ export interface VenueOrderRequest {
    * the entry fills. Only the first order of an action can be an entry.
    */
   readonly parentId?: string | undefined;
+  /** The leverage of an order that opens risk, for a venue that takes it with the order (Imperial). */
+  readonly leverage?: number | null | undefined;
 }
 
 export interface VenueCancelRequest {
@@ -69,6 +71,8 @@ export interface VenueCancelRequest {
   readonly type: OrderType;
   /** It was sent in its entry's action (`VenueOrderRequest.parentId`). */
   readonly withEntry: boolean;
+  /** The venue's id of the order, for a venue without ids of ours; null when it gave none yet. */
+  readonly venueOrderId?: string | null | undefined;
 }
 
 /** One of our orders as far as we know it, to find it on the venue. */
@@ -285,14 +289,25 @@ export interface VenueDepositRoute {
 }
 
 /**
- * A venue whose deposits are a call to its own program (`VenueDepositRoute.method`), not a transfer
- * to an address. The call is only data: the chain's adapter makes the transaction, the signer checks it.
+ * What a wallet does on a venue with a transaction of its own on the venue's chain: USDC in, USDC
+ * out, and the key that may trade for it (null takes it away).
  */
-export interface VenueDepositCalls {
+export type VenueMoveRequest =
+  | { readonly kind: 'deposit' | 'withdraw'; readonly amount: bigint }
+  | { readonly kind: 'trading-key'; readonly address: string | null };
+
+/**
+ * A venue reached through its own program (`VenueDepositRoute.method`), not with a transfer to an
+ * address. The call is only data: the chain's adapter makes the transaction, the signer checks it.
+ */
+export interface VenueCalls {
   readonly venue: ChainId;
   readonly network: VenueNetwork;
-  /** `amount` in base units of the route's asset, from `account` to the venue's account of the same address. */
-  depositCall(account: string, amount: bigint): SwapCall;
+  /**
+   * The call for `account`, amounts in base units of the route's asset; it may read the chain first.
+   * What the venue cannot do is a `VenueRefusedError`.
+   */
+  call(account: string, move: VenueMoveRequest): Promise<SwapCall>;
 }
 
 /** A market's price as it streams in: the mid of the book, or the venue's mark. */

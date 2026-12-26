@@ -20,6 +20,7 @@ import { VENUE_NAMESPACE } from '../smart-money/model.ts';
 const ZERO = decimal('0');
 
 export const PACIFICA: ChainId = chainId(VENUE_NAMESPACE, 'pacifica');
+export const IMPERIAL: ChainId = chainId(VENUE_NAMESPACE, 'imperial');
 
 export type InstrumentKind = 'perp' | 'spot';
 

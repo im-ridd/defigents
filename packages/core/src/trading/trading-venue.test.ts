@@ -12,8 +12,9 @@ import {
   TRADING_VENUES,
   venueAccount,
   venueDepositRoute,
-  venueOfDepositChain,
+  IMPERIAL_VENUE,
   venueOfMarket,
+  venueOfMove,
 } from './trading-venue.ts';
 
 const EVM = '0xAbC0000000000000000000000000000000000001';
@@ -28,7 +29,7 @@ describe('trading venues', () => {
 
   it('caps the orders that open at the platform, or lower on a venue still on trial', () => {
     const platform = decimal('500');
-    expect(TRADING_VENUES.map((v) => openingLimit(v, platform))).toEqual(['500', '500']);
+    expect(TRADING_VENUES.map((v) => openingLimit(v, platform))).toEqual(['500', '500', '20']);
     expect(openingLimit({ ...PACIFICA_VENUE, openingCap: decimal('20') }, platform)).toBe('20');
     expect(openingLimit({ ...PACIFICA_VENUE, openingCap: decimal('900') }, platform)).toBe('500');
   });
@@ -57,13 +58,17 @@ describe('trading venues', () => {
   it('lets bots trade real funds only where they were tried', () => {
     expect(HYPERLIQUID_VENUE.botModes).toEqual(['paper', 'live']);
     expect(PACIFICA_VENUE.botModes).toEqual(['paper']);
+    expect(IMPERIAL_VENUE.botModes).toEqual([]);
   });
 
-  it('knows the venue from the chain its deposits go through', () => {
-    for (const venue of TRADING_VENUES) {
-      expect(venueOfDepositChain(venueDepositRoute(venue.venue, 'mainnet')?.chain ?? '')).toBe(venue);
-    }
-    expect(venueOfDepositChain('eip155:1')).toBeUndefined();
+  it('knows the venue of a move by its name, and an old one by its chain', () => {
+    for (const { venue } of TRADING_VENUES) expect(venueOfMove(venue, 'eip155:1')?.venue).toBe(venue);
+    expect(venueOfMove('venue:gone', 'eip155:42161')).toBeUndefined();
+    const chainOf = (venue: typeof PACIFICA_VENUE) => venueDepositRoute(venue.venue, 'mainnet')?.chain ?? '';
+    expect(venueOfMove(null, chainOf(HYPERLIQUID_VENUE))).toBe(HYPERLIQUID_VENUE);
+    // Imperial shares the chain, and came later: a move without a name was never its.
+    expect(venueOfMove(null, chainOf(IMPERIAL_VENUE))).toBe(PACIFICA_VENUE);
+    expect(venueOfMove(null, 'eip155:1')).toBeUndefined();
   });
 
   it('gives the way to deposit only where there is one', () => {

@@ -1,9 +1,10 @@
-import type { DecimalString } from '../decimal.ts';
+import { decimal, type DecimalString } from '../decimal.ts';
 import { compareDecimals } from '../decimal-math.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import { HYPERLIQUID } from '../smart-money/model.ts';
 import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
-import { PACIFICA } from './instrument.ts';
+import { IMPERIAL_DEPOSITS } from './imperial.ts';
+import { IMPERIAL, PACIFICA } from './instrument.ts';
 import { PACIFICA_DEPOSITS } from './pacifica.ts';
 import type { VenueDepositRoute, VenueNetwork } from './venue.ts';
 
@@ -34,6 +35,16 @@ export interface TradingVenue {
    * paper it needs nothing but the venue's prices.
    */
   readonly botModes: readonly ('paper' | 'live')[];
+  /**
+   * How the trading key is approved and USDC comes back: with actions the wallet signs for the venue,
+   * or with transactions of the wallet itself on the venue's chain (Imperial, ADR 0057).
+   */
+  readonly accountMoves: 'signed' | 'transaction';
+  /**
+   * One order at a time opens a position on a market, and closing means closing all of it: no share
+   * of a position is closed, and nothing is added to one (Imperial).
+   */
+  readonly wholePositions: boolean;
 }
 
 export const HYPERLIQUID_VENUE: TradingVenue = {
@@ -43,6 +54,8 @@ export const HYPERLIQUID_VENUE: TradingVenue = {
   accountFamily: 'eip155',
   openingCap: null,
   botModes: ['paper', 'live'],
+  accountMoves: 'signed',
+  wholePositions: false,
 };
 
 export const PACIFICA_VENUE: TradingVenue = {
@@ -53,9 +66,23 @@ export const PACIFICA_VENUE: TradingVenue = {
   // It was 20 USDC until the first real orders were found again by our id (2026-12-25, ADR 0051).
   openingCap: null,
   botModes: ['paper'],
+  accountMoves: 'signed',
+  wholePositions: false,
 };
 
-export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE];
+export const IMPERIAL_VENUE: TradingVenue = {
+  venue: IMPERIAL,
+  slug: 'imperial',
+  name: 'Imperial',
+  accountFamily: 'solana',
+  // Until the first real orders were found again after they were sent (ADR 0057); its smallest is 15.
+  openingCap: decimal('20'),
+  botModes: [],
+  accountMoves: 'transaction',
+  wholePositions: true,
+};
+
+export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE, IMPERIAL_VENUE];
 
 /** The venue a perp is traded on, from its id; undefined for any other asset. */
 export function venueOfMarket(market: AssetId): TradingVenue | undefined {
@@ -89,6 +116,7 @@ export function venueAccount(venue: TradingVenue, wallet: WalletAddresses): stri
 const DEPOSITS: ReadonlyMap<ChainId, Readonly<Partial<Record<VenueNetwork, VenueDepositRoute>>>> = new Map([
   [HYPERLIQUID, HYPERLIQUID_DEPOSITS],
   [PACIFICA, PACIFICA_DEPOSITS],
+  [IMPERIAL, IMPERIAL_DEPOSITS],
 ]);
 
 /** How USDC reaches an account on the venue; undefined where the app has no way to deposit yet. */
@@ -96,13 +124,13 @@ export function venueDepositRoute(venue: ChainId, network: VenueNetwork): VenueD
   return DEPOSITS.get(venue)?.[network];
 }
 
-const VENUES_BY_DEPOSIT_CHAIN: ReadonlyMap<string, TradingVenue> = new Map(
-  TRADING_VENUES.flatMap((venue) =>
-    Object.values(DEPOSITS.get(venue.venue) ?? {}).map((route) => [route.chain, venue] as const),
-  ),
-);
-
-/** The venue that takes deposits, and pays withdrawals, on a chain; undefined when none does. */
-export function venueOfDepositChain(chain: string): TradingVenue | undefined {
-  return VENUES_BY_DEPOSIT_CHAIN.get(chain);
+/**
+ * The venue a stored move of USDC goes to or comes from. Moves written before two venues shared a
+ * chain do not name it: the first venue that took deposits on their chain is theirs.
+ */
+export function venueOfMove(venue: string | null, chain: string): TradingVenue | undefined {
+  if (venue !== null) return TRADING_VENUES.find((v) => v.venue === venue);
+  return TRADING_VENUES.find((v) =>
+    Object.values(DEPOSITS.get(v.venue) ?? {}).some((route: VenueDepositRoute) => route.chain === chain),
+  );
 }

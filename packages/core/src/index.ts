@@ -457,6 +457,7 @@ export {
   isValidSize,
   lotOfDecimals,
   notionalOf,
+  IMPERIAL,
   PACIFICA,
   roundPrice,
   roundSize,
@@ -510,15 +511,17 @@ export {
 } from './trading/position-news.ts';
 export { HYPERLIQUID_DEPOSITS } from './trading/hyperliquid.ts';
 export { PACIFICA_DEPOSITS } from './trading/pacifica.ts';
+export { IMPERIAL_DEPOSITS } from './trading/imperial.ts';
 export {
   HYPERLIQUID_VENUE,
   openingLimit,
+  IMPERIAL_VENUE,
   PACIFICA_VENUE,
   TRADING_VENUES,
   venueAccount,
   venueDepositRoute,
   marketSymbol,
-  venueOfDepositChain,
+  venueOfMove,
   venueOfMarket,
   type AccountFamily,
   type TradingVenue,
@@ -563,6 +566,7 @@ export {
   type TicketExit,
   type TicketOptions,
 } from './trading/exit-plan.ts';
+export { checkWholeClose, checkWholeExits, checkWholeTicket } from './trading/whole-position.ts';
 export { goesOnFirst, movedEntry, movedExit, replacementStep, stopsToTakeOff } from './trading/move.ts';
 export {
   BREAKEVEN_OFFSET_BPS,
@@ -692,7 +696,8 @@ export {
   type VenueAdapter,
   type OrderToFind,
   type VenueCancelRequest,
-  type VenueDepositCalls,
+  type VenueCalls,
+  type VenueMoveRequest,
   type VenueDepositRoute,
   type FillKind,
   type FundingPayment,
