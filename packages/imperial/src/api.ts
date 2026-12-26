@@ -93,8 +93,9 @@ const Action = z.object({
   /** The price it was done at, whatever the action. */
   entryPrice: Decimal.nullable(),
   platformFee: Decimal.nullable(),
-  /** Before fees. */
+  /** Before fees, and without its sign where `hasProfit` tells it. */
   pnlRealized: Decimal.nullable(),
+  hasProfit: z.boolean().nullish(),
   orderType: z.string().nullable(),
   /** The resting order it filled; none for a market order. */
   orderPda: z.string().nullish(),

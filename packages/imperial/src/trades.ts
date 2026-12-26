@@ -2,6 +2,7 @@ import {
   compareDecimals,
   decimal,
   divideDecimals,
+  negateDecimal,
   roundDecimal,
   type DecimalString,
   type FillKind,
@@ -30,6 +31,12 @@ export function sideOf(position: 'long' | 'short', increases: boolean): OrderSid
   return (position === 'long') === increases ? 'buy' : 'sell';
 }
 
+/** What a close made, before fees: a loss comes as a plain amount next to `hasProfit: false`. */
+function closedPnlOf({ pnlRealized, hasProfit }: RawAction): DecimalString {
+  const pnl = pnlRealized ?? ZERO;
+  return hasProfit === false && compareDecimals(pnl, ZERO) > 0 ? negateDecimal(pnl) : pnl;
+}
+
 function fillOf(trade: RawTrade, action: RawAction): VenueFillRecord[] {
   const kind = kindOf(action.actionType);
   const { sizeDeltaTokens: size, entryPrice: price, tx1Signature: signature, tx1Timestamp: at } = action;
@@ -49,7 +56,7 @@ function fillOf(trade: RawTrade, action: RawAction): VenueFillRecord[] {
       // An order that rested goes by its address; one at market by the transaction that did it.
       venueOrderId: action.orderPda ?? signature,
       kind,
-      closedPnl: action.pnlRealized ?? ZERO,
+      closedPnl: closedPnlOf(action),
     },
   ];
 }

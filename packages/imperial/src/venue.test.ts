@@ -348,7 +348,11 @@ describe('ImperialVenue reads (recorded on a public account)', () => {
   it('reads trades by the address of the order they filled, or by their transaction', async () => {
     const fills = await venue.fills(TRADING_ACCOUNT, new Date(fixture.since));
     const fired = fills.find((f) => f.venueOrderId === FIRED);
-    expect(fired).toMatchObject({ market: HYPE, side: 'buy', size: '16.29', price: '69.9713', closedPnl: '7.847969' });
+    expect(fired).toMatchObject({ market: HYPE, side: 'buy', size: '16.29', price: '69.9713' });
+    // A short closed above its entry: Imperial writes the loss without its sign.
+    expect(fired?.closedPnl).toBe('-7.847969');
+    const liquidated = fills.find((f) => f.kind === 'liquidation');
+    expect(liquidated?.closedPnl).toBe('-11.457067');
     expect(fills.at(-1)).toMatchObject({ market: HYPE, side: 'sell', size: '4.81', kind: 'trade', closedPnl: '0' });
     expect(fills.some((f) => f.kind === 'liquidation')).toBe(true);
   });
