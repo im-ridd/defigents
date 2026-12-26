@@ -506,7 +506,8 @@ export const venueMarketResult = z.object({
     }),
   ]),
   minNotional: positiveDecimal,
-  maxLeverage: z.number().int().min(1).max(200),
+  /** Only told: the app's own limit is far lower. Imperial goes over 200 on some markets. */
+  maxLeverage: z.number().int().min(1),
   /** Why no new position is opened there: open ones can only be closed. */
   closeOnly: z.string().min(1).max(200).optional(),
   mark: positiveDecimal.nullable(),

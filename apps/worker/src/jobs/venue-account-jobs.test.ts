@@ -1,6 +1,7 @@
 import {
   decimal,
   HYPERLIQUID,
+  IMPERIAL,
   PACIFICA,
   perpAssetId,
   VenueRefusedError,
@@ -10,6 +11,7 @@ import {
   type VenueAccounts,
   type VenueCandleRequest,
 } from '@defigents/core';
+import { readVenueMarketsResult } from '@defigents/jobs';
 import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
 import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
@@ -181,6 +183,30 @@ describe('venue markets job', () => {
       expect.objectContaining({ symbol: 'QUIET', venueRef: '7', closeOnly: 'Too quiet', mark: null }),
     ]);
     await expect(readVenueMarkets([], { venue: HYPERLIQUID, network: 'mainnet' })).rejects.toThrow(/no venue adapter/u);
+  });
+
+  it('answers what the API accepts for a market with more leverage than any other venue has', async () => {
+    const market = perpAssetId(IMPERIAL, 'BTC');
+    const btc: Instrument = {
+      venue: IMPERIAL,
+      market,
+      symbol: 'BTC',
+      venueRef: 'BTC',
+      kind: 'perp',
+      lot: decimal('0.00001'),
+      price: { kind: 'tick', tick: decimal('0.1') },
+      minNotional: decimal('15'),
+      // As Imperial listed it on 2026-12-26: a limit of 200 here refused the whole list.
+      maxLeverage: 232,
+    };
+    const imperial = {
+      venue: IMPERIAL,
+      network: 'mainnet' as const,
+      instruments: () => Promise.resolve([btc]),
+      marks: () => Promise.resolve([]),
+    };
+    const read = await readVenueMarkets([imperial], { venue: IMPERIAL, network: 'mainnet' });
+    expect(readVenueMarketsResult.parse(read).markets).toMatchObject([{ symbol: 'BTC', maxLeverage: 232 }]);
   });
 });
 
