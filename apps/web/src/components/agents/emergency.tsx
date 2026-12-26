@@ -6,6 +6,7 @@ import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Field } from '@/components/ui.tsx';
 import { flattenNotice, guardDraft, guardOf, guardSummary, type GuardDraft } from '@/lib/emergency.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import type { PerpVenue } from '@/lib/venues.ts';
 
 /**
  * Emergencies on a venue (Agents 3-7b): Flatten (cancel every order, close every position at the
@@ -59,14 +60,20 @@ export function FlattenNotice({ flatten }: Readonly<{ flatten: FlattenView | nul
 /** The guard in one line, with Edit for those who manage the wallet. */
 export function GuardLine({
   guard,
+  whole,
   onEdit,
-}: Readonly<{ guard: LiquidationGuardBody | undefined; onEdit: (() => void) | undefined }>): JSX.Element | null {
+}: Readonly<{
+  guard: LiquidationGuardBody | undefined;
+  /** The venue only closes all of a position. */
+  whole: boolean;
+  onEdit: (() => void) | undefined;
+}>): JSX.Element | null {
   if (!guard) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
       <p className="min-w-0 flex-1">
         <span className="font-medium text-zinc-300">Liquidation guard. </span>
-        {guardSummary(guard)}
+        {guardSummary(guard, whole)}
       </p>
       {onEdit ? (
         <Button variant="ghost" onClick={onEdit}>
@@ -107,12 +114,12 @@ function PercentField({
 
 /** The guard's thresholds; saving one that protects less asks for the passkey. */
 export function GuardSheet({
-  venueName,
+  venue,
   guard,
   onClose,
   onSave,
 }: Readonly<{
-  venueName: string;
+  venue: PerpVenue;
   guard: LiquidationGuardBody;
   onClose: () => void;
   onSave: (guard: LiquidationGuardBody) => Promise<void>;
@@ -141,8 +148,9 @@ export function GuardSheet({
     <Sheet open onClose={onClose} title="Liquidation guard">
       <div className="space-y-4">
         <p className="text-sm text-zinc-400">
-          The engine watches every position of this wallet on {venueName}. Near the liquidation price it alerts you on
-          Telegram, then closes part of the position with a reduce-only market order.
+          The engine watches every position of this wallet on {venue.name}. Near the liquidation price it alerts you on
+          Telegram, then closes {venue.wholePositions ? 'the position' : 'part of the position'} with a reduce-only
+          market order.
         </p>
         <label className="flex items-center gap-2 text-sm text-zinc-200">
           <input
@@ -173,15 +181,17 @@ export function GuardSheet({
             patch({ reduce });
           }}
         />
-        <PercentField
-          label="Close each time (% of the position)"
-          value={draft.share}
-          hint="Between 10% and 100%; at least the venue's smallest order."
-          disabled={off}
-          onChange={(share) => {
-            patch({ share });
-          }}
-        />
+        {venue.wholePositions ? null : (
+          <PercentField
+            label="Close each time (% of the position)"
+            value={draft.share}
+            hint="Between 10% and 100%; at least the venue's smallest order."
+            disabled={off}
+            onChange={(share) => {
+              patch({ share });
+            }}
+          />
+        )}
         {'problem' in checked ? <Alert tone="warning">{checked.problem}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button className="w-full" busy={busy} disabled={'problem' in checked} onClick={save}>

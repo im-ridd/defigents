@@ -15,6 +15,8 @@ export interface PositionActions {
   close: (market: string, choice: CloseChoice) => Promise<void>;
   /** Opens its take profits and stops. */
   exits: (market: string) => void;
+  /** The venue only closes all of a position (`PerpVenue.wholePositions`). */
+  whole: boolean;
 }
 
 const ORIGIN: Readonly<Record<TradeOrderView['origin'], string>> = {
@@ -91,6 +93,7 @@ function PositionActionsRow({
       <ClosePosition
         position={position}
         market={market}
+        whole={actions.whole}
         onClose={(choice) => actions.close(position.market, choice)}
         onDone={() => {
           setClosing(false);

@@ -22,6 +22,8 @@ type ExitProps = Readonly<{
   frame: ExitFrame | null;
   /** The share of the position the stops already set close: none for a new order. */
   covered?: number;
+  /** The venue closes a position whole: an exit has no share to choose (`PerpVenue.wholePositions`). */
+  whole?: boolean;
   draft: ExitDraft;
   onChange: Patch;
 }>;
@@ -167,7 +169,15 @@ function ManagedFields({
 }
 
 /** Take profits, stops, and the exits the engine keeps. */
-export function ExitFields({ venueName, coin, frame, covered = 0, draft, onChange }: ExitProps): JSX.Element {
+export function ExitFields({
+  venueName,
+  coin,
+  frame,
+  covered = 0,
+  whole = false,
+  draft,
+  onChange,
+}: ExitProps): JSX.Element {
   return (
     <div className="space-y-4">
       <ExitSteps
@@ -175,6 +185,7 @@ export function ExitFields({ venueName, coin, frame, covered = 0, draft, onChang
         steps={draft.takeProfits}
         frame={frame}
         coin={coin}
+        whole={whole}
         onChange={(takeProfits) => {
           onChange({ takeProfits });
         }}
@@ -184,6 +195,7 @@ export function ExitFields({ venueName, coin, frame, covered = 0, draft, onChang
         steps={draft.stopLosses}
         frame={frame}
         coin={coin}
+        whole={whole}
         covered={covered}
         onChange={(stopLosses) => {
           onChange({ stopLosses });

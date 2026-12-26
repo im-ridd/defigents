@@ -9,6 +9,7 @@ import { formatAmount, formatPrice } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { closedShares, linkedExits, positionFrame, type LinkedExit } from '@/lib/position.ts';
 import { coinOf } from '@/lib/trade.ts';
+import type { PerpVenue } from '@/lib/venues.ts';
 import { ExitLine } from './exit-line.tsx';
 import { ExitFields } from './exits.tsx';
 import { MovePrice } from './move-price.tsx';
@@ -92,21 +93,35 @@ function StopWarning({ stop }: Readonly<{ stop: number }>): JSX.Element | null {
 }
 
 /** The share a new exit starts with: what the ones set now leave, or everything. */
-const leftOf = (closed: number): number => (closed < 100 ? 100 - closed : 100);
+const leftOf = (closed: number, whole: boolean): number => (closed < 100 && !whole ? 100 - closed : 100);
+
+/** The position in one line: its size, where it started, the price now. */
+function PositionLine({
+  position,
+  now,
+}: Readonly<{ position: VenuePositionView; now: number | undefined }>): JSX.Element {
+  return (
+    <p className="text-sm text-zinc-400 tabular-nums">
+      {formatAmount(position.size)} {coinOf(position.market)}
+      {position.entryPrice === null ? '' : ` from ${formatPrice(position.entryPrice)}`}
+      {now === undefined ? '' : ` · now ${formatPrice(String(now))}`}
+    </p>
+  );
+}
 
 /**
  * The take profits and stops of an open position (Agents 3-7a, 8-4d): the ones set now, to move or
  * remove, and new ones to add. They only reduce it: no passkey, allowed while the wallet is paused.
  */
 export function ExitsSheet({
-  venueName,
+  venue,
   position,
   market,
   orders,
   onClose,
   actions,
 }: Readonly<{
-  venueName: string;
+  venue: PerpVenue;
   position: VenuePositionView;
   market: VenueMarketView | undefined;
   orders: readonly TradeOrderView[];
@@ -120,7 +135,8 @@ export function ExitsSheet({
   const coin = coinOf(position.market);
   const exits = linkedExits(position, orders);
   const closed = closedShares(position, exits);
-  const draft = typed ?? emptyExits(leftOf(closed.target), leftOf(closed.stop));
+  const whole = venue.wholePositions;
+  const draft = typed ?? emptyExits(leftOf(closed.target, whole), leftOf(closed.stop, whole));
   const frame = positionFrame(position, market);
   const checked =
     frame === null ? { problem: 'This market has no price right now' } : exitsOf(draft, frame, new Date());
@@ -145,11 +161,7 @@ export function ExitsSheet({
   return (
     <Sheet open onClose={onClose} title={`TP / SL · ${coin} ${position.side}`}>
       <div className="space-y-4">
-        <p className="text-sm text-zinc-400 tabular-nums">
-          {formatAmount(position.size)} {coin}
-          {position.entryPrice === null ? '' : ` from ${formatPrice(position.entryPrice)}`}
-          {frame === null ? '' : ` · now ${formatPrice(String(frame.now))}`}
-        </p>
+        <PositionLine position={position} now={frame?.now} />
         <section className="space-y-1">
           <h3 className="text-xs font-medium tracking-wide text-zinc-500 uppercase">Set now</h3>
           {exits.length === 0 ? null : (
@@ -164,7 +176,8 @@ export function ExitsSheet({
         <section className="space-y-3 border-t border-zinc-800 pt-4">
           <h3 className="text-xs font-medium tracking-wide text-zinc-500 uppercase">Add</h3>
           <ExitFields
-            venueName={venueName}
+            venueName={venue.name}
+            whole={whole}
             coin={coin}
             frame={frame}
             covered={closed.stop}

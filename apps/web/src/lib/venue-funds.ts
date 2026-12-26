@@ -66,7 +66,8 @@ export function withdrawProblem(
   if (units > unitsOf(account.withdrawable, USDC_DECIMALS)) {
     return `More than is free to withdraw: ${formatUsd(account.withdrawable)}`;
   }
-  return units <= unitsOf(venue.withdrawalFee, USDC_DECIMALS)
+  const fee = unitsOf(venue.withdrawalFee, USDC_DECIMALS);
+  return fee > 0n && units <= fee
     ? `${venue.name} keeps ${venue.withdrawalFee} USDC of a withdrawal: nothing would reach the wallet`
     : null;
 }

@@ -7,6 +7,7 @@ import { formatDate, formatUsd } from '@/lib/format.ts';
 import { idleSpot } from '@/lib/venue-funds.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
 import { perpValue } from '@/lib/wallet-value.ts';
+import { ConfirmButton } from './emergency.tsx';
 import { ActionButton, DepositIcon, TradeIcon, TransferIcon, WithdrawIcon } from './look.tsx';
 
 /** What moves USDC in, out of and inside an account. */
@@ -75,6 +76,24 @@ export function AccountFigures({
       <Figure label="Free" value={formatUsd(account.withdrawable)} />
       <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
       {venue.spotBalance ? <Figure label="Spot USDC" value={formatUsd(account.spotUsdc)} /> : null}
+    </div>
+  );
+}
+
+/** The trading key, taken away once nothing is open: enabling trading again makes a new one. */
+export function TradingKeyLine({
+  venue,
+  account,
+  onDisable,
+}: Readonly<{ venue: PerpVenue; account: VenueAccountResponse; onDisable: () => Promise<void> }>): JSX.Element {
+  const busy = account.positions.length > 0 || Number(account.marginUsed) > 0;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+      <p className="min-w-0 flex-1">
+        <span className="font-medium text-zinc-300">Trading key. </span>
+        {venue.tradingKey} {busy ? 'To take it away, close the positions and cancel the orders first.' : ''}
+      </p>
+      <ConfirmButton label="Disable" confirm="Disable trading?" disabled={busy} onConfirm={onDisable} />
     </div>
   );
 }

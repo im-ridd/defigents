@@ -29,7 +29,7 @@ import { GLASS } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ExitsSheet, type ExitActions } from './exits-sheet.tsx';
 import { OrdersList, type OrderActions } from './orders-list.tsx';
-import { AccountFigures, blockOf, PerpActions, VenueTitle, type Move } from './perp-account.tsx';
+import { AccountFigures, blockOf, PerpActions, TradingKeyLine, VenueTitle, type Move } from './perp-account.tsx';
 import { PerpHistory } from './perp-history.tsx';
 import { PositionCard, type PositionActions } from './position-card.tsx';
 import { TradeSheet, type LoadCandles } from './trade.tsx';
@@ -242,7 +242,7 @@ function CardSheets({
   if (position) {
     return (
       <ExitsSheet
-        venueName={venue.name}
+        venue={venue}
         position={position}
         market={markets.data?.markets.find((m) => m.market === position.market)}
         orders={orders ?? []}
@@ -268,7 +268,7 @@ function CardSheets({
     return <TransferSheet venueName={venue.name} account={account} onClose={onClose} onTransfer={handlers.transfer} />;
   }
   if (open === 'guard' && guard) {
-    return <GuardSheet venueName={venue.name} guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
+    return <GuardSheet venue={venue} guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
   }
   if (open !== 'trade') return null;
   if (markets.data) {
@@ -298,6 +298,7 @@ function PerpCard({
   orders,
   emergency,
   canReduce,
+  onDisable,
   positionActions,
   orderActions,
 }: Readonly<{
@@ -311,6 +312,8 @@ function PerpCard({
   emergency: Emergency;
   /** Closing, setting exits, moving and cancelling orders are allowed (also while paused). */
   canReduce: boolean;
+  /** Takes the trading key away. */
+  onDisable: () => Promise<void>;
   positionActions: PositionActions;
   orderActions: OrderActions;
 }>): JSX.Element {
@@ -326,8 +329,13 @@ function PerpCard({
       {error ? <Alert tone="error">{error}</Alert> : null}
       <FlattenNotice flatten={emergency.flatten} />
       {data ? <AccountFigures venue={venue} account={data} /> : null}
-      {trading ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
+      {trading ? (
+        <GuardLine guard={emergency.guard} whole={venue.wholePositions} onEdit={emergency.onEditGuard} />
+      ) : null}
       {data ? <FundsGuide venue={venue} account={data} walletName={walletName} /> : null}
+      {data && trading && canReduce && venue.keyRemovable ? (
+        <TradingKeyLine venue={venue} account={data} onDisable={onDisable} />
+      ) : null}
       <PerpTabs
         calls={calls}
         account={data}
@@ -385,7 +393,7 @@ export function PerpSection({
   /** The market of the position whose take profits and stops are shown. */
   const [exitsMarket, setExitsMarket] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { enabling, enable, move } = useAccountMoves({
+  const { enabling, enable, disable, move } = useAccountMoves({
     calls,
     reload,
     onError: setError,
@@ -485,7 +493,8 @@ export function PerpSection({
         orders={orders.orders}
         emergency={emergency}
         canReduce={canReduce}
-        positionActions={{ close: closePosition, exits: openExits }}
+        onDisable={disable}
+        positionActions={{ close: closePosition, exits: openExits, whole: venue.wholePositions }}
         orderActions={orderActions}
       />
       <CardSheets

@@ -120,6 +120,8 @@ export interface TicketFunds {
   position: Pick<VenuePositionView, 'side' | 'size' | 'leverage'> | undefined;
   /** The venue does not lower the leverage of an open position (`PerpVenue.leverageOnlyUp`). */
   leverageOnlyUp: boolean;
+  /** One order opens a position there, and nothing is added to it (`PerpVenue.wholePositions`). */
+  wholePositions: boolean;
 }
 
 /** The leverage is under that of the position held, where it can only go up. */
@@ -146,6 +148,9 @@ export function marginNeeded(
 
 /** What the account cannot do for the order: its margin, or its leverage with the position held. */
 function fundsProblem(draft: TicketDraft, estimate: TicketEstimate, funds: TicketFunds): string | undefined {
+  if (funds.wholePositions && funds.position !== undefined) {
+    return 'A position is already open on this market: here one order opens it, and nothing is added to it';
+  }
   const margin = marginNeeded(draft, estimate, funds.position);
   if (margin > Number(funds.free)) {
     return `Needs about ${formatUsd(String(margin))} of margin and ${formatUsd(funds.free)} is free: lower the size or raise the leverage`;

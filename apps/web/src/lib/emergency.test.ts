@@ -30,6 +30,7 @@ describe('liquidation guard', () => {
         'With high leverage it waits for half of the starting distance to be gone, then three quarters.',
     );
     expect(guardSummary({ ...DEFAULT_GUARD, enabled: false })).toContain('Off');
+    expect(guardSummary(DEFAULT_GUARD, true)).toContain('then close the whole position at 5%');
   });
 
   it('shows a position as near where the engine would alert', () => {

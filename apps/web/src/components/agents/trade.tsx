@@ -256,8 +256,14 @@ function SizeField({
 
 function PriceFields({
   form,
+  postOnly,
   onChange,
-}: Readonly<{ form: FormState; onChange: (patch: Partial<FormState>) => void }>): JSX.Element {
+}: Readonly<{
+  form: FormState;
+  /** The venue takes orders that only wait. */
+  postOnly: boolean;
+  onChange: (patch: Partial<FormState>) => void;
+}>): JSX.Element {
   return (
     <>
       <Field
@@ -269,17 +275,19 @@ function PriceFields({
           onChange({ price: event.target.value });
         }}
       />
-      <label className="flex items-center gap-2 text-sm text-zinc-300">
-        <input
-          type="checkbox"
-          checked={form.postOnly}
-          onChange={(event) => {
-            onChange({ postOnly: event.target.checked });
-          }}
-          className="accent-emerald-400"
-        />
-        Post only: cancel it rather than take liquidity
-      </label>
+      {postOnly ? (
+        <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <input
+            type="checkbox"
+            checked={form.postOnly}
+            onChange={(event) => {
+              onChange({ postOnly: event.target.checked });
+            }}
+            className="accent-emerald-400"
+          />
+          Post only: cancel it rather than take liquidity
+        </label>
+      ) : null}
     </>
   );
 }
@@ -418,7 +426,10 @@ export function TradeSheet({
   const draft = draftOf(form, size);
   const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
   const position = positions.find((p) => p.market === market.market);
-  const funds = free === null ? undefined : { free, position, leverageOnlyUp: venue.leverageOnlyUp };
+  const funds =
+    free === null
+      ? undefined
+      : { free, position, leverageOnlyUp: venue.leverageOnlyUp, wholePositions: venue.wholePositions };
   const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional, funds);
   const frame = ticketFrame(draft, market);
   const outcome = frame === null ? null : ticketOutcome(draft, frame, market.maxLeverage);
@@ -476,7 +487,7 @@ export function TradeSheet({
             }}
           />
         </div>
-        {form.type === 'limit' ? <PriceFields form={form} onChange={patch} /> : null}
+        {form.type === 'limit' ? <PriceFields form={form} postOnly={!venue.wholePositions} onChange={patch} /> : null}
         <SizeField
           form={form}
           coin={coin}
@@ -493,6 +504,7 @@ export function TradeSheet({
         <ExitFields
           venueName={venue.name}
           coin={coin}
+          whole={venue.wholePositions}
           frame={frame}
           draft={form.exits}
           onChange={(change) => {
@@ -520,8 +532,8 @@ export function TradeSheet({
           {form.side === 'buy' ? `Long ${coin}` : `Short ${coin}`}
         </Button>
         <p className="text-center text-xs text-zinc-500">
-          You confirm with your passkey. A market order fills at the book&apos;s best prices, near the mark; it is
-          cancelled rather than filled more than {markets.slippageBps / 100}% away.
+          You confirm with your passkey. A market order {venue.marketOrders}; it is cancelled rather than filled more
+          than {markets.slippageBps / 100}% away.
         </p>
       </div>
     </Sheet>

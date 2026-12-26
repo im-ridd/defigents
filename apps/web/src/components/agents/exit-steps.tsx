@@ -28,6 +28,8 @@ const TEXT = {
 } as const;
 
 const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_1.75rem] gap-2';
+/** Without the share, where an exit closes the whole position. */
+const WHOLE_COLUMNS = 'grid grid-cols-[minmax(0,1fr)_4.5rem] gap-2';
 
 let stepCount = 0;
 
@@ -91,6 +93,7 @@ export function ExitSteps({
   frame,
   coin,
   covered = 0,
+  whole = false,
   onChange,
 }: Readonly<{
   kind: ExitKind;
@@ -100,10 +103,13 @@ export function ExitSteps({
   coin: string;
   /** The share of the position the stops already set close. */
   covered?: number;
+  /** Each closes the whole position: one row, without a share. */
+  whole?: boolean;
   onChange: (steps: StepDraft[]) => void;
 }>): JSX.Element {
   const { title, move } = TEXT[kind];
   const many = steps.length > 1;
+  const columns = whole ? WHOLE_COLUMNS : COLUMNS;
   const typed = typedShare(steps);
   const uncovered = 100 - covered - typed;
   const change = (id: string, patch: Partial<StepDraft>): void => {
@@ -116,7 +122,7 @@ export function ExitSteps({
         <span className="text-sm font-medium text-zinc-200" aria-hidden>
           {title}
         </span>
-        {steps.length < MAX_STEPS ? (
+        {steps.length < MAX_STEPS && !whole ? (
           <button
             type="button"
             className="text-xs text-emerald-300 hover:underline"
@@ -128,16 +134,16 @@ export function ExitSteps({
           </button>
         ) : null}
       </div>
-      <div className={cn(COLUMNS, 'text-xs text-zinc-500')} aria-hidden>
+      <div className={cn(columns, 'text-xs text-zinc-500')} aria-hidden>
         <span>Price (USD)</span>
         <span>{move}</span>
-        <span>Closes %</span>
+        {whole ? null : <span>Closes %</span>}
       </div>
       {steps.map((step, i) => {
         const name = many ? `${title} ${String(i + 1)}` : title;
         return (
           <div key={step.id} className="space-y-1">
-            <div className={cn(COLUMNS, 'items-center')}>
+            <div className={cn(columns, 'items-center')}>
               <Cell
                 label={`${name}: price`}
                 placeholder="Optional"
@@ -153,14 +159,16 @@ export function ExitSteps({
                   change(step.id, { by: 'move', typed });
                 }}
               />
-              <Cell
-                label={`${name}: share of the position it closes, %`}
-                numeric
-                value={step.percent}
-                onType={(percent) => {
-                  change(step.id, { percent });
-                }}
-              />
+              {whole ? null : (
+                <Cell
+                  label={`${name}: share of the position it closes, %`}
+                  numeric
+                  value={step.percent}
+                  onType={(percent) => {
+                    change(step.id, { percent });
+                  }}
+                />
+              )}
               {many ? (
                 <button
                   type="button"

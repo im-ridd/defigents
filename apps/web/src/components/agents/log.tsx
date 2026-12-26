@@ -15,7 +15,7 @@ import { formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { changesLeft, moveStatus } from '@/lib/venue-progress.ts';
-import { venueOnChain } from '@/lib/venues.ts';
+import { venueOfOperation } from '@/lib/venues.ts';
 
 /** Shown before asking for the others. */
 const LATEST = 5;
@@ -44,7 +44,7 @@ function endsOf(
   book: readonly WithdrawalAddressView[],
 ): { from: string; to: string | undefined } {
   const wallet = wallets.find((w) => w.id === operation.walletId)?.name ?? 'Deleted wallet';
-  const venue = venueOnChain(operation.chain)?.name ?? 'Venue';
+  const venue = venueOfOperation(operation)?.name ?? 'Venue';
   if (operation.kind === 'venue-deposit') return { from: wallet, to: venue };
   if (operation.kind === 'venue-withdraw') return { from: venue, to: wallet };
   return { from: wallet, to: destinationLabel(operation.destination, wallets, book) };

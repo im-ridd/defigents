@@ -42,6 +42,8 @@ export interface VenueApi {
   account: () => Promise<VenueAccountResponse>;
   /** A new trading key, approved on the venue: needs a fresh passkey check (`withReauth`). */
   enableTrading: () => Promise<unknown>;
+  /** Takes the trading key away, where the venue can (`PerpVenue.keyRemovable`): no passkey. */
+  disableTrading: () => Promise<unknown>;
   /** USDC base units to the venue's bridge or program (`withReauth`). */
   deposit: (amount: string) => Promise<AgentOperationView>;
   /** USDC base units back to the wallet (`withReauth`). */
@@ -77,6 +79,7 @@ export function venueApi(tenantId: string, walletId: string, venue: AccountVenue
     key: (read) => cacheKey(`venue-${read}`, venue, tenantId, walletId),
     account: () => request('GET', base, venueAccountResponse),
     enableTrading: () => request('POST', `${base}/trading`, ok),
+    disableTrading: () => request('DELETE', `${base}/trading`, ok),
     deposit: (amount) => request('POST', `${base}/deposits`, agentOperationView, { amount }),
     withdraw: (amount) => request('POST', `${base}/withdrawals`, agentOperationView, { amount }),
     move: (body) => request('POST', `${base}/class-transfers`, ok, body),

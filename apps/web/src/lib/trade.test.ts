@@ -151,7 +151,7 @@ describe('the ticket before it is sent', () => {
     expect(marginNeeded(draft, estimate, { side: 'short', size: '0.01' })).toBe(0);
     expect(marginNeeded(draft, estimate, { side: 'long', size: '0.01' })).toBeCloseTo(20.2);
     const funded = (free: string, position?: typeof short) =>
-      ticketProblem(draft, BTC, estimate, '500', { free, position, leverageOnlyUp: false });
+      ticketProblem(draft, BTC, estimate, '500', { free, position, leverageOnlyUp: false, wholePositions: false });
     expect(funded('25')).toBeUndefined();
     expect(funded('10')).toMatch(/^Needs about \$20\.20 of margin and \$10\.00 is free/u);
     expect(funded('10', short)).toBeUndefined();
@@ -164,6 +164,7 @@ describe('the ticket before it is sent', () => {
         free: '100',
         position: { side: 'long', size: '0.001', leverage },
         leverageOnlyUp,
+        wholePositions: false,
       });
     expect(held('8', true)).toMatch(/at least 8x/u);
     expect(held('8', false)).toBeUndefined();

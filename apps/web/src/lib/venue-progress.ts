@@ -1,7 +1,7 @@
 import type { AgentOperationView } from '@defigents/api-contract';
 import { fromBaseUnits, operationStatus, type OperationStatusView } from './agents-send.ts';
 import { formatAmount } from './format.ts';
-import { venueOnChain, type PerpVenue } from './venues.ts';
+import { venueOfOperation, type PerpVenue } from './venues.ts';
 
 /**
  * USDC between a managed wallet and a venue, step by step (ADR 0052): the chain or the venue takes it
@@ -47,11 +47,16 @@ export function onItsWay(o: AgentOperationView, now: number = Date.now()): boole
   return (o.status === 'sent' || o.status === 'confirmed') && elapsed(o.sentAt, now) < FOLLOWED_MS;
 }
 
+/** The wallet's own transaction moves the money: not so a withdrawal the venue pays with one of its own. */
+function byWallet(o: AgentOperationView): boolean {
+  return o.kind !== 'venue-withdraw' || venueOfOperation(o)?.withdrawal === 'transaction';
+}
+
 /** How many more times an operation can change: zero once nothing is awaited. */
 export function changesLeft(o: AgentOperationView, now: number = Date.now()): number {
   const awaited = onItsWay(o, now) ? 1 : 0;
   // The transaction that pays a withdrawal is the venue's: there is none of ours to confirm.
-  const ours = o.kind !== 'venue-withdraw' || o.status === 'preparing';
+  const ours = byWallet(o) || o.status === 'preparing';
   const open = ours && !operationStatus(o.status).done && elapsed(o.createdAt, now) < FOLLOWED_MS;
   return awaited + (open ? 1 : 0);
 }
@@ -69,8 +74,8 @@ export function moveStatus(o: AgentOperationView, now: number = Date.now()): Ope
   if (o.kind === 'transfer' || o.status === 'preparing' || o.status === 'failed' || o.status === 'dropped')
     return plain;
   if (o.arrivedAt !== null) return badge(deposit ? 'Credited' : 'Arrived', 'good', true);
-  if (!onItsWay(o, now)) return o.status === 'sent' && !deposit ? badge('No answer', 'neutral', true) : plain;
-  if (o.status === 'sent') return deposit ? plain : badge('No answer yet', 'warn', false);
+  if (!onItsWay(o, now)) return o.status === 'sent' && !byWallet(o) ? badge('No answer', 'neutral', true) : plain;
+  if (o.status === 'sent') return byWallet(o) ? plain : badge('No answer yet', 'warn', false);
   return badge(deposit ? 'Being credited' : 'On its way', 'warn', false);
 }
 
@@ -118,6 +123,15 @@ function depositSteps(o: AgentOperationView, venue: PerpVenue, walletName: strin
 }
 
 function withdrawalSteps(o: AgentOperationView, venue: PerpVenue, walletName: string): MoveStep[] {
+  if (byWallet(o)) {
+    const chain = o.arrivedAt === null ? ON_CHAIN[o.status] : 'done';
+    const landing = chain === 'done' ? 'now' : 'next';
+    const landed = o.arrivedAt === null ? landing : 'done';
+    return [
+      step(`${CHAIN_LABEL[chain]} on ${venue.chainName}`, chain, o.txHash),
+      step(`${ARRIVAL_LABEL[landed]} ${walletName}`, landed),
+    ];
+  }
   const answered = o.status === 'confirmed' || o.arrivedAt !== null;
   const awaited = answered ? 'now' : 'next';
   const arrival = o.arrivedAt === null ? awaited : 'done';
@@ -132,18 +146,18 @@ function noteOf(o: AgentOperationView, venue: PerpVenue, now: number): string {
   if (o.status === 'failed' || o.status === 'dropped') return o.error ?? 'It did not go through.';
   if (o.arrivedAt !== null) {
     const took = spent(Date.parse(o.arrivedAt) - Date.parse(o.sentAt ?? o.createdAt));
-    return deposit
-      ? `Credited after ${took}.`
-      : `Arrived after ${took}. ${venue.name} kept ${venue.withdrawalFee} USDC.`;
+    if (deposit) return `Credited after ${took}.`;
+    const kept = venue.withdrawalFee === '0' ? '' : ` ${venue.name} kept ${venue.withdrawalFee} USDC.`;
+    return `Arrived after ${took}.${kept}`;
   }
-  if (o.status === 'sent' && !deposit) {
+  if (o.status === 'sent' && !byWallet(o)) {
     return `${venue.name} did not answer in time, so it may or may not have taken the request. Look at the account before you ask again: if it was taken, the money arrives by itself.`;
   }
   if (elapsed(o.sentAt ?? o.createdAt, now) >= LATE_MS) {
     return 'It is taking longer than usual. The app keeps looking for it: there is nothing to do here.';
   }
-  if (!deposit) return venue.withdrawalTime;
-  return o.status === 'sent' ? `${venue.chainName} takes a few seconds.` : venue.depositTime;
+  if (o.status === 'sent') return `${venue.chainName} takes a few seconds.`;
+  return deposit ? venue.depositTime : venue.withdrawalTime;
 }
 
 /** Whether a move is worth a place on the page: under way, or finished a moment ago. */
@@ -168,7 +182,7 @@ export function venueMoves(
   now: number = Date.now(),
 ): VenueMoveProgress[] {
   return operations.flatMap((o) => {
-    const venue = venueOnChain(o.chain);
+    const venue = venueOfOperation(o);
     if (o.walletId !== wallet.id || !venue || o.sentAt === null || !shown(o, now)) return [];
     const deposit = o.kind === 'venue-deposit';
     return [

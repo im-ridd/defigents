@@ -1,6 +1,6 @@
 import { accountVenue } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { hasAccount, PERP_VENUES, venueOnChain } from './venues.ts';
+import { hasAccount, PERP_VENUES, venueOfOperation } from './venues.ts';
 
 describe('the perp venues of the pages', () => {
   it('describes every venue the API serves', () => {
@@ -16,9 +16,13 @@ describe('the perp venues of the pages', () => {
     expect(hasAccount(PERP_VENUES.pacifica, solanaOnly)).toBe(true);
   });
 
-  it('names the venue of a deposit from its chain', () => {
-    expect(venueOnChain('eip155:42161')?.name).toBe('Hyperliquid');
-    expect(venueOnChain('solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp')?.name).toBe('Pacifica');
-    expect(venueOnChain('eip155:1')).toBeUndefined();
+  it('names the venue of a deposit, from its chain where the deposit does not', () => {
+    const solana = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+    const name = (venue: string | null, chain: string) => venueOfOperation({ venue, chain })?.name;
+    expect(name('venue:imperial', solana)).toBe('Imperial');
+    expect(name('venue:pacifica', solana)).toBe('Pacifica');
+    expect(name(null, solana)).toBe('Pacifica');
+    expect(name(null, 'eip155:42161')).toBe('Hyperliquid');
+    expect(name(null, 'eip155:1')).toBeUndefined();
   });
 });

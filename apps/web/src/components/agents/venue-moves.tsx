@@ -27,12 +27,17 @@ export function useAccountMoves({
   onError,
   onMoved,
 }: Readonly<{
-  calls: Pick<VenueApi, 'enableTrading' | 'deposit' | 'withdraw'>;
+  calls: Pick<VenueApi, 'enableTrading' | 'disableTrading' | 'deposit' | 'withdraw'>;
   reload: () => Promise<void>;
   onError: (message: string | null) => void;
   /** A deposit or a withdrawal was recorded. */
   onMoved: () => void;
-}>): { enabling: boolean; enable: () => void; move: (kind: FundsMove, units: string) => Promise<void> } {
+}>): {
+  enabling: boolean;
+  enable: () => void;
+  disable: () => Promise<void>;
+  move: (kind: FundsMove, units: string) => Promise<void>;
+} {
   const [enabling, setEnabling] = useState(false);
   const enable = (): void => {
     setEnabling(true);
@@ -46,12 +51,21 @@ export function useAccountMoves({
         setEnabling(false);
       });
   };
+  const disable = async (): Promise<void> => {
+    onError(null);
+    try {
+      await calls.disableTrading();
+      await reload();
+    } catch (failure) {
+      onError(errorMessage(failure));
+    }
+  };
   const move = async (kind: FundsMove, units: string): Promise<void> => {
     await withReauth(() => (kind === 'deposit' ? calls.deposit(units) : calls.withdraw(units)));
     onMoved();
     await reload();
   };
-  return { enabling, enable, move };
+  return { enabling, enable, disable, move };
 }
 
 /** Why the wallet or the account cannot pay this move (3-10g), or null. */
@@ -64,6 +78,12 @@ function moveProblem(
 ): string | null {
   if (move === 'withdraw') return withdrawProblem(units, account, venue);
   return account.deposit ? depositProblem(units, account.deposit, venue.chainName, holdings) : null;
+}
+
+/** What a withdrawal costs besides the network: the venue's own fee, or the wallet's coin for its transaction. */
+function keptOf(venue: PerpVenue): string {
+  if (venue.withdrawal === 'request') return ` The venue keeps ${venue.withdrawalFee} USDC.`;
+  return ` It is a transaction of the wallet: it needs a little ${feeCoin(venue.chain).symbol} for the network fee.`;
 }
 
 /** One amount of USDC to move, with the venue's rules written next to it. */
@@ -120,12 +140,12 @@ export function MoveSheet({
           hint={
             deposit
               ? `USDC on ${venue.chainName} from ${walletName}, at least ${smallest}: ${venue.smallDeposits}.`
-              : `Up to ${formatUsd(account.withdrawable)}, back to ${walletName} on ${venue.chainName}. The venue keeps ${venue.withdrawalFee} USDC.`
+              : `Up to ${formatUsd(account.withdrawable)}, back to ${walletName} on ${venue.chainName}.${keptOf(venue)}`
           }
         />
         {deposit && tooSmall ? (
           <Alert tone="warning">
-            {venue.name} loses deposits under {smallest} USDC.
+            Deposit at least {smallest} USDC: {venue.smallDeposits}.
           </Alert>
         ) : null}
         {short === null ? null : <Alert tone="warning">{short}</Alert>}

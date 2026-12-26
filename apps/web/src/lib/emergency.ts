@@ -14,11 +14,13 @@ export function percentOf(bps: number): string {
   return `${String(bps / 100)}%`;
 }
 
-export function guardSummary(guard: LiquidationGuardBody): string {
+/** `whole`: the venue only closes all of a position, whatever share the guard has. */
+export function guardSummary(guard: LiquidationGuardBody, whole = false): string {
   if (!guard.enabled) return 'Off: no alert and no automatic reduction near liquidation.';
+  const share = whole ? 'the whole position' : `${String(guard.reducePercent)}% of the position`;
   return (
     `Alert at ${percentOf(guard.alertBps)} from the liquidation price, ` +
-    `then close ${String(guard.reducePercent)}% of the position at ${percentOf(guard.reduceBps)}, at most every 2 minutes. ` +
+    `then close ${share} at ${percentOf(guard.reduceBps)}, at most every 2 minutes. ` +
     'With high leverage it waits for half of the starting distance to be gone, then three quarters.'
   );
 }

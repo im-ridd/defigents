@@ -16,6 +16,7 @@ function operation(over: Partial<AgentOperationView> = {}): AgentOperationView {
     id: '00000000-0000-4000-8000-000000000002',
     walletId: WALLET.id,
     kind: 'venue-deposit',
+    venue: null,
     chain: ARBITRUM,
     asset: `${ARBITRUM}/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831`,
     amount: '25000000',
@@ -122,6 +123,21 @@ describe('a withdrawal from a venue, step by step', () => {
     const late = progress(withdrawal(), 11 * MINUTE);
     expect(late.badge.label).toBe('Taking longer');
     expect(late.note).toMatch(/longer than usual/u);
+  });
+
+  it('from Imperial is a transaction of the wallet', () => {
+    const imperial = { venue: 'venue:imperial', chain: SOLANA, txHash: 'signature' } as const;
+    const sent = withdrawal({ ...imperial, status: 'sent', finishedAt: null });
+    expect(progress(sent, 5 * SECOND)).toMatchObject({
+      title: 'Withdrawal from Imperial',
+      badge: { label: 'Waiting for confirmation' },
+      note: 'Solana takes a few seconds.',
+    });
+    expect(states(sent, 5 * SECOND)).toEqual(['Being confirmed on Solana: now', 'Arrival in Perps: next']);
+    expect(changesLeft(sent, START)).toBe(2);
+    const arrived = withdrawal({ ...imperial, arrivedAt: iso(12 * SECOND) });
+    expect(progress(arrived, 20 * SECOND).note).toBe('Arrived after 12 s.');
+    expect(states(arrived, 20 * SECOND)).toEqual(['Confirmed on Solana: done', 'Arrived in Perps: done']);
   });
 
   it('without an answer from the venue asks to look at the account first', () => {

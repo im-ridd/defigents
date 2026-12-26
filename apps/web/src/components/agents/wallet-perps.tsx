@@ -79,12 +79,14 @@ function usePerpAccount(tenantId: string, wallet: ManagedWalletView, venue: Perp
 export function useWalletPerps(tenantId: string, wallet: ManagedWalletView): WalletPerps | null {
   const hyperliquid = usePerpAccount(tenantId, wallet, PERP_VENUES.hyperliquid);
   const pacifica = usePerpAccount(tenantId, wallet, PERP_VENUES.pacifica);
+  const imperial = usePerpAccount(tenantId, wallet, PERP_VENUES.imperial);
   const reloadHyperliquid = hyperliquid?.account.reload;
   const reloadPacifica = pacifica?.account.reload;
+  const reloadImperial = imperial?.account.reload;
   const reload = useCallback(async (): Promise<void> => {
-    await Promise.all([reloadHyperliquid?.(), reloadPacifica?.()]);
-  }, [reloadHyperliquid, reloadPacifica]);
-  const accounts = [hyperliquid, pacifica].filter((a) => a !== null);
+    await Promise.all([reloadHyperliquid?.(), reloadPacifica?.(), reloadImperial?.()]);
+  }, [reloadHyperliquid, reloadPacifica, reloadImperial]);
+  const accounts = [hyperliquid, pacifica, imperial].filter((a) => a !== null);
   if (accounts.length === 0) return null;
   return {
     accounts,
