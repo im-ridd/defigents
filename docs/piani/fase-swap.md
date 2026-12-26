@@ -101,6 +101,9 @@ mercato e subito dopo interroga i cinque servizi insieme, così si confrontano n
 - **La settimana parte dalla prima riga salvata**, quindi un riavvio non la allunga e non chiede due volte la stessa ora.
 - Un giro di prova dal PC con i servizi veri: 120 righe su 120 in 38 secondi.
 
+**In produzione dal 2026-12-26.** Primo giro alle 16:20 UTC: 120 righe su 120 in 39 secondi, 93 con un preventivo e 27 per coppie che il
+servizio non offre; nessun servizio fermo. L'ultimo giro è il 2 gennaio 2027 alle 15:20 UTC.
+
 ### S-1c — Risultato
 - Uno script che legge la tabella e risponde alle quattro domande. Il risultato va in una ricerca nuova, `docs/research/13`.
 - Poi l'utente decide i servizi, e il job e la tabella si tolgono se non servono più.
