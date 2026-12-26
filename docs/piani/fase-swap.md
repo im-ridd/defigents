@@ -1,0 +1,81 @@
+# Swap con indirizzo di deposito — piano breve
+
+- **Stato:** confermato dall'utente il 2026-12-26, soglie comprese. In corso S-1a.
+- **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md).
+- **Obiettivo di S-1:** sapere quali servizi conviene usare davvero, con preventivi veri raccolti per sette giorni. Nessun fondo, nessun
+  ordine, nessuna pagina nuova.
+
+## Da dove si parte
+Preventivi veri del 26 dicembre 2026, senza creare ordini. Costo totale rispetto al prezzo di mercato (Binance; Kraken per Monero), senza
+la nostra commissione. Relay e Chainflip sono della prima misura, Exolix di un'ora e mezza dopo.
+
+| Scambio da 1.000 $ | NEAR Intents | Chainflip | Relay | FixedFloat (variabile) | Exolix (variabile) |
+|---|---|---|---|---|---|
+| BTC → ETH | 0,33% | circa 0% | non misurato | 0,52–0,63% | 0,80% |
+| ETH → SOL | 0,33% | circa 0% | 0,30% | 0,61–0,72% | 0,88% |
+| USDT (Tron) → BTC | 0,49% | 0,43% | 0,23% | 0,36–0,50% | coppia assente |
+| LTC → BTC | 0,46–0,48% | assente | assente | 0,90–1,09% | 1,22% |
+| BTC → XMR | assente | assente | assente | assente | 0,93% |
+
+- NEAR Intents comprende lo 0,25% che aggiunge a chi non ha una chiave.
+- Con il prezzo fisso FixedFloat costa circa mezzo punto in più, Exolix circa due.
+- **Le cifre piccole cambiano l'ordine:** 110 $ da USDT (Tron) a BTC costano il 4,24% su Chainflip, l'1,25% su NEAR Intents e lo
+  0,77–0,91% su FixedFloat.
+
+Sono due momenti dello stesso giorno: bastano per scegliere i candidati, non per decidere.
+
+## Cosa si misura
+- **Servizi:** NEAR Intents, Relay e Chainflip, candidati per gli scambi veri. Exolix e FixedFloat come confronto, ed Exolix anche per
+  sapere quanto costa Monero.
+- **Otto scambi:** BTC → ETH, BTC → USDT (Tron), ETH → SOL, SOL → USDC (Arbitrum), USDT (Tron) → BTC, USDT (Tron) → USDC (Arbitrum),
+  LTC → BTC, BTC → XMR.
+- **Tre cifre:** 120, 1.000 e 5.000 dollari. 120 perché da Tron NEAR Intents parte da 100.
+- **Ogni ora per sette giorni:** circa 120 preventivi l'ora, chiesti poco alla volta. Il più severo è Relay, 50 al minuto con una chiave.
+- **Per ogni preventivo:** quanto arriva, quanto arriva almeno, tempo stimato, prezzo di mercato dello stesso momento, oppure il motivo per
+  cui manca. Commissione nostra a zero, così i servizi si confrontano ad armi pari; lo 0,40% si aggiunge nel calcolo.
+
+## Come si decide
+Soglie scritte prima di partire.
+
+| Domanda | Regola |
+|---|---|
+| Un servizio resta? | Risponde almeno il 95% delle volte sulle coppie che copre, ed è il migliore in almeno il 10% dei casi |
+| Servono più servizi? | Sì, se scegliere ogni volta il migliore fa risparmiare almeno 0,10 punti rispetto a usare sempre il migliore da solo |
+| Siamo convenienti? | Con lo 0,40% costiamo meno di FixedFloat variabile in almeno l'80% dei casi. Altrimenti si rivede la commissione |
+| Monero? | Se Exolix resta sotto l'1,5%, si porta all'utente la scelta se usarlo, con i rischi dell'ADR. Se no, resta fuori |
+
+**Cosa questa prova non dice:** se il servizio consegna davvero quanto promette, in quanto tempo, e come si comporta con un rimborso. Lo
+dicono solo gli scambi veri (S-2).
+
+## Blocchi
+### S-1a — Servizi e confronto
+- `core`: preventivo, motivi di scarto, scelta del migliore, costo rispetto al mercato. Solo logica, importi `bigint`.
+- `packages/adapters-deposit-swaps`: un adapter per servizio, **solo la parte dei preventivi**. Creare un ordine non è ancora scritto, quindi
+  non può succedere per errore.
+- Contract test e fixture registrate con indirizzi pubblici noti. Alcuni indirizzi famosi sono bloccati dai controlli di Relay: si scelgono
+  altri.
+- **Finito quando** i cinque adapter passano la stessa suite e `pnpm check` è verde.
+
+### S-1b — Raccolta
+- Un job ogni ora nel worker, spento di default e acceso da configurazione, che si ferma da solo dopo sette giorni.
+- Tabella globale `swap_quote_samples`, scritta da una funzione dedicata (regole dell'ADR 0008). Circa 20.000 righe in tutto.
+- Un servizio che non risponde lascia una riga con il motivo e non ferma gli altri.
+- **Finito quando** la prima ora in produzione ha tutte le righe attese.
+
+### S-1c — Risultato
+- Uno script che legge la tabella e risponde alle quattro domande. Il risultato va in una ricerca nuova, `docs/research/13`.
+- Poi l'utente decide i servizi, e il job e la tabella si tolgono se non servono più.
+
+### Dopo, con un piano a parte
+- **S-2 — Scambi veri, solo per l'operatore:** pagina Swap, indirizzo di deposito, stato, rimborsi, avvisi su Telegram. Commissione zero e
+  importi piccoli.
+- **S-3 — Agents:** un wallet gestito paga da solo il deposito. Tocca il signer, che oggi manda solo agli indirizzi della rubrica: serve una
+  decisione sulla sicurezza.
+- **S-4 — Apertura agli altri e commissione:** solo dopo il parere legale.
+
+## Cosa serve dall'utente
+- **Chiave API di NEAR Intents** dal [portale partner](https://partners.near-intents.org/).
+- **Chiave API di Relay** dalla [dashboard](https://dashboard.relay.link).
+- Vanno nel `.env` del server, mai in chat. S-1a può partire senza; S-1b no, perché senza chiavi Relay rifiuta le richieste e NEAR Intents
+  costa di più del vero.
+- Chainflip, Exolix e FixedFloat danno i preventivi senza chiave.

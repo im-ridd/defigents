@@ -424,7 +424,10 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    la parte che agisce: l'agente deve poter depositare, mettere in staking e ritirare.
 7. Analisi "belle da avere": rendimento contro BTC/ETH (voluto), soldi fermi, rischio (volatilità, drawdown,
    correlazioni). Guida per i nuovi utenti.
-8. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
+8. **Swap con indirizzo di deposito** ([piano](piani/fase-swap.md), [ADR 0056](adr/0056-swap-con-indirizzo-di-deposito.md)), chiesto
+   dall'utente il 2026-12-26: come FixedFloat, ma l'indirizzo lo genera il servizio più conveniente e i fondi non passano da noi. Piano
+   confermato lo stesso giorno, in corso S-1: sette giorni di preventivi veri senza fondi. Apertura ad altri e commissione solo dopo un parere legale.
+9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.
 
