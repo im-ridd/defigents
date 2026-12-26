@@ -54,6 +54,9 @@ ferma gli errori del motore. **Non ferma chi avesse rubato il codice.**
 - **Quantità a mercato in dollari** (2026-12-26, dai primi ordini veri rifiutati): la documentazione dice che si può indicare la quantità in
   monete, ma Imperial risponde "not available yet". L'ordine parte in dollari al prezzo del momento e Imperial li trasforma in monete.
   Possono uscirne pochi lotti in più o in meno: fino al 10% di differenza l'ordine vale come eseguito e la posizione si può chiudere.
+- **Chiusure e stop su una posizione aperta** (2026-12-26, dalla prima posizione vera): vogliono il valore della posizione all'apertura,
+  accanto a "chiudi il 100%". La documentazione dice che basta la percentuale, ma senza il valore Imperial rifiuta. A mercato si manda
+  anche il margine, come fa il suo sito. Stop e take profit mandati insieme all'entrata non ne hanno bisogno.
 - **Stop scattato ma non eseguito:** Imperial lo toglie e la posizione resta scoperta. Se il prezzo ha passato lo stop e 45 secondi dopo la
   posizione è ancora aperta, il motore chiude a mercato e lo dice su Telegram; se non riesce, riprova e avvisa ancora.
 - **Trailing stop:** lo tiene il motore, come sugli altri DEX. Si sposta al massimo ogni 90 secondi, per restare nei 50 ordini all'ora.

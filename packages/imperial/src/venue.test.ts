@@ -240,7 +240,9 @@ describe('ImperialVenue sending', () => {
       action: 1,
       orderType: 0,
       closeBps: 10_000,
-      sizeUsd: 0,
+      // What the position was worth at its entry, and its margin: with none Imperial refuses the close.
+      sizeUsd: 336_453_600,
+      collateralAmount: 3_366_355,
       slippageBps: 151,
       extraData: { sunriseSeat: 2, sunrisePositionEpoch: 486_224_243 },
     });
@@ -254,6 +256,9 @@ describe('ImperialVenue sending', () => {
     });
     const { sent } = await sending([later], { '/mobile/orders': [[200, placed(RESTING)]] });
     expect(sent?.body).toMatchObject({
+      closeBps: 10_000,
+      sizeUsd: 336_453_600,
+      collateralAmount: 0,
       triggerCondition: 0,
       extraData: { closeRole: 'sl', sunriseSeat: 2, sunrisePositionEpoch: 486_224_243 },
     });

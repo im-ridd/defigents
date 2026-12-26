@@ -130,16 +130,23 @@ export function entryBody(place: OrderPlace, entry: ImperialEntry, now: MarketNo
   });
 }
 
-/** The position an exit or a close is for: a later one on the same side is never touched. */
-export function targetOf(position: Pick<RawPosition, 'sunriseMarginSeat' | 'openingSlot'>): OrderBody {
+/** The position an exit or a close is for. */
+export type HeldPosition = Pick<RawPosition, 'sunriseMarginSeat' | 'openingSlot' | 'sizeUsd' | 'collateralUsd'>;
+
+/** Which position it is: a later one on the same side is never touched. */
+function targetOf(position: HeldPosition): OrderBody {
   const seat = position.sunriseMarginSeat ?? null;
   let sunriseSeat = 0;
   if (seat !== null) sunriseSeat = seat.endsWith('#2') ? 2 : ISOLATED;
   return { sunriseSeat, sunrisePositionEpoch: position.openingSlot };
 }
 
-/** An exit that waits for its price: of a position held, or of the entry it is sent with. */
-export function exitBody(place: OrderPlace, exit: ImperialExit, target?: OrderBody): OrderBody {
+/**
+ * An exit that waits for its price: of a position held, or of the entry it is sent with. Imperial
+ * writes the size of the first at once and refuses it without one, whatever `closeBps` says; the
+ * second takes the size its entry opens.
+ */
+export function exitBody(place: OrderPlace, exit: ImperialExit, held?: HeldPosition): OrderBody {
   const { kind, side, trigger, price } = exit;
   const profit = kind === 'take-profit';
   // A long takes its profit above and stops below; a short the other way round.
@@ -148,30 +155,35 @@ export function exitBody(place: OrderPlace, exit: ImperialExit, target?: OrderBo
     action: CLOSE,
     orderType: TRIGGER,
     side: closes(side),
-    sizeUsd: 0,
+    sizeUsd: held === undefined ? 0 : dollars(held.sizeUsd),
     closeBps: WHOLE_BPS,
     collateralAmount: 0,
     marketPrice: dollars(trigger),
     triggerPrice: whole(toUnits(trigger, PRICE_PLACES, 'down')),
     triggerCondition: above ? 0 : 1,
     slippageBps: slippageBps(side, trigger, price),
-    extraData: { closeRole: profit ? 'tp' : 'sl', ...(target ?? { sunriseSeat: ISOLATED }) },
+    extraData: {
+      closeRole: profit ? 'tp' : 'sl',
+      ...(held === undefined ? { sunriseSeat: ISOLATED } : targetOf(held)),
+    },
   });
 }
 
-export function closeBody(place: OrderPlace, close: ImperialClose, now: MarketNow, target: OrderBody): OrderBody {
+/** All of a position at market. Its size and margin go along: without them Imperial finds it too small to close. */
+export function closeBody(place: OrderPlace, close: ImperialClose, now: MarketNow, held: HeldPosition): OrderBody {
   return bodyOf(place, {
     action: CLOSE,
     orderType: MARKET,
     side: closes(close.side),
-    sizeUsd: 0,
+    sizeUsd: dollars(held.sizeUsd),
     closeBps: WHOLE_BPS,
-    collateralAmount: 0,
+    // Losses may have eaten all of it: that must not stop the close.
+    collateralAmount: compareDecimals(held.collateralUsd, ZERO) > 0 ? dollars(held.collateralUsd) : 0,
     marketPrice: whole(toUnits(now.mark, USD_PLACES, 'down')),
     triggerPrice: 0,
     triggerCondition: 0,
     slippageBps: slippageBps(close.side, now.mark, close.price),
-    extraData: target,
+    extraData: targetOf(held),
   });
 }
 

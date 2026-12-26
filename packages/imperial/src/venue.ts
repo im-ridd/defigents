@@ -48,7 +48,6 @@ import {
   closeBody,
   entryBody,
   exitBody,
-  targetOf,
   type MarketNow,
   type OrderBody,
   type OrderPlace,
@@ -207,8 +206,7 @@ export class ImperialVenue implements VenueAdapter {
     if (others.length > 0 || larger) {
       throw new VenueRefusedError('rejected', 'the position is larger than the order: nothing was sent');
     }
-    const target = targetOf(position);
-    return 'kind' in order ? exitBody(place, order, target) : closeBody(place, order, now, target);
+    return 'kind' in order ? exitBody(place, order, position) : closeBody(place, order, now, position);
   }
 
   #now(symbol: string): Promise<MarketNow> {
