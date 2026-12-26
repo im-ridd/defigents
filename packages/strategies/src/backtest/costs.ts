@@ -3,9 +3,12 @@ import {
   compareDecimals,
   decimal,
   decimalFromNumber,
+  HYPERLIQUID,
   multiplyDecimals,
+  PACIFICA,
   roundDecimal,
   subtractDecimals,
+  type ChainId,
   type DecimalString,
   type OrderSide,
 } from '@defigents/core';
@@ -52,6 +55,30 @@ export const HYPERLIQUID_BASE_COSTS: CostModel = {
   impact: 1,
   stopBps: 3,
 };
+
+/**
+ * Pacifica's base tier for perps: 0.04% taker, 0.015% maker. The candles that set the slippage are
+ * Hyperliquid's, where the bots decide (ADR 0054), and Pacifica trades five to eleven times less (BTC,
+ * ETH and SOL, 2026-12-26): the impact is four times as much, which covers sixteen times less. Half
+ * its spread was under one basis point, an order of 5,000 USDC about one; the stops pay a little more.
+ */
+export const PACIFICA_BASE_COSTS: CostModel = {
+  takerFee: decimal('0.0004'),
+  makerFee: decimal('0.00015'),
+  spreadBps: 2,
+  impact: 4,
+  stopBps: 5,
+};
+
+const VENUE_COSTS: ReadonlyMap<ChainId, CostModel> = new Map([
+  [HYPERLIQUID, HYPERLIQUID_BASE_COSTS],
+  [PACIFICA, PACIFICA_BASE_COSTS],
+]);
+
+/** What a paper bot's fill costs on a venue; undefined where bots do not trade. */
+export function venueCosts(venue: ChainId): CostModel | undefined {
+  return VENUE_COSTS.get(venue);
+}
 
 /** Places kept on simulated prices and amounts: well below a cent, and bounded. */
 export const PLACES = 8;

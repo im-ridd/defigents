@@ -4,7 +4,8 @@
   produzione dal 2026-12-25** (d9ed400a). **8-3 in produzione dallo stesso
   giorno** (23d466a8), in attesa della prova dell'utente. **8-4 in produzione dal
   2026-12-25** (cf57b757), provata lo stesso giorno con ordini veri. **8-4c e 8-4d in
-  produzione dallo stesso giorno** (05550c54), in attesa della prova dell'utente con ordini veri.
+  produzione dallo stesso giorno** (05550c54), in attesa della prova dell'utente con ordini veri. **8-5a sviluppata il 2026-12-26**,
+  da mettere in produzione.
 - **Base:** [ADR 0042](../adr/0042-esecuzione-di-agents.md) (motore, signer, mandati), [ricerca 05](../research/05-esecuzione.md)
   (Pacifica come seconda piattaforma), [ricerca 11](../research/11-regole-sui-bot-dei-perp-dex.md) (regole sui bot).
 - **Obiettivo:** aprire e chiudere posizioni su Pacifica dalla pagina di un wallet gestito, a mano e con i bot, con le stesse
@@ -154,15 +155,24 @@ dall'utente il 2026-12-25; il pulsante *Limit* resta dov'è.
 - **Prova dell'utente:** un long da circa 25 USDC con due stop da metà posizione; spostare uno stop e controllare che ne resti sempre uno;
   un ordine *Limit* lontano dal prezzo, da spostare e poi cancellare; chiudere metà a un prezzo limite.
 
-### 8-5 — Bot su Pacifica
-- **Prima serve una chiave API gratuita di Pacifica** (300 crediti al minuto invece di 100): oggi motore, pagine e bot in paper si
-  dividono i crediti dello stesso indirizzo, e con un bot che opera non bastano.
-- All'avvio di un bot si sceglie il DEX. Vale per i bot su una moneta sola, in paper e live.
-- **I segnali restano sulle candele di Hyperliquid**, le stesse dei backtest. Ordini, stop e costi usano prezzi e commissioni di
-  Pacifica. Il bot non entra se i due prezzi distano più dell'1%.
-- **Si comincia dopo il primo bot live su Hyperliquid** (possibile dal 2026-12-30): finora nessun bot ha mandato un ordine vero, e due
-  novità insieme rendono difficile capire un errore.
-- **Finito quando** un bot in paper gira su Pacifica; il live lo avvia l'utente.
+### 8-5a — Bot in paper su Pacifica (sviluppata il 2026-12-26, da mettere in produzione)
+Anticipata rispetto al piano, perché un bot in paper non manda ordini: il live resta dopo ([ADR 0054](../adr/0054-bot-su-piu-dex.md)).
+- **All'avvio di un bot si sceglie il DEX**, per tutte le strategie su una moneta sola. In live resta solo Hyperliquid.
+- **I segnali restano sulle candele di Hyperliquid**, le stesse dei backtest. Prezzi, stop, commissioni e funding sono quelli di Pacifica.
+- **Il bot non entra se i due prezzi distano più dell'1%**, o dove l'app permette solo di chiudere (pochi scambi).
+- **Differenza misurata il 2026-12-26** su BTC, ETH e SOL: meno dello 0,02% fra i due prezzi.
+- **Nel Lab** una copia su Pacifica non conta come prova in più: valgono le operazioni dei bot su Hyperliquid.
+- **La chiave API di Pacifica non serve ancora:** in paper i prezzi arrivano da un flusso già aperto.
+- **Deploy:** nessuna migrazione, il signer non va sbloccato. Il motore riparte, quindi senza ordini attivi.
+- **Prova dell'utente:** avviare in paper la stessa strategia, con la stessa moneta e lo stesso budget, su Hyperliquid e su Pacifica, e
+  confrontare i risultati dopo qualche operazione.
+
+### 8-5b — Bot live su Pacifica
+- **Dopo il primo bot live su Hyperliquid** (possibile dal 2026-12-30): finora nessun bot ha mandato un ordine vero, e due novità insieme
+  rendono difficile capire un errore.
+- **Prima serve una chiave API gratuita di Pacifica** (300 crediti al minuto invece di 100): motore e pagine si dividono i crediti dello
+  stesso indirizzo, e con un bot che opera non bastano.
+- **Finito quando** un bot live, avviato dall'utente, apre e chiude una posizione su Pacifica con il suo stop.
 
 Ogni blocco si chiude con i controlli del progetto verdi, un commit e, con l'ok dell'utente, il deploy.
 

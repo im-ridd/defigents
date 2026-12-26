@@ -1,3 +1,4 @@
+import type { FundingHistoryProvider } from '@defigents/core';
 import type { Database } from '@defigents/db';
 import {
   HyperliquidApi,
@@ -52,13 +53,21 @@ export function hyperliquidParts(config: EngineConfig): HyperliquidParts {
   return { venue: new HyperliquidVenue({ id: `hyperliquid-venue-${network}`, network, api, exchange }), stream, api };
 }
 
-/** The bots' market data: the stored history, then the venue's candles and funding (Agents 4-6). */
-export function hyperliquidBotData(config: EngineConfig, api: HyperliquidApi, database: Database): BotMarketData {
+/**
+ * The bots' market data (Agents 4-6): the stored history, then Hyperliquid's candles, the signals of
+ * every bot (ADR 0054); the funding of Hyperliquid and of the other venues bots trade on.
+ */
+export function botMarketData(
+  config: EngineConfig,
+  api: HyperliquidApi,
+  database: Database,
+  otherFunding: readonly FundingHistoryProvider[],
+): BotMarketData {
   const network = config.network;
   return new BotMarketData({
     history: new PostgresCandleHistory(database),
     venue: new HyperliquidCandles({ id: `hyperliquid-candles-${network}`, network, api }),
-    funding: new HyperliquidFundingHistory({ id: `hyperliquid-funding-${network}`, api }),
+    funding: [new HyperliquidFundingHistory({ id: `hyperliquid-funding-${network}`, api }), ...otherFunding],
     now: Date.now,
     onError: (what, error) => {
       log.warn('bot market data', { what, error: errorText(error) });

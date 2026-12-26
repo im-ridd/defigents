@@ -1,4 +1,4 @@
-import { decimal, HYPERLIQUID, hyperliquidPriceRule, type AssetId } from '@defigents/core';
+import { decimal, HYPERLIQUID, hyperliquidPriceRule, PACIFICA, perpAssetId, type AssetId } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { botView, type ListedMarket } from './bot-view.ts';
 import type { BotRow } from './bots-repository.ts';
@@ -57,8 +57,10 @@ function row(position: unknown): BotRow {
   };
 }
 
+const STANDING = { retired: false, newerVersion: null };
+
 const positionOf = (position: unknown, market: ListedMarket | undefined = MARKET) =>
-  botView(row(position), market, { retired: false, newerVersion: null }).position;
+  botView(row(position), { trades: market, signals: market }, STANDING).position;
 
 describe('the stop of a paper position', () => {
   it('is the trailing one once it is closer than the first, rounded as the engine does', () => {
@@ -92,7 +94,29 @@ describe('the stop of a paper position', () => {
   });
 
   it('is not known without the market’s rules, instead of the first one', () => {
-    const view = botView(row(LONG), undefined, { retired: false, newerVersion: null });
+    const view = botView(row(LONG), { trades: undefined, signals: undefined }, STANDING);
     expect(view.position).toMatchObject({ entryPrice: '50000', stop: null, stopFollows: false, unrealized: null });
+  });
+});
+
+describe('a bot that trades on another venue than its signals', () => {
+  const pacifica: ListedMarket = {
+    instrument: { ...MARKET.instrument, venue: PACIFICA, market: perpAssetId(PACIFICA, 'BTC') },
+    price: decimal('51100'),
+  };
+  const moved = { ...row(LONG), market: perpAssetId(PACIFICA, 'BTC') };
+
+  it('shows its position at the price of the venue it trades on', () => {
+    const view = botView(moved, { trades: pacifica, signals: MARKET }, STANDING);
+    expect(view).toMatchObject({ venue: 'pacifica', price: '51100', position: { unrealized: '11' } });
+    expect(botView(row(LONG), { trades: MARKET, signals: MARKET }, STANDING)).toMatchObject({
+      venue: 'hyperliquid',
+      price: '51000',
+    });
+  });
+
+  it('is shown without a price while its own venue does not answer, whatever the signals’ does', () => {
+    const view = botView(moved, { trades: undefined, signals: MARKET }, STANDING);
+    expect(view).toMatchObject({ price: null, position: { unrealized: null } });
   });
 });

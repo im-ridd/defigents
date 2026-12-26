@@ -1,5 +1,5 @@
-import type { AssetId } from '@defigents/core';
-import type { BotTrade } from '@defigents/strategies';
+import type { AssetId, DecimalString } from '@defigents/core';
+import { priceGapRefusal, type BotTrade } from '@defigents/strategies';
 import type { Mark } from '../market.ts';
 import type { BotEvent, BotEventKind } from './bot-store.ts';
 import type { RunningBot } from './running-bot.ts';
@@ -46,6 +46,37 @@ export function freshMark(
 ): Mark | null {
   const found = mark(bot.market);
   return found !== null && now - found.at.getTime() <= MARK_AGE_MS ? found : null;
+}
+
+type Marks = (market: AssetId) => Mark | null;
+
+/**
+ * The price its orders start from at the close of a bar: null when it is the bar's own close (the bot
+ * trades where its signals are, or the bar is too old to open on), otherwise the one where it trades.
+ */
+export function tradedPrice(
+  bot: Pick<RunningBot, 'market' | 'signals'>,
+  mark: Marks,
+  closeAt: number,
+  now: number,
+): DecimalString | null {
+  if (bot.market === bot.signals || now - closeAt > FRESH_MS) return null;
+  return freshMark(bot, mark, now)?.price ?? null;
+}
+
+/**
+ * Why a bot may not open on its market now, whatever its risk: nothing is opened there, or, for one
+ * that trades on another venue than its signals', the two prices are too far apart or one is not
+ * known. Null when it may.
+ */
+export function marketRefusal(
+  bot: Pick<RunningBot, 'market' | 'signals' | 'closeOnly'>,
+  mark: Marks,
+  now: number,
+): string | null {
+  if (bot.closeOnly !== null || bot.market === bot.signals) return bot.closeOnly;
+  const signal = freshMark({ market: bot.signals }, mark, now);
+  return priceGapRefusal(freshMark(bot, mark, now)?.price ?? null, signal?.price ?? null);
 }
 
 /** The strategy and its version, as alerts name it. */

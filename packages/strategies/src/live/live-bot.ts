@@ -178,18 +178,22 @@ export class LiveBot {
     };
   }
 
-  /** A closed candle of the strategy's timeframe: the positions closed since the last bar, then the step. */
+  /**
+   * A closed candle of the strategy's timeframe: the positions closed since the last bar, then the
+   * step. `price` is the one now where the bot trades, when the candles are another venue's.
+   */
   bar(
     candle: BacktestCandle,
     regimes: Readonly<Record<RegimeOf, MarketRegime | null>>,
     account: BotAccount,
+    price?: DecimalString | null,
   ): StepResult<StrategyState> {
     const { strategy } = this.#setup;
     const at = candle.start.getTime() + timeframeMs(strategy.compiled.definition.timeframe);
     let state = this.#state.strategy;
     for (const result of this.#state.closed)
       state = strategy.step(state, { kind: 'position-closed', at, result }).state;
-    const step = strategy.step(state, { kind: 'bar', bar: barOf(candle), regimes, account });
+    const step = strategy.step(state, { kind: 'bar', bar: barOf(candle), regimes, account, price });
     this.#state = { ...this.#state, strategy: step.state, closed: [] };
     return step;
   }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { accountVenue } from './agents.ts';
 import { backtestStrategy, marketPhase } from './backtests.ts';
 import { isoDate, uuid } from './common.ts';
 import { decimalString, tenantParams } from './portfolio.ts';
@@ -6,7 +7,8 @@ import { tradeOrderView, venueCandleView } from './trading.ts';
 
 /**
  * Bots (Agents 4-6, 4-7, ADR 0044): a strategy of the catalog running on one managed wallet and one
- * market, in paper or live. A strategy not published yet runs only in the platform's own workspaces
+ * market of a perp venue, in paper or live; it decides on Hyperliquid's candles wherever it trades
+ * (ADR 0054). A strategy not published yet runs only in the platform's own workspaces
  * (Agents 4-8). Amounts are exact decimals in USDC.
  */
 
@@ -81,6 +83,8 @@ export const botView = z.object({
   id: uuid,
   walletId: uuid,
   walletName: z.string(),
+  /** The venue it trades on. */
+  venue: accountVenue,
   strategy: z.string(),
   version: z.number().int(),
   strategyName: z.string(),
@@ -102,7 +106,7 @@ export const botView = z.object({
   position: botPositionView.nullable(),
   /** The candles it decides on (`1h`). */
   timeframe: z.string(),
-  /** The market's price now; null when the venue did not answer. */
+  /** The market's price now where it trades; null when the venue did not answer. */
   price: decimalString.nullable(),
   /** Null while it warms up, once stopped, or without a price. */
   plan: botPlanView.nullable(),
@@ -119,7 +123,13 @@ export const botWalletChoice = z.object({
   name: z.string(),
   /** Room for one more bot: one live at a time, several in paper. */
   free: z.object({ paper: z.boolean(), live: z.boolean() }),
+  /** The venues it has an account on. */
+  venues: z.array(accountVenue),
 });
+
+/** A venue bots trade on, and how: with real funds only where they were tried with them. */
+export const botVenueChoice = z.object({ slug: accountVenue, modes: z.array(botMode).min(1) });
+export type BotVenueChoice = z.infer<typeof botVenueChoice>;
 
 /** What each risk level of a strategy puts at stake; shares of the budget are ratios (0.01 = 1%). */
 export const strategyRiskLevel = z.object({
@@ -149,6 +159,7 @@ export type BotStrategy = z.infer<typeof botStrategy>;
 export const botsResponse = z.object({
   /** Strategies this workspace may start (not published yet: only the platform's own workspaces). */
   strategies: z.array(botStrategy),
+  venues: z.array(botVenueChoice),
   wallets: z.array(botWalletChoice),
   bots: z.array(botView),
   /** The platform's cap on one order with real funds, in USDC: a live bot refuses an entry above it. */
@@ -158,6 +169,8 @@ export type BotsResponse = z.infer<typeof botsResponse>;
 
 export const startBotBody = z.object({
   walletId: uuid,
+  /** Hyperliquid when a page opened before there was a choice does not say it. */
+  venue: accountVenue.optional(),
   strategy: z.string().min(1).max(64),
   version: z.number().int().positive(),
   market: z.string().min(1).max(32),

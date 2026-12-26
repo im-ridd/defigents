@@ -1,4 +1,4 @@
-import type { BotStrategy } from '@defigents/api-contract';
+import type { BotStrategy, BotVenueChoice } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
   budgetOf,
@@ -6,9 +6,13 @@ import {
   fundsWarning,
   liveTerms,
   marketChoices,
+  modeNote,
+  noWalletNote,
   riskNote,
   startDraft,
   suggestedBudget,
+  venueChoices,
+  venueFor,
   withMode,
 } from './start-bot.ts';
 
@@ -43,6 +47,7 @@ describe('the draft of a new bot', () => {
   it('starts in paper, or as the bot it replaces was set up', () => {
     expect(startDraft(STRATEGY, CAP)).toEqual({
       mode: 'paper',
+      venue: 'hyperliquid',
       walletId: '',
       strategy: 'trend-following@1',
       market: 'BTC',
@@ -50,7 +55,15 @@ describe('the draft of a new bot', () => {
       risk: 'medium',
       sides: 'both',
     });
-    const asked = { mode: 'live', walletId: 'w-1', market: 'ETH', budget: '80', risk: 'low', sides: 'long' } as const;
+    const asked = {
+      mode: 'live',
+      venue: 'pacifica',
+      walletId: 'w-1',
+      market: 'ETH',
+      budget: '80',
+      risk: 'low',
+      sides: 'long',
+    } as const;
     expect(startDraft(STRATEGY, CAP, asked)).toEqual({ ...asked, strategy: 'trend-following@1' });
   });
 
@@ -71,6 +84,18 @@ describe('the draft of a new bot', () => {
     const paper = { ...startDraft(STRATEGY, CAP), market: 'all' };
     expect(withMode(paper, 'live', STRATEGY, CAP)).toMatchObject({ mode: 'live', budget: '160', market: 'BTC' });
     expect(withMode({ ...paper, budget: '70' }, 'live', STRATEGY, CAP).budget).toBe('70');
+  });
+
+  it('trades on another DEX only in the modes open there', () => {
+    const venues: BotVenueChoice[] = [
+      { slug: 'hyperliquid', modes: ['paper', 'live'] },
+      { slug: 'pacifica', modes: ['paper'] },
+    ];
+    expect(venueChoices(venues, 'paper')).toEqual(['hyperliquid', 'pacifica']);
+    expect(venueChoices(venues, 'live')).toEqual(['hyperliquid']);
+    const paper = startDraft(STRATEGY, CAP, { venue: 'pacifica' });
+    expect(venueFor(venues, paper)).toBe('pacifica');
+    expect(venueFor(venues, withMode(paper, 'live', STRATEGY, CAP))).toBe('hyperliquid');
   });
 
   it('offers every market at once only to paper bots of the lab', () => {
@@ -101,8 +126,22 @@ describe('what the form says before the start', () => {
     expect(capWarning(STRATEGY.limits, 'medium', '166', CAP)).toBeNull();
     expect(capWarning(STRATEGY.limits, 'medium', '200', CAP)).toContain('Up to $166 every entry fits');
     expect(capWarning(STRATEGY.limits, 'low', '200', CAP)).toBeNull();
-    expect(fundsWarning('150', 312.4)).toBeNull();
-    expect(fundsWarning('150', null)).toBeNull();
-    expect(fundsWarning('400', 312.4)).toContain('$312.40');
+    expect(fundsWarning('150', 312.4, 'Hyperliquid')).toBeNull();
+    expect(fundsWarning('150', null, 'Hyperliquid')).toBeNull();
+    expect(fundsWarning('400', 312.4, 'Pacifica')).toContain('$312.40 on Pacifica');
+  });
+
+  it('says whose money and whose prices it uses', () => {
+    expect(modeNote('live', 'hyperliquid')).toBe('Trades real USDC on Hyperliquid.');
+    expect(modeNote('paper', 'hyperliquid')).toBe('Follows the real market with simulated money.');
+    expect(modeNote('paper', 'pacifica')).toBe(
+      'Simulated money, with Pacifica’s prices and fees. It decides on Hyperliquid’s candles, like its backtests.',
+    );
+  });
+
+  it('says why there is no wallet to choose', () => {
+    expect(noWalletNote('paper', 'pacifica', false)).toContain('has room for another paper bot');
+    expect(noWalletNote('live', 'hyperliquid', false)).toContain('a managed wallet of its own');
+    expect(noWalletNote('paper', 'pacifica', true)).toContain('can have an account on Pacifica');
   });
 });

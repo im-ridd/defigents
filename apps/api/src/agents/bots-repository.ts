@@ -1,4 +1,4 @@
-import type { BotAlert, OrderMandate } from '@defigents/core';
+import type { BotAlert, OrderMandate, WalletAddresses } from '@defigents/core';
 import {
   databaseError,
   raiseAlert,
@@ -10,7 +10,7 @@ import {
   type TenantContext,
   type Transaction,
 } from '@defigents/db';
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { BotExistsError } from '../errors.ts';
 import { NOT_STOPPED } from './live-bot-rules.ts';
 import { insertMandate, type OrderRow } from './trading-repository.ts';
@@ -71,7 +71,7 @@ export interface BotRow extends BotBaseRow {
   readonly exits: readonly OrderRow[];
 }
 
-export interface BotWalletRow {
+export interface BotWalletRow extends WalletAddresses {
   readonly id: string;
   readonly name: string;
   /** Bots not stopped yet, by mode. */
@@ -257,13 +257,20 @@ export class BotsRepository {
         .select({
           id: managedWallets.id,
           name: managedWallets.name,
+          evmAddress: managedWallets.evmAddress,
+          solanaAddress: managedWallets.solanaAddress,
           paper: activeBots('paper'),
           live: activeBots('live'),
         })
         .from(managedWallets)
         .leftJoin(bots, and(eq(bots.walletId, managedWallets.id), NOT_STOPPED))
-        .where(and(eq(managedWallets.state, 'active'), isNotNull(managedWallets.evmAddress)))
-        .groupBy(managedWallets.id, managedWallets.name)
+        .where(
+          and(
+            eq(managedWallets.state, 'active'),
+            or(isNotNull(managedWallets.evmAddress), isNotNull(managedWallets.solanaAddress)),
+          ),
+        )
+        .groupBy(managedWallets.id, managedWallets.name, managedWallets.evmAddress, managedWallets.solanaAddress)
         .orderBy(asc(managedWallets.name));
     });
   }
@@ -303,6 +310,7 @@ export class BotsRepository {
             walletId: bot.walletId,
             strategy: bot.strategy,
             version: bot.version,
+            market: bot.market,
             mode: bot.mode,
             mandateId: bot.mandate?.mandate.id ?? null,
           },

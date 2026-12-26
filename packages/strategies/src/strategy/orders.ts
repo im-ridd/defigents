@@ -32,8 +32,8 @@ import type { EntryBlock, PositionSide } from './events.ts';
 /**
  * From a decision to exact orders (ADR 0040, "numeri"): the indicators decide in `number`, but every
  * price and size that leaves here is an exact decimal rounded to the market's tick and lot. Sizes,
- * stops and take profits are worked out from the close of the bar that decided; exits go through the
- * same ticket as a manual order (Agents 3-7a), so a bot's position has the same native stop.
+ * stops and take profits are worked out from the price at the close of the bar that decided; exits go
+ * through the same ticket as a manual order (Agents 3-7a), so a bot's position has the same native stop.
  */
 
 const ZERO = decimal('0');
@@ -53,9 +53,10 @@ export interface BotOrders {
   readonly sizeFactor: DecimalString;
 }
 
-/** The bar that decided: its close (exact) and its snapshot. */
+/** The bar that decided: the price its orders start from (exact) and its snapshot. */
 export interface Decision {
-  readonly close: DecimalString;
+  /** The bar's close, or the price then of the venue the bot trades on when the candles are another's. */
+  readonly price: DecimalString;
   readonly values: Readonly<Record<string, number | null>>;
   /** Close time of the bar, ms. */
   readonly now: number;
@@ -86,19 +87,19 @@ function indicatorAmount(
   return positive(decimalFromNumber(ref.multiple * value));
 }
 
-/** A distance from the close in price units. */
+/** A distance from the price in price units. */
 function distanceAmount(orders: BotOrders, decision: Decision, distance: Distance): DecimalString | null {
-  if ('bps' in distance) return ofBps(decision.close, distance.bps);
+  if ('bps' in distance) return ofBps(decision.price, distance.bps);
   return indicatorAmount(orders, decision, distance);
 }
 
-/** A gain from the close in price units; `r` is a multiple of the initial stop's distance. */
+/** A gain from the price in price units; `r` is a multiple of the initial stop's distance. */
 function targetAmount(orders: BotOrders, decision: Decision, target: Target, risk: DecimalString) {
   if ('r' in target) return positive(multiplyDecimals(risk, decimalFromNumber(target.r)));
   return distanceAmount(orders, decision, target);
 }
 
-/** The price `amount` away from the close: in the position's favour (`gain`) or against it. */
+/** The price `amount` away from the decision's: in the position's favour (`gain`) or against it. */
 function priceAway(
   orders: BotOrders,
   decision: Decision,
@@ -107,7 +108,7 @@ function priceAway(
   gain: boolean,
 ): DecimalString | null {
   const up = (side === 'long') === gain;
-  const raw = up ? addDecimals(decision.close, amount) : subtractDecimals(decision.close, amount);
+  const raw = up ? addDecimals(decision.price, amount) : subtractDecimals(decision.price, amount);
   return positive(raw) === null ? null : roundPrice(orders.instrument, raw, exitSide(side));
 }
 
@@ -125,11 +126,11 @@ function wantedNotional(
     case 'budget':
       return ofBps(base, sizing.bps);
     case 'risk':
-      return divideDecimals(multiplyDecimals(ofBps(base, sizing.bps), decision.close), risk, PLACES) ?? null;
+      return divideDecimals(multiplyDecimals(ofBps(base, sizing.bps), decision.price), risk, PLACES) ?? null;
     case 'volatility': {
       const move = indicatorAmount(orders, decision, sizing);
       if (move === null) return null;
-      return divideDecimals(multiplyDecimals(ofBps(base, sizing.bps), decision.close), move, PLACES) ?? null;
+      return divideDecimals(multiplyDecimals(ofBps(base, sizing.bps), decision.price), move, PLACES) ?? null;
     }
   }
 }
@@ -149,9 +150,9 @@ function positionSize(
   const wanted = wantedNotional(definition.sizing, orders, decision, base, risk);
   if (wanted === null) return null;
   const notional = multiplyDecimals(wanted, orders.sizeFactor);
-  const worst = shiftedByBps(decision.close, definition.execution.slippageBps, side === 'long' ? 1 : -1);
+  const worst = shiftedByBps(decision.price, definition.execution.slippageBps, side === 'long' ? 1 : -1);
   const cap = multiplyDecimals(base, decimal(String(orders.leverage)));
-  const size = divideDecimals(notional, decision.close, PLACES);
+  const size = divideDecimals(notional, decision.price, PLACES);
   const most = divideDecimals(cap, worst, PLACES);
   if (size === undefined || most === undefined) return null;
   return roundSize(orders.instrument, compareDecimals(size, most) <= 0 ? size : most);
@@ -192,13 +193,13 @@ export function trailDistance(orders: BotOrders, decision: Decision, distance: D
   return value === null ? null : { unit: 'price', value };
 }
 
-/** Break-even after a gain, in whole basis points of the close, between the fees' offset and 50%. */
+/** Break-even after a gain, in whole basis points of the price, between the fees' offset and 50%. */
 function breakevenBps(orders: BotOrders, decision: Decision, risk: DecimalString): number | null | undefined {
   const config = orders.compiled.definition.exits.breakeven;
   if (config === undefined) return undefined;
   const amount = targetAmount(orders, decision, config.after, risk);
   if (amount === null) return null;
-  const bps = Number(divideDecimals(multiplyDecimals(amount, decimal('10000')), decision.close, 0) ?? '0');
+  const bps = Number(divideDecimals(multiplyDecimals(amount, decimal('10000')), decision.price, 0) ?? '0');
   return Math.min(MAX_BREAKEVEN_BPS, Math.max(BREAKEVEN_OFFSET_BPS + 1, bps));
 }
 
@@ -248,10 +249,10 @@ export function openTicket(orders: BotOrders, decision: Decision, side: Position
   const stopAmount = distanceAmount(orders, decision, definition.exits.stop);
   const stop = stopAmount === null ? null : priceAway(orders, decision, side, stopAmount, false);
   if (stop === null) return refused('invalid-order', 'the stop cannot be placed at this price');
-  const risk = side === 'long' ? subtractDecimals(decision.close, stop) : subtractDecimals(stop, decision.close);
+  const risk = side === 'long' ? subtractDecimals(decision.price, stop) : subtractDecimals(stop, decision.price);
   if (compareDecimals(risk, ZERO) <= 0) return refused('invalid-order', 'the stop is too close to the price');
   const size = positionSize(orders, decision, side, base, risk);
-  if (size === null || compareDecimals(notionalOf(size, decision.close), orders.instrument.minNotional) < 0) {
+  if (size === null || compareDecimals(notionalOf(size, decision.price), orders.instrument.minNotional) < 0) {
     return refused('too-small');
   }
   const exits = exitsFor(orders, decision, side, stop, risk);
@@ -259,7 +260,7 @@ export function openTicket(orders: BotOrders, decision: Decision, side: Position
   try {
     const ticket = buildTicket(
       orders.instrument,
-      decision.close,
+      decision.price,
       { ...exits, side: entrySide(side), size, kind: 'market', reduceOnly: false },
       { slippageBps: definition.execution.slippageBps, triggerSlippageBps: definition.execution.triggerSlippageBps },
     );
@@ -285,7 +286,7 @@ export function closeIntent(orders: BotOrders, decision: Decision, position: Dec
   const size = roundSize(orders.instrument, held > 0 ? position : negateDecimal(position));
   if (compareDecimals(size, ZERO) <= 0) return null;
   const slippage = orders.compiled.definition.execution.slippageBps;
-  const worst = shiftedByBps(decision.close, slippage, side === 'buy' ? 1 : -1);
+  const worst = shiftedByBps(decision.price, slippage, side === 'buy' ? 1 : -1);
   return {
     venue: orders.instrument.venue,
     market: orders.instrument.market,

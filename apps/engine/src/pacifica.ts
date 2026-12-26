@@ -4,6 +4,7 @@ import {
   PACIFICA_REFUSAL_STATUSES,
   PacificaApi,
   PacificaExchange,
+  PacificaFundingHistory,
   PacificaMarketStream,
   PacificaOrdersApi,
   PacificaVenue,
@@ -16,6 +17,8 @@ import { log } from './log.ts';
 export interface PacificaParts {
   readonly venue: PacificaVenue;
   readonly stream: PacificaMarketStream;
+  /** What its perps paid, for the paper bots that trade there. */
+  readonly funding: PacificaFundingHistory;
 }
 
 /** Credits the engine reads with, of the hundred a minute each address has: orders and the worker need the rest. */
@@ -42,10 +45,11 @@ export function pacificaParts(network: VenueNetwork): PacificaParts {
     answeredStatuses: PACIFICA_REFUSAL_STATUSES,
     timeoutMs: 15_000,
   });
+  const api = new PacificaApi(reads);
   const venue = new PacificaVenue({
     id: `pacifica-venue-${network}`,
     network,
-    api: new PacificaApi(reads),
+    api,
     orders: new PacificaOrdersApi(reads),
     exchange: new PacificaExchange({ http: posts, network }),
   });
@@ -56,5 +60,5 @@ export function pacificaParts(network: VenueNetwork): PacificaParts {
       if (event !== 'open') log.warn(`price stream ${event}`, details);
     },
   });
-  return { venue, stream };
+  return { venue, stream, funding: new PacificaFundingHistory({ id: `pacifica-funding-${network}`, api }) };
 }

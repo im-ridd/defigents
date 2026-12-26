@@ -1,19 +1,24 @@
 import {
   decimal,
+  HYPERLIQUID_VENUE,
+  perpAssetId,
   type AssetId,
+  type ChainId,
   type DecimalString,
   type FundingHistoryProvider,
   type FundingRate,
   type MarketCandle,
   type MarketCandleProvider,
   type MarketCandleRequest,
+  type TradingVenue,
 } from '@defigents/core';
 import {
   bindStrategy,
   catalogStrategy,
-  HYPERLIQUID_BASE_COSTS,
   parseBotParams,
+  venueCosts,
   type BacktestCandle,
+  type CostModel,
 } from '@defigents/strategies';
 import { expect } from 'vitest';
 import type {
@@ -144,14 +149,17 @@ class FakeVenue implements MarketCandleProvider {
 
 class FakeFunding implements FundingHistoryProvider {
   readonly id = 'fake-funding';
-  readonly venue = 'hyperliquid';
   readonly maxHours = 500;
   readonly clock: Clock;
-  constructor(clock: Clock) {
+  readonly venue: string;
+  readonly #market: AssetId;
+  constructor(clock: Clock, venue: TradingVenue) {
     this.clock = clock;
+    this.venue = venue.slug;
+    this.#market = perpAssetId(venue.venue, 'BTC');
   }
-  supports(): boolean {
-    return true;
+  supports(market: AssetId): boolean {
+    return market === this.#market;
   }
   fundingHistory(request: { from: Date; to: Date }): Promise<readonly FundingRate[]> {
     const out: FundingRate[] = [];
@@ -167,9 +175,10 @@ export class FakeBotStore implements BotStore {
   readonly writes: BotWrite[] = [];
   readonly stops: { id: string; reason: string }[] = [];
 
-  bots(ref: WalletRef): Promise<StoredBot[]> {
+  bots(ref: WalletRef, venue: ChainId): Promise<StoredBot[]> {
     expect(ref).toEqual(REF);
-    return Promise.resolve([...this.rows.values()].filter((r) => r.status !== 'stopped' || stillStopping(r)));
+    const own = [...this.rows.values()].filter((r) => r.market.startsWith(`${venue}/`));
+    return Promise.resolve(own.filter((r) => r.status !== 'stopped' || stillStopping(r)));
   }
 
   save(_ref: WalletRef, botId: string, write: BotWrite): Promise<void> {
@@ -236,6 +245,8 @@ function hasPosition(state: unknown): boolean {
 
 export interface World {
   readonly clock: Clock;
+  /** Where the bot trades; its candles are Hyperliquid's whatever this is. */
+  readonly venue: TradingVenue;
   readonly store: FakeBotStore;
   readonly marks: Map<AssetId, Mark>;
   readonly data: BotMarketData;
@@ -244,17 +255,32 @@ export interface World {
   readonly orders: MemoryStore;
 }
 
+function costsOn(venue: TradingVenue['venue']): CostModel {
+  const costs = venueCosts(venue);
+  if (costs === undefined) throw new Error(`no costs for ${venue}`);
+  return costs;
+}
+
 export function world(
-  options: { store?: FakeBotStore; clock?: Clock; createdAt?: number; params?: unknown; mode?: BotMode } = {},
+  options: {
+    store?: FakeBotStore;
+    clock?: Clock;
+    createdAt?: number;
+    params?: unknown;
+    mode?: BotMode;
+    venue?: TradingVenue;
+  } = {},
 ): World {
   const clock = options.clock ?? new Clock();
   const store = options.store ?? new FakeBotStore();
+  const venue = options.venue ?? HYPERLIQUID_VENUE;
+  const instrument = { ...BTC_PERP, venue: venue.venue, market: perpAssetId(venue.venue, 'BTC') };
   if (!store.rows.has(BOT_ID)) {
     store.rows.set(BOT_ID, {
       id: BOT_ID,
       strategy: 'trend-following',
       version: 1,
-      market: BTC,
+      market: instrument.market,
       params: options.params ?? PARAMS,
       mode: options.mode ?? 'paper',
       status: 'running',
@@ -268,7 +294,7 @@ export function world(
   const data = new BotMarketData({
     history: new FakeHistory(ENTRY - 3),
     venue: new FakeVenue(clock),
-    funding: new FakeFunding(clock),
+    funding: [new FakeFunding(clock, venue)],
     now: () => clock.now,
   });
   const orders = new MemoryStore();
@@ -276,24 +302,29 @@ export function world(
     {
       store,
       data,
-      instrumentOf: (market) => Promise.resolve(market === BTC ? BTC_PERP : undefined),
+      venue,
+      instrumentOf: (market) => Promise.resolve(market === instrument.market ? instrument : undefined),
       mark: (market) => marks.get(market) ?? null,
-      costs: HYPERLIQUID_BASE_COSTS,
+      costs: costsOn(venue.venue),
       engine: { priceBandBps: 500, maxDataAgeMs: 15_000 },
       platform: { maxOrderNotional: decimal('500'), maxMarketExposure: decimal('2000'), maxLeverage: 20 },
       orders,
-      scope: { venue: BTC_PERP.venue, network: 'mainnet' },
+      scope: { venue: venue.venue, network: 'mainnet' },
       now: () => clock.now,
     },
     REF,
   );
-  return { clock, store, marks, data, bots, orders };
+  return { clock, venue, store, marks, data, bots, orders };
 }
 
-/** Moves to `at`, with the live price there, and runs a round (after the candles were read). */
-export async function roundAt(w: World, at: number, price: string): Promise<void> {
+/**
+ * Moves to `at`, with the live price there (`signal`: Hyperliquid's, when the bot trades elsewhere),
+ * and runs a round (after the candles were read).
+ */
+export async function roundAt(w: World, at: number, price: string, signal = price): Promise<void> {
   w.clock.now = at;
-  w.marks.set(BTC, { price: decimal(price), at: new Date(at) });
+  w.marks.set(BTC, { price: decimal(signal), at: new Date(at) });
+  w.marks.set(perpAssetId(w.venue.venue, 'BTC'), { price: decimal(price), at: new Date(at) });
   await w.data.poll();
   await w.bots.run();
 }

@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+  accountVenue,
+  type AccountVenueSlug,
+  botParamsView,
   type BotChartResponse,
   type BotDetailResponse,
   type BotsResponse,
@@ -12,8 +15,8 @@ import {
 import {
   compareDecimals,
   decimal,
-  HYPERLIQUID_VENUE,
   perpAssetId,
+  venueAccount,
   type BotAlert,
   type BotStage,
   type TradingVenue,
@@ -24,6 +27,8 @@ import {
   botMandate,
   catalogStrategy,
   parseBotParams,
+  SIGNAL_VENUE,
+  signalMarket,
   startRefusal,
   type BotParams,
   type StrategyDefinition,
@@ -39,6 +44,7 @@ import {
   type BotChange,
   type BotMandateWrite,
   type BotRow,
+  type BotWalletRow,
   type BotsRepository,
 } from './bots-repository.ts';
 import {
@@ -51,6 +57,7 @@ import {
 import { strategyCatalogView } from './strategy-results-view.ts';
 import { startableStrategies } from './strategy-view.ts';
 import { tradeOrderView } from './trading-repository.ts';
+import { marketVenue, SERVED_VENUES, servedVenue } from './trading-venues.ts';
 import { MAX_ORDER_NOTIONAL, type BotMarket, type EngineWaker } from './trading.ts';
 
 /**
@@ -59,15 +66,21 @@ import { MAX_ORDER_NOTIONAL, type BotMarket, type EngineWaker } from './trading.
  * passkey; resuming it or renewing the mandate asks for the passkey again (ADR 0039), pausing and
  * stopping do not: they reduce risk. A strategy's stage says who may start it and how (Agents 4-8):
  * only in the platform's own workspaces until it is published, nowhere once retired. A bot already
- * started goes on whatever becomes of its version, its pauses and its mandate's renewals included.
+ * started goes on whatever becomes of its version, its pauses and its mandate's renewals included. It
+ * trades on the venue chosen at the start and decides on Hyperliquid's candles (ADR 0054).
  */
 
 const TRADES_SHOWN = 100;
 const EVENTS_SHOWN = 100;
 const ORDERS_SHOWN = 50;
 
-/** The venue bots trade on: the only one so far. */
-const BOT_VENUE = HYPERLIQUID_VENUE;
+type Listed = ReadonlyMap<string, ListedMarket>;
+
+/** The venues as the start of a bot offers them. */
+const VENUE_CHOICES: BotsResponse['venues'] = accountVenue.options.map((slug) => ({
+  slug,
+  modes: [...servedVenue(slug).botModes],
+}));
 
 /** The venue as a live bot needs it: the wallet ready to trade and the market now (Agents 4-7). */
 export interface BotVenue {
@@ -110,9 +123,14 @@ interface LiveMandate {
   readonly walletName: string;
 }
 
-function startedText(definition: StrategyDefinition, params: BotParams, live: LiveMandate | null): string {
+function startedText(
+  definition: StrategyDefinition,
+  params: BotParams,
+  venue: TradingVenue,
+  live: LiveMandate | null,
+): string {
   const what =
-    `${definition.name} v${String(definition.version)} on ${params.market}, ` +
+    `${definition.name} v${String(definition.version)} on ${params.market} (${venue.name}), ` +
     `budget ${params.budget} USDC, risk ${params.risk}, sides ${params.sides}`;
   if (live === null) return `Started in paper: ${what}`;
   return `Started live: ${what}; ${mandateText(live.write)}`;
@@ -139,17 +157,19 @@ function botAlert(bot: BotView, stage: BotStage, reason: string | null, wallet =
   };
 }
 
+/** The coin of its market, the same on every venue. */
+const coinOf = (row: BotRow): string => botParamsView.parse(row.params).market;
+
+function accountsOf(wallet: BotWalletRow): AccountVenueSlug[] {
+  return SERVED_VENUES.filter((v) => venueAccount(v, wallet) !== null).map((v) => accountVenue.parse(v.slug));
+}
+
 /** A bot as the pages show it, with what became of its strategy's version. */
-function shown(
-  row: BotRow,
-  market: ListedMarket | undefined,
-  entries: readonly CatalogEntry[],
-  operator: boolean,
-): BotView {
+function shown(row: BotRow, markets: Listed, entries: readonly CatalogEntry[], operator: boolean): BotView {
   const mode = row.mode === 'live' ? 'live' : 'paper';
   return botView(
     row,
-    market,
+    { trades: markets.get(row.market), signals: markets.get(signalMarket(coinOf(row))) },
     versionStanding(entries, { strategy: row.strategy, version: row.version, mode }, operator),
   );
 }
@@ -164,21 +184,22 @@ export class BotService {
   async overview(session: SessionContext, tenantId: string): Promise<BotsResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const [rows, markets, wallets, platform, entries] = await Promise.all([
-      this.#deps.repository.list(ctx),
-      this.#markets(),
+    const [{ rows, markets }, wallets, platform, entries] = await Promise.all([
+      this.#deps.repository.list(ctx).then(async (found) => ({ rows: found, markets: await this.#markets(found) })),
       this.#deps.repository.wallets(ctx),
       this.#platform(session, tenantId),
       this.#deps.catalog.entries(),
     ]);
     return {
       strategies: startableStrategies(entries, platform),
+      venues: VENUE_CHOICES,
       wallets: wallets.map((w) => ({
         id: w.id,
         name: w.name,
         free: { paper: w.paper < MAX_PAPER_BOTS, live: w.live === 0 },
+        venues: accountsOf(w),
       })),
-      bots: rows.map((row) => shown(row, markets.get(row.market), entries, platform)),
+      bots: rows.map((row) => shown(row, markets, entries, platform)),
       maxOrderNotional: MAX_ORDER_NOTIONAL,
     };
   }
@@ -198,6 +219,10 @@ export class BotService {
   async start(session: SessionContext, tenantId: string, body: StartBotBody): Promise<BotView> {
     const live = body.mode === 'live';
     const ctx = await this.#deps.access.manager(session, tenantId, live);
+    const venue = servedVenue(body.venue ?? 'hyperliquid');
+    if (!venue.botModes.includes(body.mode)) {
+      throw new BotStateError(`Bots on ${venue.name} run only in paper for now`);
+    }
     const { definition } = catalogStrategy(body.strategy, body.version);
     await this.#mayStart(definition, body.mode, await this.#platform(session, tenantId));
     const params = parseBotParams(definition, {
@@ -209,13 +234,18 @@ export class BotService {
     const wallets = await this.#deps.repository.wallets(ctx);
     const wallet = wallets.find((w) => w.id === body.walletId);
     if (wallet === undefined) throw new NotFoundError('Wallet not found');
-    const mandate = live ? await this.#liveMandate(ctx, body.walletId, definition, params, true) : null;
-    const started = startedText(definition, params, mandate);
+    if (venueAccount(venue, wallet) === null) {
+      throw new BotStateError(`This wallet has no address for ${venue.name}`);
+    }
+    const market = perpAssetId(venue.venue, params.market);
+    if (venue !== SIGNAL_VENUE) await this.#mayOpen(venue, market, params.market);
+    const mandate = live ? await this.#liveMandate(ctx, body.walletId, venue, definition, params, true) : null;
+    const started = startedText(definition, params, venue, mandate);
     const botId = await this.#deps.repository.create(ctx, {
       walletId: body.walletId,
       strategy: definition.id,
       version: definition.version,
-      market: perpAssetId(BOT_VENUE.venue, params.market),
+      market,
       params,
       mode: body.mode,
       started,
@@ -241,9 +271,8 @@ export class BotService {
   async detail(session: SessionContext, tenantId: string, botId: string): Promise<BotDetailResponse> {
     await this.#deps.access.member(session, tenantId);
     const ctx: TenantContext = { tenantId, userId: session.userId };
-    const [row, markets, curve, trades, events, orders, entries, platform] = await Promise.all([
-      this.#row(ctx, botId),
-      this.#markets(),
+    const [{ row, markets }, curve, trades, events, orders, entries, platform] = await Promise.all([
+      this.#row(ctx, botId).then(async (found) => ({ row: found, markets: await this.#markets([found]) })),
       this.#deps.repository.curve(ctx, botId),
       this.#deps.repository.trades(ctx, botId, TRADES_SHOWN),
       this.#deps.repository.events(ctx, botId, EVENTS_SHOWN),
@@ -252,7 +281,7 @@ export class BotService {
       this.#platform(session, tenantId),
     ]);
     return {
-      bot: shown(row, markets.get(row.market), entries, platform),
+      bot: shown(row, markets, entries, platform),
       curve: curve.map((p) => ({ at: p.at.toISOString(), equity: decimal(p.equity) })),
       trades: trades.map((t) => ({
         side: t.side === 'short' ? 'short' : 'long',
@@ -278,7 +307,7 @@ export class BotService {
     await this.#deps.access.member(session, tenantId);
     const row = await this.#row({ tenantId, userId: session.userId }, botId);
     const { timeframe } = catalogStrategy(row.strategy, row.version).definition;
-    return { timeframe, candles: await this.#deps.venue.chart(BOT_VENUE, row.market, timeframe) };
+    return { timeframe, candles: await this.#deps.venue.chart(SIGNAL_VENUE, signalMarket(coinOf(row)), timeframe) };
   }
 
   /**
@@ -352,7 +381,7 @@ export class BotService {
     this.#deps.access.reauth(session);
     const { definition } = catalogStrategy(bot.strategy, bot.version);
     const params = parseBotParams(definition, bot.params);
-    return this.#liveMandate(ctx, bot.walletId, definition, params, false);
+    return this.#liveMandate(ctx, bot.walletId, servedVenue(bot.venue), definition, params, false);
   }
 
   /**
@@ -362,29 +391,28 @@ export class BotService {
   async #liveMandate(
     ctx: TenantContext,
     walletId: string,
+    venue: TradingVenue,
     definition: StrategyDefinition,
     params: BotParams,
     starting: boolean,
   ): Promise<LiveMandate> {
-    const market = perpAssetId(BOT_VENUE.venue, params.market);
-    const venue = await this.#deps.venue.botMarket(ctx, walletId, BOT_VENUE, market);
-    if (starting && venue.held) {
+    const asset = perpAssetId(venue.venue, params.market);
+    const market = await this.#deps.venue.botMarket(ctx, walletId, venue, asset);
+    if (starting && market.held) {
       throw new BotStateError(`This wallet holds a position on ${params.market}: close it before a bot trades it`);
     }
-    if (starting && compareDecimals(venue.funds, params.budget) < 0) {
-      throw new BotStateError(
-        `This wallet holds ${venue.funds} USDC on ${BOT_VENUE.name}: the budget may not exceed it`,
-      );
+    if (starting && compareDecimals(market.funds, params.budget) < 0) {
+      throw new BotStateError(`This wallet holds ${market.funds} USDC on ${venue.name}: the budget may not exceed it`);
     }
     const mandate = botMandate({
       id: randomUUID(),
-      instrument: venue.instrument,
-      mark: venue.mark,
+      instrument: market.instrument,
+      mark: market.mark,
       params,
-      leverage: botLeverage(definition, params, venue.instrument),
+      leverage: botLeverage(definition, params, market.instrument),
       now: this.#now(),
     });
-    return { write: { mandate, network: venue.network }, walletName: venue.walletName };
+    return { write: { mandate, network: market.network }, walletName: market.walletName };
   }
 
   /** What a user's change writes besides the bot: its log line, the audit, the alert of a live bot. */
@@ -414,7 +442,7 @@ export class BotService {
       this.#deps.catalog.entries(),
       ctx.userId === undefined ? false : this.#platform({ userId: ctx.userId }, ctx.tenantId),
     ]);
-    return shown(row, undefined, entries, platform);
+    return shown(row, new Map(), entries, platform);
   }
 
   /** Refuses a new bot the version's stage does not allow in this workspace and mode. */
@@ -431,9 +459,23 @@ export class BotService {
     return row;
   }
 
-  /** The bots are shown without prices when the venue does not answer. */
-  #markets(): Promise<ReadonlyMap<string, ListedMarket>> {
-    return this.#deps.venue.listed(BOT_VENUE).catch(() => new Map<string, ListedMarket>());
+  /**
+   * The markets of the venues these bots trade on and of their signals; the bots are shown without
+   * prices when a venue does not answer.
+   */
+  async #markets(rows: readonly BotRow[]): Promise<Listed> {
+    const venues = new Set([SIGNAL_VENUE, ...rows.map((row) => marketVenue(row.market).venue)]);
+    const lists = await Promise.all(
+      [...venues].map((venue) => this.#deps.venue.listed(venue).catch(() => new Map<string, ListedMarket>())),
+    );
+    return new Map(lists.flatMap((list) => [...list]));
+  }
+
+  /** Refuses a market the venue does not list, or where too little is traded to open a position. */
+  async #mayOpen(venue: TradingVenue, market: string, coin: string): Promise<void> {
+    const found = (await this.#deps.venue.listed(venue)).get(market);
+    if (found === undefined) throw new BotStateError(`${venue.name} does not list ${coin}`);
+    if (found.instrument.closeOnly !== undefined) throw new BotStateError(found.instrument.closeOnly);
   }
 
   async #platform(session: Pick<SessionContext, 'userId'>, tenantId: string): Promise<boolean> {

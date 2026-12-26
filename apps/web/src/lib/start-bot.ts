@@ -1,7 +1,8 @@
-import type { BotMode, BotStrategy, StrategyLimits } from '@defigents/api-contract';
+import type { AccountVenueSlug, BotMode, BotStrategy, BotVenueChoice, StrategyLimits } from '@defigents/api-contract';
 import { formatPrice, formatUsd } from './format.ts';
 import { percent } from './ratios.ts';
 import { strategyKey, type StartChoice } from './strategies.ts';
+import { PERP_VENUES } from './venues.ts';
 
 /** The form that starts a bot (Agents 4-6, 4-7, 4-9): its draft, and what it says before the start. */
 
@@ -11,7 +12,12 @@ export const ALL_MARKETS = 'all';
 export type RiskChoice = BotStrategy['risk'];
 export type SidesChoice = BotStrategy['defaultSides'];
 
+/** Where every bot takes its signals (ADR 0054), and where one trades unless another venue is chosen. */
+const HOME: AccountVenueSlug = 'hyperliquid';
+
 export interface StartDraft {
+  /** The venue asked for: see `venueFor`. */
+  readonly venue: AccountVenueSlug;
   readonly walletId: string;
   /** `strategyKey` of the version. */
   readonly strategy: string;
@@ -45,6 +51,7 @@ export function startDraft(strategy: BotStrategy, maxOrder: string, choice?: Par
   const mode = strategy.modes.includes(asked) ? asked : 'paper';
   return {
     mode,
+    venue: choice?.venue ?? HOME,
     walletId: choice?.walletId ?? '',
     strategy: strategyKey(strategy),
     market: strategy.markets.find((m) => m === choice?.market) ?? strategy.markets[0] ?? '',
@@ -63,6 +70,35 @@ export function withMode(draft: StartDraft, mode: BotMode, strategy: BotStrategy
     budget: untouched ? suggestedBudget(strategy, mode, maxOrder) : draft.budget,
     market: mode === 'live' && draft.market === ALL_MARKETS ? (strategy.markets[0] ?? '') : draft.market,
   };
+}
+
+/** The venues a bot may trade on in this mode. */
+export function venueChoices(venues: readonly BotVenueChoice[], mode: BotMode): AccountVenueSlug[] {
+  return venues.filter((v) => v.modes.includes(mode)).map((v) => v.slug);
+}
+
+/** The venue of the draft where the mode allows it: with real funds only some do. */
+export function venueFor(venues: readonly BotVenueChoice[], { mode, venue }: StartDraft): AccountVenueSlug {
+  return venueChoices(venues, mode).includes(venue) ? venue : HOME;
+}
+
+/** Whose money the bot trades, and where. */
+export function modeNote(mode: BotMode, venue: AccountVenueSlug): string {
+  const { name } = PERP_VENUES[venue];
+  if (mode === 'live') return `Trades real USDC on ${name}.`;
+  if (venue === HOME) return 'Follows the real market with simulated money.';
+  return `Simulated money, with ${name}’s prices and fees. It decides on ${PERP_VENUES[HOME].name}’s candles, like its backtests.`;
+}
+
+const NO_ROOM: Readonly<Record<BotMode, string>> = {
+  paper: 'No managed wallet has room for another paper bot: stop one, or add a wallet.',
+  live: 'A live bot needs a managed wallet of its own, and none is free: stop a live bot, or add a wallet.',
+};
+
+/** Why no wallet can take the bot: all are busy, or those with room have no address on the venue's chain. */
+export function noWalletNote(mode: BotMode, venue: AccountVenueSlug, someHaveRoom: boolean): string {
+  if (!someHaveRoom) return NO_ROOM[mode];
+  return `None of the wallets with room can have an account on ${PERP_VENUES[venue].name}: add a wallet.`;
 }
 
 /** The markets to choose from; in the lab a paper start may take them all. */
@@ -125,8 +161,8 @@ export function capWarning(limits: StrategyLimits, risk: RiskChoice, typed: stri
 }
 
 /** Why the wallet cannot hold the budget; null when it can, or when its funds are not known. */
-export function fundsWarning(typed: string, funds: number | null): string | null {
+export function fundsWarning(typed: string, funds: number | null, venue: string): string | null {
   const budget = budgetOf(typed);
   if (budget === null || funds === null || budget <= funds) return null;
-  return `The wallet holds ${formatUsd(String(funds))} on Hyperliquid: lower the budget, or deposit USDC from the wallet’s page.`;
+  return `The wallet holds ${formatUsd(String(funds))} on ${venue}: lower the budget, or deposit USDC from the wallet’s page.`;
 }

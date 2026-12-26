@@ -3,6 +3,7 @@ export { PacificaApi, type PacificaApiOptions } from './api.ts';
 export { PacificaCandles, type PacificaCandlesOptions } from './candles.ts';
 export { PacificaDeposits } from './deposits.ts';
 export { PACIFICA_REFUSAL_STATUSES, PacificaExchange, type SignedPacificaAction } from './exchange.ts';
+export { PacificaFundingHistory, type PacificaFundingHistoryOptions } from './funding-history.ts';
 export { PacificaOrdersApi } from './orders-api.ts';
 export { PACIFICA_API_URLS, PACIFICA_READ_STATUSES, type PacificaReaderOptions } from './reader.ts';
 export { PACIFICA_WS_URLS, PacificaMarketStream, type PacificaMarketStreamOptions } from './stream.ts';

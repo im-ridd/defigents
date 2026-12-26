@@ -1,3 +1,4 @@
+import { PACIFICA, type ChainId, type Instrument } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { parseBotParams } from '../definition/params.ts';
 import type { StrategyDefinitionInput } from '../definition/schema.ts';
@@ -303,12 +304,31 @@ describe('the strategy step', () => {
     expect(() => bot.step(state, off)).toThrow(StrategyEventError);
   });
 
-  it('is bound to its market on Hyperliquid perps', () => {
+  it('starts its orders from the price of the venue it trades on, its signals from the candles', () => {
+    const bot = botOf();
+    const { state } = run(bot, CROSS_CLOSES.slice(0, 5));
+    const bar = barEvent(5, 104);
+    if (bar.kind !== 'bar') throw new Error('not a bar');
+    const own = only(bot.step(state, bar).intents, 'open').ticket;
+    const other = only(bot.step(state, { ...bar, price: d('105') }).intents, 'open').ticket;
+    const stopOf = (ticket: typeof own) =>
+      ticket.exits.flatMap(({ intent: { type } }) =>
+        type.kind === 'trigger' && type.trigger === 'stop' ? [type.triggerPrice] : [],
+      );
+    // The stop is 7 away from the price in both: two ATR of the candles.
+    expect([stopOf(own), stopOf(other)]).toEqual([['97'], ['98']]);
+    expect(bot.step(state, { ...bar, price: null }).intents).toEqual(bot.step(state, bar).intents);
+  });
+
+  it('is bound to its market, on the perps of a venue the app serves', () => {
     const compiled = compileStrategy(crossDefinition());
     const params = parseBotParams(compiled.definition, { market: 'ETH', budget: '1000' });
     expect(() => bindStrategy(compiled, { params, instrument: BTC_PERP, bot: null })).toThrow(InvalidBotParamsError);
     const spot = { ...BTC_PERP, kind: 'spot' as const };
     const btc = parseBotParams(compiled.definition, { market: 'BTC', budget: '1000' });
-    expect(() => bindStrategy(compiled, { params: btc, instrument: spot, bot: null })).toThrow(InvalidBotParamsError);
+    const bound = (instrument: Instrument) => () => bindStrategy(compiled, { params: btc, instrument, bot: null });
+    expect(bound(spot)).toThrow(InvalidBotParamsError);
+    expect(bound({ ...BTC_PERP, venue: PACIFICA })).not.toThrow();
+    expect(bound({ ...BTC_PERP, venue: 'venue:nowhere' as ChainId })).toThrow(InvalidBotParamsError);
   });
 });

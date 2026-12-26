@@ -114,7 +114,7 @@ describe('paper bots in the engine (Agents 4-6)', () => {
     expect(kinds(w.store)).toEqual(['opened', 'closed']);
     expect(w.store.events()[1]?.details).toMatchObject({ reason: 'stopped' });
     // Flat and stopped: no longer read.
-    await expect(w.store.bots(REF)).resolves.toEqual([]);
+    await expect(w.store.bots(REF, w.venue.venue)).resolves.toEqual([]);
   });
 
   it('tells once that its strategy was retired, and goes on trading', async () => {

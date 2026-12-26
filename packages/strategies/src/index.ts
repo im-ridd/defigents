@@ -40,7 +40,15 @@ export {
 } from './strategy/events.ts';
 export { strategyPlan, type PlannedEntry, type StrategyPlan } from './strategy/plan.ts';
 export { bindStrategy, type BotSetup, type BotStrategy, type StrategyState } from './strategy/step.ts';
-export { costModelSchema, HYPERLIQUID_BASE_COSTS, slippageBps, type CostModel } from './backtest/costs.ts';
+export {
+  costModelSchema,
+  HYPERLIQUID_BASE_COSTS,
+  PACIFICA_BASE_COSTS,
+  slippageBps,
+  venueCosts,
+  type CostModel,
+} from './backtest/costs.ts';
+export { MAX_PRICE_GAP_BPS, priceGapRefusal, SIGNAL_VENUE, signalMarket } from './strategy/signals.ts';
 export { PHASES, type BacktestCandle, type BacktestHistory, type Phase } from './backtest/history.ts';
 export {
   sharpeRatio,

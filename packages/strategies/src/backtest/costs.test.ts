@@ -1,6 +1,15 @@
-import { decimal } from '@defigents/core';
+import { decimal, HYPERLIQUID, PACIFICA, type ChainId } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import { fillPrice, HYPERLIQUID_BASE_COSTS, slippageBps, takerFee, withinWorst } from './costs.ts';
+import {
+  costModelSchema,
+  fillPrice,
+  HYPERLIQUID_BASE_COSTS,
+  PACIFICA_BASE_COSTS,
+  slippageBps,
+  takerFee,
+  venueCosts,
+  withinWorst,
+} from './costs.ts';
 import type { BacktestCandle } from './history.ts';
 
 const d = decimal;
@@ -34,6 +43,15 @@ describe('the costs of a fill', () => {
     expect(fillPrice(d('100'), 'sell', 2.5)).toBe(d('99.975'));
     expect(withinWorst(d('100.22'), d('101'), 'buy')).toBe(true);
     expect(withinWorst(d('99.975'), d('99.98'), 'sell')).toBe(false);
+  });
+
+  it('has the costs of each venue bots trade on', () => {
+    expect(venueCosts(HYPERLIQUID)).toBe(HYPERLIQUID_BASE_COSTS);
+    expect(venueCosts(PACIFICA)).toBe(PACIFICA_BASE_COSTS);
+    expect(venueCosts('venue:nowhere' as ChainId)).toBeUndefined();
+    for (const costs of [HYPERLIQUID_BASE_COSTS, PACIFICA_BASE_COSTS]) {
+      expect(costModelSchema.parse(costs)).toEqual(costs);
+    }
   });
 
   it("takes Hyperliquid's base taker fee", () => {

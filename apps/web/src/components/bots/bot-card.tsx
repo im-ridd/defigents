@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { JSX } from 'react';
 import { botHref, exitPrice } from '@/lib/bots.ts';
 import { formatAmount, formatDay, formatPrice } from '@/lib/format.ts';
+import { PERP_VENUES } from '@/lib/venues.ts';
 import { BotBadges, Result, resultPercent, WaitingFor } from './parts.tsx';
 
 function Holding({ bot }: Readonly<{ bot: BotView }>): JSX.Element | null {
@@ -68,7 +69,7 @@ export function BotCard({ bot, lab }: Readonly<{ bot: BotView; lab: boolean }>):
             {bot.strategyName} · {bot.params.market}
           </p>
           <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
-            {bot.price === null ? '' : `${formatPrice(bot.price)} now · `}
+            {PERP_VENUES[bot.venue].name} · {bot.price === null ? '' : `${formatPrice(bot.price)} now · `}
             {bot.timeframe} candles
           </p>
         </div>

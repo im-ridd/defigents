@@ -65,11 +65,26 @@ interface Run {
   readonly markets: readonly string[];
 }
 
+/**
+ * The bots that tell how a strategy goes: the ones that trade where its signals are, when there are
+ * any. The same signals on a second venue are not new evidence, and would count each trade twice.
+ */
+function evidence(bots: readonly BotView[]): readonly BotView[] {
+  const home = bots.filter((b) => b.venue === 'hyperliquid');
+  return home.length > 0 ? home : bots;
+}
+
+/** Said next to the running bots when the strategy's result leaves some of them out. */
+export function evidenceNote(running: readonly BotView[]): string | undefined {
+  if (evidence(running).length === running.length) return undefined;
+  return 'The result above counts the ones on Hyperliquid: the others follow the same signals.';
+}
+
 /** The bots that run it now; those of another workspace of the operator only as the API sums them up. */
 function runOf(strategy: OperatorStrategy, bots: readonly BotView[], now: number): Run {
   const running = botsOf(strategy, bots).filter((b) => b.status !== 'stopped');
   const live = running.some((b) => b.mode === 'live');
-  const own = running.filter((b) => (b.mode === 'live') === live);
+  const own = evidence(running.filter((b) => (b.mode === 'live') === live));
   if (own.length > 0) {
     const sum = (value: (bot: BotView) => number): number => own.reduce((total, b) => total + value(b), 0);
     return {

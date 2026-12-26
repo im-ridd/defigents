@@ -73,6 +73,11 @@ export const PERP_VENUES = {
 
 const VENUES: readonly PerpVenue[] = Object.values(PERP_VENUES);
 
+/** Reads a venue's slug from an address of the app; undefined for anything else. */
+export function venueSlug(text: string | null): AccountVenueSlug | undefined {
+  return VENUES.find((v) => v.slug === text)?.slug;
+}
+
 /** The wallet has the address the venue's accounts are on. */
 export function hasAccount(venue: PerpVenue, wallet: Pick<ManagedWalletView, PerpVenue['account']>): boolean {
   return wallet[venue.account] !== null;

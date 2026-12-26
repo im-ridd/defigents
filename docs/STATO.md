@@ -397,7 +397,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    a mano ([ADR 0051](adr/0051-ordini-su-pacifica.md)), è in produzione dallo stesso giorno e provata con i primi ordini
    veri. In produzione dallo stesso giorno, da provare con ordini veri: la 8-4c, che corregge ciò che la prova ha mostrato (take profit di *Protect*, tetto
    di 20 USDC, guardia della liquidazione secondo la leva), e la 8-4d, apertura e gestione come sui DEX su Hyperliquid e Pacifica
-   ([ADR 0053](adr/0053-ordini-in-attesa-a-un-altro-prezzo.md)). Poi la 8-5, i bot. Sostituisce la 5-3 di Agents 5.
+   ([ADR 0053](adr/0053-ordini-in-attesa-a-un-altro-prezzo.md)). Sviluppata il 2026-12-26 e da mettere in
+   produzione: la 8-5a, bot in paper su Pacifica con i segnali di Hyperliquid ([ADR 0054](adr/0054-bot-su-piu-dex.md)). Poi la 8-5b, i
+   bot live su Pacifica, dopo il primo bot live su Hyperliquid. Sostituisce la 5-3 di Agents 5.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

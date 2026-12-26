@@ -10,7 +10,7 @@ import {
 } from '@defigents/core';
 import { raiseAlert, schema, withTenant, type Database, type Transaction } from '@defigents/db';
 import { mandateNotional, type MandateUse } from '@defigents/strategies';
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { orderTypeSchema } from '../order-type.ts';
 import type { OrderOrigin, VenueScope, WalletRef } from '../store.ts';
@@ -142,7 +142,7 @@ export class PostgresBotStore implements BotStore {
     this.#db = db;
   }
 
-  async bots(ref: WalletRef): Promise<StoredBot[]> {
+  async bots(ref: WalletRef, venue: ChainId): Promise<StoredBot[]> {
     const rows = await withTenant(this.#db, ref, (tx) =>
       tx
         .select({
@@ -161,7 +161,11 @@ export class PostgresBotStore implements BotStore {
         .from(bots)
         .leftJoin(botState, eq(botState.botId, bots.id))
         .where(
-          and(eq(bots.walletId, ref.walletId), or(ne(bots.status, 'stopped'), STOPPED_WITH_POSITION, STOPPING_LIVE)),
+          and(
+            eq(bots.walletId, ref.walletId),
+            like(bots.market, `${venue}/%`),
+            or(ne(bots.status, 'stopped'), STOPPED_WITH_POSITION, STOPPING_LIVE),
+          ),
         ),
     );
     return rows.map((r) => ({ ...r, mode: modeOf(r.mode), status: statusOf(r.status), state: r.state ?? null }));

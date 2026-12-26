@@ -1,13 +1,13 @@
 import {
   compareDecimals,
   decimal,
-  HYPERLIQUID,
   multiplyDecimals,
   perpAssetId,
   type AssetId,
   type DecimalString,
   type Instrument,
   type RiskLimits,
+  type TradingVenue,
 } from '@defigents/core';
 import {
   bindStrategy,
@@ -18,6 +18,7 @@ import {
   newPaperBot,
   PaperBot,
   parseBotParams,
+  signalMarket,
   type BacktestCandle,
   type BotParams,
   type BotStrategy,
@@ -53,12 +54,17 @@ interface BotBase {
   readonly id: string;
   status: BotStatus;
   readonly createdAt: number;
+  /** The market it trades. */
   readonly market: AssetId;
+  /** The market whose candles it decides on: the same coin where the signals are (ADR 0054). */
+  readonly signals: AssetId;
   readonly timeframe: Timeframe;
   readonly barMs: number;
   readonly compiled: CompiledStrategy;
   readonly params: BotParams;
   readonly instrument: Instrument;
+  /** Why no position is opened on its market now (too little is traded there); null when one may. Read again now and then. */
+  closeOnly: string | null;
   readonly limits: RiskLimits;
   /** Since when the engine follows the live prices without a gap; null while it does not. */
   watchedFrom: number | null;
@@ -163,6 +169,8 @@ function least(value: DecimalString, cap: DecimalString | undefined): DecimalStr
 }
 
 export interface LoadContext {
+  /** The venue it trades on. */
+  readonly venue: TradingVenue;
   readonly costs: CostModel;
   readonly instrumentOf: (market: AssetId) => Promise<Instrument | undefined>;
   readonly engine: EngineLimits;
@@ -220,10 +228,10 @@ export class BotMarketGoneError extends Error {}
 export async function runningBot(row: StoredBot, context: LoadContext): Promise<RunningBot> {
   const compiled = catalogStrategy(row.strategy, row.version);
   const params = parseBotParams(compiled.definition, row.params);
-  const market = perpAssetId(HYPERLIQUID, params.market);
+  const market = perpAssetId(context.venue.venue, params.market);
   const instrument = await context.instrumentOf(market);
   if (instrument === undefined || market !== row.market) {
-    throw new BotMarketGoneError(`${params.market} is not a perp of the venue any more`);
+    throw new BotMarketGoneError(`${params.market} is not a perp of ${context.venue.name} any more`);
   }
   const strategy = bindStrategy(compiled, { params, instrument, bot: row.id });
   const leverage = botLeverage(compiled.definition, params, instrument);
@@ -233,11 +241,13 @@ export async function runningBot(row: StoredBot, context: LoadContext): Promise<
     status: row.status,
     createdAt: row.createdAt.getTime(),
     market,
+    signals: signalMarket(params.market),
     timeframe: compiled.definition.timeframe,
     barMs: timeframeMs(compiled.definition.timeframe),
     compiled,
     params,
     instrument,
+    closeOnly: instrument.closeOnly ?? null,
     watchedFrom: null,
     lastCandle: null,
     equityHour: Number.NEGATIVE_INFINITY,

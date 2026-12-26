@@ -35,6 +35,8 @@ export interface BarInput {
    * on its high and low first.
    */
   readonly unwatched: boolean;
+  /** The price now where the bot trades, when the candles are another venue's (`StrategyEvent`). */
+  readonly price?: DecimalString | null | undefined;
 }
 
 export interface BarOutcome {
@@ -85,7 +87,7 @@ export class PaperBot {
    * positions closed since the last bar, then the strategy's step at the close.
    */
   bar(input: BarInput): BarOutcome {
-    const { candle, regimes } = input;
+    const { candle, regimes, price } = input;
     const trades: BotTrade[] = [];
     if (input.unwatched) this.#record(this.#book.candle(candle), trades);
     const barMs = timeframeMs(this.#setup.strategy.compiled.definition.timeframe);
@@ -95,8 +97,8 @@ export class PaperBot {
       this.#strategy = strategy.step(this.#strategy, { kind: 'position-closed', at, result }).state;
     }
     this.#closed = [];
-    const account = this.#book.account(candle.close, at);
-    const step = strategy.step(this.#strategy, { kind: 'bar', bar: barOf(candle), regimes, account });
+    const account = this.#book.account(price ?? candle.close, at);
+    const step = strategy.step(this.#strategy, { kind: 'bar', bar: barOf(candle), regimes, account, price });
     this.#strategy = step.state;
     return { step, trades };
   }

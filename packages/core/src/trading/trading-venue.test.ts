@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
 import { PACIFICA_DEPOSITS } from './pacifica.ts';
 import { decimal } from '../decimal.ts';
+import type { AssetId } from '../ids/caip.ts';
+import { perpAssetId } from '../smart-money/model.ts';
 import {
   HYPERLIQUID_VENUE,
   openingLimit,
@@ -9,6 +11,7 @@ import {
   TRADING_VENUES,
   venueAccount,
   venueDepositRoute,
+  venueOfMarket,
 } from './trading-venue.ts';
 
 const EVM = '0xAbC0000000000000000000000000000000000001';
@@ -38,6 +41,16 @@ describe('trading venues', () => {
   it('has no account for a wallet without that address', () => {
     expect(venueAccount(HYPERLIQUID_VENUE, { evmAddress: null, solanaAddress: SOLANA })).toBeNull();
     expect(venueAccount(PACIFICA_VENUE, { evmAddress: EVM, solanaAddress: null })).toBeNull();
+  });
+
+  it('knows the venue of a perp from its id, and of nothing else', () => {
+    for (const venue of TRADING_VENUES) expect(venueOfMarket(perpAssetId(venue.venue, 'BTC'))).toBe(venue);
+    expect(venueOfMarket('eip155:1/slip44:60' as AssetId)).toBeUndefined();
+  });
+
+  it('lets bots trade real funds only where they were tried', () => {
+    expect(HYPERLIQUID_VENUE.botModes).toEqual(['paper', 'live']);
+    expect(PACIFICA_VENUE.botModes).toEqual(['paper']);
   });
 
   it('gives the way to deposit only where there is one', () => {

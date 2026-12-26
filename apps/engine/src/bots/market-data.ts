@@ -1,7 +1,5 @@
 import {
-  HYPERLIQUID,
   MARKET_CANDLE_MS,
-  perpAssetId,
   regimeSeries,
   type AssetId,
   type DecimalString,
@@ -10,14 +8,15 @@ import {
   type MarketCandleProvider,
   type RegimePoint,
 } from '@defigents/core';
-import type { BacktestCandle } from '@defigents/strategies';
+import { signalMarket, type BacktestCandle } from '@defigents/strategies';
 import { CandleFeed, type FeedSeries } from '../candle-feed.ts';
 
 /**
  * The market data of the bots (Agents 4-6), shared by every bot of the engine: the closed candles
  * of each market and timeframe a bot follows (the stored history for the warm-up, then the venue's
  * candles as they close, through the candle feed), the daily candles for the regime, and the
- * funding rates the venue paid.
+ * funding rates each venue paid. The candles are those of the signals, the same whatever venue the bot
+ * trades on (ADR 0054).
  */
 
 const HOUR = 3_600_000;
@@ -47,7 +46,8 @@ export interface MarketDataOptions {
   readonly history: CandleHistory;
   /** The venue's candles: what closed since the stored history. */
   readonly venue: MarketCandleProvider;
-  readonly funding: FundingHistoryProvider;
+  /** The funding of every venue bots trade on. */
+  readonly funding: readonly FundingHistoryProvider[];
   readonly now: () => number;
   readonly onError?: (what: string, error: unknown) => void;
   /** A series has a hole: its indicators go on without those candles. */
@@ -89,7 +89,7 @@ export class BotMarketData {
    * a bot); with it the daily candles of the market and of BTC, for the regime.
    */
   async follow(market: AssetId, interval: MarketCandleInterval, bars: number): Promise<void> {
-    const btc = perpAssetId(HYPERLIQUID, 'BTC');
+    const btc = signalMarket('BTC');
     const days = Math.ceil((this.#options.now() - HISTORY_START) / MARKET_CANDLE_MS['1d']);
     await this.#ensure(market, '1d', days);
     if (market !== btc) await this.#ensure(btc, '1d', days);
@@ -184,7 +184,7 @@ export class BotMarketData {
 
   /** The regimes known from the daily closes of the market and of BTC. */
   regimes(market: AssetId): { readonly market: readonly RegimePoint[]; readonly btc: readonly RegimePoint[] } {
-    const btc = perpAssetId(HYPERLIQUID, 'BTC');
+    const btc = signalMarket('BTC');
     return { market: this.#regimeOf(market), btc: this.#regimeOf(btc) };
   }
 
@@ -201,7 +201,7 @@ export class BotMarketData {
   }
 
   /**
-   * The funding rates the venue paid for the market from `from` (an hour start), by hour. Read from
+   * The funding rates its venue paid for the market from `from` (an hour start), by hour. Read from
    * the venue at most once a minute per market; an hour not paid yet is simply missing.
    */
   async fundingRates(market: AssetId, from: number): Promise<ReadonlyMap<number, DecimalString>> {
@@ -214,12 +214,9 @@ export class BotMarketData {
     cache.readAt = now;
     const start = Math.max(from, lastEnded - (FUNDING_HOURS - 1) * HOUR);
     try {
-      const rates = await this.#options.funding.fundingHistory({
-        market,
-        from: new Date(start),
-        to: new Date(lastEnded),
-      });
-      for (const rate of rates) cache.rates.set(rate.at.getTime(), rate.rate);
+      const paid = this.#options.funding.find((provider) => provider.supports(market));
+      const window = { market, from: new Date(start), to: new Date(lastEnded) };
+      for (const rate of (await paid?.fundingHistory(window)) ?? []) cache.rates.set(rate.at.getTime(), rate.rate);
     } catch (error) {
       this.#options.onError?.(`funding ${market}`, error);
     }

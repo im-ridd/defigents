@@ -1,6 +1,6 @@
 'use client';
 
-import type { BotMode, BotsResponse, BotStrategy } from '@defigents/api-contract';
+import type { AccountVenueSlug, BotMode, BotsResponse, BotStrategy } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useState, type JSX, type SubmitEvent } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
@@ -12,28 +12,24 @@ import {
   capWarning,
   liveTerms,
   marketChoices,
+  modeNote,
+  noWalletNote,
   riskNote,
   startDraft,
+  venueChoices,
+  venueFor,
   withMode,
   type StartDraft,
 } from '@/lib/start-bot.ts';
 import { strategyKey, type StartChoice } from '@/lib/strategies.ts';
+import { PERP_VENUES } from '@/lib/venues.ts';
 import { Choices, WIDE } from './choices.tsx';
 import { Select } from './select.tsx';
 import { useAction } from './use-action.ts';
 import { WalletFunds } from './wallet-funds.tsx';
 
 /** Why no wallet can take another bot of a mode. */
-const NO_ROOM: Readonly<Record<BotMode, string>> = {
-  paper: 'No managed wallet has room for another paper bot: stop one, or add a wallet.',
-  live: 'A live bot needs a managed wallet of its own, and none is free: stop a live bot, or add a wallet.',
-};
-
 const MODE_LABEL: Readonly<Record<BotMode, string>> = { paper: 'Paper', live: 'Live' };
-const MODE_NOTE: Readonly<Record<BotMode, string>> = {
-  paper: 'Follows the real market with simulated money.',
-  live: 'Trades real USDC on Hyperliquid.',
-};
 const RISK_OPTIONS = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
@@ -81,13 +77,37 @@ function LiveTermsNote({
   );
 }
 
+/** The DEX the bot trades on; nothing to choose where only one allows the mode. */
+function VenueChoice({
+  venues,
+  value,
+  onChange,
+}: Readonly<{
+  venues: readonly AccountVenueSlug[];
+  value: AccountVenueSlug;
+  onChange: (venue: AccountVenueSlug) => void;
+}>): JSX.Element | null {
+  if (venues.length < 2) return null;
+  return (
+    <Toggle
+      label="DEX"
+      options={venues.map((slug) => ({ value: slug, label: PERP_VENUES[slug].name }))}
+      value={value}
+      onChange={onChange}
+      className={WIDE}
+    />
+  );
+}
+
 /** A wallet with room for the bot; for a live one, with what it holds on the venue. */
 function WalletChoice({
   tenantId,
   wallets,
   value,
   mode,
+  venue,
   budget,
+  none,
   onWallets,
   onChange,
 }: Readonly<{
@@ -95,14 +115,17 @@ function WalletChoice({
   wallets: BotsResponse['wallets'];
   value: string;
   mode: BotMode;
+  venue: AccountVenueSlug;
   budget: string;
+  /** What to say when there is no wallet to choose. */
+  none: string;
   onWallets: (() => void) | undefined;
   onChange: (walletId: string) => void;
 }>): JSX.Element {
   if (wallets.length === 0) {
     return (
       <Alert tone="warning">
-        {NO_ROOM[mode]}{' '}
+        {none}{' '}
         <Link href="/agents?tab=wallets" onClick={() => onWallets?.()} className="font-medium underline">
           Go to wallets
         </Link>
@@ -117,7 +140,15 @@ function WalletChoice({
         options={wallets.map((w) => ({ value: w.id, label: w.name }))}
         onChange={onChange}
       />
-      {mode === 'live' ? <WalletFunds key={value} tenantId={tenantId} walletId={value} budget={budget} /> : null}
+      {mode === 'live' ? (
+        <WalletFunds
+          key={`${venue}:${value}`}
+          tenantId={tenantId}
+          walletId={value}
+          venue={PERP_VENUES[venue]}
+          budget={budget}
+        />
+      ) : null}
     </div>
   );
 }
@@ -141,10 +172,11 @@ function strategyOf(strategies: readonly BotStrategy[], key: string | undefined)
 
 /** One bot per market chosen, one after the other: if one is refused, those before it run. */
 async function startBots(tenantId: string, strategy: BotStrategy, draft: StartDraft): Promise<void> {
-  const { market, walletId, budget, risk, sides, mode } = draft;
+  const { venue, market, walletId, budget, risk, sides, mode } = draft;
   for (const one of market === ALL_MARKETS ? strategy.markets : [market]) {
     await api.startBot(tenantId, {
       walletId,
+      venue,
       strategy: strategy.id,
       version: strategy.version,
       market: one,
@@ -179,7 +211,9 @@ function StartForm({ tenantId, data, choice, lab, onWallets, onChanged, onStarte
     );
   }
   const { mode } = draft;
-  const free = wallets.filter((w) => w.free[mode]);
+  const venue = venueFor(data.venues, draft);
+  const withRoom = wallets.filter((w) => w.free[mode]);
+  const free = withRoom.filter((w) => w.venues.includes(venue));
   const walletId = free.some((w) => w.id === draft.walletId) ? draft.walletId : (free[0]?.id ?? '');
   const note = lab ? paperNote(strategy) : null;
   const set = (change: Partial<StartDraft>): void => {
@@ -187,7 +221,7 @@ function StartForm({ tenantId, data, choice, lab, onWallets, onChanged, onStarte
   };
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const start = () => startBots(tenantId, strategy, { ...draft, walletId });
+    const start = () => startBots(tenantId, strategy, { ...draft, venue, walletId });
     act(async () => {
       try {
         await (mode === 'live' ? withReauth(start) : start());
@@ -222,14 +256,23 @@ function StartForm({ tenantId, data, choice, lab, onWallets, onChanged, onStarte
             className={WIDE}
           />
         ) : null}
-        <p className="text-xs text-zinc-500">{MODE_NOTE[mode]}</p>
+        <VenueChoice
+          venues={venueChoices(data.venues, mode)}
+          value={venue}
+          onChange={(next) => {
+            set({ venue: next });
+          }}
+        />
+        <p className="text-xs text-zinc-500">{modeNote(mode, venue)}</p>
       </div>
       <WalletChoice
         tenantId={tenantId}
         wallets={free}
         value={walletId}
         mode={mode}
+        venue={venue}
         budget={draft.budget}
+        none={noWalletNote(mode, venue, withRoom.length > 0)}
         onWallets={onWallets}
         onChange={(value) => {
           set({ walletId: value });

@@ -14,7 +14,7 @@ import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant
 import { decimal, HYPERLIQUID, hyperliquidPriceRule, lotOfDecimals, perpAssetId } from '@defigents/core';
 import { bindStrategy, catalogStrategy, parseBotParams, strategyPlan, type StrategyState } from '@defigents/strategies';
 import { and, eq, isNull } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MAX_PAPER_BOTS } from '../src/agents/bots-repository.ts';
 import type { EngineWaker } from '../src/agents/trading.ts';
 import { FakeVenueGateway } from './support/fake-network.ts';
@@ -270,7 +270,13 @@ describe('bots in paper (Agents 4-6)', () => {
       'breakout v1',
       'support-resistance v1',
     ]);
-    expect(body.wallets).toEqual([{ id: wallet.id, name: 'Bots', free: { paper: true, live: true } }]);
+    expect(body.wallets).toEqual([
+      { id: wallet.id, name: 'Bots', free: { paper: true, live: true }, venues: ['hyperliquid', 'pacifica'] },
+    ]);
+    expect(body.venues).toEqual([
+      { slug: 'hyperliquid', modes: ['paper', 'live'] },
+      { slug: 'pacifica', modes: ['paper'] },
+    ]);
     expect(body.bots).toEqual([]);
   });
 
@@ -281,6 +287,8 @@ describe('bots in paper (Agents 4-6)', () => {
     expect(bot).toMatchObject({
       walletId: wallet.id,
       walletName: 'Bots',
+      // The venue of a page that does not ask for one.
+      venue: 'hyperliquid',
       strategy: 'trend-following',
       version: 1,
       strategyName: 'Trend following',
@@ -407,6 +415,42 @@ describe('bots in paper (Agents 4-6)', () => {
     expect(errorCode(await bob.get(`${bots()}/${id}/chart`))).toBe('NOT_FOUND');
     expectStatus(await alice.client.post(`${bots()}/${id}/stop`, {}), 200);
     expect((await view()).plan).toBeNull();
+  });
+
+  it('starts a paper bot on Pacifica, which decides on Hyperliquid’s candles', async () => {
+    const response = await start({ venue: 'pacifica', strategy: 'support-resistance', market: 'SOL' });
+    expectStatus(response, 200);
+    const { id } = response.body as BotView;
+    const { bot, events } = (await alice.client.get(`${bots()}/${id}`)).body as BotDetailResponse;
+    expect(bot).toMatchObject({ venue: 'pacifica', mode: 'paper', price: '100', params: { market: 'SOL' } });
+    expect(events[0]?.message).toContain('Support & resistance v1 on SOL (Pacifica)');
+    expectStatus(await alice.client.get(`${bots()}/${id}/chart`), 200);
+    expect(venue.candleReads.at(-1)).toMatchObject({ market: 'venue:hyperliquid/perp:SOL' });
+    const overview = (await alice.client.get(bots())).body as BotsResponse;
+    expect(overview.bots.find((b) => b.id === id)).toMatchObject({ venue: 'pacifica', price: '100' });
+    expectStatus(await alice.client.post(`${bots()}/${id}/stop`, {}), 200);
+  });
+
+  it('refuses on Pacifica real funds, a coin it does not list and one it only closes', async () => {
+    const refusal = async (body: Record<string, unknown>): Promise<string> => {
+      const response = await start({ venue: 'pacifica', strategy: 'support-resistance', ...body });
+      expect(errorCode(response)).toBe('BOT_STATE');
+      return (response.body as { error: { message: string } }).error.message;
+    };
+    expect(await refusal({ market: 'SOL', mode: 'live' })).toBe('Bots on Pacifica run only in paper for now');
+    expect(await refusal({ market: 'ETH' })).toBe('Pacifica does not list ETH');
+    const { listed } = venue;
+    venue.listed = listed.map((m) =>
+      m.asset === 'venue:pacifica/perp:SOL' ? { ...m, closeOnly: 'Too little is traded' } : m,
+    );
+    // The markets are read again after five seconds.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 6000 });
+    try {
+      expect(await refusal({ market: 'SOL' })).toBe('Too little is traded');
+    } finally {
+      vi.useRealTimers();
+      venue.listed = listed;
+    }
   });
 
   it('refuses parameters the strategy does not expose', async () => {

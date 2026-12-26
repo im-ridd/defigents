@@ -17,6 +17,7 @@ import {
   type ClosedPosition,
   type DecimalString,
   type OrderType,
+  type TradingVenue,
   type TrailDistance,
 } from '@defigents/core';
 import {
@@ -34,7 +35,16 @@ import {
 } from '@defigents/strategies';
 import type { Mark } from '../market.ts';
 import type { EngineOrder, EngineStore, StoredOrder, VenueScope, WalletRef } from '../store.ts';
-import { event, FRESH_MS, freshMark, recordTrade, sideWord, strategyName } from './bot-events.ts';
+import {
+  event,
+  FRESH_MS,
+  freshMark,
+  marketRefusal,
+  recordTrade,
+  sideWord,
+  strategyName,
+  tradedPrice,
+} from './bot-events.ts';
 import type { BotNotice, BotStore, FillOrder, LiveData } from './bot-store.ts';
 import type { BotMarketData } from './market-data.ts';
 import type { LiveRunning } from './running-bot.ts';
@@ -71,7 +81,9 @@ export interface LiveDeps {
   readonly bots: BotStore;
   readonly orders: EngineStore;
   readonly scope: VenueScope;
+  readonly venue: TradingVenue;
   readonly data: BotMarketData;
+  /** The price now of a market, of any venue the engine follows. */
   readonly mark: (market: AssetId) => Mark | null;
 }
 
@@ -176,7 +188,7 @@ async function followEntry(bot: LiveRunning, look: Look, ctx: LiveContext): Prom
 
 /** The trades that closed and the position that opened since the last look. */
 function observe(bot: LiveRunning, look: Look, ctx: LiveContext): void {
-  const regimes = ctx.deps.data.regimes(bot.market).market;
+  const regimes = ctx.deps.data.regimes(bot.signals).market;
   const trades = bot.live.record(look.book, {
     reasonOf: (closed, closes) => exitReason(closed, closes, look.data.orders),
     phaseOf: (at) => regimeAt(regimes, at) ?? 'unknown',
@@ -204,7 +216,7 @@ async function checkPosition(bot: LiveRunning, look: Look, ctx: LiveContext): Pr
   bot.work.mismatchSince ??= ctx.now;
   if (ctx.now - bot.work.mismatchSince < MISMATCH_MS) return false;
   const reason =
-    `Hyperliquid holds ${look.venueSize} ${bot.params.market} on this wallet, the bot's own fills ${own}: ` +
+    `${ctx.deps.venue.name} holds ${look.venueSize} ${bot.params.market} on this wallet, the bot's own fills ${own}: ` +
     'check the wallet, then resume or stop the bot';
   await pauseLive(bot, ctx, reason, 'unknown-position');
   return true;
@@ -230,7 +242,7 @@ function riskRefusal(bot: LiveRunning, intent: OpenIntent, account: BotAccount, 
     },
     bot.limits,
   );
-  return refusals.length === 0 ? null : riskRefusalText(refusals);
+  return refusals.length === 0 ? marketRefusal(bot, ctx.deps.mark, ctx.now) : riskRefusalText(refusals);
 }
 
 function entryOrders(bot: LiveRunning, intent: OpenIntent, mandateId: string, at: Date): EngineOrder[] {
@@ -379,12 +391,13 @@ async function blocked(bot: LiveRunning, block: { reason: string; message: strin
 async function stepBar(bot: LiveRunning, candle: BacktestCandle, look: Look, ctx: LiveContext): Promise<boolean> {
   const { now } = ctx;
   const closeAt = candle.start.getTime() + bot.barMs;
-  const regimes = ctx.deps.data.regimes(bot.market);
+  const regimes = ctx.deps.data.regimes(bot.signals);
   const account = bot.live.account(look.book, look.mark?.price ?? candle.close, now);
   const step = bot.live.bar(
     candle,
     { market: regimeAt(regimes.market, closeAt), btc: regimeAt(regimes.btc, closeAt) },
     account,
+    tradedPrice(bot, ctx.deps.mark, closeAt, now),
   );
   bot.lastCandle = candle;
   bot.unsaved.changed = true;
@@ -404,7 +417,7 @@ async function stepBar(bot: LiveRunning, candle: BacktestCandle, look: Look, ctx
 }
 
 async function stepBars(bot: LiveRunning, look: Look, ctx: LiveContext): Promise<boolean> {
-  const candles = ctx.deps.data.candlesAfter(bot.market, bot.timeframe, bot.live.lastBar());
+  const candles = ctx.deps.data.candlesAfter(bot.signals, bot.timeframe, bot.live.lastBar());
   let acted = false;
   for (const candle of candles) {
     if (candle.start.getTime() + bot.barMs > ctx.now) break;
@@ -500,7 +513,7 @@ function markEquity(bot: LiveRunning, look: Look, now: number): void {
 function due(bot: LiveRunning, ctx: LiveContext): boolean {
   if (ctx.now >= bot.work.lookAt) return true;
   if (bot.status !== 'running') return false;
-  const [next] = ctx.deps.data.candlesAfter(bot.market, bot.timeframe, bot.live.lastBar());
+  const [next] = ctx.deps.data.candlesAfter(bot.signals, bot.timeframe, bot.live.lastBar());
   return next !== undefined && next.start.getTime() + bot.barMs <= ctx.now;
 }
 

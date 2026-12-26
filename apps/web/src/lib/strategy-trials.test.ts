@@ -1,6 +1,6 @@
 import type { BotView, OperatorStrategy } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { backtestPace, strategyTrial } from './strategy-trials.ts';
+import { backtestPace, evidenceNote, strategyTrial } from './strategy-trials.ts';
 import { progressShare, progressText, statusText } from './trials.ts';
 
 const NOW = Date.parse('2026-12-26T12:00:00.000Z');
@@ -49,6 +49,7 @@ const BOT: BotView = {
   id: '00000000-0000-4000-8000-000000000001',
   walletId: '00000000-0000-4000-8000-000000000002',
   walletName: 'Bots',
+  venue: 'hyperliquid',
   strategy: 'breakout',
   version: 1,
   strategyName: 'Breakout',
@@ -124,6 +125,14 @@ describe('a strategy under test', () => {
     // No backtest on that market: no guess of the time.
     expect(trial.missing).toBe('27 more days and 9 more closed trades.');
     expect(statusText(trial)).toBe('3 of 30 days · 1 of 10 trades to decide');
+  });
+
+  it('does not count the same signals twice when a copy trades on another DEX', () => {
+    const copy: BotView = { ...BOT, venue: 'pacifica', result: '7', trades: 1 };
+    expect(strategyTrial(STRATEGY, [BOT, copy], NOW)).toEqual(strategyTrial(STRATEGY, [BOT], NOW));
+    expect(strategyTrial(STRATEGY, [copy], NOW).result?.value).toBe(7);
+    expect(evidenceNote([BOT, copy])).toContain('counts the ones on Hyperliquid');
+    expect([evidenceNote([BOT]), evidenceNote([copy]), evidenceNote([])]).toEqual([undefined, undefined, undefined]);
   });
 
   it('says when nothing runs, and what is wrong', () => {

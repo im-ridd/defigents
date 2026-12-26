@@ -50,6 +50,8 @@ const Price = z.object({
 });
 /** A candle made of trades; `t` is when it starts. */
 const Candle = z.object({ t: z.number().int().positive(), o: Decimal, h: Decimal, l: Decimal, c: Decimal });
+/** The rate paid at an hour, for one hour, as a ratio of the position; `created_at` is when. */
+const FundingPaid = z.object({ funding_rate: Decimal, created_at: z.number().int().positive() });
 /** A change of the balance that is no trade: `deposit`, `withdraw`, a transfer between accounts… */
 const BalanceEvent = z.object({ amount: Decimal, event_type: z.string(), created_at: z.number().int().positive() });
 const ValuePoint = z.object({ account_equity: Decimal, timestamp: z.number().int().positive() });
@@ -62,6 +64,7 @@ export type RawMarketSettings = z.infer<typeof MarketSettings>;
 export type RawMarket = z.infer<typeof Market>;
 export type RawPrice = z.infer<typeof Price>;
 export type RawCandle = z.infer<typeof Candle>;
+export type RawFundingPaid = z.infer<typeof FundingPaid>;
 export type RawBalanceEvent = z.infer<typeof BalanceEvent>;
 export type RawValuePoint = z.infer<typeof ValuePoint>;
 
@@ -152,6 +155,18 @@ export class PacificaApi {
       schema: answer(z.array(Candle)),
       what: 'candles',
       credits: PACIFICA_CREDITS.candles,
+    });
+    return data;
+  }
+
+  /** The market's latest funding rates, one an hour, the newest first. */
+  async fundingRates(symbol: string, limit: number): Promise<RawFundingPaid[]> {
+    const { data } = await this.#reader.read({
+      path: '/funding_rate/history',
+      query: { symbol, limit },
+      schema: answer(z.array(FundingPaid)),
+      what: 'funding history',
+      credits: PACIFICA_CREDITS.history,
     });
     return data;
   }

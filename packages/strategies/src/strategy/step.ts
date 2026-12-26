@@ -2,7 +2,7 @@ import {
   compareDecimals,
   decimal,
   decimalFromNumber,
-  HYPERLIQUID,
+  TRADING_VENUES,
   type DecimalString,
   type Instrument,
 } from '@defigents/core';
@@ -79,8 +79,8 @@ function quiet(state: StrategyState, signals: Signals = NO_SIGNALS): Result {
 
 function checkSetup(compiled: CompiledStrategy, setup: BotSetup): void {
   const { instrument, params } = setup;
-  if (instrument.venue !== HYPERLIQUID || instrument.kind !== 'perp') {
-    throw new InvalidBotParamsError('This strategy trades Hyperliquid perps');
+  if (instrument.kind !== 'perp' || !TRADING_VENUES.some((v) => v.venue === instrument.venue)) {
+    throw new InvalidBotParamsError('This strategy trades perps of a venue the app serves');
   }
   if (instrument.symbol !== params.market || !compiled.definition.params.markets.includes(params.market)) {
     throw new InvalidBotParamsError(`The market ${instrument.symbol} is not the bot's`);
@@ -221,7 +221,8 @@ function onBar(bound: Bound, state: StrategyState, event: Extract<StrategyEvent,
     : NO_SIGNALS;
   const next: StrategyState = { ...state, lastBar: bar.time, series, previous: snapshot, counters };
   if (!ready) return quiet(next);
-  const decision: Decision = { close: decimalFromNumber(bar.close), values: snapshot, now: bar.time + bound.barMs };
+  const price = event.price ?? decimalFromNumber(bar.close);
+  const decision: Decision = { price, values: snapshot, now: bar.time + bound.barMs };
   return decide(bound, next, account, decision, signals);
 }
 

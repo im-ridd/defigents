@@ -1,6 +1,6 @@
 import type { DecimalString } from '../decimal.ts';
 import { compareDecimals } from '../decimal-math.ts';
-import type { ChainId } from '../ids/caip.ts';
+import type { AssetId, ChainId } from '../ids/caip.ts';
 import { HYPERLIQUID } from '../smart-money/model.ts';
 import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
 import { PACIFICA } from './instrument.ts';
@@ -29,6 +29,11 @@ export interface TradingVenue {
    * for a venue still on trial (Agents 8). Null when only the platform's cap holds.
    */
   readonly openingCap: DecimalString | null;
+  /**
+   * How a bot may trade there (ADR 0054): with real funds only where bots were tried with them. In
+   * paper it needs nothing but the venue's prices.
+   */
+  readonly botModes: readonly ('paper' | 'live')[];
 }
 
 export const HYPERLIQUID_VENUE: TradingVenue = {
@@ -37,6 +42,7 @@ export const HYPERLIQUID_VENUE: TradingVenue = {
   name: 'Hyperliquid',
   accountFamily: 'eip155',
   openingCap: null,
+  botModes: ['paper', 'live'],
 };
 
 export const PACIFICA_VENUE: TradingVenue = {
@@ -46,9 +52,15 @@ export const PACIFICA_VENUE: TradingVenue = {
   accountFamily: 'solana',
   // It was 20 USDC until the first real orders were found again by our id (2026-12-25, ADR 0051).
   openingCap: null,
+  botModes: ['paper'],
 };
 
 export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE];
+
+/** The venue a perp is traded on, from its id; undefined for any other asset. */
+export function venueOfMarket(market: AssetId): TradingVenue | undefined {
+  return TRADING_VENUES.find((v) => market.startsWith(`${v.venue}/perp:`));
+}
 
 /** The most an order that opens risk may be worth on the venue: the platform's cap, or its own where it is lower. */
 export function openingLimit({ openingCap }: TradingVenue, platform: DecimalString): DecimalString {

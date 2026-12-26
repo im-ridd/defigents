@@ -1,4 +1,5 @@
 import type {
+  AccountVenueSlug,
   BacktestStrategy,
   BotMode,
   BotView,
@@ -7,6 +8,7 @@ import type {
   StrategyStage,
 } from '@defigents/api-contract';
 import { percentFormat, percentOf } from './pnl.ts';
+import { venueSlug } from './venues.ts';
 
 /** What the Lab says of a strategy's version: its stage, what comes next, how its bots did. */
 
@@ -91,6 +93,7 @@ export interface StartChoice {
   /** `strategyKey` of the version. */
   readonly strategy: string;
   readonly mode?: BotMode | undefined;
+  readonly venue?: AccountVenueSlug | undefined;
   readonly walletId?: string | undefined;
   readonly market?: string | undefined;
   readonly budget?: string | undefined;
@@ -109,6 +112,7 @@ export function switchHref(bot: BotView, version: number, lab: boolean): string 
   const query = new URLSearchParams({
     start: strategy,
     mode: bot.mode,
+    venue: bot.venue,
     wallet: bot.walletId,
     market,
     budget,
@@ -128,6 +132,7 @@ export function startChoice(query: Pick<URLSearchParams, 'get'>): StartChoice | 
   return {
     strategy,
     mode: mode === 'live' || mode === 'paper' ? mode : undefined,
+    venue: venueSlug(query.get('venue')),
     walletId: text('wallet'),
     market: text('market'),
     budget: text('budget'),

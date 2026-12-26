@@ -52,13 +52,7 @@ function hourly(options: { readonly storedTo: number; readonly now: number; read
       },
     },
     venue,
-    funding: {
-      id: 'fake-funding',
-      venue: 'hyperliquid',
-      maxHours: 500,
-      supports: () => true,
-      fundingHistory: () => Promise.resolve([]),
-    },
+    funding: [],
     now: () => world.now,
     onMissing: (missing) => world.gaps.push(missing),
   });

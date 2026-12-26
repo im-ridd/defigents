@@ -1,4 +1,4 @@
-import { DomainError, type AssetId, type Instrument } from '@defigents/core';
+import { DomainError, type AssetId, type Instrument, type TradingVenue } from '@defigents/core';
 import type { CostModel } from '@defigents/strategies';
 import { errorText, log } from '../log.ts';
 import type { Mark } from '../market.ts';
@@ -18,7 +18,7 @@ import {
 } from './running-bot.ts';
 
 /**
- * The bots of one managed wallet in the engine (Agents 4-6, 4-7, ADR 0042): read from the database
+ * The bots of one managed wallet on one venue in the engine (Agents 4-6, 4-7, ADR 0042, 0054): read from the database
  * now and then and stepped at each candle close. A paper bot's position follows the live price in
  * its books every round; a live bot trades through the engine's orders. Their memory is saved after
  * every bar, fill and event, and at least every half minute while a position moves: after a restart
@@ -39,8 +39,12 @@ const RETIRED_TEXT =
 export interface BotDeps {
   readonly store: BotStore;
   readonly data: BotMarketData;
+  /** The venue they trade on, and its markets. */
+  readonly venue: TradingVenue;
   readonly instrumentOf: (market: AssetId) => Promise<Instrument | undefined>;
+  /** The price now of a market, of any venue the engine follows: the bots' own and their signals'. */
   readonly mark: (market: AssetId) => Mark | null;
+  /** What a paper fill costs on the venue. */
   readonly costs: CostModel;
   readonly engine: EngineLimits;
   /** The platform's caps on what a live bot sends (the signer's). */
@@ -95,13 +99,14 @@ export class WalletBots {
   }
 
   async #reload(now: number): Promise<void> {
-    const rows = await this.#deps.store.bots(this.#ref);
+    const rows = await this.#deps.store.bots(this.#ref, this.#deps.venue.venue);
     const ids = new Set(rows.map((r) => r.id));
     for (const id of this.#bots.keys()) if (!ids.has(id)) this.#bots.delete(id);
     for (const row of rows) {
       const found = this.#bots.get(row.id);
       if (found !== undefined) {
         found.status = row.status;
+        await this.#rules(found);
         continue;
       }
       if (now < (this.#notBefore.get(row.id) ?? 0)) continue;
@@ -109,6 +114,15 @@ export class WalletBots {
     }
     for (const row of rows) if (row.retiredUntold) await this.#tellRetired(row);
     if ([...this.#bots.values()].some((b) => b.status === 'running')) await this.#pauses(now);
+  }
+
+  /** Whether its market may still be opened; as last known while the venue does not answer. */
+  async #rules(bot: RunningBot): Promise<void> {
+    try {
+      bot.closeOnly = (await this.#deps.instrumentOf(bot.market))?.closeOnly ?? null;
+    } catch (error) {
+      log.warn('bot market not read', { botId: bot.id, error: errorText(error) });
+    }
   }
 
   /** The bot's strategy was retired: told once, in its log and, live, to the members (Agents 4-8). */
@@ -160,15 +174,16 @@ export class WalletBots {
     const deps = this.#deps;
     try {
       const bot = await runningBot(row, {
+        venue: deps.venue,
         costs: deps.costs,
         instrumentOf: deps.instrumentOf,
         engine: deps.engine,
         platform: deps.platform,
         now,
       });
-      await deps.data.follow(bot.market, bot.timeframe, bot.compiled.warmupBars);
+      await deps.data.follow(bot.signals, bot.timeframe, bot.compiled.warmupBars);
       const lastBar = bot.mode === 'paper' ? bot.paper.lastBar() : bot.live.lastBar();
-      if (lastBar !== null) bot.lastCandle = deps.data.candleAt(bot.market, bot.timeframe, lastBar);
+      if (lastBar !== null) bot.lastCandle = deps.data.candleAt(bot.signals, bot.timeframe, lastBar);
       this.#bots.set(row.id, bot);
       this.#notBefore.delete(row.id);
     } catch (error) {
@@ -188,8 +203,8 @@ export class WalletBots {
   }
 
   #live(now: number): LiveContext {
-    const { store, orders, scope, data, mark } = this.#deps;
-    return { deps: { bots: store, orders, scope, data, mark }, ref: this.#ref, now };
+    const { store, orders, scope, venue, data, mark } = this.#deps;
+    return { deps: { bots: store, orders, scope, venue, data, mark }, ref: this.#ref, now };
   }
 
   async #round(bot: RunningBot, now: number): Promise<boolean> {

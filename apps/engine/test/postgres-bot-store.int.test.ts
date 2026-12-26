@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { decimal, HYPERLIQUID, newOrder } from '@defigents/core';
+import { decimal, HYPERLIQUID, newOrder, PACIFICA, perpAssetId } from '@defigents/core';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
 import type { BotTrade } from '@defigents/strategies';
 import { eq } from 'drizzle-orm';
@@ -17,7 +17,11 @@ let ref: WalletRef;
 
 const PARAMS = { market: 'BTC', budget: '1000', risk: 'medium', sides: 'both' };
 
-async function insertBot(status: 'running' | 'stopped' = 'running', mode: 'paper' | 'live' = 'paper'): Promise<string> {
+async function insertBot(
+  status: 'running' | 'stopped' = 'running',
+  mode: 'paper' | 'live' = 'paper',
+  market: string = BTC,
+): Promise<string> {
   const id = randomUUID();
   await withTenant(handle.db, ref, (tx) =>
     tx.insert(schema.bots).values({
@@ -26,7 +30,7 @@ async function insertBot(status: 'running' | 'stopped' = 'running', mode: 'paper
       walletId: ref.walletId,
       strategy: 'trend-following',
       version: 1,
-      market: BTC,
+      market,
       params: PARAMS,
       mode,
       status,
@@ -82,7 +86,7 @@ afterAll(async () => {
 describe('PostgresBotStore', () => {
   it('reads a new bot without state, saves its memory, trades, events and equity, and stops it', async () => {
     const id = await insertBot();
-    const [bot] = await store.bots(ref);
+    const [bot] = await store.bots(ref, HYPERLIQUID);
     expect(bot).toMatchObject({ id, strategy: 'trend-following', version: 1, mode: 'paper', status: 'running' });
     expect(bot?.state).toBeNull();
 
@@ -96,7 +100,7 @@ describe('PostgresBotStore', () => {
     });
     // The same hour again replaces its point.
     await store.save(ref, id, { state, trades: [], events: [], equity: { at: hour, equity: decimal('1010') } });
-    expect((await store.bots(ref))[0]?.state).toEqual(state);
+    expect((await store.bots(ref, HYPERLIQUID))[0]?.state).toEqual(state);
 
     const read = await withTenant(handle.db, ref, async (tx) => ({
       trades: await tx.select().from(schema.botTrades).where(eq(schema.botTrades.botId, id)),
@@ -111,7 +115,7 @@ describe('PostgresBotStore', () => {
 
     await store.stop(ref, id, 'The bot cannot run: gone', null);
     await store.stop(ref, id, 'twice', null);
-    expect(await store.bots(ref)).toEqual([]);
+    expect(await store.bots(ref, HYPERLIQUID)).toEqual([]);
     const stopped = await withTenant(handle.db, ref, (tx) =>
       tx.select().from(schema.bots).where(eq(schema.bots.id, id)),
     );
@@ -119,11 +123,19 @@ describe('PostgresBotStore', () => {
     expect(stopped[0]?.stoppedAt).not.toBeNull();
   });
 
+  it('reads the bots of one venue at a time', async () => {
+    const id = await insertBot('running', 'paper', perpAssetId(PACIFICA, 'BTC'));
+    expect(await store.bots(ref, HYPERLIQUID)).toEqual([]);
+    expect((await store.bots(ref, PACIFICA)).map((b) => b.id)).toEqual([id]);
+    await store.stop(ref, id, 'done', null);
+    expect(await store.bots(ref, PACIFICA)).toEqual([]);
+  });
+
   it('keeps one live bot per wallet and paper ones beside it, and reads a stopped one while its paper position is open', async () => {
     const id = await insertBot();
     const others = [await insertBot(), await insertBot('running', 'live')];
     await expect(insertBot('running', 'live')).rejects.toThrow();
-    expect(new Set((await store.bots(ref)).map((b) => b.id))).toEqual(new Set([id, ...others]));
+    expect(new Set((await store.bots(ref, HYPERLIQUID)).map((b) => b.id))).toEqual(new Set([id, ...others]));
     for (const other of others) {
       await store.stop(ref, other, 'done', null);
       await store.save(ref, other, { state: { finished: true }, trades: [], events: [], equity: null });
@@ -137,14 +149,14 @@ describe('PostgresBotStore', () => {
     await withTenant(handle.db, ref, (tx) =>
       tx.update(schema.bots).set({ status: 'stopped', stoppedAt: new Date() }).where(eq(schema.bots.id, id)),
     );
-    expect((await store.bots(ref)).map((b) => b.id)).toEqual([id]);
+    expect((await store.bots(ref, HYPERLIQUID)).map((b) => b.id)).toEqual([id]);
     await store.save(ref, id, {
       state: { book: { ledger: { position: null } } },
       trades: [],
       events: [],
       equity: null,
     });
-    expect(await store.bots(ref)).toEqual([]);
+    expect(await store.bots(ref, HYPERLIQUID)).toEqual([]);
   });
 
   it("reads a live bot's fills, the orders they came from and its mandate's use; stops it and revokes the mandate", async () => {
@@ -210,14 +222,17 @@ describe('PostgresBotStore', () => {
 
     const notice = { stage: 'paused' as const, strategy: 'Trend following', market: 'BTC', reason: 'flatten' };
     await store.pause(ref, id, 'The wallet is being flattened', notice);
-    expect((await store.bots(ref)).find((b) => b.id === id)).toMatchObject({ status: 'paused', mode: 'live' });
+    expect((await store.bots(ref, HYPERLIQUID)).find((b) => b.id === id)).toMatchObject({
+      status: 'paused',
+      mode: 'live',
+    });
 
     await store.stop(ref, id, 'Stopped by the user', { ...notice, stage: 'stopped' });
     // A stopped live bot is still read until the engine finished stopping it.
-    expect((await store.bots(ref)).map((b) => b.id)).toEqual([id]);
+    expect((await store.bots(ref, HYPERLIQUID)).map((b) => b.id)).toEqual([id]);
     expect((await store.liveData(ref, SCOPE, { botId: id, market: BTC, since: startedAt })).mandate).toBeNull();
     await store.save(ref, id, { state: { finished: true }, trades: [], events: [], equity: null });
-    expect(await store.bots(ref)).toEqual([]);
+    expect(await store.bots(ref, HYPERLIQUID)).toEqual([]);
 
     // The alerts go to the workspace's members: this one has none, so the calls only have to succeed.
     const events = await withTenant(handle.db, ref, (tx) =>
@@ -246,7 +261,7 @@ describe('PostgresBotStore', () => {
         status: 'paused',
       }),
     );
-    const untold = async () => (await store.bots(ref)).filter((b) => b.retiredUntold);
+    const untold = async () => (await store.bots(ref, HYPERLIQUID)).filter((b) => b.retiredUntold);
     const [bot, ...rest] = await untold();
     expect(rest).toEqual([]);
     expect(bot).toMatchObject({ strategy: 'retired-one', status: 'paused' });

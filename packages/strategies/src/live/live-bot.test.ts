@@ -114,6 +114,18 @@ describe('a live bot (Agents 4-7)', () => {
     expect(state.strategy.lastBar).toBe(START + 5 * HOUR);
   });
 
+  it('prices its orders where it trades, when the candles are another venue’s', () => {
+    const s = strategy();
+    const bot = new LiveBot(newLiveBot(s, d('1000'), START), { strategy: s, budget: d('1000') });
+    const flat = liveBook(d('1000'), { fills: [], funding: [] });
+    const intents = CROSS_CLOSES.slice(0, 6).flatMap((close, i) => {
+      const account = bot.account(flat, text(close), START + (i + 1) * HOUR);
+      return bot.bar(candle(i, close), NO_REGIME, account, d('105')).intents;
+    });
+    const [open] = intents;
+    expect(open?.kind === 'open' && open.ticket.entry.type).toMatchObject({ kind: 'market', worstPrice: '106' });
+  });
+
   it('tells a position opened once', () => {
     const s = strategy();
     const bot = new LiveBot(newLiveBot(s, d('1000'), START), { strategy: s, budget: d('1000') });

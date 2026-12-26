@@ -1,5 +1,5 @@
 import type { AlertOnce } from '@defigents/db';
-import type { BotAlert, DecimalString, HistoryFill, HistoryFunding, OrderType } from '@defigents/core';
+import type { BotAlert, ChainId, DecimalString, HistoryFill, HistoryFunding, OrderType } from '@defigents/core';
 import type { BotTrade, MandateUse } from '@defigents/strategies';
 import type { OrderOrigin, VenueScope, WalletRef } from '../store.ts';
 
@@ -92,10 +92,10 @@ export interface LiveDataRequest {
 
 export interface BotStore {
   /**
-   * The wallet's bots that run or are paused, the stopped paper ones whose position is still open
-   * (the engine closes it) and the stopped live ones the engine has not finished stopping.
+   * The wallet's bots on a venue that run or are paused, the stopped paper ones whose position is
+   * still open (the engine closes it) and the stopped live ones the engine has not finished stopping.
    */
-  bots(ref: WalletRef): Promise<StoredBot[]>;
+  bots(ref: WalletRef, venue: ChainId): Promise<StoredBot[]>;
   save(ref: WalletRef, botId: string, write: BotWrite): Promise<void>;
   /**
    * Stops a bot that cannot go on (its strategy or its market is gone), with the reason; a live

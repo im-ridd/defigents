@@ -28,6 +28,11 @@ export type StrategyEvent =
       /** The regime (ADR 0034) from the daily candles, `null` while unknown. */
       readonly regimes: Readonly<Record<RegimeOf, MarketRegime | null>>;
       readonly account: BotAccount;
+      /**
+       * The price now where the bot trades, when that is not the venue of the candles (ADR 0054): the
+       * orders start from it, the indicators stay on the candles. Without it they start from the close.
+       */
+      readonly price?: DecimalString | null | undefined;
     }
   /** A position of the bot closed (by any exit), with its net result: for the losing streak. */
   | { readonly kind: 'position-closed'; readonly at: number; readonly result: DecimalString };

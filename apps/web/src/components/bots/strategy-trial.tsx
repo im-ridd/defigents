@@ -31,7 +31,7 @@ import {
   type StartChoice,
   type TrackStep,
 } from '@/lib/strategies.ts';
-import { botsOf, strategyTrial } from '@/lib/strategy-trials.ts';
+import { botsOf, evidenceNote, strategyTrial } from '@/lib/strategy-trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { StrategyRuns } from './backtests.tsx';
@@ -214,6 +214,7 @@ function Bots({ bots, onStart }: Readonly<{ bots: readonly BotView[]; onStart: (
     <>
       <Card
         title={`Running bots (${String(active.length)})`}
+        description={evidenceNote(active)}
         actions={
           onStart === null ? null : (
             <Button className={SMALL} onClick={onStart}>

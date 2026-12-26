@@ -1,0 +1,231 @@
+{
+  "recordedAt": "2026-12-25T23:57:31.883Z",
+  "from": "2026-12-24T23:00:00.000Z",
+  "to": "2026-12-25T22:00:00.000Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/funding_rate/history?symbol=BTC&limit=26"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": [
+            {
+              "oracle_price": "49938.74837",
+              "bid_impact_price": "49918.503658",
+              "ask_impact_price": "49920",
+              "funding_rate": "0.00000415",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798239601916
+            },
+            {
+              "oracle_price": "49821.614716",
+              "bid_impact_price": "49787",
+              "ask_impact_price": "49788",
+              "funding_rate": "0.00000516",
+              "next_funding_rate": "0.00000415",
+              "created_at": 1798236001916
+            },
+            {
+              "oracle_price": "49399.455602",
+              "bid_impact_price": "49384",
+              "ask_impact_price": "49385.118848",
+              "funding_rate": "0.00000668",
+              "next_funding_rate": "0.00000516",
+              "created_at": 1798232401916
+            },
+            {
+              "oracle_price": "49460.475836",
+              "bid_impact_price": "49430.185379",
+              "ask_impact_price": "49434",
+              "funding_rate": "0.00000862",
+              "next_funding_rate": "0.00000668",
+              "created_at": 1798228801916
+            },
+            {
+              "oracle_price": "49486.757191",
+              "bid_impact_price": "49455.870696",
+              "ask_impact_price": "49462",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.00000862",
+              "created_at": 1798225201916
+            },
+            {
+              "oracle_price": "49396.302216",
+              "bid_impact_price": "49377",
+              "ask_impact_price": "49383.775286",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798221601916
+            },
+            {
+              "oracle_price": "49535.667224",
+              "bid_impact_price": "49509.478548",
+              "ask_impact_price": "49522",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798218001916
+            },
+            {
+              "oracle_price": "49458.994314",
+              "bid_impact_price": "49419.031357",
+              "ask_impact_price": "49426",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798214401916
+            },
+            {
+              "oracle_price": "49476.708445",
+              "bid_impact_price": "49455.08782",
+              "ask_impact_price": "49458",
+              "funding_rate": "0.00000886",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798210801916
+            },
+            {
+              "oracle_price": "49765.370443",
+              "bid_impact_price": "49741.367494",
+              "ask_impact_price": "49743.49491",
+              "funding_rate": "0.00000982",
+              "next_funding_rate": "0.00000886",
+              "created_at": 1798207201916
+            },
+            {
+              "oracle_price": "50270.571446",
+              "bid_impact_price": "50241.02293",
+              "ask_impact_price": "50251",
+              "funding_rate": "0.00000981",
+              "next_funding_rate": "0.00000982",
+              "created_at": 1798203601916
+            },
+            {
+              "oracle_price": "50341.519774",
+              "bid_impact_price": "50308.664075",
+              "ask_impact_price": "50313",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.00000981",
+              "created_at": 1798200001916
+            },
+            {
+              "oracle_price": "50417.497826",
+              "bid_impact_price": "50413",
+              "ask_impact_price": "50414.461503",
+              "funding_rate": "0.00000507",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798196401916
+            },
+            {
+              "oracle_price": "50373.85092",
+              "bid_impact_price": "50348.362534",
+              "ask_impact_price": "50353",
+              "funding_rate": "0.00000432",
+              "next_funding_rate": "0.00000507",
+              "created_at": 1798192801916
+            },
+            {
+              "oracle_price": "50070.270276",
+              "bid_impact_price": "50035",
+              "ask_impact_price": "50036.801234",
+              "funding_rate": "-0.00000458",
+              "next_funding_rate": "0.00000432",
+              "created_at": 1798189201916
+            },
+            {
+              "oracle_price": "49839.882441",
+              "bid_impact_price": "49839.842782",
+              "ask_impact_price": "49846.534747",
+              "funding_rate": "0.00000181",
+              "next_funding_rate": "-0.00000458",
+              "created_at": 1798185601916
+            },
+            {
+              "oracle_price": "49738.130853",
+              "bid_impact_price": "49708",
+              "ask_impact_price": "49710.982254",
+              "funding_rate": "0.00000672",
+              "next_funding_rate": "0.00000181",
+              "created_at": 1798182001916
+            },
+            {
+              "oracle_price": "49694.820318",
+              "bid_impact_price": "49667",
+              "ask_impact_price": "49671.681657",
+              "funding_rate": "0.00001167",
+              "next_funding_rate": "0.00000672",
+              "created_at": 1798178401916
+            },
+            {
+              "oracle_price": "49349.606856",
+              "bid_impact_price": "49330",
+              "ask_impact_price": "49331",
+              "funding_rate": "0.00001005",
+              "next_funding_rate": "0.00001167",
+              "created_at": 1798174801916
+            },
+            {
+              "oracle_price": "49372.037166",
+              "bid_impact_price": "49346.003282",
+              "ask_impact_price": "49349.154131",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.00001005",
+              "created_at": 1798171201916
+            },
+            {
+              "oracle_price": "49372.145151",
+              "bid_impact_price": "49352",
+              "ask_impact_price": "49353.076778",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798167601916
+            },
+            {
+              "oracle_price": "49552.018938",
+              "bid_impact_price": "49529",
+              "ask_impact_price": "49530.920741",
+              "funding_rate": "0.00001056",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798164001916
+            },
+            {
+              "oracle_price": "49339.43888",
+              "bid_impact_price": "49309",
+              "ask_impact_price": "49310.909393",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.00001056",
+              "created_at": 1798160401916
+            },
+            {
+              "oracle_price": "49211.938294",
+              "bid_impact_price": "49205.729067",
+              "ask_impact_price": "49212",
+              "funding_rate": "0.0000125",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798156801916
+            },
+            {
+              "oracle_price": "49055.350794",
+              "bid_impact_price": "49023",
+              "ask_impact_price": "49024",
+              "funding_rate": "0.00000707",
+              "next_funding_rate": "0.0000125",
+              "created_at": 1798153201916
+            },
+            {
+              "oracle_price": "48596.937542",
+              "bid_impact_price": "48568.095978",
+              "ask_impact_price": "48573",
+              "funding_rate": "0.00000822",
+              "next_funding_rate": "0.00000707",
+              "created_at": 1798149601916
+            }
+          ],
+          "next_cursor": "1111kp15q",
+          "has_more": true
+        }
+      }
+    }
+  ]
+}

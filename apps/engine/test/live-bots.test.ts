@@ -250,7 +250,7 @@ describe('live bots in the engine (Agents 4-7)', () => {
     expect(w.store.writes.at(-1)?.state).toMatchObject({ finished: true });
     expect(w.store.writes.flatMap((x) => x.trades)).toEqual([expect.objectContaining({ reason: 'stopped' })]);
     // Finished, it is no longer read.
-    expect(await w.store.bots(REF)).toEqual([]);
+    expect(await w.store.bots(REF, w.venue.venue)).toEqual([]);
   });
 
   it('cancels only its entries when stopped without closing, and leaves the position to its exits', async () => {

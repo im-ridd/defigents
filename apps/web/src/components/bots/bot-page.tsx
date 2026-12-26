@@ -14,6 +14,7 @@ import { LAB_HREF } from '@/lib/trials.ts';
 import { strategyTrialHref } from '@/lib/strategies.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { PERP_VENUES } from '@/lib/venues.ts';
 import { BotActions, MandateNotice } from './bot-actions.tsx';
 import { BotChart } from './bot-chart.tsx';
 import { BotLog } from './bot-log.tsx';
@@ -72,8 +73,9 @@ function Header({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
           {bot.strategyName} · {params.market} <BotBadges bot={bot} />
         </h1>
         <p className="mt-1 text-sm text-zinc-400">
-          {bot.walletName} · budget {formatAmount(params.budget)} USDC · {params.risk} risk ·{' '}
-          {params.sides === 'both' ? 'long and short' : `${params.sides} only`} · started {formatAgo(bot.createdAt)}
+          {bot.walletName} · {PERP_VENUES[bot.venue].name} · budget {formatAmount(params.budget)} USDC · {params.risk}{' '}
+          risk · {params.sides === 'both' ? 'long and short' : `${params.sides} only`} · started{' '}
+          {formatAgo(bot.createdAt)}
         </p>
         {/* A flat bot says it below, where it would wait for its entries. */}
         {bot.reason === null || bot.position === null ? null : (
@@ -118,7 +120,7 @@ function Detail({
       {canManage ? <BotActions tenantId={tenantId} bot={bot} onChanged={onChanged} /> : null}
       <Card
         title={bot.position === null ? 'What it waits for' : 'Its position'}
-        description={`${marketNow(bot)}. It decides when each ${bot.timeframe} candle closes.`}
+        description={`${marketNow(bot)}. ${decidesNote(bot)}`}
       >
         <div className="space-y-4">
           {bot.position === null ? <WaitingFor bot={bot} /> : <PositionTiles bot={bot} />}
@@ -134,7 +136,7 @@ function Detail({
         )}
       </Card>
       {bot.mode === 'live' ? (
-        <Card title="Orders" description="What it sent to Hyperliquid.">
+        <Card title="Orders" description={`What it sent to ${PERP_VENUES[bot.venue].name}.`}>
           {/* Nothing to cancel or move from here: the wallet's page does it. */}
           <OrdersList orders={data.orders} actions={undefined} />
         </Card>
@@ -157,6 +159,12 @@ function capitalNote({ equity }: BotView): string {
 function marketNow(bot: BotView): string {
   const { market } = bot.params;
   return bot.price === null ? market : `${market} at ${formatPrice(bot.price)}`;
+}
+
+/** Every bot decides on Hyperliquid's candles (ADR 0054): said where it trades elsewhere. */
+function decidesNote({ venue, timeframe }: BotView): string {
+  const candle = venue === 'hyperliquid' ? `${timeframe} candle` : `${timeframe} candle of Hyperliquid`;
+  return `It decides when each ${candle} closes.`;
 }
 
 function tradesNote({ trades }: BotDetailResponse): string | undefined {

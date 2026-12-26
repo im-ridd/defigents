@@ -5,6 +5,7 @@ import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, cn } from '@/components/ui.tsx';
 import { signedUsd } from '@/lib/format.ts';
+import { PERP_VENUES } from '@/lib/venues.ts';
 import { useAction } from './use-action.ts';
 
 function Choice({
@@ -85,7 +86,7 @@ export function StopSheet({
             />
             <Choice
               title="Leave the position open"
-              text="Its stop stays on Hyperliquid. You follow it from the wallet’s page."
+              text={`Its stop stays on ${PERP_VENUES[bot.venue].name}. You follow it from the wallet’s page.`}
               checked={!close}
               onPick={() => {
                 setClose(false);

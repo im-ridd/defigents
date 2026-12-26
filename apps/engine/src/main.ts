@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
-import { HYPERLIQUID_VENUE, PACIFICA_VENUE, type AssetId } from '@defigents/core';
+import { HYPERLIQUID_VENUE, PACIFICA_VENUE, venueOfMarket, type AssetId } from '@defigents/core';
 import { claimEngineLeases, createDatabase, releaseEngineLeases } from '@defigents/db';
 import { AGENTS_QUEUE, ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
-import { costModelSchema, HYPERLIQUID_BASE_COSTS } from '@defigents/strategies';
+import { venueCosts } from '@defigents/strategies';
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
 import type { BotMarketData } from './bots/market-data.ts';
 import { PostgresBotStore } from './bots/postgres-bot-store.ts';
 import { WalletBots, type BotDeps } from './bots/wallet-bots.ts';
 import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './config.ts';
-import { hyperliquidBotData, hyperliquidParts } from './hyperliquid.ts';
+import { botMarketData, hyperliquidParts } from './hyperliquid.ts';
 import { errorText, log } from './log.ts';
 import { pacificaParts } from './pacifica.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
@@ -101,6 +101,29 @@ function swapWork(swapper: SwapExecutor): WalletWork {
   };
 }
 
+/** What the bots that trade on a desk's venue run on; undefined where bots do not trade. */
+function botDepsOf(desk: VenueDesk, shared: Pick<BotDeps, 'store' | 'data' | 'mark'>): BotDeps | undefined {
+  const { info, venue, instruments, limits, store: orders } = desk.deps;
+  const costs = venueCosts(info.venue);
+  if (costs === undefined) return undefined;
+  return {
+    ...shared,
+    venue: info,
+    instrumentOf: (market) => instruments.get(market),
+    costs,
+    engine: { priceBandBps: limits.priceBandBps, maxDataAgeMs: limits.maxDataAgeMs },
+    // A live bot's orders meet the same caps as the user's (the signer's): the bot refuses first, saying why.
+    platform: {
+      maxOrderNotional: limits.maxOrderNotional,
+      maxMarketExposure: limits.maxMarketExposure,
+      maxLeverage: limits.maxLeverage,
+    },
+    orders,
+    scope: { venue: venue.venue, network: venue.network },
+    now: Date.now,
+  };
+}
+
 async function main(): Promise<void> {
   let config: EngineConfig;
   try {
@@ -121,31 +144,18 @@ async function main(): Promise<void> {
   const { venue, stream, api } = hyperliquidParts(config);
   const shared = { store, signer, limits: config.manualLimits, now: () => new Date() };
   const hyperliquid = new VenueDesk({ ...shared, info: HYPERLIQUID_VENUE, venue, stream });
-  const pacifica = new VenueDesk({ ...shared, info: PACIFICA_VENUE, ...pacificaParts(config.network) });
+  const { funding: pacificaFunding, ...pacificaDesk } = pacificaParts(config.network);
+  const pacifica = new VenueDesk({ ...shared, info: PACIFICA_VENUE, ...pacificaDesk });
   /** Every venue the engine serves. */
   const desks: readonly VenueDesk[] = [hyperliquid, pacifica];
-  const { instruments, prices } = hyperliquid.deps;
-  const botData = hyperliquidBotData(config, api, database.db);
-  const botDeps: BotDeps = {
-    store: new PostgresBotStore(database.db),
-    data: botData,
-    instrumentOf: (market) => instruments.get(market),
-    mark: (market) => prices.mark(market),
-    costs: costModelSchema.parse(HYPERLIQUID_BASE_COSTS),
-    engine: { priceBandBps: config.manualLimits.priceBandBps, maxDataAgeMs: config.manualLimits.maxDataAgeMs },
-    // A live bot's orders meet the same caps as the user's (the signer's): the bot refuses first, saying why.
-    platform: {
-      maxOrderNotional: config.manualLimits.maxOrderNotional,
-      maxMarketExposure: config.manualLimits.maxMarketExposure,
-      maxLeverage: config.manualLimits.maxLeverage,
-    },
-    orders: store,
-    scope: { venue: venue.venue, network: venue.network },
-    now: Date.now,
-  };
+  const markOf = (market: AssetId) =>
+    desks.find((desk) => desk.deps.info === venueOfMarket(market))?.deps.prices.mark(market) ?? null;
+  const botData = botMarketData(config, api, database.db, [pacificaFunding]);
+  const botShared = { store: new PostgresBotStore(database.db), data: botData, mark: markOf };
+  const botDeps = new Map(desks.map((desk) => [desk, botDepsOf(desk, botShared)]));
   const swapBase = { store: new PostgresSwapStore(database.db), wallets: store, signer, now: () => new Date() };
   // Swap orders follow the perps' mids only where they are mainnet prices; elsewhere they ask quotes.
-  const mark = config.network === 'mainnet' ? (market: AssetId) => prices.mark(market) : undefined;
+  const mark = config.network === 'mainnet' ? (market: AssetId) => hyperliquid.deps.prices.mark(market) : undefined;
   const swaps = config.valkeyUrl === undefined ? undefined : swapsOf(config.valkeyUrl, swapBase, mark);
   if (!swaps) log.info('swaps off', { reason: 'VALKEY_URL is not set' });
   /** The swap work of each wallet, waited for on the way out. */
@@ -158,8 +168,8 @@ async function main(): Promise<void> {
     },
     runnersOf: (ref, leaseValid) => {
       const runners = desks.map((desk) => {
-        // Bots decide on Hyperliquid's candles and trade there only.
-        const bots = desk === hyperliquid ? new WalletBots(botDeps, ref) : undefined;
+        const deps = botDeps.get(desk);
+        const bots = deps && new WalletBots(deps, ref);
         return new WalletRunner(ref, desk.workOf(ref, bots), leaseValid, desk.deps.info.slug);
       });
       if (!swaps) return runners;

@@ -27,8 +27,9 @@ import {
 } from '@defigents/strategies';
 import { z } from 'zod';
 import type { BotRow, MandateRow } from './bots-repository.ts';
-import { tradeOrderView } from './trading-repository.ts';
 import type { VersionStanding } from './strategy-catalog.ts';
+import { tradeOrderView } from './trading-repository.ts';
+import { marketVenue } from './trading-venues.ts';
 
 /** Bots as the pages show them (Agents 4-6, 4-7): built from their rows and the memory the engine saved. */
 
@@ -36,6 +37,14 @@ import type { VersionStanding } from './strategy-catalog.ts';
 export interface ListedMarket {
   readonly instrument: Instrument;
   readonly price: DecimalString | null;
+}
+
+/** The markets of a bot: undefined when their venue does not answer or no longer lists them. */
+export interface BotMarkets {
+  /** The one it trades. */
+  readonly trades: ListedMarket | undefined;
+  /** The one whose candles it decides on: the same, unless it trades on another venue (ADR 0054). */
+  readonly signals: ListedMarket | undefined;
 }
 
 const savedPrice = z.string().transform((text) => decimal(text));
@@ -210,8 +219,9 @@ function todayResult(row: BotRow, equity: DecimalString | null, budget: string):
   return equity === null ? null : subtractDecimals(equity, decimal(row.dayStart ?? budget));
 }
 
-/** A bot as the page shows it; `market` is undefined when the venue does not answer or no longer lists it. */
-export function botView(row: BotRow, market: ListedMarket | undefined, standing: VersionStanding): BotView {
+/** A bot as the page shows it: its position at the price where it trades, its plan at the one it decides on. */
+export function botView(row: BotRow, markets: BotMarkets, standing: VersionStanding): BotView {
+  const market = markets.trades;
   const price = market?.price ?? null;
   const params = botParamsView.parse(row.params);
   const live = row.mode === 'live';
@@ -221,6 +231,7 @@ export function botView(row: BotRow, market: ListedMarket | undefined, standing:
     id: row.id,
     walletId: row.walletId,
     walletName: row.walletName,
+    venue: marketVenue(row.market).slug,
     strategy: row.strategy,
     version: row.version,
     strategyName: strategy?.definition.name ?? row.strategy,
@@ -237,7 +248,7 @@ export function botView(row: BotRow, market: ListedMarket | undefined, standing:
     position: withResult(live ? livePosition(row) : paperPosition(row.state, market?.instrument), price),
     timeframe: strategy?.definition.timeframe ?? '',
     price,
-    plan: planView(row, strategy, price, params.sides),
+    plan: planView(row, strategy, markets.signals?.price ?? null, params.sides),
     trades: row.trades,
     closeOnStop: row.closeOnStop,
     mandate: mandateView(row.mandate),

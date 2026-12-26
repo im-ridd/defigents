@@ -12,7 +12,15 @@ import {
 } from '@defigents/core';
 import type { BacktestCandle, FillAt, IntentOutcome, StrategyIntent } from '@defigents/strategies';
 import type { Mark } from '../market.ts';
-import { event, FRESH_MS, freshMark as freshOf, recordTrade, sideWord } from './bot-events.ts';
+import {
+  event,
+  FRESH_MS,
+  freshMark as freshOf,
+  marketRefusal,
+  recordTrade,
+  sideWord,
+  tradedPrice,
+} from './bot-events.ts';
 import type { BotMarketData } from './market-data.ts';
 import type { PaperRunning as RunningBot } from './running-bot.ts';
 
@@ -27,6 +35,7 @@ const ZERO = decimal('0');
 
 export interface PaperContext {
   readonly data: BotMarketData;
+  /** The price now of a market, of any venue the engine follows. */
   readonly mark: (market: AssetId) => Mark | null;
   readonly now: number;
 }
@@ -36,12 +45,15 @@ function freshMark(bot: RunningBot, context: PaperContext): Mark | null {
 }
 
 function phaseNow(bot: RunningBot, context: PaperContext): FillAt['phase'] {
-  return regimeAt(context.data.regimes(bot.market).market, context.now) ?? 'unknown';
+  return regimeAt(context.data.regimes(bot.signals).market, context.now) ?? 'unknown';
 }
 
-/** Why the risk engine refuses the entry of an `open` intent; null when it may go. */
-function refusal(bot: RunningBot, intent: Extract<StrategyIntent, { kind: 'open' }>, mark: Mark | null, now: number) {
+/** Why the entry of an `open` intent is refused, by its market or the risk engine; null when it may go. */
+function refusal(bot: RunningBot, intent: Extract<StrategyIntent, { kind: 'open' }>, context: PaperContext) {
+  const { now } = context;
   const { ledger, state } = bot.paper.book;
+  // The risk engine sees the price as it is, stale or not: it says which.
+  const mark = context.mark(bot.market);
   const reference = mark?.price ?? ledger.position?.entryPrice ?? null;
   const equity = reference === null ? ledger.cash : ledger.equity(reference);
   const position = ledger.signedSize();
@@ -61,7 +73,7 @@ function refusal(bot: RunningBot, intent: Extract<StrategyIntent, { kind: 'open'
     },
     bot.limits,
   );
-  return refusals.length === 0 ? null : riskRefusalText(refusals);
+  return refusals.length === 0 ? marketRefusal(bot, context.mark, now) : riskRefusalText(refusals);
 }
 
 function valueOf(size: DecimalString, price: DecimalString): DecimalString {
@@ -98,8 +110,7 @@ function execute(bot: RunningBot, intents: readonly StrategyIntent[], candle: Ba
   const phase = phaseNow(bot, context);
   for (const intent of intents) {
     if (intent.kind === 'open') {
-      // The risk engine sees the price as it is, stale or not: it says which.
-      const refused = refusal(bot, intent, context.mark(bot.market), now);
+      const refused = refusal(bot, intent, context);
       if (refused !== null) {
         event(bot, 'refused', `The ${intent.side} entry was refused: ${refused}`, { side: intent.side }, now);
         continue;
@@ -116,12 +127,13 @@ function execute(bot: RunningBot, intents: readonly StrategyIntent[], candle: Ba
 function stepBar(bot: RunningBot, candle: BacktestCandle, context: PaperContext): void {
   const { now } = context;
   const closeAt = candle.start.getTime() + bot.barMs;
-  const regimes = context.data.regimes(bot.market);
+  const regimes = context.data.regimes(bot.signals);
   const unwatched = bot.watchedFrom === null || candle.start.getTime() < bot.watchedFrom;
   const { step, trades } = bot.paper.bar({
     candle,
     regimes: { market: regimeAt(regimes.market, closeAt), btc: regimeAt(regimes.btc, closeAt) },
     unwatched,
+    price: tradedPrice(bot, context.mark, closeAt, now),
   });
   bot.lastCandle = candle;
   bot.unsaved.changed = true;
@@ -146,7 +158,7 @@ function stepBar(bot: RunningBot, candle: BacktestCandle, context: PaperContext)
 
 /** The candles that closed since the bot's last bar. */
 export function stepBars(bot: RunningBot, context: PaperContext): void {
-  const candles = context.data.candlesAfter(bot.market, bot.timeframe, bot.paper.lastBar());
+  const candles = context.data.candlesAfter(bot.signals, bot.timeframe, bot.paper.lastBar());
   for (const candle of candles) {
     if (candle.start.getTime() + bot.barMs > context.now) break;
     stepBar(bot, candle, context);

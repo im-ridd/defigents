@@ -56,6 +56,7 @@ describe('moving a bot to a newer version', () => {
   const bot = {
     strategy: 'trend-following',
     mode: 'live',
+    venue: 'pacifica',
     walletId: 'w-1',
     params: { market: 'ETH', budget: '250.5', risk: 'low', sides: 'long' },
   } as BotView;
@@ -70,6 +71,7 @@ describe('moving a bot to a newer version', () => {
     expect(startChoice(tab?.searchParams ?? new URLSearchParams())).toEqual({
       strategy: 'trend-following@2',
       mode: 'live',
+      venue: 'pacifica',
       walletId: 'w-1',
       market: 'ETH',
       budget: '250.5',
@@ -78,8 +80,10 @@ describe('moving a bot to a newer version', () => {
     });
   });
 
-  it('opens nothing for an address that does not ask, and ignores a mode it does not know', () => {
+  it('opens nothing for an address that does not ask, and ignores a mode or a DEX it does not know', () => {
     expect(startChoice(new URLSearchParams('tab=bots'))).toBeNull();
-    expect(startChoice(new URLSearchParams('start=breakout@1&mode=wild'))).toEqual({ strategy: 'breakout@1' });
+    expect(startChoice(new URLSearchParams('start=breakout@1&mode=wild&venue=wild'))).toEqual({
+      strategy: 'breakout@1',
+    });
   });
 });

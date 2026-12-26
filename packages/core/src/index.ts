@@ -488,6 +488,7 @@ export {
   TRADING_VENUES,
   venueAccount,
   venueDepositRoute,
+  venueOfMarket,
   type AccountFamily,
   type TradingVenue,
   type WalletAddresses,
