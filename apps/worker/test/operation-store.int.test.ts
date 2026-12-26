@@ -1,14 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import {
-  createDatabase,
-  createTelegramLinkCode,
-  dueAlerts,
-  linkTelegramChat,
-  schema,
-  withTenant,
-  withUser,
-  type DatabaseHandle,
-} from '@defigents/db';
+import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
+import { telegramMember, type TelegramMember } from '@defigents/db/testing/telegram';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PostgresOperationStore } from '../src/operation-store.ts';
@@ -17,15 +9,21 @@ let handle: DatabaseHandle;
 let store: PostgresOperationStore;
 let tenantId: string;
 let walletId: string;
-let userId: string;
+let member: TelegramMember;
 
-async function operation(status: 'preparing' | 'sent', txHash: string | null, amount?: string): Promise<string> {
+async function operation(
+  status: 'preparing' | 'sent',
+  txHash: string | null,
+  amount?: string,
+  kind = 'transfer',
+): Promise<string> {
   const [row] = await withTenant(handle.db, { tenantId }, (tx) =>
     tx
       .insert(schema.agentOperations)
       .values({
         tenantId,
         walletId,
+        kind,
         chainId: 'eip155:42161',
         assetId: 'eip155:42161/slip44:60',
         destination: '0x52908400098527886e0f7030069857d2e4169ee7',
@@ -45,11 +43,8 @@ beforeAll(async () => {
   store = new PostgresOperationStore(handle.db);
   tenantId = randomUUID();
   walletId = randomUUID();
-  userId = randomUUID();
-  await withTenant(handle.db, { tenantId, userId }, async (tx) => {
+  await withTenant(handle.db, { tenantId }, async (tx) => {
     await tx.insert(schema.tenants).values({ id: tenantId, name: 'operations test' });
-    await tx.insert(schema.users).values({ id: userId, displayName: 'operations owner' });
-    await tx.insert(schema.memberships).values({ tenantId, userId, role: 'owner' });
     await tx.insert(schema.managedWallets).values({
       id: walletId,
       tenantId,
@@ -61,6 +56,7 @@ beforeAll(async () => {
       confirmedAt: new Date(),
     });
   });
+  member = await telegramMember(handle.db, tenantId);
 });
 
 afterAll(async () => {
@@ -90,15 +86,11 @@ describe('PostgresOperationStore', () => {
   });
 
   it('tells the members of the workspace how a transfer ended, once', async () => {
-    const code = randomUUID();
-    await withUser(handle.db, userId, (tx) => createTelegramLinkCode(tx, userId, code, new Date(Date.now() + 60_000)));
-    const chatId = String(Date.now());
-    expect(await linkTelegramChat(handle.db, code, chatId, undefined)).toBe(userId);
     const sent = await operation('sent', '0xother', '1500000000000000000');
+    await member.told();
     await store.finish({ tenantId, operationId: sent }, 'confirmed');
     await store.finish({ tenantId, operationId: sent }, 'confirmed');
-    const mine = (await dueAlerts(handle.db, 100)).filter((a) => a.chatId === chatId);
-    expect(mine.map((a) => ({ kind: a.kind, data: a.data }))).toEqual([
+    expect(await member.told()).toEqual([
       {
         kind: 'agents.transfer.finished',
         data: {
@@ -110,5 +102,14 @@ describe('PostgresOperationStore', () => {
         },
       },
     ]);
+  });
+
+  it('leaves a deposit that left the wallet to its credit on the venue, and tells one that failed', async () => {
+    await member.told();
+    for (const status of ['confirmed', 'failed'] as const) {
+      const operationId = await operation('sent', `0x${status}`, '25000000', 'venue-deposit');
+      await store.finish({ tenantId, operationId }, status);
+    }
+    expect((await member.told()).map((a) => a.data)).toEqual([expect.objectContaining({ outcome: 'failed' })]);
   });
 });

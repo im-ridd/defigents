@@ -1,4 +1,4 @@
-# Stato del progetto (2026-12-24)
+# Stato del progetto (2026-12-26)
 
 Riepilogo di cosa c'è e di cosa resta, per riprendere il lavoro (anche in una nuova sessione). Le decisioni
 motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani/), le convenzioni in
@@ -94,8 +94,12 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
     destinatari; chiudere, cancellare e ridurre passano sempre, anche in pausa.
   - **Motore** (`apps/engine`): un lease per wallet, riconciliazione con Hyperliquid, pausa e avviso se qualcun
     altro opera sul conto, riavvii senza ordini doppi.
-  - **Avvisi su Telegram** ([ADR 0043](adr/0043-avvisi-telegram.md)): collegamento dalla pagina Telegram alerts, invii,
-    ordini, pause, signer bloccato, job che falliscono, quote dei fornitori; comandi `/status` e `/pause`.
+  - **Avvisi su Telegram** ([ADR 0043](adr/0043-avvisi-telegram.md), [0055](adr/0055-avvisi-su-tutto-quello-che-succede.md)):
+    collegamento dalla pagina Telegram alerts; comandi `/status` e `/pause`. Tutto quello che succede in Agents: ordini, posizioni
+    aperte e chiuse con il risultato, stop e take profit, ordini rifiutati o scaduti, invii, versamenti e prelievi arrivati, fondi
+    ricevuti o usciti senza l'app, swap, pause, bot live; in una categoria a parte bot simulati e prove del Lab. Per l'operatore
+    signer bloccato, job che falliscono, quote dei fornitori, backup. Gli avvisi dell'ADR 0055 sono **scritti il 2026-12-26, da
+    mettere in produzione**.
   - Provati dall'utente in produzione con pochi dollari: perp con stop, take profit, trailing e Flatten, deposito,
     uno swap immediato su EVM. Da provare: limit e stop loss su uno swap, prelievo da Hyperliquid, swap su Solana.
 - **Strategie e bot (4, [ADR 0044](adr/0044-strategie-e-bot.md), sviluppo finito il 2026-12-23):**
@@ -405,8 +409,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;
    i limiti mensili dei fornitori si affrontano quando li si raggiunge):
    - **avvisi Telegram**: il blocco 3-1 di Agents 3 ([ADR 0043](adr/0043-avvisi-telegram.md)) ha messo il bot, il
-     collegamento dalla pagina Security, la coda e i primi avvisi (invii finiti, ordini, pause, signer bloccato, job
-     che falliscono, quote dei fornitori). Da aggiungere con lo stesso meccanismo: bot e tetti; prezzi;
+     collegamento dalla pagina Security, la coda e i primi avvisi; dal 2026-12-26 avvisano di tutto quello che succede in
+     Agents ([ADR 0055](adr/0055-avvisi-su-tutto-quello-che-succede.md)). Da aggiungere con lo stesso meccanismo: prezzi;
      scadenze e claim degli airdrop; health factor; segnali Smart Money;
    - **staging con le testnet** sullo stesso VPS (ha risorse in abbondanza: 8 core, 62 GB di RAM, oltre 500 GB
      liberi al 2026-12-11), con piano da confermare;

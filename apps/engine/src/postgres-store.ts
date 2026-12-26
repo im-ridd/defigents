@@ -9,6 +9,7 @@ import {
   type Order,
   type OrderStatus,
   type OurOrders,
+  type OwnedFill,
   type VenuePositionRecord,
 } from '@defigents/core';
 import { raiseAlert, recordAudit, schema, withTenant, type Database, type Transaction } from '@defigents/db';
@@ -33,6 +34,9 @@ import type {
   VenueScope,
   WalletRef,
 } from './store.ts';
+import { fillKindOf } from './trade-history.ts';
+import { tellEnded, tellTrades, type NewFill } from './trade-news.ts';
+import { walletName } from './wallet-name.ts';
 
 const {
   tradeOrders: orders,
@@ -168,6 +172,40 @@ async function updateOrders(tx: Transaction, ref: WalletRef, list: readonly Orde
   }
 }
 
+/** Stores the trades read; returns the ones not known yet. */
+async function insertFills(
+  tx: Transaction,
+  ref: WalletRef,
+  scope: VenueScope,
+  list: readonly OwnedFill[],
+): Promise<NewFill[]> {
+  if (list.length === 0) return [];
+  const added = await tx
+    .insert(fills)
+    .values(
+      list.map(({ fill, orderId }) => ({
+        tenantId: ref.tenantId,
+        walletId: ref.walletId,
+        venue: scope.venue,
+        network: scope.network,
+        fillId: fill.id,
+        orderId,
+        venueOrderId: fill.venueOrderId,
+        market: fill.market,
+        side: fill.side,
+        size: fill.size,
+        price: fill.price,
+        fee: fill.fee,
+        closedPnl: fill.closedPnl,
+        kind: fill.kind,
+        at: fill.at,
+      })),
+    )
+    .onConflictDoNothing()
+    .returning({ fillId: fills.fillId, orderId: fills.orderId, market: fills.market, kind: fills.kind });
+  return added.map((f) => ({ ...f, kind: fillKindOf(f.kind) }));
+}
+
 async function insertEngineOrders(
   tx: Transaction,
   ref: WalletRef,
@@ -199,15 +237,6 @@ async function insertEngineOrders(
       updatedAt: order.updatedAt,
     })),
   );
-}
-
-async function walletName(tx: Transaction, ref: WalletRef): Promise<string> {
-  const { managedWallets } = schema;
-  const [wallet] = await tx
-    .select({ name: managedWallets.name })
-    .from(managedWallets)
-    .where(eq(managedWallets.id, ref.walletId));
-  return wallet?.name ?? 'Managed wallet';
 }
 
 /** Pauses the wallet; false when it was paused already. */
@@ -349,7 +378,10 @@ export class PostgresEngineStore implements EngineStore {
 
   async saveOrders(ref: WalletRef, list: readonly Order[], times?: SendTimes): Promise<void> {
     if (list.length === 0) return;
-    await withTenant(this.#db, ref, (tx) => updateOrders(tx, ref, list, times));
+    await withTenant(this.#db, ref, async (tx) => {
+      await updateOrders(tx, ref, list, times);
+      await tellEnded(tx, ref, list);
+    });
   }
 
   async addOrders(ref: WalletRef, scope: VenueScope, list: readonly EngineOrder[]): Promise<void> {
@@ -414,27 +446,7 @@ export class PostgresEngineStore implements EngineStore {
   async saveReconciliation(ref: WalletRef, scope: VenueScope, write: ReconcileWrite): Promise<void> {
     const base = { tenantId: ref.tenantId, walletId: ref.walletId, venue: scope.venue, network: scope.network };
     await withTenant(this.#db, ref, async (tx) => {
-      if (write.fills.length > 0) {
-        await tx
-          .insert(fills)
-          .values(
-            write.fills.map(({ fill, orderId }) => ({
-              ...base,
-              fillId: fill.id,
-              orderId,
-              venueOrderId: fill.venueOrderId,
-              market: fill.market,
-              side: fill.side,
-              size: fill.size,
-              price: fill.price,
-              fee: fill.fee,
-              closedPnl: fill.closedPnl,
-              kind: fill.kind,
-              at: fill.at,
-            })),
-          )
-          .onConflictDoNothing();
-      }
+      const fresh = await insertFills(tx, ref, scope, write.fills);
       await updateOrders(tx, ref, write.orders);
       await tx
         .delete(positions)
@@ -473,6 +485,8 @@ export class PostgresEngineStore implements EngineStore {
           .onConflictDoNothing();
       }
       await insertEvents(tx, ref, scope, write.events);
+      await tellTrades(tx, ref, scope, { fills: fresh, orders: write.orders, positions: write.positions });
+      await tellEnded(tx, ref, write.orders);
     });
   }
 

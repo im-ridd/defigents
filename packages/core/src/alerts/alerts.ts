@@ -1,11 +1,19 @@
+import { fundsLines, type WalletFundsAlert } from './funds-alert.ts';
+import { escapeHtml } from './html.ts';
+import { paperLines, type PaperAlert } from './paper-alerts.ts';
+import { isVenueAccountAlert, venueAccountLines, type VenueAccountAlert } from './trading-alerts.ts';
+
 /**
  * Alerts outside the app (ADR 0043): what happened, as a kind and a few facts. Producers raise them
  * in the same transaction as the fact; the worker renders them in English and sends them. Facts are
  * names and amounts, never addresses or keys: the messages pass through the chat service.
  */
 
-/** Groups the user can switch off; `operator` reaches only the platform's own account. */
-export const ALERT_CATEGORIES = ['agents', 'operator'] as const;
+/**
+ * Groups the user can switch off: `paper` for what moves no funds (simulated bots, the Lab's trials);
+ * `operator` reaches only the platform's own account.
+ */
+export const ALERT_CATEGORIES = ['agents', 'paper', 'operator'] as const;
 export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
 
 export type TransferOutcome = 'confirmed' | 'failed' | 'dropped';
@@ -68,24 +76,6 @@ export interface UnansweredOrderAlert {
 }
 
 /**
- * An order placed on a managed wallet, with the one-time mandate that lets the signer sign it (ADR
- * 0042): told to every member, so an order nobody placed is noticed at once.
- */
-export interface TradingOrderAlert {
-  readonly kind: 'agents.trading.order';
-  readonly data: {
-    readonly wallet: string;
-    readonly venue: string;
-    /** `BTC`. */
-    readonly market: string;
-    readonly side: 'buy' | 'sell';
-    readonly size: string;
-    /** The most the order is worth, in USDC. */
-    readonly notional: string;
-  };
-}
-
-/**
  * A flatten of a managed wallet ended (Agents 3-7b): every order cancelled and every position closed,
  * or given up with the reason. A flatten with nothing to close is not told.
  */
@@ -127,7 +117,16 @@ export interface LiquidationAlert {
  * loss limit reached, its mandate to renew (price band left, total used, expiry near).
  */
 export type BotStage =
-  'started' | 'stopped' | 'paused' | 'resumed' | 'error' | 'loss-limit' | 'mandate' | 'unknown-position' | 'retired';
+  | 'started'
+  | 'stopped'
+  | 'paused'
+  | 'resumed'
+  | 'error'
+  | 'loss-limit'
+  | 'mandate'
+  | 'unknown-position'
+  | 'skipped'
+  | 'retired';
 
 export interface BotAlert {
   readonly kind: 'agents.bot';
@@ -147,7 +146,7 @@ export interface BotAlert {
  * Where a swap stands: written (`placed`), its price reached (`triggered`), reached without a route at
  * the worst price (`missed`: it stays armed), or its end.
  */
-export type SwapStage = 'placed' | 'triggered' | 'missed' | 'confirmed' | 'failed' | 'expired';
+export type SwapStage = 'placed' | 'triggered' | 'missed' | 'confirmed' | 'cancelled' | 'failed' | 'expired';
 
 /** The synthetic order a swap is (Agents 3-9), in words: one priced token in units of the other. */
 export interface SwapOrderFacts {
@@ -221,14 +220,16 @@ export interface BackupStaleAlert {
 
 export type Alert =
   | TransferFinishedAlert
+  | WalletFundsAlert
   | PauseChangedAlert
   | ForeignTradingAlert
   | UnansweredOrderAlert
-  | TradingOrderAlert
+  | VenueAccountAlert
   | TradingFlattenAlert
   | LiquidationAlert
   | BotAlert
   | TradingSwapAlert
+  | PaperAlert
   | SignerLockedAlert
   | JobFailingAlert
   | ProviderQuotaAlert
@@ -237,14 +238,21 @@ export type AlertKind = Alert['kind'];
 
 export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.transfer.finished',
+  'agents.wallet.funds',
   'agents.pause.changed',
   'agents.trading.foreign',
   'agents.trading.unanswered',
   'agents.trading.order',
+  'agents.trading.exits',
+  'agents.trading.position',
+  'agents.trading.ended',
+  'agents.venue.move',
   'agents.trading.flatten',
   'agents.trading.liquidation',
   'agents.bot',
   'agents.trading.swap',
+  'paper.bot',
+  'paper.trial',
   'operator.signer.locked',
   'operator.job.failing',
   'operator.provider.quota',
@@ -253,16 +261,11 @@ export const ALERT_KINDS: readonly AlertKind[] = [
 
 /** The category of a kind: its first segment. */
 export function alertCategory(kind: AlertKind): AlertCategory {
-  return kind.startsWith('operator.') ? 'operator' : 'agents';
+  return ALERT_CATEGORIES.find((category) => kind.startsWith(`${category}.`)) ?? 'agents';
 }
 
 export function isAlertCategory(value: string): value is AlertCategory {
   return (ALERT_CATEGORIES as readonly string[]).includes(value);
-}
-
-/** Escapes text for a message in Telegram's HTML mode (the only characters it treats specially). */
-export function escapeHtml(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 const TRANSFER_HEADLINES: Readonly<Record<TransferOutcome, string>> = {
@@ -326,6 +329,7 @@ const BOT_HEADLINES: Readonly<Record<BotStage, string>> = {
   'loss-limit': '🛑 Bot loss limit reached',
   mandate: '🔏 Bot mandate to renew',
   'unknown-position': '🚨 Bot paused: a position it did not open',
+  skipped: '⏭ Bot entry not sent',
   retired: '🗄 Bot on a retired strategy',
 };
 
@@ -340,6 +344,7 @@ const SWAP_HEADLINES: Readonly<Record<SwapStage, string>> = {
   triggered: '🎯 Swap order reached',
   missed: '⏸ Swap order reached, not swapped',
   confirmed: '✅ Swap confirmed',
+  cancelled: '🚫 Swap cancelled',
   failed: '❌ Swap failed',
   expired: '⌛ Swap not done in time',
 };
@@ -356,6 +361,7 @@ function headlineOf(stage: SwapStage, order: SwapOrderFacts | null | undefined):
   if (stage === 'placed') return `🎯 New ${name}`;
   if (stage === 'triggered') return `🎯 ${capitalize(name)} reached`;
   if (stage === 'missed') return `⏸ ${capitalize(name)} reached, not swapped`;
+  if (stage === 'cancelled') return `🚫 ${capitalize(name)} cancelled`;
   return SWAP_HEADLINES[stage];
 }
 
@@ -384,17 +390,21 @@ function swapLines(data: TradingSwapAlert['data']): readonly string[] {
     return [headline, `${what}, ${where}: no route gives your worst price now. It stays armed and tries again.`];
   }
   if (stage === 'confirmed') return [headline, `${what}, ${where}.`];
+  if (stage === 'cancelled') return [headline, `${what}${when}, ${where}. If it was not you, pause Agents.`];
   return [headline, `${what}, ${where}: ${e(reason ?? 'no reason given')}.`];
 }
 
 /** The message's lines; every fact that comes from data is escaped here. */
 function lines(alert: Alert): readonly string[] {
+  if (isVenueAccountAlert(alert)) return venueAccountLines(alert);
   const e = escapeHtml;
   switch (alert.kind) {
     case 'agents.transfer.finished': {
       const { outcome, wallet, amount, symbol, network } = alert.data;
       return [`<b>${TRANSFER_HEADLINES[outcome]}</b>`, `${e(amount)} ${e(symbol)} from ${e(wallet)} on ${e(network)}`];
     }
+    case 'agents.wallet.funds':
+      return fundsLines(alert.data);
     case 'agents.pause.changed':
       return pauseLines(alert.data);
     case 'agents.trading.foreign': {
@@ -412,13 +422,6 @@ function lines(alert: Alert): readonly string[] {
           `Look at the wallet's orders and positions on ${e(venue)} before you resume it.`,
       ];
     }
-    case 'agents.trading.order': {
-      const { wallet, venue, market, side, size, notional } = alert.data;
-      return [
-        `<b>${side === 'buy' ? 'Buy' : 'Sell'} ${e(size)} ${e(market)} on ${e(venue)}</b>`,
-        `New order from wallet ${e(wallet)}, worth up to ${e(notional)} USDC. If you did not place it, pause Agents.`,
-      ];
-    }
     case 'agents.trading.flatten':
       return flattenLines(alert.data);
     case 'agents.trading.liquidation':
@@ -427,6 +430,9 @@ function lines(alert: Alert): readonly string[] {
       return botLines(alert.data);
     case 'agents.trading.swap':
       return swapLines(alert.data);
+    case 'paper.bot':
+    case 'paper.trial':
+      return paperLines(alert);
     case 'operator.signer.locked':
       return SIGNER_TROUBLE[alert.data.state];
     case 'operator.job.failing': {
@@ -444,6 +450,7 @@ function lines(alert: Alert): readonly string[] {
 
 /** Where an alert leads in the app, relative to its origin. */
 function path(alert: Alert): string {
+  if (alert.kind.startsWith('paper.')) return '/agents?tab=lab';
   return alert.kind.startsWith('agents.') ? '/agents' : '/admin';
 }
 

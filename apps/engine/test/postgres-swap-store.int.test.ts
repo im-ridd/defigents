@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { decimal } from '@defigents/core';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
+import { telegramMember, type TelegramMember } from '@defigents/db/testing/telegram';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PostgresSwapStore } from '../src/postgres-swap-store.ts';
@@ -13,6 +14,7 @@ const ETH = 'eip155:42161/slip44:60';
 let handle: DatabaseHandle;
 let store: PostgresSwapStore;
 let ref: WalletRef;
+let member: TelegramMember;
 
 async function insertSwap(createdAt: Date): Promise<string> {
   const [row] = await withTenant(handle.db, ref, (tx) =>
@@ -59,6 +61,7 @@ beforeAll(async () => {
     return row.id;
   });
   ref = { tenantId, walletId };
+  member = await telegramMember(handle.db, tenantId);
 });
 
 afterAll(async () => {
@@ -89,6 +92,7 @@ describe('PostgresSwapStore', () => {
     expect(await store.finish(ref, first, { status: 'confirmed', reason: null })).toBe(true);
     expect(await store.finish(ref, first, { status: 'failed', reason: 'late' })).toBe(false);
     expect(await store.finish(ref, second, { status: 'cancelled', reason: null })).toBe(true);
+    expect((await member.told()).map((a) => a.data)).toMatchObject([{ stage: 'confirmed' }, { stage: 'cancelled' }]);
     expect(await store.liveSwaps(ref)).toEqual([]);
     const [row] = await withTenant(handle.db, ref, (tx) =>
       tx.select().from(schema.swapOrders).where(eq(schema.swapOrders.id, first)),

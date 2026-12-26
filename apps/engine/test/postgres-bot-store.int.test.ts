@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { decimal, HYPERLIQUID, newOrder, PACIFICA, perpAssetId } from '@defigents/core';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
+import { telegramMember } from '@defigents/db/testing/telegram';
 import type { BotTrade } from '@defigents/strategies';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -97,9 +98,16 @@ describe('PostgresBotStore', () => {
       trades: [TRADE],
       events: [{ kind: 'closed', message: 'Long closed', details: { net: decimal('9') }, at: hour }],
       equity: { at: hour, equity: decimal('1009') },
+      news: [],
     });
     // The same hour again replaces its point.
-    await store.save(ref, id, { state, trades: [], events: [], equity: { at: hour, equity: decimal('1010') } });
+    await store.save(ref, id, {
+      state,
+      trades: [],
+      events: [],
+      equity: { at: hour, equity: decimal('1010') },
+      news: [],
+    });
     expect((await store.bots(ref, HYPERLIQUID))[0]?.state).toEqual(state);
 
     const read = await withTenant(handle.db, ref, async (tx) => ({
@@ -123,6 +131,26 @@ describe('PostgresBotStore', () => {
     expect(stopped[0]?.stoppedAt).not.toBeNull();
   });
 
+  it('tells the members what a paper bot did with the save that writes it, apart from what moves funds', async () => {
+    const member = await telegramMember(handle.db, ref.tenantId);
+    const id = await insertBot();
+    const what = { strategy: 'Trend following v1', market: 'BTC' };
+    const once = { dedupKey: `paper-bot:${id}:opened:1`, cooldownSeconds: 60 };
+    const notice = { ...what, stage: 'opened' as const, venue: 'Pacifica', text: 'Long 0.01 BTC at 50000' };
+    const write = { state: {}, trades: [], events: [], equity: null, news: [{ notice, once }] };
+    await store.save(ref, id, write);
+    await store.save(ref, id, write);
+    await store.alert(ref, {
+      notice: { ...what, stage: 'error', reason: 'the venue refused' },
+      once: { dedupKey: `bot-error:${id}`, cooldownSeconds: 60 },
+    });
+    expect(await member.told()).toEqual([
+      { kind: 'paper.bot', data: { ...notice, wallet: 'Bots' } },
+      { kind: 'agents.bot', data: { ...what, stage: 'error', reason: 'the venue refused', wallet: 'Bots' } },
+    ]);
+    await store.stop(ref, id, 'done', null);
+  });
+
   it('reads the bots of one venue at a time', async () => {
     const id = await insertBot('running', 'paper', perpAssetId(PACIFICA, 'BTC'));
     expect(await store.bots(ref, HYPERLIQUID)).toEqual([]);
@@ -138,13 +166,14 @@ describe('PostgresBotStore', () => {
     expect(new Set((await store.bots(ref, HYPERLIQUID)).map((b) => b.id))).toEqual(new Set([id, ...others]));
     for (const other of others) {
       await store.stop(ref, other, 'done', null);
-      await store.save(ref, other, { state: { finished: true }, trades: [], events: [], equity: null });
+      await store.save(ref, other, { state: { finished: true }, trades: [], events: [], equity: null, news: [] });
     }
     await store.save(ref, id, {
       state: { book: { ledger: { position: { side: 'long' } } } },
       trades: [],
       events: [],
       equity: null,
+      news: [],
     });
     await withTenant(handle.db, ref, (tx) =>
       tx.update(schema.bots).set({ status: 'stopped', stoppedAt: new Date() }).where(eq(schema.bots.id, id)),
@@ -155,6 +184,7 @@ describe('PostgresBotStore', () => {
       trades: [],
       events: [],
       equity: null,
+      news: [],
     });
     expect(await store.bots(ref, HYPERLIQUID)).toEqual([]);
   });
@@ -231,7 +261,7 @@ describe('PostgresBotStore', () => {
     // A stopped live bot is still read until the engine finished stopping it.
     expect((await store.bots(ref, HYPERLIQUID)).map((b) => b.id)).toEqual([id]);
     expect((await store.liveData(ref, SCOPE, { botId: id, market: BTC, since: startedAt })).mandate).toBeNull();
-    await store.save(ref, id, { state: { finished: true }, trades: [], events: [], equity: null });
+    await store.save(ref, id, { state: { finished: true }, trades: [], events: [], equity: null, news: [] });
     expect(await store.bots(ref, HYPERLIQUID)).toEqual([]);
 
     // The alerts go to the workspace's members: this one has none, so the calls only have to succeed.

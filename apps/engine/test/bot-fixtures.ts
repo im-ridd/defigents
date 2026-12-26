@@ -26,6 +26,7 @@ import type {
   BotEvent,
   BotMode,
   BotNotice,
+  PaperNotice,
   BotStore,
   BotWrite,
   LiveData,
@@ -173,7 +174,7 @@ class FakeFunding implements FundingHistoryProvider {
 export class FakeBotStore implements BotStore {
   readonly rows = new Map<string, StoredBot>();
   readonly writes: BotWrite[] = [];
-  readonly stops: { id: string; reason: string }[] = [];
+  readonly stops: { id: string; reason: string; alert: BotNotice | PaperNotice | null }[] = [];
 
   bots(ref: WalletRef, venue: ChainId): Promise<StoredBot[]> {
     expect(ref).toEqual(REF);
@@ -188,8 +189,8 @@ export class FakeBotStore implements BotStore {
     return Promise.resolve();
   }
 
-  stop(_ref: WalletRef, botId: string, reason: string): Promise<void> {
-    this.stops.push({ id: botId, reason });
+  stop(_ref: WalletRef, botId: string, reason: string, alert: BotNotice | PaperNotice | null): Promise<void> {
+    this.stops.push({ id: botId, reason, alert });
     const row = this.rows.get(botId);
     if (row) this.rows.set(botId, { ...row, status: 'stopped' });
     return Promise.resolve();
@@ -209,9 +210,9 @@ export class FakeBotStore implements BotStore {
 
   /** The database refuses to write the retirement. */
   down = false;
-  readonly retirements: { id: string; message: string; alert: BotNotice | null }[] = [];
+  readonly retirements: { id: string; message: string; alert: BotNotice | PaperNotice }[] = [];
 
-  retired(_ref: WalletRef, botId: string, message: string, alert: BotNotice | null): Promise<void> {
+  retired(_ref: WalletRef, botId: string, message: string, alert: BotNotice | PaperNotice): Promise<void> {
     if (this.down) return Promise.reject(new Error('database gone'));
     this.retirements.push({ id: botId, message, alert });
     const row = this.rows.get(botId);
@@ -226,6 +227,11 @@ export class FakeBotStore implements BotStore {
 
   liveData(): Promise<LiveData> {
     return Promise.resolve(this.live);
+  }
+
+  /** What the members were told of what was saved. */
+  news(): BotAlertAsk['notice'][] {
+    return this.writes.flatMap((w) => w.news.map((ask) => ask.notice));
   }
 
   events(): BotEvent[] {

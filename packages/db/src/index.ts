@@ -162,6 +162,7 @@ export { raiseSwapAlert } from './swaps.ts';
 export {
   coinBasket,
   fundingTrial,
+  fundingTrialConfig,
   fundingTrialCurves,
   fundingTrialLog,
   hourlyFunding,

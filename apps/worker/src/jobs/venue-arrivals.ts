@@ -37,7 +37,10 @@ export interface VenueMoveStore {
   awaiting(ref: OperationRef): Promise<AwaitedOperation | undefined>;
   /** What the wallet received of the asset on chain since the move left, in its stored history. */
   received(ref: OperationRef, move: AwaitedOperation): Promise<readonly VenueArrival[]>;
+  /** Records the arrival and tells the members. */
   arrived(ref: OperationRef, move: AwaitedOperation, arrival: VenueArrival): Promise<void>;
+  /** Tells the members, once, that it takes longer than it should. */
+  late(ref: OperationRef): Promise<void>;
 }
 
 export interface VenueArrivalDeps {
@@ -78,6 +81,7 @@ export async function trackArrival(deps: VenueArrivalDeps, data: unknown): Promi
     return 'arrived';
   }
   const round = request.round + 1;
+  if (round === CLOSE_LOOKS) await deps.moves.late(ref);
   if (round < MAX_LOOKS) {
     await deps.scheduleArrival({ ...request, round }, seen.soon ? LOOK_SOON_MS : arrivalDelay(round));
   }

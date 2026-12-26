@@ -1,0 +1,109 @@
+import { randomUUID } from 'node:crypto';
+import {
+  createDatabase,
+  fundingTrialLog,
+  schema,
+  startFundingTrial,
+  stopFundingTrial,
+  withTenant,
+  type DatabaseHandle,
+} from '@defigents/db';
+import { telegramMember, type TelegramMember } from '@defigents/db/testing/telegram';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { PostgresCoinBasketStore, PostgresFundingTrialStore } from '../src/funding-trial-store.ts';
+import { trialName, trialNews } from '../src/trial-news.ts';
+
+const START = Date.parse('2026-12-28T00:00:00Z');
+const HOUR = 3_600_000;
+
+let owner: DatabaseHandle;
+let handle: DatabaseHandle;
+let operator: TelegramMember;
+
+const event = (kind: string, message = `It ${kind}`) => ({ kind, message, details: {} });
+
+const stepAt = (hours: number, ...events: ReturnType<typeof event>[]) => ({
+  at: new Date(START + hours * HOUR),
+  state: { cash: '1000' },
+  equity: '1000',
+  stopped: false,
+  events,
+});
+
+async function started(config: unknown): Promise<string> {
+  const id = randomUUID();
+  expect(await startFundingTrial(handle.db, id, config)).toBe(true);
+  return id;
+}
+
+beforeAll(async () => {
+  owner = createDatabase({ connectionString: inject('ownerUrl') });
+  handle = createDatabase({ connectionString: inject('appUrl') });
+  const tenantId = randomUUID();
+  await withTenant(handle.db, { tenantId }, (tx) => tx.insert(schema.tenants).values({ id: tenantId, name: 'Lab' }));
+  operator = await telegramMember(handle.db, tenantId, owner.db);
+});
+
+afterAll(async () => {
+  await handle.close();
+  await owner.close();
+});
+
+describe('what a step of a trial tells', () => {
+  it('is named as in the Lab', () => {
+    expect(trialName({ kind: 'coin-basket', capital: '1000' })).toBe('Crowded coins');
+    expect(trialName({ kind: 'points-plan' })).toBe('Airdrop points');
+    expect(trialName({ objective: 'income' })).toBe('Same coin, two exchanges');
+    expect(trialName({ objective: 'points' })).toBe('Same coin, for points');
+  });
+
+  it('has the most important first, and leaves the rest to its page', () => {
+    const opened = Array.from({ length: 9 }, (_, i) => event('opened', `Opened ${String(i)}`));
+    const news = trialNews('Crowded coins', [...opened, event('closed', 'Closed X'), event('reviewed', 'Reviewed')]);
+    expect(news?.data.lines).toHaveLength(8);
+    expect(news?.data.lines.slice(0, 2)).toEqual(['Reviewed', 'Opened 0']);
+    expect(news?.data.more).toBe(3);
+    expect(trialNews('Crowded coins', [event('started'), event('transfer')])).toBeNull();
+  });
+
+  it('reaches the platform account in one message, with what was saved', async () => {
+    const id = await started({ kind: 'coin-basket' });
+    const store = new PostgresCoinBasketStore(handle.db);
+    await store.save(id, stepAt(1));
+    expect(await operator.told()).toEqual([]);
+
+    await store.save(id, stepAt(2, event('opened', 'Opened BTC, long'), event('reviewed', 'Reviewed 20 coins')));
+    expect(await operator.told()).toEqual([
+      {
+        kind: 'paper.trial',
+        data: { trial: 'Crowded coins', lines: ['Reviewed 20 coins', 'Opened BTC, long'], more: 0 },
+      },
+    ]);
+    expect(new Set((await fundingTrialLog(handle.db, id, 10)).map((e) => e.kind))).toEqual(
+      new Set(['started', 'reviewed', 'opened']),
+    );
+  });
+
+  it('that traded nothing is told once a day', async () => {
+    const id = await started({ kind: 'points-plan' });
+    const store = new PostgresFundingTrialStore(handle.db);
+    await store.save(id, stepAt(1, event('skipped', 'Round 1 misses 1 of its 3 pairs')));
+    await store.save(id, stepAt(2, event('error', 'Could not close BTC')));
+    expect((await operator.told()).map((a) => a.data)).toEqual([
+      { trial: 'Airdrop points', lines: ['Round 1 misses 1 of its 3 pairs'], more: 0 },
+    ]);
+
+    await store.save(id, stepAt(3, event('closed', 'Closed BTC')));
+    expect(await operator.told()).toHaveLength(1);
+  });
+
+  it('says nothing of a trial that is already over', async () => {
+    const id = await started({ objective: 'income' });
+    const store = new PostgresFundingTrialStore(handle.db);
+    await stopFundingTrial(handle.db, id);
+    await store.save(id, { ...stepAt(1, event('stopped', 'Stopped: +1 USDC in all')), stopped: true });
+    expect(await operator.told()).toHaveLength(1);
+    expect(await store.save(id, stepAt(2, event('opened')))).toBe(false);
+    expect(await operator.told()).toEqual([]);
+  });
+});

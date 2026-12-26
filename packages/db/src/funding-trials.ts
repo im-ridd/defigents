@@ -81,6 +81,12 @@ const oneRow = async (db: Executor, ofKind: SQL, id: string): Promise<FundingTri
   return row;
 };
 
+/** What any of the three was started with; undefined when there is no such trial. */
+export async function fundingTrialConfig(db: Executor, id: string): Promise<unknown> {
+  const [row] = await db.select({ config: fundingTrials.config }).from(fundingTrials).where(eq(fundingTrials.id, id));
+  return row?.config;
+}
+
 /** The trials the worker still has to step, the oldest first. */
 export const openFundingTrials = (db: Executor): Promise<FundingTrialRow[]> => openRows(db, isTrial);
 export const recentFundingTrials = (db: Executor, limit: number): Promise<FundingTrialRow[]> =>

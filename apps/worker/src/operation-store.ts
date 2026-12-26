@@ -1,9 +1,10 @@
-import { amount, formatUnits, type ChainId, type TransferFinishedAlert } from '@defigents/core';
+import type { ChainId, TransferFinishedAlert } from '@defigents/core';
 import { raiseAlert, schema, withTenant, type Database, type Transaction } from '@defigents/db';
 import { and, eq } from 'drizzle-orm';
 import type { OperationRef, OperationStore, SentOperation } from './jobs/transfer-jobs.ts';
+import { operationFacts } from './operation-facts.ts';
 
-const { agentOperations, assets, chains, managedWallets } = schema;
+const { agentOperations } = schema;
 
 /** A transfer ends once: the same alert is never raised twice for it. */
 const ONCE_A_WEEK = 7 * 24 * 3600;
@@ -62,32 +63,11 @@ async function transferAlert(
   operationId: string,
   outcome: 'confirmed' | 'failed' | 'dropped',
 ): Promise<TransferFinishedAlert | undefined> {
-  const [row] = await tx
-    .select({
-      amount: agentOperations.amount,
-      wallet: managedWallets.name,
-      symbol: assets.symbol,
-      decimals: assets.decimals,
-      network: chains.name,
-    })
-    .from(agentOperations)
-    .innerJoin(managedWallets, eq(managedWallets.id, agentOperations.walletId))
-    .leftJoin(assets, eq(assets.id, agentOperations.assetId))
-    .leftJoin(chains, eq(chains.id, agentOperations.chainId))
-    .where(eq(agentOperations.id, operationId));
-  if (row === undefined) return undefined;
-  const whole =
-    row.amount !== null && row.decimals !== null ? formatUnits(amount(BigInt(row.amount), row.decimals)) : 'some';
-  return {
-    kind: 'agents.transfer.finished',
-    data: {
-      outcome,
-      wallet: row.wallet,
-      amount: whole,
-      symbol: row.symbol ?? 'tokens',
-      network: row.network ?? 'its network',
-    },
-  };
+  const facts = await operationFacts(tx, operationId);
+  // A deposit that left the wallet is told when the venue credits it (ADR 0055).
+  if (facts === undefined || (facts.kind === 'venue-deposit' && outcome === 'confirmed')) return undefined;
+  const { wallet, amount, symbol, network } = facts;
+  return { kind: 'agents.transfer.finished', data: { outcome, wallet, amount, symbol, network } };
 }
 
 const FINAL_ERRORS = {

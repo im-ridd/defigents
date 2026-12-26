@@ -3,6 +3,7 @@ import { schema, withTenant, type Database, type Transaction } from '@defigents/
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { StepProgress } from './jobs/step-due.ts';
 import type { WalletRef } from './store.ts';
+import { tellFunds } from './wallet-funds.ts';
 
 export interface HistorySyncRecord {
   readonly source: string;
@@ -63,14 +64,18 @@ interface Base {
   chainId: ChainId;
 }
 
-/** Inserts transactions and their movements; running totals add up, the others are kept as first saved. */
+/**
+ * Inserts transactions and their movements; running totals add up, the others are kept as first saved.
+ * Returns the ones that were not stored yet.
+ */
 async function insertTransactions(
   tx: Transaction,
   base: Base,
   transactions: readonly LedgerTransaction[],
-): Promise<void> {
+): Promise<LedgerTransaction[]> {
+  const fresh: LedgerTransaction[] = [];
   for (const t of transactions) {
-    await tx
+    const [written] = await tx
       .insert(schema.walletTransactions)
       .values({
         ...base,
@@ -101,7 +106,10 @@ async function insertTransactions(
           t.accumulate === true
             ? sql`true`
             : sql`${schema.walletTransactions.programs} IS NULL AND excluded.programs IS NOT NULL`,
-      });
+      })
+      // Postgres sets `xmax` on the rows it updates, not on the ones it inserts.
+      .returning({ isNew: sql<boolean>`xmax = 0` });
+    if (written?.isNew === true) fresh.push(t);
     if (t.movements.length === 0) continue;
     await tx
       .insert(schema.walletMovements)
@@ -117,6 +125,7 @@ async function insertTransactions(
         setWhere: sql.raw(t.accumulate === true ? 'true' : 'false'),
       });
   }
+  return fresh;
 }
 
 /** HistoryStore on Postgres, every access inside `withTenant` (ADR 0004). */
@@ -218,7 +227,8 @@ export class PostgresHistoryStore implements HistoryStore {
   async saveStep(ref: WalletRef, chain: ChainId, step: HistoryStepRecord): Promise<void> {
     const base = { tenantId: ref.tenantId, walletId: ref.walletId, chainId: chain };
     await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
-      await insertTransactions(tx, base, step.transactions);
+      const fresh = await insertTransactions(tx, base, step.transactions);
+      await tellFunds(tx, base, fresh);
       if (step.unreadable && step.unreadable.length > 0) {
         await tx
           .update(schema.walletTransactions)

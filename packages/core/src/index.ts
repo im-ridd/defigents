@@ -399,7 +399,6 @@ export {
   ALERT_CATEGORIES,
   ALERT_KINDS,
   alertCategory,
-  escapeHtml,
   isAlertCategory,
   renderAlert,
   type Alert,
@@ -410,7 +409,6 @@ export {
   type JobFailingAlert,
   type ForeignTradingAlert,
   type UnansweredOrderAlert,
-  type TradingOrderAlert,
   type TradingFlattenAlert,
   type LiquidationAlert,
   type PauseChangedAlert,
@@ -425,6 +423,26 @@ export {
   type TransferFinishedAlert,
   type TransferOutcome,
 } from './alerts/alerts.ts';
+export { type WalletFundsAlert } from './alerts/funds-alert.ts';
+export { escapeHtml } from './alerts/html.ts';
+export {
+  type PaperAlert,
+  type PaperBotAlert,
+  type PaperBotStage,
+  type PaperTrialAlert,
+} from './alerts/paper-alerts.ts';
+export {
+  exitText,
+  resultText,
+  shownPrice,
+  type ExitFacts,
+  type TradingEndedAlert,
+  type TradingExitsAlert,
+  type TradingOrderAlert,
+  type TradingPositionAlert,
+  type VenueAccountAlert,
+  type VenueMoveAlert,
+} from './alerts/trading-alerts.ts';
 export {
   parseChatCommand,
   type ChatChannel,
@@ -479,6 +497,17 @@ export {
   type HistoryFunding,
   type OpenTrip,
 } from './trading/closed-positions.ts';
+export { endedStatus, endingIsNews, type EndedOrder, type EndedStatus } from './trading/ended-orders.ts';
+export {
+  fillCause,
+  orderCause,
+  positionNews,
+  type FillSource,
+  type PositionChange,
+  type PositionNews,
+  type ToldOrder,
+  type TradeCause,
+} from './trading/position-news.ts';
 export { HYPERLIQUID_DEPOSITS } from './trading/hyperliquid.ts';
 export { PACIFICA_DEPOSITS } from './trading/pacifica.ts';
 export {
@@ -488,6 +517,8 @@ export {
   TRADING_VENUES,
   venueAccount,
   venueDepositRoute,
+  marketSymbol,
+  venueOfDepositChain,
   venueOfMarket,
   type AccountFamily,
   type TradingVenue,

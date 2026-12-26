@@ -62,6 +62,11 @@ export function venueOfMarket(market: AssetId): TradingVenue | undefined {
   return TRADING_VENUES.find((v) => market.startsWith(`${v.venue}/perp:`));
 }
 
+/** The market's name for people, from its id: `BTC`. */
+export function marketSymbol(market: string): string {
+  return market.slice(market.lastIndexOf('/') + 1).replace(/^perp:/, '');
+}
+
 /** The most an order that opens risk may be worth on the venue: the platform's cap, or its own where it is lower. */
 export function openingLimit({ openingCap }: TradingVenue, platform: DecimalString): DecimalString {
   return openingCap !== null && compareDecimals(openingCap, platform) < 0 ? openingCap : platform;
@@ -89,4 +94,15 @@ const DEPOSITS: ReadonlyMap<ChainId, Readonly<Partial<Record<VenueNetwork, Venue
 /** How USDC reaches an account on the venue; undefined where the app has no way to deposit yet. */
 export function venueDepositRoute(venue: ChainId, network: VenueNetwork): VenueDepositRoute | undefined {
   return DEPOSITS.get(venue)?.[network];
+}
+
+const VENUES_BY_DEPOSIT_CHAIN: ReadonlyMap<string, TradingVenue> = new Map(
+  TRADING_VENUES.flatMap((venue) =>
+    Object.values(DEPOSITS.get(venue.venue) ?? {}).map((route) => [route.chain, venue] as const),
+  ),
+);
+
+/** The venue that takes deposits, and pays withdrawals, on a chain; undefined when none does. */
+export function venueOfDepositChain(chain: string): TradingVenue | undefined {
+  return VENUES_BY_DEPOSIT_CHAIN.get(chain);
 }

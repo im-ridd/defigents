@@ -100,6 +100,8 @@ describe('paper bots in the engine (Agents 4-6)', () => {
     await roundAt(w, ENTRY_CLOSE - BAR + SETTLE, String(closeAt(ENTRY - 1)));
     await roundAt(w, ENTRY_CLOSE + 11 * 60_000, ENTRY_PRICE);
     expect(kinds(w.store)).toEqual(['missed']);
+    // It stays in the bot's log.
+    expect(w.store.news()).toEqual([]);
   });
 
   it('closes the position of a stopped paper bot at the live price', async () => {
@@ -113,6 +115,17 @@ describe('paper bots in the engine (Agents 4-6)', () => {
     await roundAt(w, ENTRY_CLOSE + SETTLE + 5000, ENTRY_PRICE);
     expect(kinds(w.store)).toEqual(['opened', 'closed']);
     expect(w.store.events()[1]?.details).toMatchObject({ reason: 'stopped' });
+    const what = { strategy: 'Trend following v1', market: 'BTC', venue: 'Hyperliquid' };
+    expect(w.store.news()).toEqual([
+      { ...what, stage: 'opened', text: expect.stringMatching(/^Long [\d.]+ BTC at [\d.]+, leverage \d+x$/) as string },
+      {
+        ...what,
+        stage: 'closed',
+        text: expect.stringMatching(
+          /^Long [\d.]+ BTC closed at [\d.]+ \(the bot was stopped\): −[\d.]+ USDC$/,
+        ) as string,
+      },
+    ]);
     // Flat and stopped: no longer read.
     await expect(w.store.bots(REF, w.venue.venue)).resolves.toEqual([]);
   });
@@ -128,7 +141,17 @@ describe('paper bots in the engine (Agents 4-6)', () => {
     w.bots.reloadSoon();
     await roundAt(w, ENTRY_CLOSE + SETTLE + 5000, ENTRY_PRICE);
     expect(w.store.retirements).toEqual([
-      { id: BOT_ID, message: expect.stringContaining('was retired') as string, alert: null },
+      {
+        id: BOT_ID,
+        message: expect.stringContaining('was retired') as string,
+        alert: {
+          stage: 'retired',
+          strategy: 'Trend following v1',
+          market: 'BTC',
+          venue: 'Hyperliquid',
+          text: expect.stringContaining('was retired') as string,
+        },
+      },
     ]);
     expect(kinds(w.store)).toEqual(['opened']);
     expect(w.store.rows.get(BOT_ID)?.status).toBe('running');
@@ -154,6 +177,7 @@ describe('paper bots in the engine (Agents 4-6)', () => {
     await roundAt(w, ENTRY_CLOSE + SETTLE, ENTRY_PRICE);
     expect(w.store.stops).toHaveLength(1);
     expect(w.store.stops[0]?.reason).toMatch(/^The bot cannot run: /);
+    expect(w.store.stops[0]?.alert).toMatchObject({ stage: 'stopped', venue: 'Hyperliquid', market: 'DOGE' });
   });
 });
 

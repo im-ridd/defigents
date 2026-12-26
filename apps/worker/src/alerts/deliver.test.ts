@@ -2,7 +2,8 @@ import { ALERT_KINDS, type Alert, type AlertKind, type ChatChannel, type ChatDel
 import type { AlertOutcome, DueAlert } from '@defigents/db';
 import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
-import { deliverAlerts, parseAlert, type AlertQueue } from './deliver.ts';
+import { parseAlert } from './alert-schema.ts';
+import { deliverAlerts, type AlertQueue } from './deliver.ts';
 
 const transfer = {
   kind: 'agents.transfer.finished',
@@ -61,7 +62,18 @@ describe('parseAlert', () => {
       },
       'agents.trading.order': {
         kind: 'agents.trading.order',
-        data: { wallet: 'Trading', venue: 'Hyperliquid', market: 'BTC', side: 'buy', size: '0.001', notional: '101' },
+        data: {
+          wallet: 'Trading',
+          venue: 'Hyperliquid',
+          market: 'BTC',
+          side: 'buy',
+          size: '0.001',
+          notional: '101',
+          limitPrice: '99000',
+          leverage: 5,
+          moved: true,
+          exits: [{ what: 'stop', size: '0.001', how: 'at 95000' }],
+        },
       },
       'agents.trading.foreign': {
         kind: 'agents.trading.foreign',
@@ -111,6 +123,78 @@ describe('parseAlert', () => {
           order: { kind: 'limit-buy', pricedSymbol: 'ETH', otherSymbol: 'USDC', trigger: '3000', seen: '2999.5' },
         },
       },
+      'agents.trading.exits': {
+        kind: 'agents.trading.exits',
+        data: {
+          stage: 'moved',
+          wallet: 'Perp',
+          venue: 'Pacifica',
+          market: 'BTC',
+          exits: [{ what: 'stop', size: '0.001', how: 'at 49551' }],
+        },
+      },
+      'agents.trading.position': {
+        kind: 'agents.trading.position',
+        data: {
+          change: 'closed',
+          side: 'long',
+          wallet: 'Perp',
+          venue: 'Pacifica',
+          market: 'BTC',
+          size: '0.001',
+          price: '49517',
+          left: '0',
+          net: '-0.2049',
+          leverage: 10,
+          cause: 'stop',
+          bot: null,
+          filling: { filled: '0.001', size: '0.002' },
+        },
+      },
+      'agents.trading.ended': {
+        kind: 'agents.trading.ended',
+        data: {
+          outcome: 'rejected',
+          what: 'limit',
+          closes: false,
+          wallet: 'Perp',
+          venue: 'Pacifica',
+          market: 'BTC',
+          side: 'buy',
+          size: '0.001',
+          filled: '0',
+          reason: 'not enough margin',
+          bot: 'Breakout v1',
+        },
+      },
+      'agents.wallet.funds': {
+        kind: 'agents.wallet.funds',
+        data: { direction: 'in', wallet: 'Perp', network: 'Solana', amounts: ['5 USDC'] },
+      },
+      'agents.venue.move': {
+        kind: 'agents.venue.move',
+        data: {
+          direction: 'deposit',
+          stage: 'arrived',
+          wallet: 'Perp',
+          venue: 'Pacifica',
+          amount: '5',
+          symbol: 'USDC',
+          network: 'Solana',
+        },
+      },
+      'paper.bot': {
+        kind: 'paper.bot',
+        data: {
+          stage: 'opened',
+          wallet: 'Bot',
+          strategy: 'Trend following v1',
+          market: 'BTC',
+          venue: 'Pacifica',
+          text: 'Opened a long of 0.01 at 50000',
+        },
+      },
+      'paper.trial': { kind: 'paper.trial', data: { trial: 'Crowded coins', lines: ['Opened AAA'], more: 2 } },
       'operator.signer.locked': { kind: 'operator.signer.locked', data: { state: 'unreachable' } },
       'operator.job.failing': {
         kind: 'operator.job.failing',
@@ -128,7 +212,21 @@ describe('parseAlert', () => {
     for (const kind of ALERT_KINDS) expect(parseAlert(samples[kind])).toEqual(samples[kind]);
   });
 
+  it('still reads the orders queued before their price and exits were told', () => {
+    const data = { wallet: 'Perp', venue: 'Pacifica', market: 'BTC', side: 'buy', size: '0.001', notional: '50' };
+    expect(parseAlert({ kind: 'agents.trading.order', data })?.data).toEqual({
+      ...data,
+      limitPrice: null,
+      leverage: null,
+      moved: false,
+      exits: [],
+    });
+  });
+
   it('refuses unknown kinds and facts that do not match', () => {
+    const ended = { outcome: 'expired', what: 'limit', closes: false, wallet: 'P', venue: 'V', market: 'M' };
+    const amounts = { side: 'buy', size: '1', filled: 'none', reason: null, bot: null };
+    expect(parseAlert({ kind: 'agents.trading.ended', data: { ...ended, ...amounts } })).toBeUndefined();
     expect(parseAlert({ kind: 'agents.unknown', data: {} })).toBeUndefined();
     expect(parseAlert({ kind: 'operator.signer.locked', data: { state: 'open' } })).toBeUndefined();
   });

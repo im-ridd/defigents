@@ -16,6 +16,7 @@ import {
   type AssetId,
   type ClosedPosition,
   type DecimalString,
+  type FillSource,
   type OrderType,
   type TradingVenue,
   type TrailDistance,
@@ -45,7 +46,7 @@ import {
   strategyName,
   tradedPrice,
 } from './bot-events.ts';
-import type { BotNotice, BotStore, FillOrder, LiveData } from './bot-store.ts';
+import type { BotNotice, BotStore, LiveData } from './bot-store.ts';
 import type { BotMarketData } from './market-data.ts';
 import type { LiveRunning } from './running-bot.ts';
 
@@ -134,7 +135,7 @@ const MANAGED_EXITS: Partial<Record<OrderType['kind'], ExitReason>> = {
   'time-exit': 'time',
 };
 
-function botExit(order: FillOrder): ExitReason {
+function botExit(order: FillSource): ExitReason {
   const managed = order.manager === null ? undefined : MANAGED_EXITS[order.manager];
   if (managed !== undefined) return managed;
   if (order.trigger === 'take-profit') return 'take-profit';
@@ -146,7 +147,7 @@ function botExit(order: FillOrder): ExitReason {
 export function exitReason(
   closed: ClosedPosition,
   closes: Readonly<Record<string, ExitReason>>,
-  orders: ReadonlyMap<string, FillOrder>,
+  orders: ReadonlyMap<string, FillSource>,
 ): ExitReason {
   if (closed.closingKind !== 'trade') return 'liquidation';
   const id = closed.closingOrderId;
@@ -183,7 +184,7 @@ async function followEntry(bot: LiveRunning, look: Look, ctx: LiveContext): Prom
   if (found === undefined || !isFinalStatus(found.order.status) || !isZero(found.order.filled)) return;
   const why = found.order.reason ?? 'it did not fill';
   const kind = /refused/i.test(why) ? 'refused' : 'unfilled';
-  event(bot, kind, `The ${sent.side} entry did not open: ${why}`, { side: sent.side }, ctx.now);
+  event(bot, kind, `The ${sent.side} entry did not open: ${why}`, { side: sent.side, orderId: sent.orderId }, ctx.now);
 }
 
 /** The trades that closed and the position that opened since the last look. */

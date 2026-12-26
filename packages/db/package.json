@@ -6,7 +6,8 @@
   "description": "Database schema (Drizzle), migrations, tenant context (RLS) and audit log.",
   "exports": {
     ".": "./src/index.ts",
-    "./testing": "./src/testing.ts"
+    "./testing": "./src/testing.ts",
+    "./testing/telegram": "./src/telegram-testing.ts"
   },
   "scripts": {
     "lint": "eslint .",

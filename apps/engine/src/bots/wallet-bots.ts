@@ -4,7 +4,8 @@ import { errorText, log } from '../log.ts';
 import type { Mark } from '../market.ts';
 import type { EngineStore, VenueScope, WalletRef } from '../store.ts';
 import { strategyName } from './bot-events.ts';
-import type { BotStore, StoredBot } from './bot-store.ts';
+import { botNews, paperNotice } from './bot-news.ts';
+import type { BotNotice, BotStore, PaperNotice, StoredBot } from './bot-store.ts';
 import { liveRound, pauseLive, type LiveContext } from './live-steps.ts';
 import type { BotMarketData } from './market-data.ts';
 import { closeStopped, followPrice, markEquity, payFunding, stepBars, type PaperContext } from './paper-steps.ts';
@@ -125,19 +126,17 @@ export class WalletBots {
     }
   }
 
-  /** The bot's strategy was retired: told once, in its log and, live, to the members (Agents 4-8). */
+  /** The bot's strategy was retired: told once, in its log and to the members (Agents 4-8). */
   async #tellRetired(row: StoredBot): Promise<void> {
     const bot = this.#bots.get(row.id);
     // Not running here: stopped just now, or not loaded yet (told once it is).
     if (bot === undefined) return;
-    const notice = {
-      stage: 'retired' as const,
-      strategy: strategyName(bot),
-      market: symbolOf(row),
-      reason: RETIRED_TEXT,
-    };
+    const notice: BotNotice | PaperNotice =
+      bot.mode === 'paper'
+        ? paperNotice(bot, this.#deps.venue, 'retired', RETIRED_TEXT)
+        : { stage: 'retired', strategy: strategyName(bot), market: symbolOf(row), reason: RETIRED_TEXT };
     try {
-      await this.#deps.store.retired(this.#ref, row.id, RETIRED_TEXT, row.mode === 'live' ? notice : null);
+      await this.#deps.store.retired(this.#ref, row.id, RETIRED_TEXT, notice);
     } catch (error) {
       // Still untold: the next read tells it. The wallet's bots go on meanwhile.
       log.warn('bot retirement not told', {
@@ -189,10 +188,8 @@ export class WalletBots {
     } catch (error) {
       if (error instanceof DomainError || error instanceof BotMarketGoneError) {
         const reason = `The bot cannot run: ${error.message}`;
-        const alert =
-          row.mode === 'live'
-            ? { stage: 'stopped' as const, strategy: row.strategy, market: symbolOf(row), reason }
-            : null;
+        const what = { stage: 'stopped' as const, strategy: row.strategy, market: symbolOf(row) };
+        const alert = row.mode === 'live' ? { ...what, reason } : { ...what, venue: deps.venue.name, text: reason };
         await deps.store.stop(this.#ref, row.id, reason, alert);
         log.warn('bot stopped', { walletId: this.#ref.walletId, botId: row.id, reason: error.message });
         return;
@@ -243,6 +240,7 @@ export class WalletBots {
       trades: unsaved.trades,
       events: unsaved.events,
       equity: unsaved.equity,
+      news: botNews(bot, this.#deps.venue),
     });
     Object.assign(unsaved, nothingUnsaved());
     bot.savedAt = now;
@@ -250,8 +248,8 @@ export class WalletBots {
 
   /**
    * A round that failed: what it changed in memory stays and is saved at the next one. An error the
-   * bot cannot get past (a candle off its grid) is told as an event, at most once an hour; a live
-   * bot's members hear of it too.
+   * bot cannot get past (a candle off its grid) is told as an event, at most once an hour, and to
+   * the members (a paper bot's with the save).
    */
   async #failed(bot: RunningBot, now: number, error: unknown): Promise<void> {
     bot.retryAt = now + RETRY_MS;

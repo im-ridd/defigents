@@ -143,7 +143,7 @@ export class PostgresSwapStore implements SwapStore {
         .where(and(eq(swaps.id, id), eq(swaps.walletId, ref.walletId), inArray(swaps.status, [...OPEN])))
         .returning({ id: swaps.id });
       if (!ended) return false;
-      if (end.status !== 'cancelled') await raiseSwapAlert(tx, id, end.status, end.reason);
+      await raiseSwapAlert(tx, id, end.status, end.reason);
       return true;
     });
   }

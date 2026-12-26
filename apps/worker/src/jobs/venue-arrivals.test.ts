@@ -62,6 +62,7 @@ function setup(
   world: { venues?: readonly VenueAccounts[]; received?: VenueArrival[]; changed?: boolean | Error } = {},
 ) {
   const arrived: VenueArrival[] = [];
+  const late: string[] = [];
   const looks: LookAtWalletData[] = [];
   const scheduled: { data: TrackTransferData; delay: number }[] = [];
   const answer: LookAtWalletResult = { holdings: 'h', pricedAt: null, changed: world.changed === true, read: 1 };
@@ -72,6 +73,10 @@ function setup(
       received: () => Promise.resolve(world.received ?? []),
       arrived: (_ref, _move, arrival) => {
         arrived.push(arrival);
+        return Promise.resolve();
+      },
+      late: ({ operationId }) => {
+        late.push(operationId);
         return Promise.resolve();
       },
     },
@@ -86,7 +91,7 @@ function setup(
       return Promise.resolve();
     },
   };
-  return { deps, arrived, looks, scheduled };
+  return { deps, arrived, late, looks, scheduled };
 }
 
 describe('a deposit to a venue', () => {
@@ -118,6 +123,17 @@ describe('a deposit to a venue', () => {
     // The credit of an earlier deposit of the same amount.
     const t = setup(move({ claimed }), { venues: [venue(HYPERLIQUID, 'mainnet', credits).accounts] });
     expect(await trackArrival(t.deps, round(0))).toBe('awaited');
+  });
+
+  it('is told as late once, after twenty minutes of looks', async () => {
+    const lateAt = async (n: number): Promise<string[]> => {
+      const t = setup(move(), { venues: [venue(HYPERLIQUID, 'mainnet', []).accounts] });
+      expect(await trackArrival(t.deps, round(n))).toBe('awaited');
+      return t.late;
+    };
+    expect(await lateAt(58)).toEqual([]);
+    expect(await lateAt(59)).toEqual([OPERATION]);
+    expect(await lateAt(60)).toEqual([]);
   });
 
   it('on Solana goes to Pacifica', async () => {

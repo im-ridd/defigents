@@ -5,8 +5,9 @@ import {
   type LiquidationGuard,
   type OrderIntent,
   type OrderMandate,
-  type TradingVenue,
+  type TradingExitsAlert,
   type TradingOrderAlert,
+  type TradingVenue,
 } from '@defigents/core';
 import {
   raiseAlert,
@@ -93,7 +94,8 @@ export interface PlacedOrders {
   readonly replaces?: MovedOrder;
   readonly bots: LiveBotRule;
   readonly audit: AuditEvent;
-  readonly alert: TradingOrderAlert | null;
+  /** Null for a close at the market: the engine tells the position closed a moment later. */
+  readonly alert: TradingOrderAlert | TradingExitsAlert | null;
 }
 
 const LIVE = ['pending', 'submitted', 'open', 'partially_filled', 'unknown'];
@@ -101,7 +103,7 @@ const ORIGINS: ReadonlySet<string> = new Set<TradeOrderView['origin']>(['user', 
 const RECENT_ORDERS = 50;
 /** Fills read to rebuild the closed positions: far more than a wallet trades by hand for now. */
 const HISTORY_FILLS = 20_000;
-/** An order alert per mandate, never repeated. */
+/** What the user did is told once, never repeated. */
 const ORDER_ALERT_COOLDOWN_S = 86_400;
 
 type TypeFields = Pick<
@@ -343,11 +345,9 @@ export class TradingRepository {
         rows.push(row);
       }
       await recordAudit(tx, ctx, placed.audit);
-      if (placed.alert && mandate) {
-        await raiseAlert(tx, placed.alert, {
-          dedupKey: `order:${mandate.id}`,
-          cooldownSeconds: ORDER_ALERT_COOLDOWN_S,
-        });
+      if (placed.alert) {
+        const dedupKey = `order:${rows[0]?.id ?? walletId}`;
+        await raiseAlert(tx, placed.alert, { dedupKey, cooldownSeconds: ORDER_ALERT_COOLDOWN_S });
       }
       return rows;
     });
@@ -427,12 +427,23 @@ export class TradingRepository {
   /**
    * Asks the engine to cancel a live order with what goes with it: the exits sent with it or
    * waiting for it, and the stops the engine keeps for those. The rows asked; none when nothing of
-   * it is live (already final, or not of this wallet).
+   * it is live (already final, or not of this wallet). `alertOf` says what to tell of the order.
    */
-  async requestCancel(ctx: TenantContext, walletId: string, orderId: string, audit: AuditEvent): Promise<OrderRow[]> {
+  async requestCancel(
+    ctx: TenantContext,
+    walletId: string,
+    orderId: string,
+    audit: AuditEvent,
+    alertOf: (order: OrderRow) => TradingExitsAlert | null,
+  ): Promise<OrderRow[]> {
     return withTenant(this.#db, ctx, async (tx) => {
       const rows = await askCancel(tx, walletId, orderId);
       if (rows.length > 0) await recordAudit(tx, ctx, audit);
+      const asked = rows.find((r) => r.id === orderId);
+      const alert = asked === undefined ? null : alertOf(asked);
+      if (alert) {
+        await raiseAlert(tx, alert, { dedupKey: `cancel:${orderId}`, cooldownSeconds: ORDER_ALERT_COOLDOWN_S });
+      }
       const botIds = [...new Set(rows.flatMap((r) => (r.botId === null ? [] : [r.botId])))];
       if (botIds.length > 0) await pauseLiveBots(tx, ctx, { walletIds: [walletId], botIds }, CANCELLED_BY_HAND);
       return rows;

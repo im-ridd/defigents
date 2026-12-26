@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { alertCategory, escapeHtml, renderAlert } from './alerts.ts';
+import { ALERT_KINDS, alertCategory, renderAlert } from './alerts.ts';
 import { parseChatCommand } from './chat.ts';
+import { escapeHtml } from './html.ts';
 
 describe('renderAlert', () => {
   it('writes a finished transfer with its facts escaped', () => {
@@ -49,17 +50,6 @@ describe('renderAlert', () => {
       '<b>🚨 Wallet Perp was paused: an order had no answer</b>\n' +
         'Pacifica never answered to: buy 0.0002 BTC, and does not list it. ' +
         "Look at the wallet's orders and positions on Pacifica before you resume it.",
-    );
-  });
-
-  it('tells of a new order, so one nobody placed is noticed', () => {
-    const text = renderAlert({
-      kind: 'agents.trading.order',
-      data: { wallet: 'Perp', venue: 'Hyperliquid', market: 'BTC', side: 'sell', size: '0.001', notional: '99' },
-    });
-    expect(text).toBe(
-      '<b>Sell 0.001 BTC on Hyperliquid</b>\n' +
-        'New order from wallet Perp, worth up to 99 USDC. If you did not place it, pause Agents.',
     );
   });
 
@@ -153,6 +143,11 @@ describe('renderAlert', () => {
     );
     const missed = renderAlert({ kind: 'agents.trading.swap', data: { ...data, stage: 'missed' } });
     expect(missed.split('\n')[0]).toBe('<b>⏸ Stop loss reached, not swapped</b>');
+    expect(renderAlert({ kind: 'agents.trading.swap', data: { ...data, stage: 'cancelled' } })).toBe(
+      '<b>🚫 Stop loss cancelled</b>\n' +
+        '0.1 ETH for at least 298.5 USDC when 1 ETH ≤ 3000 USDC, wallet Spot on Arbitrum One. ' +
+        'If it was not you, pause Agents.',
+    );
     const sell = { ...data, order: { ...data.order, kind: 'limit-sell', trigger: '4000' } } as const;
     expect(renderAlert({ kind: 'agents.trading.swap', data: sell })).toContain('when 1 ETH ≥ 4000 USDC');
   });
@@ -192,6 +187,12 @@ describe('alertCategory', () => {
   it('is the first segment of the kind', () => {
     expect(alertCategory('agents.transfer.finished')).toBe('agents');
     expect(alertCategory('operator.signer.locked')).toBe('operator');
+    expect(alertCategory('paper.trial')).toBe('paper');
+  });
+
+  it('is known for every kind', () => {
+    const categories = new Set(ALERT_KINDS.map((kind) => kind.split('.')[0]));
+    expect(categories).toEqual(new Set(['agents', 'operator', 'paper']));
   });
 });
 

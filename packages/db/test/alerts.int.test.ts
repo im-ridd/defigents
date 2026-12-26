@@ -37,6 +37,7 @@ const transfer: Alert = {
   data: { outcome: 'confirmed', wallet: 'Farm', amount: '1', symbol: 'ETH', network: 'Arbitrum' },
 };
 const locked: Alert = { kind: 'operator.signer.locked', data: { state: 'locked' } };
+const trial: Alert = { kind: 'paper.trial', data: { trial: 'Crowded coins', lines: ['Opened AAA'], more: 0 } };
 
 /** A link code for the user, as the API creates it. */
 async function linkCode(userId: string, expiresInSeconds = 600): Promise<string> {
@@ -193,6 +194,18 @@ describe('alerts', () => {
       1,
     );
     expect((await deliverAll()).map((a) => a.chatId)).toEqual([chatId]);
+
+    // The trials of the Lab reach the same account, under the category of what moves no funds.
+    const mute = (muted: string[]) =>
+      withUser(app.db, operator.userId, (tx) =>
+        tx.update(telegramLinks).set({ muted }).where(eq(telegramLinks.userId, operator.userId)),
+      );
+    const tell = () => raiseOperatorAlert(app.db, trial, { dedupKey: `trial:${randomUUID()}`, cooldownSeconds: 0 });
+    await mute(['operator']);
+    expect(await tell()).toBe(1);
+    expect((await deliverAll()).map((a) => a.data)).toEqual([trial.data]);
+    await mute(['paper']);
+    expect(await tell()).toBe(0);
   });
 
   it('a failed delivery is retried later, three attempts at most', async () => {

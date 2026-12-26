@@ -6,7 +6,6 @@ import {
   openFundingTrials,
   openPointsPlans,
   postLimitProbe,
-  saveFundingStep,
   settleLimitProbe,
   waitingLimitProbes,
   type Database,
@@ -32,6 +31,7 @@ import type {
   OpenRow,
   PaidFunding,
 } from './jobs/funding-trials.ts';
+import { saveAndTellStep } from './trial-news.ts';
 
 function venueOf(value: string): FundingVenue {
   const venue = FUNDING_VENUES.find((v) => v === value);
@@ -84,7 +84,7 @@ export class PostgresFundingTrialStore implements FundingTrialStore {
   }
 
   save(id: string, step: FundingTrialStep): Promise<boolean> {
-    return saveFundingStep(this.#db, id, step);
+    return saveAndTellStep(this.#db, id, step);
   }
 }
 
@@ -101,7 +101,7 @@ export class PostgresCoinBasketStore implements CoinBasketStore {
   }
 
   save(id: string, step: FundingTrialStep): Promise<boolean> {
-    return saveFundingStep(this.#db, id, step);
+    return saveAndTellStep(this.#db, id, step);
   }
 }
 

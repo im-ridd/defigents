@@ -217,7 +217,9 @@ function tripsOf(fills: readonly HistoryFill[], funding: readonly HistoryFunding
   return { closed, open: trip };
 }
 
-const byTime = (a: HistoryFill, b: HistoryFill): number => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id);
+/** The order of fills in time; those of the same instant by their id. */
+export const oldestFirst = (a: HistoryFill, b: HistoryFill): number =>
+  a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id);
 
 /**
  * The trips of the fills of one market (Agents 4-7): those closed, oldest first, and the position
@@ -229,7 +231,7 @@ export function marketTrips(
 ): { readonly closed: readonly ClosedPosition[]; readonly open: OpenTrip | null } {
   const markets = new Set(fills.map((f) => f.market));
   if (markets.size > 1) throw new Error('marketTrips takes the fills of one market');
-  const { closed, open } = tripsOf([...fills].sort(byTime), funding);
+  const { closed, open } = tripsOf([...fills].sort(oldestFirst), funding);
   return { closed, open: open === null ? null : openOf(open, funding) };
 }
 
@@ -241,6 +243,6 @@ export function closedPositions(fills: readonly HistoryFill[], funding: readonly
     list.push(fill);
     byMarket.set(fill.market, list);
   }
-  const closed = [...byMarket.values()].flatMap((list) => tripsOf([...list].sort(byTime), funding).closed);
+  const closed = [...byMarket.values()].flatMap((list) => tripsOf([...list].sort(oldestFirst), funding).closed);
   return closed.sort((a, b) => b.closedAt.getTime() - a.closedAt.getTime());
 }

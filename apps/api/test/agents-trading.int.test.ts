@@ -13,7 +13,15 @@ import type {
   VenueCandlesResponse,
   VenueMarketsResponse,
 } from '@defigents/api-contract';
-import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
+import {
+  alertDelivered,
+  createTelegramLinkCode,
+  dueAlerts,
+  linkTelegramChat,
+  schema,
+  withTenant,
+  withUser,
+} from '@defigents/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { EngineWaker } from '../src/agents/trading.ts';
@@ -234,6 +242,13 @@ describe('manual trading on Hyperliquid (Agents 3-6b)', () => {
       side: 'buy',
       size: '0.001',
       notional: '101',
+      limitPrice: null,
+      leverage: 20,
+      moved: false,
+      exits: [
+        { what: 'take-profit', size: '0.001', how: 'at 110000' },
+        { what: 'stop', size: '0.001', how: 'at 95000' },
+      ],
     });
 
     const list = await alice.client.get(`${hyperliquid()}/orders`);
@@ -462,6 +477,70 @@ describe('exits the engine keeps (Agents 3-7a)', () => {
     expect(orders.some((o) => o.id === replaced)).toBe(false);
     expect(orders.find((o) => o.id === current)).toMatchObject({ managedBy, sendMs: 300, triggerMs: 800 });
     expect(orders.find((o) => o.id === managedBy)).toMatchObject({ type: 'trailing', currentStop: '99990' });
+  });
+});
+
+describe('what the members are told of orders (ADR 0055)', () => {
+  /** The alerts raised since the last call, in the order they are sent. */
+  async function told(): Promise<{ kind: string; data: unknown }[]> {
+    const due = (await dueAlerts(t.database.db, 100)).filter((a) => a.chatId === chatId);
+    for (const { id } of due) await alertDelivered(t.database.db, id, 'sent', undefined);
+    return due.map(({ kind, data }) => ({ kind, data }));
+  }
+  const open = (id: string) =>
+    withTenant(t.database.db, { tenantId: tenant }, (tx) =>
+      tx.update(schema.tradeOrders).set({ status: 'open' }).where(eq(schema.tradeOrders.id, id)),
+    );
+  const done = async (
+    path: string,
+    body: Record<string, unknown>,
+    status = 201,
+  ): Promise<TradeOrderView | undefined> => {
+    const response = await alice.client.post(`${hyperliquid()}/${path}`, body);
+    expectStatus(response, status);
+    return (response.body as Partial<PlacedOrderResponse> | null)?.orders?.[0];
+  };
+  const where = { wallet: 'Perps', venue: 'Hyperliquid', market: 'BTC' };
+
+  it('tells an entry placed and moved, and leaves its end to the engine', async () => {
+    await told();
+    const [entry] = await placed({
+      market: BTC,
+      side: 'buy',
+      size: '0.001',
+      type: 'limit',
+      price: '95000',
+      leverage: 2,
+      stopLosses: [{ price: '90000', percent: 50 }],
+    });
+    await open(entry?.id ?? '');
+    const next = await done(`orders/${entry?.id ?? ''}/move`, { price: '96000' });
+    await done(`orders/${next?.id ?? ''}/cancel`, {}, 200);
+    const exits = [{ what: 'stop', size: '0.0005', how: 'at 90000' }];
+    const order = { ...where, side: 'buy', size: '0.001', leverage: 2, exits };
+    expect(await told()).toEqual([
+      { kind: 'agents.trading.order', data: { ...order, notional: '95', limitPrice: '95000', moved: false } },
+      { kind: 'agents.trading.order', data: { ...order, notional: '96', limitPrice: '96000', moved: true } },
+    ]);
+  });
+
+  it('tells exits set, moved and taken off, and a close at a price, not one at the market', async () => {
+    const stop = await done('positions/protect', { market: BTC, stopLosses: [{ price: '95000', percent: 50 }] });
+    await open(stop?.id ?? '');
+    const next = await done(`orders/${stop?.id ?? ''}/move`, { price: '97000' });
+    await done(`orders/${next?.id ?? ''}/cancel`, {}, 200);
+    await done('positions/close', { market: BTC, percent: 50, price: '105000' });
+    await done('positions/close', { market: BTC, percent: 50 });
+    const at = (stage: string, what: string, how: string) => ({
+      kind: 'agents.trading.exits',
+      data: { ...where, stage, exits: [{ what, size: '0.001', how }] },
+    });
+    expect(await told()).toEqual([
+      at('added', 'stop', 'at 95000'),
+      at('moved', 'stop', 'at 97000'),
+      at('removed', 'stop', 'at 97000'),
+      at('added', 'limit', 'at 105000'),
+    ]);
   });
 });
 

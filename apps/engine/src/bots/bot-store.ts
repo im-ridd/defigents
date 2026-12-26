@@ -1,7 +1,15 @@
 import type { AlertOnce } from '@defigents/db';
-import type { BotAlert, ChainId, DecimalString, HistoryFill, HistoryFunding, OrderType } from '@defigents/core';
+import type {
+  BotAlert,
+  ChainId,
+  DecimalString,
+  FillSource,
+  HistoryFill,
+  HistoryFunding,
+  PaperBotAlert,
+} from '@defigents/core';
 import type { BotTrade, MandateUse } from '@defigents/strategies';
-import type { OrderOrigin, VenueScope, WalletRef } from '../store.ts';
+import type { VenueScope, WalletRef } from '../store.ts';
 
 /**
  * What the engine keeps of its bots (Agents 4-6, 4-7): which run on a wallet, their memory, the
@@ -53,24 +61,18 @@ export interface BotWrite {
   readonly trades: readonly BotTrade[];
   readonly events: readonly BotEvent[];
   readonly equity: EquityPoint | null;
+  /** What the members are told of it. */
+  readonly news: readonly BotAlertAsk[];
 }
 
-/** A bot alert without the wallet's name: the store adds it. */
+/** A live bot's alert without the wallet's name: the store adds it. */
 export type BotNotice = Omit<BotAlert['data'], 'wallet'>;
+/** The same for a paper bot. */
+export type PaperNotice = Omit<PaperBotAlert['data'], 'wallet'>;
 
 export interface BotAlertAsk {
-  readonly notice: BotNotice;
+  readonly notice: BotNotice | PaperNotice;
   readonly once: AlertOnce;
-}
-
-/** What an order of the wallet that a fill came from tells of the way it closed a position. */
-export interface FillOrder {
-  readonly origin: OrderOrigin;
-  readonly type: OrderType['kind'];
-  /** A trigger order's kind. */
-  readonly trigger: 'stop' | 'take-profit' | null;
-  /** The type of the managed exit it worked for (a trailing stop's stop). */
-  readonly manager: OrderType['kind'] | null;
 }
 
 /** What a live bot reads each look: its fills, its funding and its mandate. */
@@ -78,7 +80,7 @@ export interface LiveData {
   readonly fills: readonly HistoryFill[];
   readonly funding: readonly HistoryFunding[];
   /** The orders the fills came from, by id. */
-  readonly orders: ReadonlyMap<string, FillOrder>;
+  readonly orders: ReadonlyMap<string, FillSource>;
   /** Its mandate in force, with what its opening orders sent so far are worth; null without one. */
   readonly mandate: MandateUse | null;
 }
@@ -98,17 +100,17 @@ export interface BotStore {
   bots(ref: WalletRef, venue: ChainId): Promise<StoredBot[]>;
   save(ref: WalletRef, botId: string, write: BotWrite): Promise<void>;
   /**
-   * Stops a bot that cannot go on (its strategy or its market is gone), with the reason; a live
-   * bot's mandate is revoked and the members told.
+   * Stops a bot that cannot go on (its strategy or its market is gone), with the reason, and tells
+   * the members; a live bot's mandate is revoked.
    */
-  stop(ref: WalletRef, botId: string, reason: string, alert: BotNotice | null): Promise<void>;
+  stop(ref: WalletRef, botId: string, reason: string, alert: BotNotice | PaperNotice | null): Promise<void>;
   /** Pauses a running bot, with the reason as an event, and tells the members when asked. */
   pause(ref: WalletRef, botId: string, reason: string, alert: BotNotice | null): Promise<void>;
   /**
-   * Tells once that the bot's strategy was retired: a line of its log, and the members for a live
-   * bot. The bot goes on as it is.
+   * Tells once that the bot's strategy was retired: a line of its log, and the members. The bot goes
+   * on as it is.
    */
-  retired(ref: WalletRef, botId: string, message: string, alert: BotNotice | null): Promise<void>;
+  retired(ref: WalletRef, botId: string, message: string, alert: BotNotice | PaperNotice): Promise<void>;
   /** Tells the members, at most once per key and cooldown. */
   alert(ref: WalletRef, ask: BotAlertAsk): Promise<void>;
   liveData(ref: WalletRef, scope: VenueScope, request: LiveDataRequest): Promise<LiveData>;

@@ -32,6 +32,7 @@ import {
   MARKET_CANDLE_MS,
   goesOnFirst,
   loosensGuard,
+  marketSymbol,
   movedEntry,
   movedExit,
   openingLimit,
@@ -46,6 +47,7 @@ import {
   type OrderIntent,
   type Ticket,
   type TicketExit,
+  type TradingExitsAlert,
   type TradingVenue,
 } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
@@ -55,6 +57,7 @@ import { FlattenInProgressError, NotFoundError, PlatformLimitError, TradingNotEn
 import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository } from './agents-repository.ts';
 import type { ListedMarket } from './bot-view.ts';
+import { exitsAlert, orderAlert, placeOf, removedExitAlert } from './order-alerts.ts';
 import { checkMovable, exitsOf } from './order-moves.ts';
 import type { Signer } from './signer-client.ts';
 import { historyFills, historyFunding, historyResponse, namedOrders } from './trade-history.ts';
@@ -192,6 +195,8 @@ interface Reduction {
   readonly replaces?: MovedOrder;
   readonly action: string;
   readonly data: Readonly<Record<string, unknown>>;
+  /** Null for a close at the market: the engine tells the position closed a moment later. */
+  readonly alert: TradingExitsAlert | null;
 }
 
 /** What a waiting order asks and how much of it is done. */
@@ -404,17 +409,7 @@ export class TradingService {
           ...(replaces === undefined ? {} : { replaces: replaces.orderId }),
         },
       },
-      alert: {
-        kind: 'agents.trading.order',
-        data: {
-          wallet: wallet.row.name,
-          venue: venue.name,
-          market: instrument.symbol,
-          side: ticket.entry.side,
-          size: ticket.entry.size,
-          notional: ticket.notional,
-        },
-      },
+      alert: orderAlert(placeOf(wallet.row.name, venue, instrument), ticket, leverage, replaces !== undefined),
     });
     await this.#wake(ctx, walletId);
     return { orders: rows.map(tradeOrderView) };
@@ -443,18 +438,22 @@ export class TradingService {
         percent: body.percent,
         ...(limitPrice === undefined ? {} : { price: ticket.price }),
       },
+      alert:
+        limitPrice === undefined
+          ? null
+          : exitsAlert(placeOf(wallet.row.name, venue, instrument), 'added', [ticket.entry]),
     });
   }
 
   /**
-   * Writes orders that only close: no mandate, no alert. A live bot on their market is paused: its
-   * position is being handled by hand.
+   * Writes orders that only close: no mandate. A live bot on their market is paused: its position is
+   * being handled by hand.
    */
   async #reduce(
     ctx: TenantContext,
     walletId: string,
     { market }: Instrument,
-    { orders, replaces, action, data }: Reduction,
+    { orders, replaces, action, data, alert }: Reduction,
   ): Promise<PlacedOrderResponse> {
     const rows = await this.#deps.repository.place(ctx, {
       walletId,
@@ -464,7 +463,7 @@ export class TradingService {
       ...(replaces === undefined ? {} : { replaces }),
       bots: { kind: 'pause', market },
       audit: { action, target: walletId, data },
-      alert: null,
+      alert,
     });
     await this.#wake(ctx, walletId);
     return { orders: rows.map(tradeOrderView) };
@@ -493,6 +492,11 @@ export class TradingService {
       orders,
       action: 'agents.trading.protect',
       data: { market: instrument.market, orderIds: orders.map((o) => o.id) },
+      alert: exitsAlert(
+        placeOf(wallet.row.name, venue, instrument),
+        'added',
+        exits.map((exit) => exit.intent),
+      ),
     });
   }
 
@@ -554,18 +558,19 @@ export class TradingService {
       replaces: { orderId: order.id, cancelFirst: !goesOnFirst(intent.type) },
       action: 'agents.trading.move',
       data: { market: instrument.market, orderId: orders[0]?.id, replaces: order.id, price },
+      alert: exitsAlert(placeOf(wallet.row.name, venue, instrument), 'moved', [intent]),
     });
   }
 
   async cancel(session: SessionContext, at: VenueWalletPath, orderId: string): Promise<void> {
     const { walletId } = at;
     const ctx = await this.#deps.access.manager(session, at.tenantId, false);
-    await this.#wallet(ctx, walletId, servedVenue(at.venue));
-    const rows = await this.#deps.repository.requestCancel(ctx, walletId, orderId, {
-      action: 'agents.trading.cancel',
-      target: walletId,
-      data: { orderId },
-    });
+    const venue = servedVenue(at.venue);
+    const { row: wallet } = await this.#wallet(ctx, walletId, venue);
+    const audit = { action: 'agents.trading.cancel', target: walletId, data: { orderId } };
+    const rows = await this.#deps.repository.requestCancel(ctx, walletId, orderId, audit, (order) =>
+      removedExitAlert({ wallet: wallet.name, venue, market: marketSymbol(order.market) }, order),
+    );
     if (rows.length === 0) throw new NotFoundError('There is no open order with this id');
     await this.#wake(ctx, walletId);
   }

@@ -1,13 +1,24 @@
-import { parseChainId, type AssetId, type ChainId, type VenueArrival } from '@defigents/core';
-import { schema, withTenant, type Database, type Transaction } from '@defigents/db';
+import {
+  parseChainId,
+  venueOfDepositChain,
+  type AssetId,
+  type ChainId,
+  type VenueArrival,
+  type VenueMoveAlert,
+} from '@defigents/core';
+import { raiseAlert, schema, withTenant, type Database, type Transaction } from '@defigents/db';
 import { and, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { OperationRef } from './jobs/transfer-jobs.ts';
 import type { AwaitedOperation, VenueMoveStore } from './jobs/venue-arrivals.ts';
+import { operationFacts, type OperationFacts } from './operation-facts.ts';
 
 const { agentOperations, managedWallets, walletMovements, wallets, walletTransactions } = schema;
 
 /** The clock of a chain or a venue may be some seconds behind ours. */
 const SKEW_MS = 60_000;
+
+/** A move arrives once, and is late once. */
+const ONCE_A_WEEK = 7 * 24 * 3600;
 
 const awaited = or(eq(agentOperations.kind, 'venue-deposit'), eq(agentOperations.kind, 'venue-withdraw'));
 
@@ -89,12 +100,12 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
 
   /**
    * A withdrawal ends here: also one the venue never answered about, and the transaction that paid it
-   * is now known. A deposit keeps its own transaction.
+   * is now known. A deposit keeps its own transaction. The members are told in the same transaction.
    */
   async arrived(ref: OperationRef, { kind }: AwaitedOperation, arrival: VenueArrival): Promise<void> {
     const now = new Date();
-    await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) =>
-      tx
+    await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
+      const ended = await tx
         .update(agentOperations)
         .set({
           arrivedAt: arrival.at,
@@ -103,9 +114,37 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
           finishedAt: sql`COALESCE(${agentOperations.finishedAt}, ${now.toISOString()}::timestamptz)`,
           updatedAt: now,
         })
-        .where(and(eq(agentOperations.id, ref.operationId), isNull(agentOperations.arrivedAt))),
-    );
+        .where(and(eq(agentOperations.id, ref.operationId), isNull(agentOperations.arrivedAt)))
+        .returning({ id: agentOperations.id });
+      if (ended.length > 0) await tellMove(tx, ref, 'arrived', arrival.amount);
+    });
   }
+
+  async late(ref: OperationRef): Promise<void> {
+    await withTenant(this.#db, { tenantId: ref.tenantId }, (tx) => tellMove(tx, ref, 'late'));
+  }
+}
+
+function moveAlert(
+  { kind, chainId, ...names }: OperationFacts,
+  stage: VenueMoveAlert['data']['stage'],
+): VenueMoveAlert | undefined {
+  const venue = venueOfDepositChain(chainId);
+  if (venue === undefined) return undefined;
+  const direction = kind === 'venue-deposit' ? 'deposit' : 'withdraw';
+  return { kind: 'agents.venue.move', data: { direction, stage, venue: venue.name, ...names } };
+}
+
+async function tellMove(
+  tx: Transaction,
+  { operationId }: OperationRef,
+  stage: VenueMoveAlert['data']['stage'],
+  received?: bigint,
+): Promise<void> {
+  const facts = await operationFacts(tx, operationId, received);
+  const alert = facts === undefined ? undefined : moveAlert(facts, stage);
+  if (alert === undefined) return;
+  await raiseAlert(tx, alert, { dedupKey: `venue-move-${stage}:${operationId}`, cooldownSeconds: ONCE_A_WEEK });
 }
 
 /** The read wallets at the managed wallet's address on the chain of the move. */

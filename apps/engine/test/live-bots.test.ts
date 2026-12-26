@@ -1,7 +1,6 @@
-import { decimal, type ClosedPosition, type HistoryFill, type OrderSide } from '@defigents/core';
+import { decimal, type ClosedPosition, type FillSource, type HistoryFill, type OrderSide } from '@defigents/core';
 import { botMandate, catalogStrategy, parseBotParams, type MandateUse } from '@defigents/strategies';
 import { describe, expect, it } from 'vitest';
-import type { FillOrder } from '../src/bots/bot-store.ts';
 import { exitReason } from '../src/bots/live-steps.ts';
 import {
   BAR,
@@ -143,7 +142,16 @@ describe('live bots in the engine (Agents 4-7)', () => {
     expect(w.store.events()[0]?.message).toContain('no mandate in force');
     expect(botOrders(w)).toEqual([]);
     expect(w.store.alerts.map((a) => a.notice.stage)).toEqual(['mandate']);
-    expect(w.store.alerts[0]?.notice.reason).toContain('expired');
+    expect(w.store.alerts[0]?.notice).toMatchObject({ reason: expect.stringContaining('expired') as string });
+    // The members hear of an entry that never left.
+    expect(w.store.news()).toEqual([
+      {
+        stage: 'skipped',
+        strategy: 'Trend following v1',
+        market: 'BTC',
+        reason: expect.stringMatching(/entry was refused: the bot has no mandate in force: renew it\.$/) as string,
+      },
+    ]);
   });
 
   it("refuses an entry above its mandate's band, and asks for a renewal", async () => {
@@ -151,7 +159,7 @@ describe('live bots in the engine (Agents 4-7)', () => {
     await roundAt(w, ENTRY_CLOSE + SETTLE, ENTRY_PRICE);
     expect(kinds(w.store)).toEqual(['refused']);
     expect(w.store.events()[0]?.message).toContain('band of the mandate');
-    expect(w.store.alerts.map((a) => a.notice.reason)).toEqual([expect.stringContaining('band')]);
+    expect(w.store.alerts.map((a) => a.notice)).toMatchObject([{ reason: expect.stringContaining('band') as string }]);
   });
 
   it('tells once an hour that its mandate expires within a week, and still trades', async () => {
@@ -159,7 +167,9 @@ describe('live bots in the engine (Agents 4-7)', () => {
     await roundAt(w, ENTRY_CLOSE + SETTLE, ENTRY_PRICE);
     await roundAt(w, ENTRY_CLOSE + SETTLE + 10_000, ENTRY_PRICE);
     expect(kinds(w.store)).toEqual(['placed']);
-    expect(w.store.alerts.map((a) => a.notice.reason)).toEqual([expect.stringContaining('within a week')]);
+    expect(w.store.alerts.map((a) => a.notice)).toMatchObject([
+      { reason: expect.stringContaining('within a week') as string },
+    ]);
   });
 
   it("records its trades from the venue's fills: opened, then closed by its stop", async () => {
@@ -169,7 +179,7 @@ describe('live bots in the engine (Agents 4-7)', () => {
     expect(kinds(w.store)).toEqual(['placed', 'opened']);
 
     const exit = Number(ENTRY_PRICE) - 5;
-    const orders = new Map<string, FillOrder>([
+    const orders = new Map<string, FillSource>([
       [entryId, { origin: 'bot', type: 'market', trigger: null, manager: null }],
       [stopId, { origin: 'bot', type: 'trigger', trigger: 'stop', manager: null }],
     ]);
@@ -269,7 +279,7 @@ describe('live bots in the engine (Agents 4-7)', () => {
 describe('how a live trade ended', () => {
   const closed = (extra: Partial<ClosedPosition>): ClosedPosition =>
     ({ closingKind: 'trade', closingOrderId: 'o-1', ...extra }) as ClosedPosition;
-  const order = (extra: Partial<FillOrder>): ReadonlyMap<string, FillOrder> =>
+  const order = (extra: Partial<FillSource>): ReadonlyMap<string, FillSource> =>
     new Map([['o-1', { origin: 'bot', type: 'market', trigger: null, manager: null, ...extra }]]);
 
   it('tells the venue, the bot, its exits and anyone else apart', () => {

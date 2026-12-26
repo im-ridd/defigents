@@ -6,11 +6,13 @@ import type { AssetId } from '../ids/caip.ts';
 import { perpAssetId } from '../smart-money/model.ts';
 import {
   HYPERLIQUID_VENUE,
+  marketSymbol,
   openingLimit,
   PACIFICA_VENUE,
   TRADING_VENUES,
   venueAccount,
   venueDepositRoute,
+  venueOfDepositChain,
   venueOfMarket,
 } from './trading-venue.ts';
 
@@ -48,9 +50,20 @@ describe('trading venues', () => {
     expect(venueOfMarket('eip155:1/slip44:60' as AssetId)).toBeUndefined();
   });
 
+  it('names a market from its id', () => {
+    for (const venue of TRADING_VENUES) expect(marketSymbol(perpAssetId(venue.venue, 'kPEPE'))).toBe('kPEPE');
+  });
+
   it('lets bots trade real funds only where they were tried', () => {
     expect(HYPERLIQUID_VENUE.botModes).toEqual(['paper', 'live']);
     expect(PACIFICA_VENUE.botModes).toEqual(['paper']);
+  });
+
+  it('knows the venue from the chain its deposits go through', () => {
+    for (const venue of TRADING_VENUES) {
+      expect(venueOfDepositChain(venueDepositRoute(venue.venue, 'mainnet')?.chain ?? '')).toBe(venue);
+    }
+    expect(venueOfDepositChain('eip155:1')).toBeUndefined();
   });
 
   it('gives the way to deposit only where there is one', () => {

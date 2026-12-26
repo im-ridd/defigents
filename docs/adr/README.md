@@ -59,5 +59,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0052](0052-wallet-di-agents-dal-vivo.md) | Wallet di Agents dal vivo: mentre la pagina è aperta un controllo leggero ogni 10 secondi confronta le reti con i saldi salvati e rilegge solo quelle cambiate; freccia ↻ solo per l'operatore | Accettato |
 | [0053](0053-ordini-in-attesa-a-un-altro-prezzo.md) | Ordini in attesa a un altro prezzo: spostare vuol dire sostituire, uno stop si mette prima di togliere il vecchio, gli altri ordini dopo; stop e take profit in parti, con l'ultimo stop che copre tutto fin dall'ingresso | Accettato |
 | [0054](0054-bot-su-piu-dex.md) | Bot su più DEX: il DEX si sceglie all'avvio, i segnali restano sulle candele di Hyperliquid, ordini, stop e costi sono del DEX dove si opera, nessun ingresso se i due prezzi distano più dell'1%; su Pacifica solo in paper per ora | Accettato |
+| [0055](0055-avvisi-su-tutto-quello-che-succede.md) | Avvisi Telegram su tutto quello che succede in Agents: posizioni aperte e chiuse con il risultato, ordini finiti male, versamenti e prelievi arrivati, fondi mossi senza l'app; bot simulati e prove del Lab in una categoria a parte | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

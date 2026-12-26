@@ -1,19 +1,12 @@
-import {
-  decimal,
-  sumDecimals,
-  type AssetId,
-  type ChainId,
-  type FillKind,
-  type HistoryFill,
-  type OrderMandate,
-  type OrderSide,
-} from '@defigents/core';
+import { decimal, sumDecimals, type AssetId, type ChainId, type OrderMandate, type OrderSide } from '@defigents/core';
 import { raiseAlert, schema, withTenant, type Database, type Transaction } from '@defigents/db';
 import { mandateNotional, type MandateUse } from '@defigents/strategies';
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, like, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { orderTypeSchema } from '../order-type.ts';
-import type { OrderOrigin, VenueScope, WalletRef } from '../store.ts';
+import type { VenueScope, WalletRef } from '../store.ts';
+import { fillSources, marketHistory } from '../trade-history.ts';
+import { walletName } from '../wallet-name.ts';
 import type {
   BotAlertAsk,
   BotMode,
@@ -21,24 +14,13 @@ import type {
   BotStatus,
   BotStore,
   BotWrite,
-  FillOrder,
   LiveData,
   LiveDataRequest,
+  PaperNotice,
   StoredBot,
 } from './bot-store.ts';
 
-const {
-  bots,
-  botState,
-  botTrades,
-  botEquity,
-  botEvents,
-  strategyVersions,
-  tradeFills,
-  tradeFunding,
-  tradeOrders,
-  tradeMandates,
-} = schema;
+const { bots, botState, botTrades, botEquity, botEvents, strategyVersions, tradeOrders, tradeMandates } = schema;
 
 const MODES: ReadonlySet<string> = new Set<BotMode>(['paper', 'live']);
 const STATUSES: ReadonlySet<string> = new Set<BotStatus>(['running', 'paused', 'stopped']);
@@ -68,8 +50,6 @@ const RETIRED_UNTOLD = sql<boolean>`(${bots.status} <> 'stopped'
                  AND ${strategyVersions.stage} = 'retired')
   AND NOT EXISTS (SELECT 1 FROM ${botEvents} WHERE ${botEvents.botId} = ${bots.id} AND ${botEvents.kind} = 'retired'))`;
 
-const ORIGINS: ReadonlySet<string> = new Set<OrderOrigin>(['user', 'flatten', 'guard', 'bot']);
-
 const mandateMarkets = z.array(
   z.object({
     asset: z.string(),
@@ -78,10 +58,6 @@ const mandateMarkets = z.array(
     minSellPrice: z.string().nullable(),
   }),
 );
-
-function fillKind(kind: string): FillKind {
-  return kind === 'liquidation' || kind === 'adl' ? kind : 'trade';
-}
 
 function mandateOf(row: typeof tradeMandates.$inferSelect): OrderMandate {
   const markets = mandateMarkets.parse(row.markets).map((m) => ({
@@ -105,22 +81,20 @@ function mandateOf(row: typeof tradeMandates.$inferSelect): OrderMandate {
   };
 }
 
-async function walletName(tx: Transaction, ref: WalletRef): Promise<string> {
-  const { managedWallets } = schema;
-  const [wallet] = await tx
-    .select({ name: managedWallets.name })
-    .from(managedWallets)
-    .where(eq(managedWallets.id, ref.walletId));
-  return wallet?.name ?? 'Managed wallet';
-}
-
 async function tell(tx: Transaction, ref: WalletRef, ask: BotAlertAsk): Promise<void> {
-  const data = { ...ask.notice, wallet: await walletName(tx, ref) };
-  await raiseAlert(tx, { kind: 'agents.bot', data }, ask.once);
+  const { notice, once } = ask;
+  const wallet = await walletName(tx, ref);
+  await raiseAlert(
+    tx,
+    'venue' in notice
+      ? { kind: 'paper.bot', data: { ...notice, wallet } }
+      : { kind: 'agents.bot', data: { ...notice, wallet } },
+    once,
+  );
 }
 
 /** Stops, pauses and errors of the engine: told once a day per bot and stage. */
-function onceOf(botId: string, notice: BotNotice) {
+function onceOf(botId: string, notice: BotNotice | PaperNotice) {
   return { dedupKey: `bot-${notice.stage}:${botId}`, cooldownSeconds: 86_400 };
 }
 
@@ -218,10 +192,11 @@ export class PostgresBotStore implements BotStore {
           .values({ tenantId, botId, at, equity })
           .onConflictDoUpdate({ target: [botEquity.botId, botEquity.at], set: { equity } });
       }
+      for (const ask of write.news) await tell(tx, ref, ask);
     });
   }
 
-  async stop(ref: WalletRef, botId: string, reason: string, alert: BotNotice | null): Promise<void> {
+  async stop(ref: WalletRef, botId: string, reason: string, alert: BotNotice | PaperNotice | null): Promise<void> {
     await withTenant(this.#db, ref, async (tx) => {
       const now = new Date();
       const stopped = await tx
@@ -253,10 +228,10 @@ export class PostgresBotStore implements BotStore {
     });
   }
 
-  async retired(ref: WalletRef, botId: string, message: string, alert: BotNotice | null): Promise<void> {
+  async retired(ref: WalletRef, botId: string, message: string, alert: BotNotice | PaperNotice): Promise<void> {
     await withTenant(this.#db, ref, async (tx) => {
       await tx.insert(botEvents).values({ tenantId: ref.tenantId, botId, kind: 'retired', message });
-      if (alert !== null) await tell(tx, ref, { notice: alert, once: onceOf(botId, alert) });
+      await tell(tx, ref, { notice: alert, once: onceOf(botId, alert) });
     });
   }
 
@@ -266,85 +241,16 @@ export class PostgresBotStore implements BotStore {
 
   async liveData(ref: WalletRef, scope: VenueScope, request: LiveDataRequest): Promise<LiveData> {
     return withTenant(this.#db, ref, async (tx) => {
-      const where = and(
-        eq(tradeFills.walletId, ref.walletId),
-        eq(tradeFills.venue, scope.venue),
-        eq(tradeFills.network, scope.network),
-        eq(tradeFills.market, request.market),
-        gte(tradeFills.at, request.since),
-      );
-      const fillRows = await tx
-        .select()
-        .from(tradeFills)
-        .where(where)
-        .orderBy(asc(tradeFills.at), asc(tradeFills.fillId));
-      const funding = await tx
-        .select({ market: tradeFunding.market, at: tradeFunding.at, amount: tradeFunding.amount })
-        .from(tradeFunding)
-        .where(
-          and(
-            eq(tradeFunding.walletId, ref.walletId),
-            eq(tradeFunding.venue, scope.venue),
-            eq(tradeFunding.network, scope.network),
-            eq(tradeFunding.market, request.market),
-            gte(tradeFunding.at, request.since),
-          ),
-        );
-      const fills: HistoryFill[] = fillRows.map((row) => ({
-        id: row.fillId,
-        market: row.market as AssetId,
-        side: row.side === 'sell' ? 'sell' : 'buy',
-        size: decimal(row.size),
-        price: decimal(row.price),
-        fee: decimal(row.fee),
-        at: row.at,
-        orderId: row.orderId ?? undefined,
-        kind: fillKind(row.kind),
-        closedPnl: decimal(row.closedPnl),
-      }));
+      const { fills, funding } = await marketHistory(tx, ref, scope, request.market, request.since);
       const ids = [...new Set(fills.flatMap((f) => (f.orderId === undefined ? [] : [f.orderId])))];
       return {
         fills,
-        funding: funding.map((f) => ({ market: f.market as AssetId, at: f.at, amount: decimal(f.amount) })),
-        orders: await fillOrders(tx, ids),
+        funding,
+        orders: await fillSources(tx, ids),
         mandate: await mandateUse(tx, request.botId),
       };
     });
   }
-}
-
-/** The orders the fills came from: who placed them, their type, the managed exit they worked for. */
-async function fillOrders(tx: Transaction, ids: readonly string[]): Promise<Map<string, FillOrder>> {
-  if (ids.length === 0) return new Map();
-  const rows = await tx
-    .select({
-      id: tradeOrders.id,
-      origin: tradeOrders.origin,
-      type: tradeOrders.orderType,
-      managedBy: tradeOrders.managedBy,
-    })
-    .from(tradeOrders)
-    .where(inArray(tradeOrders.id, [...ids]));
-  const managerIds = [...new Set(rows.flatMap((r) => (r.managedBy === null ? [] : [r.managedBy])))];
-  const managers =
-    managerIds.length === 0
-      ? []
-      : await tx
-          .select({ id: tradeOrders.id, type: tradeOrders.orderType })
-          .from(tradeOrders)
-          .where(inArray(tradeOrders.id, managerIds));
-  const kinds = new Map(managers.map((m) => [m.id, orderTypeSchema.parse(m.type).kind]));
-  const result = new Map<string, FillOrder>();
-  for (const row of rows) {
-    const type = orderTypeSchema.parse(row.type);
-    result.set(row.id, {
-      origin: ORIGINS.has(row.origin) ? (row.origin as OrderOrigin) : 'user',
-      type: type.kind,
-      trigger: type.kind === 'trigger' ? type.trigger : null,
-      manager: row.managedBy === null ? null : (kinds.get(row.managedBy) ?? null),
-    });
-  }
-  return result;
 }
 
 /**

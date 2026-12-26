@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
+import { telegramMember, type TelegramMember } from '@defigents/db/testing/telegram';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PostgresVenueMoveStore } from '../src/venue-move-store.ts';
@@ -11,6 +12,7 @@ const later = (seconds: number): Date => new Date(SENT.getTime() + seconds * 100
 
 let handle: DatabaseHandle;
 let store: PostgresVenueMoveStore;
+let member: TelegramMember;
 const tenantId = randomUUID();
 const walletId = randomUUID();
 const readerId = randomUUID();
@@ -88,6 +90,13 @@ beforeAll(async () => {
       managedWalletId: walletId,
     });
   });
+  member = await telegramMember(handle.db, tenantId);
+  const owner = createDatabase({ connectionString: inject('ownerUrl') });
+  await owner.db
+    .insert(schema.assets)
+    .values({ id: USDC, chainId: ARBITRUM, source: 'test', symbol: 'USDC', decimals: 6 })
+    .onConflictDoUpdate({ target: schema.assets.id, set: { symbol: 'USDC', decimals: 6 } });
+  await owner.close();
 });
 
 afterAll(async () => {
@@ -156,5 +165,28 @@ describe('PostgresVenueMoveStore', () => {
     expect(await row(operationId)).toMatchObject({ txHash: '0xdeposit', finishedAt: SENT, arrivedAt: later(70) });
     const claimed = (await store.awaiting({ tenantId, operationId: other }))?.claimed;
     expect(claimed).toEqual(new Set([later(70).toISOString()]));
+  });
+
+  it('tells the members when a move arrives, with what arrived, and once when it is late', async () => {
+    await member.told();
+    const facts = { wallet: 'Perps', venue: 'Hyperliquid', symbol: 'USDC', network: 'Arbitrum One' };
+    const withdrawal = { tenantId, operationId: await operation({}) };
+    const paid = await store.awaiting(withdrawal);
+    const deposit = { tenantId, operationId: await operation({ kind: 'venue-deposit', txHash: '0xd' }) };
+    const credited = await store.awaiting(deposit);
+    if (!paid || !credited) throw new Error('not awaited');
+    await store.late(withdrawal);
+    await store.late(withdrawal);
+    for (const key of ['0xfirst', '0xagain']) {
+      await store.arrived(withdrawal, paid, { key, at: later(300), amount: 24_000_000n });
+    }
+    await store.arrived(deposit, credited, { key: 'credit', at: later(400), amount: 25_000_000n });
+    expect(await member.told()).toEqual(
+      [
+        { ...facts, direction: 'withdraw', stage: 'late', amount: '25' },
+        { ...facts, direction: 'withdraw', stage: 'arrived', amount: '24' },
+        { ...facts, direction: 'deposit', stage: 'arrived', amount: '25' },
+      ].map((data) => ({ kind: 'agents.venue.move', data })),
+    );
   });
 });

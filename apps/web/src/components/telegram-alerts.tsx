@@ -13,7 +13,18 @@ import type { Act } from '@/lib/use-keyed-action.ts';
 const LINK_POLL_MS = 3000;
 
 const CATEGORIES: readonly { value: AlertCategoryName; label: string; hint: string; operatorOnly: boolean }[] = [
-  { value: 'agents', label: 'Agents', hint: 'Sends, orders and live bots of managed wallets.', operatorOnly: false },
+  {
+    value: 'agents',
+    label: 'Agents',
+    hint: 'Everything that happens on managed wallets: orders, positions opened and closed, stops, transfers, deposits, live bots.',
+    operatorOnly: false,
+  },
+  {
+    value: 'paper',
+    label: 'Simulated bots and trials',
+    hint: 'What paper bots and the trials of the Lab open and close. No real funds.',
+    operatorOnly: false,
+  },
   {
     value: 'operator',
     label: 'Platform',

@@ -19,7 +19,7 @@ export const telegramLinks = pgTable(
     chatId: text('chat_id').notNull(),
     /** The user's public Telegram handle at the time of linking, when they have one. */
     username: text('username'),
-    /** Categories the user switched off (`agents`, `operator`). */
+    /** Categories the user switched off (`agents`, `paper`, `operator`). */
     muted: text('muted')
       .array()
       .notNull()
@@ -29,7 +29,7 @@ export const telegramLinks = pgTable(
   (t) => [
     uniqueIndex('telegram_links_chat_idx').on(t.chatId),
     check('telegram_links_chat', sql`${t.chatId} ~ '^-?[0-9]{1,20}$'`),
-    check('telegram_links_muted', sql`${t.muted} <@ ARRAY['agents', 'operator']::text[]`),
+    check('telegram_links_muted', sql`${t.muted} <@ ARRAY['agents', 'paper', 'operator']::text[]`),
   ],
 );
 
@@ -78,6 +78,6 @@ export const alerts = pgTable(
       .where(sql`${t.status} = 'pending'`),
     index('alerts_dedup_idx').on(t.userId, t.dedupKey, t.createdAt),
     check('alerts_status', sql`${t.status} IN ('pending', 'sent', 'failed')`),
-    check('alerts_category', sql`${t.category} IN ('agents', 'operator')`),
+    check('alerts_category', sql`${t.category} IN ('agents', 'paper', 'operator')`),
   ],
 );
