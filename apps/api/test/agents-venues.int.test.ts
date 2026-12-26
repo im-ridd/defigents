@@ -8,7 +8,7 @@ import type {
 } from '@defigents/api-contract';
 import { schema, withTenant } from '@defigents/db';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTransferNetwork, FakeVenueGateway } from './support/fake-network.ts';
 import { FakeSigner } from './support/fake-signer.ts';
 import {
@@ -25,6 +25,9 @@ import {
 
 const USDC = 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831';
 const BRIDGE = '0x2df1c51e09aecf9cacb7bc98cb1742757f163df7';
+
+/** The system program: a valid Solana address that is nobody's key. */
+const SOME_KEY = '1'.repeat(32);
 
 const signer = new FakeSigner();
 const network = new FakeTransferNetwork();
@@ -260,6 +263,17 @@ describe('the Pacifica account of a managed wallet (Agents 8-3)', () => {
       trading: 'not-enabled',
       deposit: { chain: SOLANA, asset: SOLANA_USDC, bridge: PROGRAM, minimum: '10000000', decimals: 6 },
     });
+  });
+
+  it('does not enable a key that no action would make known to the venue', async () => {
+    const empty = vi
+      .spyOn(signer, 'approveVenueAgent')
+      .mockResolvedValueOnce({ agentAddress: SOME_KEY, pending: true, actions: [] });
+    const confirm = vi.spyOn(signer, 'confirmVenueAgent');
+    expect((await alice.client.post(`${pacifica()}/trading`, {})).status).toBeGreaterThanOrEqual(500);
+    expect(confirm).not.toHaveBeenCalled();
+    empty.mockRestore();
+    confirm.mockRestore();
   });
 
   it('enables trading only once the venue took every step, the address limit included', async () => {

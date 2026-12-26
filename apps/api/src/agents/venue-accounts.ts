@@ -23,7 +23,13 @@ import { VenueUnavailableError, WalletStateError } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository } from './agents-repository.ts';
 import type { OperationsRepository } from './operations-repository.ts';
-import type { SignedVenueAction, Signer, VenueApproval, VenueRef } from './signer-client.ts';
+import {
+  SignerRequestError,
+  type SignedVenueAction,
+  type Signer,
+  type VenueApproval,
+  type VenueRef,
+} from './signer-client.ts';
 import { servedVenue, venueWallet, type VenueWalletPath } from './trading-venues.ts';
 import type { TransferNetwork } from './transfer-network.ts';
 import { operationView, type TransferService } from './transfers.ts';
@@ -165,6 +171,8 @@ export class VenueAccountService {
   }
 
   async #approveKey(venue: TradingVenue, account: string, approval: VenueApproval): Promise<void> {
+    // With nothing to post the venue would never learn the key, which must not look enabled.
+    if (approval.actions.length === 0) throw new SignerRequestError(`no action approves the key on ${venue.name}`);
     for (const signed of approval.actions) {
       const result = await this.#deps.gateway.submit(this.#submission(venue, account, signed));
       if (result === undefined) throw unknownOutcome(venue);

@@ -124,9 +124,10 @@ describe('HttpSigner', () => {
       pending: false,
       actions: [{ action: signed.action, nonce: signed.nonce, signature: signed.signature }],
     });
-    await expect(
-      signerWith(fakeFetch(200, { ...approval, actions: [] })).approveVenueAgent(venueRef),
-    ).rejects.toBeInstanceOf(SignerRequestError);
+    // Where the wallet registers the key itself there is nothing to post; the service refuses it elsewhere.
+    expect(await signerWith(fakeFetch(200, { ...approval, actions: [] })).approveVenueAgent(venueRef)).toMatchObject({
+      actions: [],
+    });
     expect(await signerWith(fakeFetch(200, { address: null })).venueTradingAddress(venueRef)).toBeNull();
     await expect(
       signerWith(fakeFetch(200, { ...signed, signature: { r: '0x1', s: '0x2', v: 27 } })).signVenueWithdraw(

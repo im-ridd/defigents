@@ -1,5 +1,5 @@
 import { accountVenue } from '@defigents/api-contract';
-import { HYPERLIQUID_VENUE, PACIFICA_VENUE } from '@defigents/core';
+import { HYPERLIQUID_VENUE, IMPERIAL_VENUE, PACIFICA_VENUE } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import type { ManagedWalletRow } from './agents-repository.ts';
 import { SERVED_VENUES, servedVenue, venueName, venueWallet } from './trading-venues.ts';
@@ -27,10 +27,11 @@ describe('the venues the API serves', () => {
     expect(accountVenue.options.map((slug) => servedVenue(slug).slug)).toEqual(accountVenue.options);
     expect(servedVenue('hyperliquid')).toBe(HYPERLIQUID_VENUE);
     expect(servedVenue('pacifica')).toBe(PACIFICA_VENUE);
+    expect(servedVenue('imperial')).toBe(IMPERIAL_VENUE);
   });
 
   it('closes everything on all of them', () => {
-    expect(SERVED_VENUES).toEqual([HYPERLIQUID_VENUE, PACIFICA_VENUE]);
+    expect(SERVED_VENUES).toEqual([HYPERLIQUID_VENUE, PACIFICA_VENUE, IMPERIAL_VENUE]);
   });
 
   it('names a venue from its id', () => {
