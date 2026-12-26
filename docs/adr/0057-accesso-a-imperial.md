@@ -1,6 +1,6 @@
 # 0057 — Imperial: un accesso breve nella memoria del motore, denaro mosso solo dal signer
 
-- **Stato:** Proposto il 2026-12-26, in attesa dell'utente.
+- **Stato:** Accettato dall'utente il 2026-12-26. Sviluppato lo stesso giorno (blocco 9-4), con le precisazioni qui sotto.
 - **Data:** 2026-12-26
 - **Base:** [ADR 0042](0042-esecuzione-di-agents.md) (mandati e tetti) · [ADR 0049](0049-motore-e-api-per-piu-dex.md) (più DEX) ·
   [ADR 0050](0050-conto-pacifica-nel-signer.md) (Pacifica nel signer) · [ADR 0051](0051-ordini-su-pacifica.md) (ordini senza risposta) ·
@@ -27,8 +27,9 @@ Le prove del 2026-12-26 hanno cambiato due cose che credevamo:
 
 ### 2. Il codice sta solo nella memoria del motore
 - Mai nel database, nei log, in Valkey o nelle risposte dell'API. Le pagine usano le letture pubbliche di Imperial e della rete.
-- Si chiede quando serve, si rinnova ogni 12 ore revocando quello vecchio, e si revoca dopo 15 minuti senza posizioni né ordini, con
-  *Disable* e allo spegnimento del motore.
+- Si chiede quando parte un ordine: il permesso del signer per quell'ordine contiene la firma d'accesso. Si revoca dopo 15 minuti senza
+  ordini, anche con posizioni aperte, dopo 12 ore al massimo e allo spegnimento del motore. L'ordine seguente ne chiede uno nuovo.
+- *Disable* cancella la chiave delegata con una transazione del wallet. Si può fare solo senza posizioni né ordini aperti.
 
 ### 3. Il signer dà il permesso, ma non può imporlo
 Prima di ogni ordine il motore chiede il permesso al signer, che applica mandati, tetti e pausa e lo registra, come sugli altri DEX. Questo
@@ -43,12 +44,16 @@ ferma gli errori del motore. **Non ferma chi avesse rubato il codice.**
 
 ### 5. Ordini
 - Un solo profilo, margine isolato, mercati da un elenco scritto a mano come su Pacifica.
+- **Una posizione si apre con un ordine e si chiude tutta.** Su un mercato con una posizione o un'entrata in attesa non se ne apre un'altra.
+  Take profit e stop chiudono il 100%, niente chiusure in parte né a limite, niente *post-only*. La guardia della liquidazione chiude tutto.
 - **Senza risposta non si rimanda mai.**
-  - *Limite e stop:* il motore legge il contatore prima dell'invio e poi cerca l'ordine all'indirizzo calcolato.
-  - *A mercato:* non usano il contatore. Imperial li esegue entro circa un minuto o li annulla, uno per volta per profilo. Il motore aspetta 90
-    secondi e guarda posizioni e scambi. Se resta un dubbio mette in pausa il wallet e avvisa su Telegram.
-- **Stop scattato ma non eseguito:** Imperial lo toglie e la posizione resta scoperta. Il motore ascolta l'avviso, chiude a mercato
-  e lo dice su Telegram; se non riesce, riprova e avvisa ancora.
+  - *Limite e stop:* si cercano nello storico di Imperial per mercato, lato, prezzo e ora d'invio. Due uguali non possono esserci, perché
+    un solo ordine apre su un mercato. Il contatore sulla rete non è servito.
+  - *A mercato:* Imperial li esegue entro circa un minuto o li annulla. Il motore li cerca fra gli scambi.
+  - Se dopo un minuto e mezzo un ordine non si trova, il motore mette in pausa il wallet e avvisa su Telegram.
+- **Stop scattato ma non eseguito:** Imperial lo toglie e la posizione resta scoperta. Se il prezzo ha passato lo stop e 45 secondi dopo la
+  posizione è ancora aperta, il motore chiude a mercato e lo dice su Telegram; se non riesce, riprova e avvisa ancora.
+- **Trailing stop:** lo tiene il motore, come sugli altri DEX. Si sposta al massimo ogni 90 secondi, per restare nei 50 ordini all'ora.
 - Gli ordini che aprono restano entro 20 USDC finché un ordine vero non è stato ritrovato, come fatto con Pacifica. Il minimo di Imperial è 15.
 - Nessun limite al denaro sul conto (scelta dell'utente, che tiene circa 100 dollari per DEX). Restano i tetti del signer.
 
@@ -73,21 +78,27 @@ protezione è più debole, e si accetta perché la somma è piccola.**
 ## Conseguenze
 - Il deploy del blocco 9-4 riavvia il signer: va sbloccato a mano.
 - Se il motore si blocca senza revocare, il codice sparisce con la sua memoria e scade da sé entro 24 ore.
-- Con il signer bloccato, un codice già in memoria permette ancora di chiudere.
+- Con il signer bloccato non parte niente, nemmeno le chiusure: ogni ordine chiede il suo permesso. Gli stop già su Imperial restano.
 - Serve un po' di SOL nel wallet per depositare, attivare e prelevare.
 - Un guadagno che Imperial non riesce a verificare può restare fermo fino a 8 ore prima del prelievo.
 - Limiti e stop: al massimo 50 nuovi all'ora per wallet.
+- Se il motore riparte proprio fra lo scatto di uno stop e la sua chiusura, e Imperial ha già tolto lo stop, la chiusura automatica non
+  parte. Resta il messaggio Telegram che dice che lo stop è finito.
+- Niente bot su Imperial per ora.
 
 ## Verifica
 Script in `spikes/execution/src/perp/`: `imperial-account.mjs` (transazioni non firmate, solo simulate) e `imperial-session.mjs` (chiave usa
 e getta senza fondi).
 - Deposito e prelievo hanno esattamente la forma attesa e passano la simulazione.
 - La chiave delegata si registra e si cancella con una transazione nostra, pagata dal wallet, e si rilegge sulla rete.
+- **Primo deposito** (`imperial-first-deposit.mjs`): la creazione del conto vuole un numero che cambia da wallet a wallet. Il primo
+  esemplare letto faceva sembrare fisso quel numero; corretto prima di usarlo con soldi veri. Le transazioni dell'app, rilette dal signer,
+  passano la simulazione: primo deposito su quattro wallet pubblici senza conto, prelievo, chiave registrata e cancellata.
 - La stessa firma d'accesso non vale due volte. Un codice revocato smette di funzionare entro circa un secondo.
 
 **Non verificato:** la durata vera del codice della chiave delegata (24 ore secondo la documentazione); un ordine vero; quanto ci mette a
-comparire un ordine a mercato; l'accesso dal VPS; il primo deposito fino in fondo (la creazione del conto passa la simulazione, il
-trasferimento è provato su un conto già esistente).
+comparire un ordine a mercato; l'accesso dal VPS; se Imperial toglie da sé stop e take profit quando la posizione si chiude (se non lo fa,
+li toglie il motore).
 
 ## Quando rivederla
 - Se il codice della chiave delegata dura più di 24 ore.

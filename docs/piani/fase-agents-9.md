@@ -38,15 +38,21 @@ Chiave usa e getta, USDC finti, tutte le operazioni che servono all'app. Risulta
 - **Tetti:** quelli di oggi, sommati fra i DEX. Ordini fino a 20 USDC finché un ordine vero non si ritrova con il nostro id.
 - **Finito quando** l'utente ha depositato, aperto con stop e take profit, chiuso e prelevato una parte.
 
-### 9-3 — Imperial: decisione e controllo (fatto il 2026-12-26, l'ADR aspetta l'utente)
-- **[ADR 0057](../adr/0057-accesso-a-imperial.md), proposto:** il codice d'accesso dura al massimo 24 ore e sta solo nella memoria del motore; depositi
+### 9-3 — Imperial: decisione e controllo (fatto il 2026-12-26)
+- **[ADR 0057](../adr/0057-accesso-a-imperial.md), accettato dall'utente:** il codice d'accesso dura al massimo 24 ore e sta solo nella memoria del motore; depositi
   e prelievi li firma solo il signer. Chi rubasse il codice può perdere il denaro che sta su Imperial, non prelevarlo.
 - **Transazioni controllate** su conti pubblici, senza inviarle: deposito, prelievo, registrazione della seconda chiave.
-- **Limiti e stop senza risposta si ritrovano.** Gli ordini a mercato si cercano fra posizioni e scambi.
-- **Finito quando** l'utente ha accettato l'ADR.
+- **Limiti e stop senza risposta si ritrovano.** Gli ordini a mercato si cercano fra gli scambi.
 
-### 9-4 — Imperial nell'app
+### 9-4 — Imperial nell'app (sviluppato il 2026-12-26, da mettere in produzione e provare)
 Come la 9-2, con le protezioni decise nella 9-3. Un altro sblocco del signer.
+- **Conto:** deposito da 1 USDC e prelievo, passo per passo; *Enable* dopo il primo deposito e *Disable*. Li paga il wallet, con un po' di SOL.
+- **Ordini:** a mercato e limite, stop, take profit, trailing, pareggio e chiusura a un'ora. Da 15 a 20 USDC per ora. Una posizione si
+  apre con un ordine e si chiude tutta.
+- **Protezioni:** se uno stop scatta ma non chiude, chiude il motore e avvisa su Telegram. *Flatten* e guardia della liquidazione come altrove.
+- **Restano fuori** i bot. Sulla rete di prova Imperial non c'è: in sviluppo la sua pagina dice che non è raggiungibile.
+- **La prova dell'utente:** deposito di circa 30 USDC, *Enable*, un ordine a mercato da 16–18 USDC con stop e take profit, chiusura, un
+  limite lontano dal prezzo da annullare, un prelievo. Se gli ordini si ritrovano, si toglie il tetto di 20 USDC.
 
 ### 9-5 — Arch sulla sua rete di prova
 Lo stesso giro della 9-1, con dollari finti: chiave nuova, chiave per gli ordini da 30 giorni, ordine con stop e take profit, ricerca con
