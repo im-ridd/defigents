@@ -62,6 +62,8 @@ export interface VenueOrderRequest {
   readonly parentId?: string | undefined;
   /** The leverage of an order that opens risk, for a venue that takes it with the order (Imperial). */
   readonly leverage?: number | null | undefined;
+  /** The venue's id of the position the order closes, where it has one (Pacifica): it ends with it. */
+  readonly positionId?: string | undefined;
 }
 
 export interface VenueCancelRequest {
@@ -89,6 +91,14 @@ export type SubmitOutcome =
   | { readonly status: 'waiting' | 'done' | 'unknown' }
   | { readonly status: 'rejected'; readonly reason: string };
 
+/** Where a trailing stop the venue moves by itself is now; both null until it starts to follow. */
+export interface TrailView {
+  /** It closes when the price gets here. */
+  readonly level: DecimalString | null;
+  /** The best price it has seen. */
+  readonly best: DecimalString | null;
+}
+
 export interface OpenVenueOrder extends VenueOrderView {
   readonly market: AssetId;
   readonly side: OrderSide;
@@ -100,6 +110,8 @@ export interface OpenVenueOrder extends VenueOrderView {
   readonly reduceOnly: boolean;
   /** When the venue took it, where it says so. */
   readonly placedAt?: Date | undefined;
+  /** Only for a trailing stop. */
+  readonly trail?: TrailView | undefined;
 }
 
 /** `trade` for an order's fill; a liquidation or an auto-deleveraging is the venue's own doing. */
@@ -130,6 +142,8 @@ export interface VenuePositionRecord {
   readonly entryPrice: DecimalString | null;
   readonly liquidationPrice: DecimalString | null;
   readonly leverage: number;
+  /** The venue's id of this position, new each time one opens, where it has one. */
+  readonly id?: string | undefined;
 }
 
 export interface VenueAccountState {

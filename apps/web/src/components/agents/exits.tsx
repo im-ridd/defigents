@@ -7,8 +7,8 @@ import { ExitSteps } from './exit-steps.tsx';
 
 /**
  * The exits of an order or of an open position (Agents 3-7a, 8-4d): take profits and stops held by
- * the venue, each for a share of it, and the exits the engine keeps itself (trailing, break-even, a
- * closing time).
+ * the venue, each for a share of it, and the exits the engine keeps itself (a break-even, a closing
+ * time, a trailing stop through the venue's own, ADR 0058).
  */
 
 const CHECKBOX = 'accent-emerald-400';
@@ -160,8 +160,8 @@ function ManagedFields({
           </div>
         ) : null}
         <p className="text-xs text-zinc-500">
-          The engine keeps these: it places a real stop or close on {venueName} and moves it. A moved stop goes on
-          before the old one is cancelled, so the last one stays there even if our server stops.
+          The trailing stop is held by {venueName}, which moves it by itself even if our server stops. Break-even and
+          the closing time are ours: we place a real stop or close on {venueName} when their moment comes.
         </p>
       </div>
     </details>

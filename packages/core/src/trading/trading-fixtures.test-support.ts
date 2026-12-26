@@ -39,7 +39,7 @@ export const HYPERLIQUID_FEATURES: VenueFeatures = {
   postOnly: true,
   reduceOnly: true,
   triggers: true,
-  trailing: true,
+  trailing: { share: true },
   twap: true,
   clientIds: true,
   scheduledCancel: true,

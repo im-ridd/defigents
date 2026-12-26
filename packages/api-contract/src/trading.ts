@@ -178,7 +178,7 @@ export const tradeOrderView = z.object({
     .nullable(),
   breakevenAfterBps: z.number().int().nullable(),
   closeAt: isoDate.nullable(),
-  /** Where the engine's stop for this exit is now. */
+  /** Where the stop of this exit is now: as the venue says, for a trailing stop it moves by itself (ADR 0058). */
   currentStop: decimalString.nullable(),
   status: tradeOrderStatus,
   reason: z.string().nullable(),

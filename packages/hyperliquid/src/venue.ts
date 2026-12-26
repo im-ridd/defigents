@@ -1,4 +1,5 @@
 import {
+  type AssetId,
   chooseExecution,
   clientIdOf,
   decimal,
@@ -33,6 +34,7 @@ import { z } from 'zod';
 import { assetOf, isPerpCoin, positionsOf } from './adapters.ts';
 import type { HyperliquidApi, RawAccountFill, RawFunding, RawOpenOrder, RawOrderStatus } from './api.ts';
 import type { HyperliquidExchange } from './exchange.ts';
+import { FIRED, trailingAction, TrailingLookup, trailingOutcome, trailOf } from './trailing.ts';
 
 /**
  * Hyperliquid as an order-book venue (ADR 0042, Agents 3-6a): its perp markets, the order and cancel
@@ -40,12 +42,12 @@ import type { HyperliquidExchange } from './exchange.ts';
  * back orders, fills, funding and the account. It never signs.
  */
 
-/** Trailing stops and TWAP are not held natively here yet: the engine does trailing itself (3-7). */
+/** Its TWAP is not used here. */
 export const HYPERLIQUID_FEATURES: VenueFeatures = {
   postOnly: true,
   reduceOnly: true,
   triggers: true,
-  trailing: false,
+  trailing: { share: true },
   twap: false,
   clientIds: true,
   scheduledCancel: true,
@@ -128,12 +130,16 @@ function assetIndex(instrument: Instrument): number {
   return index;
 }
 
-function wireOrder(request: VenueOrderRequest): WireOrder {
-  const { intent, instrument } = request;
+function checked({ intent, instrument }: VenueOrderRequest): void {
   if (intent.market !== instrument.market) throw unsupported('the order and its market do not match');
   if (chooseExecution(intent.type, intent.reduceOnly, HYPERLIQUID_FEATURES) !== 'native') {
     throw unsupported(`${intent.type.kind} is not held by Hyperliquid`);
   }
+}
+
+function wireOrder(request: VenueOrderRequest): WireOrder {
+  const { intent, instrument } = request;
+  checked(request);
   const { price, type } = wireType(intent.type);
   return {
     a: assetIndex(instrument),
@@ -199,6 +205,8 @@ function outcomeOf(status: z.infer<typeof StatusSchema>): SubmitOutcome {
 }
 
 function outcomesOf(response: unknown, service: string): SubmitOutcome[] {
+  const trailing = trailingOutcome(response);
+  if (trailing !== undefined) return [trailing];
   const parsed = AnswerSchema.safeParse(response);
   if (!parsed.success) throw new ProviderError(service, 'invalid-response', 'exchange statuses');
   const statuses = parsed.data.data?.statuses;
@@ -234,8 +242,12 @@ function openOrderOf(raw: RawOpenOrder): OpenVenueOrder | undefined {
     remaining: raw.sz,
     price: raw.limitPx,
     reduceOnly: raw.reduceOnly === true,
+    placedAt: new Date(raw.timestamp),
+    trail: trailOf(raw),
   };
 }
+
+const marketOfCoin = (coin: string): AssetId | undefined => (isPerpCoin(coin) ? assetOf(coin) : undefined);
 
 function fillKind(raw: RawAccountFill, account: string): FillKind {
   if (raw.liquidation?.liquidatedUser?.toLowerCase() === account) return 'liquidation';
@@ -303,12 +315,14 @@ export class HyperliquidVenue implements VenueAdapter {
   readonly features = HYPERLIQUID_FEATURES;
   readonly #api: HyperliquidApi;
   readonly #exchange: HyperliquidExchange;
+  readonly #trailing: TrailingLookup;
 
   constructor(options: HyperliquidVenueOptions) {
     this.id = options.id;
     this.network = options.network;
     this.#api = options.api;
     this.#exchange = options.exchange;
+    this.#trailing = new TrailingLookup(options.api, marketOfCoin);
   }
 
   async instruments(): Promise<readonly Instrument[]> {
@@ -342,19 +356,48 @@ export class HyperliquidVenue implements VenueAdapter {
     return { venue: this.venue, network: this.network, purpose, key: 'trading', action, orderIds, expiresAt };
   }
 
-  /** One action for all of them, whatever they are. */
+  /** One action for all of them, but for trailing stops, which have one each. */
   orderActions(orders: readonly VenueOrderRequest[], now: Date): readonly UnsignedVenueAction[] {
     if (orders.length === 0) throw unsupported('no order to place');
-    const action = { type: 'order', orders: orders.map(wireOrder), grouping: groupingOf(orders) };
-    const ids = orders.map((o) => o.orderId);
-    return [this.#action('venue-order', action, ids, now)];
+    const together: VenueOrderRequest[] = [];
+    const alone: UnsignedVenueAction[] = [];
+    for (const order of orders) {
+      const { type } = order.intent;
+      if (type.kind === 'trailing') {
+        checked(order);
+        if (!order.intent.reduceOnly || order.parentId !== undefined) {
+          throw unsupported('a trailing stop only closes a position, on its own');
+        }
+        const action = trailingAction(order, type, assetIndex(order.instrument));
+        alone.push(this.#action('venue-order', action, [order.orderId], now));
+      } else together.push(order);
+    }
+    if (together.length === 0) return alone;
+    const action = { type: 'order', orders: together.map(wireOrder), grouping: groupingOf(together) };
+    const ids = together.map((o) => o.orderId);
+    return [this.#action('venue-order', action, ids, now), ...alone];
   }
 
   cancelActions(cancels: readonly VenueCancelRequest[], now: Date): readonly UnsignedVenueAction[] {
     if (cancels.length === 0) throw unsupported('no order to cancel');
-    const written = cancels.map((c) => ({ asset: assetIndex(c.instrument), cloid: clientIdOf(c.orderId) }));
-    const ids = cancels.map((c) => c.orderId);
-    return [this.#action('venue-cancel', { type: 'cancelByCloid', cancels: written }, ids, now)];
+    const trailing = cancels.filter((c) => c.type.kind === 'trailing');
+    const others = cancels.filter((c) => c.type.kind !== 'trailing');
+    const actions: UnsignedVenueAction[] = [];
+    if (others.length > 0) {
+      const written = others.map((c) => ({ asset: assetIndex(c.instrument), cloid: clientIdOf(c.orderId) }));
+      const ids = others.map((c) => c.orderId);
+      actions.push(this.#action('venue-cancel', { type: 'cancelByCloid', cancels: written }, ids, now));
+    }
+    // By the venue's id: one it gave none yet waits for the next round.
+    const known = trailing.flatMap(({ instrument, orderId, venueOrderId }) =>
+      venueOrderId ? [{ orderId, a: assetIndex(instrument), o: Number(venueOrderId) }] : [],
+    );
+    if (known.length > 0) {
+      const action = { type: 'cancel', cancels: known.map(({ a, o }) => ({ a, o })) };
+      const ids = known.map((c) => c.orderId);
+      actions.push(this.#action('venue-cancel', action, ids, now));
+    }
+    return actions;
   }
 
   /** Always sent, without reading what is set: changing nothing costs nothing here. */
@@ -383,7 +426,14 @@ export class HyperliquidVenue implements VenueAdapter {
   }
 
   async findOrder(account: string, order: OrderToFind): Promise<VenueOrderView | null> {
-    return viewOf(await this.#api.orderStatus(account.toLowerCase(), clientIdOf(order.id)));
+    const user = account.toLowerCase();
+    if (order.intent.type.kind !== 'trailing') return viewOf(await this.#api.orderStatus(user, clientIdOf(order.id)));
+    const id = order.venueOrderId ?? (await this.#trailing.idOf(user, order, SEND_WINDOW_MS));
+    if (id === null) return null;
+    const raw = await this.#api.orderStatus(user, Number(id));
+    const view = viewOf(raw);
+    const fired = raw.status === 'order' && FIRED.has(raw.order.status);
+    return view !== null && fired ? this.#trailing.fired(user, view) : view;
   }
 
   async openOrders(account: string): Promise<readonly OpenVenueOrder[]> {

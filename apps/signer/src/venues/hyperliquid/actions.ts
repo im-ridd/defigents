@@ -8,8 +8,8 @@ import type { Packable } from './msgpack.ts';
  * Hyperliquid's actions as callers send them (the venue's own wire format), and as the signer writes
  * them again before signing: the field order is the SDK's, decimals have no stray zeros, and nothing
  * the signer did not check can slip into the bytes it signs. Only what Agents uses today: orders with
- * a client id, cancels, the scheduled cancel and leverage. Trailing stops and TWAP come once the
- * funded testnet run has confirmed their exact shape.
+ * a client id, trailing stops that close (ADR 0058; the venue took this shape on 2026-12-16),
+ * cancels, the scheduled cancel and leverage.
  */
 
 const decimalText = z
@@ -37,7 +37,25 @@ const orderWire = z.strictObject({
   c: cloid,
 });
 
+/** From 0.01% to 99.99%. */
+const percent = z
+  .string()
+  .regex(/^\d{1,2}(?:\.\d{1,2})?%$/u)
+  .refine((text) => (parseUnits(text.slice(0, -1)) ?? 0n) > 0n, 'a percentage above zero');
+
+const trailingStop = z.strictObject({
+  type: z.literal('trailingStop'),
+  asset,
+  isBuy: z.boolean(),
+  sz: decimalText,
+  /** It never opens a position: it has no price a mandate could be checked against. */
+  reduceOnly: z.literal(true),
+  retracement: z.union([z.strictObject({ pct: percent }), z.strictObject({ px: decimalText })]),
+  activationPx: decimalText.nullable(),
+});
+
 export const orderActionSchema = z.discriminatedUnion('type', [
+  trailingStop,
   z.strictObject({
     type: z.literal('order'),
     orders: z.array(orderWire).min(1).max(20),
@@ -108,6 +126,18 @@ export function orderLines(action: OrderAction & { type: 'order' }): OrderLine[]
 export function canonicalOrderAction(action: OrderAction): Packable {
   if (action.type === 'updateLeverage') {
     return { type: 'updateLeverage', asset: action.asset, isCross: action.isCross, leverage: action.leverage };
+  }
+  if (action.type === 'trailingStop') {
+    const { retracement: back, activationPx } = action;
+    return {
+      type: 'trailingStop',
+      asset: action.asset,
+      isBuy: action.isBuy,
+      sz: wire(action.sz),
+      reduceOnly: action.reduceOnly,
+      retracement: 'pct' in back ? { pct: `${wire(back.pct.slice(0, -1))}%` } : { px: wire(back.px) },
+      activationPx: activationPx === null ? null : wire(activationPx),
+    };
   }
   return {
     type: 'order',

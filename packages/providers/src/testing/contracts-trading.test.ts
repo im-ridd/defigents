@@ -80,7 +80,7 @@ const FEATURES: VenueFeatures = {
   postOnly: true,
   reduceOnly: true,
   triggers: true,
-  trailing: false,
+  trailing: null,
   twap: false,
   clientIds: true,
   scheduledCancel: false,

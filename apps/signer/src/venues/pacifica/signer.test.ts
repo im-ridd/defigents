@@ -227,6 +227,56 @@ describe('orders', () => {
     });
   });
 
+  describe("of the exchange's own trailing stop (ADR 0058)", () => {
+    const STRATEGY = '3f2504e0-4f89-41d3-9a0c-0305e82c3303';
+    const params = {
+      symbol: 'SOL',
+      side: 'ask',
+      direction: 'exit',
+      size_mode: 'defined',
+      amount: '0.10',
+      trail_bps: 100,
+      trigger_price_type: 'mark',
+      child_order_type: 'market',
+      reduce_only: true,
+      slippage_percent: '5',
+    };
+    const trailing = (over: Record<string, unknown> = {}, type = 'trailing_stop') =>
+      order(loose('create_order_strategy', { strategy_type: type, params: { ...params, ...over } }), {
+        mandateId: null,
+      });
+
+    it('are signed without a mandate, also while paused, as are their cancels', async () => {
+      pause();
+      const tied = { purpose: 'position_exit', position_id: STRATEGY, activation_price: '155.0' };
+      const signed = await trailing(tied);
+      expect(signed.action).toEqual({
+        type: 'create_order_strategy',
+        data: {
+          strategy_type: 'trailing_stop',
+          params: { ...params, amount: '0.1', ...tied, activation_price: '155' },
+        },
+      });
+      expect(store.signatures.at(-1)).toMatchObject({ purpose: 'venue-order', opening: 0, notional: 0n });
+      const action = { type: 'cancel_order_strategy' as const, data: { strategy_id: STRATEGY } };
+      expect((await cancel(action)).action).toEqual(action);
+    });
+
+    it('are refused when they could open a position, and so is any other strategy', async () => {
+      for (const over of [
+        { reduce_only: false },
+        { direction: 'entry' },
+        { trail_value: '2' },
+        { trail_bps: undefined },
+        { purpose: 'position_exit' },
+        { client_order_id: CLIENT_ID },
+      ]) {
+        await expect(trailing(over)).rejects.toBeInstanceOf(ActionRefusedError);
+      }
+      await expect(trailing({}, 'twap')).rejects.toBeInstanceOf(ActionRefusedError);
+    });
+  });
+
   it('refuses what falls outside the mandate or over the caps', async () => {
     await expect(order(limit({ symbol: 'BTC' }))).rejects.toThrow(/market/u);
     await expect(order(limit({ price: '161', amount: '0.01' }))).rejects.toThrow(/worse-price/u);

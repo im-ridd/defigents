@@ -125,6 +125,7 @@ const trigger = (kind: 'take-profit' | 'stop', at: string, worst: string): Order
 const entry = request(ENTRY, 'buy', { kind: 'market', worstPrice: decimal('99000') });
 const takeProfit = request(TAKE_PROFIT, 'sell', trigger('take-profit', '108000', '107000'), true, ENTRY);
 const stop = request(STOP, 'sell', trigger('stop', '88000', '87000'), true, ENTRY);
+const breakeven = request(STOP, 'sell', { kind: 'breakeven', afterGainBps: 100, offsetBps: 10 }, true);
 
 describe('HyperliquidVenue actions (built, never signed)', () => {
   const quiet = venue(() => Promise.reject(new Error('no call expected')));
@@ -167,14 +168,8 @@ describe('HyperliquidVenue actions (built, never signed)', () => {
     });
   });
 
-  it('refuses what it cannot hold: trailing, children out of place, another market', () => {
-    const trailing = request(
-      STOP,
-      'sell',
-      { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null },
-      true,
-    );
-    expect(() => quiet.orderActions([trailing], recordedAt)).toThrow(VenueRefusedError);
+  it('refuses what it cannot hold: a break-even, children out of place, another market', () => {
+    expect(() => quiet.orderActions([breakeven], recordedAt)).toThrow(VenueRefusedError);
     expect(() => quiet.orderActions([takeProfit, entry], recordedAt)).toThrow(/after their entry/);
     const opening = request(TAKE_PROFIT, 'sell', trigger('take-profit', '108000', '107000'), false, ENTRY);
     expect(() => quiet.orderActions([entry, opening], recordedAt)).toThrow(/reduce-only triggers/);
@@ -346,12 +341,7 @@ describeVenueAdapterContract('HyperliquidVenue', {
   instruments: replayFetch(fixture.exchanges),
   marks: replayFetch(market.exchanges),
   orders: [entry, takeProfit, stop],
-  unsupported: request(
-    STOP,
-    'sell',
-    { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null },
-    true,
-  ),
+  unsupported: breakeven,
   submitted: {
     signed: signedOf(execution.submitted),
     fetch: replayFetch([execution.submitted]),
@@ -360,6 +350,180 @@ describeVenueAdapterContract('HyperliquidVenue', {
   refused: { signed: signedOf(execution.refused), fetch: replayFetch([execution.refused]) },
   account: { address: SPIKE_ACCOUNT, since: new Date(execution.since), fetch: spikeReads },
   lookup: { fetch: spikeReads, known: toFind(execution.known), unknown: toFind(execution.unknown) },
+});
+
+describe("HyperliquidVenue's own trailing stop", () => {
+  const trail = (over: Partial<Extract<OrderType, { kind: 'trailing' }>> = {}): OrderType => ({
+    kind: 'trailing',
+    distance: { unit: 'bps', value: 100 },
+    activationPrice: null,
+    ...over,
+  });
+  const quiet = venue(() => Promise.reject(new Error('no call expected')));
+  const order = request(STOP, 'sell', trail(), true);
+  /** As the venue listed the one of the spike run on 2026-12-16. */
+  const PLACED = 1_797_376_190_377;
+  const ENDED = 1_797_376_204_776;
+  const row = {
+    coin: 'BTC',
+    side: 'A',
+    limitPx: '40036.0',
+    sz: '0.0002',
+    oid: 635841486210,
+    timestamp: PLACED,
+    triggerCondition: 'Activation immediate, retracement 1%, best 44933',
+    isTrigger: true,
+    triggerPx: '44483.7',
+    children: [],
+    isPositionTpsl: false,
+    reduceOnly: true,
+    orderType: 'Trailing Stop Market',
+    origSz: '0.0002',
+    tif: null,
+    cloid: null,
+  };
+  const past = (status: string, statusTimestamp = ENDED, over: object = {}): object => ({
+    order: { ...row, ...over },
+    status,
+    statusTimestamp,
+  });
+  const lost: OrderToFind = { id: STOP, intent: order.intent, venueOrderId: null, sendBy: new Date(PLACED + 20_000) };
+  const answered: OrderToFind = { ...lost, venueOrderId: '635841486210' };
+
+  /** A venue that answers each kind of reading with this. */
+  function reading(answers: Record<string, unknown>, asked: unknown[] = []): HyperliquidVenue {
+    return venue((url, init) => {
+      expect(url).toBe(INFO);
+      const body = JSON.parse(init.body as string) as { type: string };
+      asked.push(body);
+      return body.type in answers
+        ? Promise.resolve(new Response(JSON.stringify(answers[body.type]), { status: 200 }))
+        : Promise.reject(new Error(`no answer for ${body.type}`));
+    });
+  }
+
+  it('is an action of its own, by a share or an amount, at once or from a price on', () => {
+    const later = request(
+      TAKE_PROFIT,
+      'buy',
+      trail({ distance: { unit: 'price', value: decimal('500') }, activationPrice: decimal('90000') }),
+      true,
+    );
+    const actions = quiet.orderActions([order, later], recordedAt);
+    expect(actions.map((a) => a.orderIds)).toEqual([[STOP], [TAKE_PROFIT]]);
+    expect(actions.map((a) => a.action)).toEqual([
+      {
+        type: 'trailingStop',
+        asset: 0,
+        isBuy: false,
+        sz: '0.0002',
+        reduceOnly: true,
+        retracement: { pct: '1%' },
+        activationPx: null,
+      },
+      {
+        type: 'trailingStop',
+        asset: 0,
+        isBuy: true,
+        sz: '0.0002',
+        reduceOnly: true,
+        retracement: { px: '500' },
+        activationPx: '90000',
+      },
+    ]);
+    const opening = request(STOP, 'sell', trail());
+    expect(() => quiet.orderActions([opening], recordedAt)).toThrow(VenueRefusedError);
+    const attached = request(STOP, 'sell', trail(), true, ENTRY);
+    expect(() => quiet.orderActions([entry, attached], recordedAt)).toThrow(/on its own/);
+  });
+
+  it('is cancelled by the id the venue gave, next to the others by ours', () => {
+    const one = { instrument, withEntry: false };
+    const actions = quiet.cancelActions(
+      [
+        { ...one, orderId: STOP, type: trail(), venueOrderId: '635841486210' },
+        { ...one, orderId: ENTRY, type: entry.intent.type },
+        { ...one, orderId: TAKE_PROFIT, type: trail(), venueOrderId: null },
+      ],
+      recordedAt,
+    );
+    expect(actions.map((a) => [a.orderIds, a.action])).toEqual([
+      [[ENTRY], { type: 'cancelByCloid', cancels: [{ asset: 0, cloid: clientIdOf(ENTRY) }] }],
+      [[STOP], { type: 'cancel', cancels: [{ a: 0, o: 635841486210 }] }],
+    ]);
+  });
+
+  it('is answered with its id, or with why not', async () => {
+    const [unsigned] = quiet.orderActions([order], recordedAt);
+    if (!unsigned) throw new Error('no action');
+    const signed: SignedVenueAction = {
+      unsigned,
+      action: unsigned.action,
+      nonce: recordedAt.getTime(),
+      signature: `0x${'1'.repeat(130)}`,
+      signer: SPIKE_AGENT,
+      expiresAfter: null,
+    };
+    const answering = (data: unknown) =>
+      venue(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ status: 'ok', response: { type: 'trailingStop', data } }), { status: 200 }),
+        ),
+      ).submit(SPIKE_ACCOUNT, signed);
+    expect(await answering({ oid: 635841486210 })).toEqual([{ status: 'open', venueOrderId: '635841486210' }]);
+    expect(await answering({ error: 'Too close' })).toEqual([{ status: 'rejected', reason: 'Too close' }]);
+    expect(await answering({ status: { error: 'No position' } })).toEqual([
+      { status: 'rejected', reason: 'No position' },
+    ]);
+  });
+
+  it('is read with where it is, once it follows the price', async () => {
+    const waiting = { ...row, oid: 2, triggerCondition: 'Activation 46000, retracement 1%' };
+    const [follows, waits] = await reading({ frontendOpenOrders: [row, waiting] }).openOrders(SPIKE_ACCOUNT);
+    expect(follows).toMatchObject({
+      venueOrderId: '635841486210',
+      orderId: undefined,
+      reduceOnly: true,
+      placedAt: new Date(PLACED),
+      trail: { level: '44483.7', best: '44933' },
+    });
+    expect(waits?.trail).toEqual({ level: null, best: null });
+  });
+
+  it('is looked up by its id; without one, by what it is and when it was sent', async () => {
+    const orderStatus = {
+      status: 'order',
+      order: { order: row, status: 'reduceOnlyCanceled', statusTimestamp: ENDED },
+    };
+    const ended = { venueOrderId: '635841486210', status: 'cancelled', reason: 'reduceOnlyCanceled' };
+    const asked: unknown[] = [];
+    expect(await reading({ orderStatus }, asked).findOrder(SPIKE_ACCOUNT, answered)).toMatchObject(ended);
+    expect(asked).toEqual([{ type: 'orderStatus', user: SPIKE_ACCOUNT.toLowerCase(), oid: 635841486210 }]);
+
+    const history = [past('reduceOnlyCanceled'), past('open', PLACED)];
+    const answers = { orderStatus, frontendOpenOrders: [], historicalOrders: history };
+    expect(await reading(answers).findOrder(SPIKE_ACCOUNT, lost)).toMatchObject(ended);
+    // Placed before ours left, of another size, or none at all: not there.
+    const early = { ...lost, sendBy: new Date(PLACED + 60_000) };
+    const larger = { ...lost, intent: { ...lost.intent, size: decimal('0.0003') } };
+    for (const other of [early, larger]) expect(await reading(answers).findOrder(SPIKE_ACCOUNT, other)).toBeNull();
+  });
+
+  it('tells the market order that took its place when it fired, if it has an id of its own', async () => {
+    const orderStatus = { status: 'order', order: { order: row, status: 'triggered', statusTimestamp: ENDED } };
+    const own = [past('triggered'), past('open', PLACED)];
+    const child = past('filled', ENDED + 100, { oid: 7, orderType: 'Market', timestamp: ENDED + 100 });
+    const stranger = past('filled', ENDED + 100, {
+      oid: 8,
+      orderType: 'Market',
+      timestamp: ENDED,
+      cloid: clientIdOf(ENTRY),
+    });
+    const find = (historicalOrders: object[]) =>
+      reading({ orderStatus, historicalOrders }).findOrder(SPIKE_ACCOUNT, answered);
+    expect(await find([stranger, child, ...own])).toMatchObject({ venueOrderId: '635841486210', successorId: '7' });
+    expect((await find([stranger, ...own]))?.successorId).toBeUndefined();
+  });
 });
 
 describe('HyperliquidVenue on the mainnet (the spike run)', () => {

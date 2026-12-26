@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_MANAGED_OPTIONS,
   dependencyOf,
   manageExit,
   NEW_MANAGED_STATE,
@@ -8,8 +9,9 @@ import {
   type ManagedContext,
   type ManagedState,
 } from './managed.ts';
-import { newOrder, type OrderIntent, type OrderType } from './order.ts';
+import { newOrder, type OrderIntent, type OrderType, type TrailDistance } from './order.ts';
 import { BTC, BTC_PERP, d, ETH, limitBuy } from './trading-fixtures.test-support.ts';
+import type { TrailView } from './venue.ts';
 
 const T0 = new Date('2026-12-16T10:00:00Z');
 const later = (ms: number): Date => new Date(T0.getTime() + ms);
@@ -109,6 +111,125 @@ describe('trailing stop', () => {
       state = step.state;
     }
     expect(manageExit(trailing, state, context('100000', { now: later(200_000) })).kind).toBe('give-up');
+  });
+});
+
+describe("the venue's own trailing stop (ADR 0058)", () => {
+  const withShares = { ...DEFAULT_MANAGED_OPTIONS, trailing: { share: true } };
+  const withAmounts = { ...DEFAULT_MANAGED_OPTIONS, trailing: { share: false } };
+  const amount = (value: string) => ({ unit: 'price', value: d(value) }) as const;
+  const placed: ManagedState = {
+    ...NEW_MANAGED_STATE,
+    best: d('100000'),
+    stop: d('99000'),
+    placedAt: T0,
+    keeper: 'venue',
+  };
+  const share = { unit: 'bps', value: 100 } as const;
+  const carrierAt = (told?: TrailView, distance: TrailDistance = share) => ({
+    id: 'trail-1',
+    triggerPrice: null,
+    trailing: { distance, told },
+  });
+
+  it('is placed once, as asked, where the venue takes shares', () => {
+    const step = manageExit(trailing, NEW_MANAGED_STATE, context('100000', { position: d('0.0015') }), withShares);
+    expect(step).toEqual({
+      kind: 'place',
+      replaces: null,
+      state: placed,
+      intent: { ...trailing, size: '0.0015' },
+    });
+  });
+
+  it('is placed with an amount where the venue takes no shares, measured where it starts', () => {
+    const place = (type: OrderType, side: 'buy' | 'sell', price: string) => {
+      const position = d(side === 'sell' ? '0.002' : '-0.002');
+      return manageExit(exit(type, side), NEW_MANAGED_STATE, context(price, { position }), withAmounts);
+    };
+    expect(place(trailing.type, 'sell', '100000')).toMatchObject({
+      state: { best: '100000', stop: '99000' },
+      intent: { type: { kind: 'trailing', distance: amount('1000'), activationPrice: null } },
+    });
+    // Not there yet: the amount is 1% of the price it starts at, and nothing is followed until then.
+    const later110 = { kind: 'trailing', distance: share, activationPrice: d('110000') } as const;
+    expect(place(later110, 'sell', '100000')).toMatchObject({
+      state: { best: null, stop: null, keeper: 'venue' },
+      intent: { type: { distance: amount('1100'), activationPrice: '110000' } },
+    });
+    // Already past it: it starts at once.
+    expect(place(later110, 'buy', '100000')).toMatchObject({
+      state: { best: '100000', stop: '101000' },
+      intent: { side: 'buy', type: { distance: amount('1000'), activationPrice: null } },
+    });
+  });
+
+  it('is left to the venue, which says where it is; past what it said the level is reckoned', () => {
+    const follow = (price: string, told?: TrailView, distance?: TrailDistance) =>
+      manageExit(
+        trailing,
+        placed,
+        context(price, { now: later(60_000), carrier: carrierAt(told, distance) }),
+        withShares,
+      );
+    expect(follow('102000')).toEqual({ kind: 'wait', state: { ...placed, best: '102000', stop: '100980' } });
+    expect(follow('101000', { best: d('102000'), level: d('100981') })).toMatchObject({
+      state: { best: '102000', stop: '100981' },
+    });
+    expect(follow('103000', { best: d('102000'), level: d('100980') })).toMatchObject({
+      state: { best: '103000', stop: '101970' },
+    });
+    // With an amount: that of the order placed, not the share asked.
+    expect(follow('102000', undefined, amount('1000'))).toMatchObject({ state: { stop: '101000' } });
+    // The venue does not follow yet, and the price is no better: nothing to write down.
+    expect(follow('99500', { best: null, level: null })).toEqual({ kind: 'wait', state: placed });
+  });
+
+  it('gives way at once to a stop of the engine when it goes away', () => {
+    const back = manageExit(trailing, placed, context('99500', { now: later(5000) }), withShares);
+    expect(back).toMatchObject({
+      kind: 'place',
+      state: { best: '100000', stop: '99000', keeper: 'engine', retries: 0 },
+      intent: { type: { kind: 'trigger', trigger: 'stop', triggerPrice: '99000' } },
+    });
+    if (back.kind !== 'place') throw new Error('expected a placement');
+    // From then on the engine moves it, and never goes back to the venue's.
+    const carrier = { id: 'stop-1', triggerPrice: d('99000') };
+    const moved = manageExit(trailing, back.state, context('101000', { now: later(60_000), carrier }), withShares);
+    expect(moved).toMatchObject({ kind: 'place', replaces: 'stop-1', intent: { type: { kind: 'trigger' } } });
+    const gone = manageExit(trailing, back.state, context('100000', { now: later(60_000) }), withShares);
+    expect(gone).toMatchObject({ kind: 'place', state: { retries: 1 }, intent: { type: { kind: 'trigger' } } });
+  });
+
+  it('closes at market when it went away with the price already past its level', () => {
+    const step = manageExit(trailing, placed, context('98900', { now: later(5000) }), withShares);
+    expect(step).toMatchObject({
+      kind: 'place',
+      state: { stop: '99000', keeper: 'engine' },
+      intent: { size: '0.002', reduceOnly: true, type: { kind: 'market' } },
+    });
+  });
+
+  it('is not used for a bot, nor for an exit that already has a stop of the engine', () => {
+    const ofBot = { ...trailing, bot: 'bot-1' };
+    const kindOf = (order: OrderIntent, state: ManagedState, extra: Partial<ManagedContext> = {}) => {
+      const step = manageExit(order, state, context('101000', { now: later(60_000), ...extra }), withShares);
+      return step.kind === 'place' ? step.intent.type.kind : step.kind;
+    };
+    expect(kindOf(ofBot, NEW_MANAGED_STATE)).toBe('trigger');
+    expect(kindOf(trailing, { ...NEW_MANAGED_STATE, distance: amount('500') })).toBe('trigger');
+    const before = { ...placed, keeper: undefined };
+    expect(kindOf(trailing, before)).toBe('trigger');
+    expect(kindOf(trailing, before, { carrier: { id: 'stop-1', triggerPrice: d('99000') } })).toBe('trigger');
+  });
+
+  it('waits for a price and a position like any other, and keeps to the engine a distance below a tick', () => {
+    const stale = context('100000', { mark: { price: d('100000'), at: later(-20_000) } });
+    expect(manageExit(trailing, NEW_MANAGED_STATE, stale, withShares).kind).toBe('wait');
+    const flat = context('100000', { position: d('0') });
+    expect(manageExit(trailing, NEW_MANAGED_STATE, flat, withShares).kind).toBe('wait');
+    const all = exit({ kind: 'trailing', distance: amount('100000'), activationPrice: null });
+    expect(manageExit(all, NEW_MANAGED_STATE, context('100000'), withAmounts).kind).toBe('wait');
   });
 });
 

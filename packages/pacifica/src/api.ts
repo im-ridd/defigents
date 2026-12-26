@@ -23,6 +23,8 @@ const Account = z.object({
 });
 
 const Position = z.object({
+  /** Another one each time a position opens. */
+  id: z.uuid().nullish(),
   symbol: z.string().min(1),
   side: z.enum(['bid', 'ask']),
   amount: Decimal,

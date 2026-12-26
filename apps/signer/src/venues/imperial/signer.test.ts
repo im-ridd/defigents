@@ -162,7 +162,13 @@ describe('orders', () => {
       close: { id: ENTRY_ID, side: 'sell', size: '0.1', price: '140' },
     };
     const protect: ImperialOrder = { type: 'protect', symbol: 'SOL', exit: exit() };
-    for (const action of [close, protect]) {
+    const trail: ImperialOrder = {
+      type: 'trail',
+      symbol: 'SOL',
+      trailing: { id: EXIT_ID, side: 'sell', size: '0.1', distance: '1.5', activation: '155' },
+    };
+    const atOnce: ImperialOrder = { ...trail, trailing: { ...trail.trailing, activation: null } };
+    for (const action of [close, protect, trail, atOnce]) {
       expect((await order(action, { mandateId: null })).action).toEqual(action);
       expect(store.signatures.at(-1)).toMatchObject({ mandateId: null, opening: 0, notional: 0n });
     }
@@ -178,6 +184,11 @@ describe('orders', () => {
       open({}, [exit({ side: 'buy' })]),
       open({}, [exit({ size: '0.05' })]),
       open({}, [exit(), exit(), exit()]),
+      loose({
+        type: 'trail',
+        symbol: 'SOL',
+        trailing: { id: EXIT_ID, side: 'sell', size: '0.1', distance: '1%', activation: null },
+      }),
       loose({ type: 'update_leverage', data: { symbol: 'SOL', leverage: 2 } }),
     ];
     for (const action of refused) await expect(order(action)).rejects.toBeInstanceOf(ActionRefusedError);

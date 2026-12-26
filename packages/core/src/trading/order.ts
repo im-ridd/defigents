@@ -56,13 +56,23 @@ export interface OrderIntent {
   readonly bot: string | null;
 }
 
+/**
+ * A trailing stop the venue keeps and moves by itself, for the coins it was given, from an activation
+ * price on where it has one (ADR 0058).
+ */
+export interface NativeTrailing {
+  /** It takes the distance as a share of the best price too; elsewhere only as an amount. */
+  readonly share: boolean;
+}
+
 /** What a venue can do by itself (`VenueAdapter.features`). */
 export interface VenueFeatures {
   readonly postOnly: boolean;
   readonly reduceOnly: boolean;
   /** Take profit and stop held by the venue. */
   readonly triggers: boolean;
-  readonly trailing: boolean;
+  /** Null where the engine moves a stop itself. */
+  readonly trailing: NativeTrailing | null;
   readonly twap: boolean;
   /** Orders carry an id chosen by us and can be read and cancelled by it. */
   readonly clientIds: boolean;
@@ -112,7 +122,9 @@ export function chooseExecution(type: OrderType, reduceOnly: boolean, features: 
     case 'trigger':
       return features.triggers ? 'native' : 'synthetic';
     case 'trailing':
-      return features.trailing ? 'native' : 'synthetic';
+      return features.trailing !== null && (features.trailing.share || type.distance.unit === 'price')
+        ? 'native'
+        : 'synthetic';
     case 'breakeven':
     case 'time-exit':
       // No venue holds these: the engine watches and places a stop or a close when the time comes.

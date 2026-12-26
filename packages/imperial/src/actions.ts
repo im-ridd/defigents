@@ -21,8 +21,8 @@ export const IMPERIAL_FEATURES: VenueFeatures = {
   postOnly: false,
   reduceOnly: true,
   triggers: true,
-  // It has one, which its own server follows: ours is the same everywhere.
-  trailing: false,
+  // The distance is an amount in dollars, the same however far the price goes.
+  trailing: { share: false },
   twap: false,
   clientIds: false,
   scheduledCancel: false,
@@ -61,11 +61,13 @@ const Exit = z.object({
   trigger: Decimal,
   price: Decimal,
 });
+const Trailing = z.object({ id, side, size: Decimal, distance: Decimal, activation: Decimal.nullable() });
 const Close = z.object({ id, side, size: Decimal, price: Decimal });
 
 export const ImperialAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('open'), symbol: z.string().min(1), entry: Entry, exits: z.array(Exit) }),
   z.object({ type: z.literal('protect'), symbol: z.string().min(1), exit: Exit }),
+  z.object({ type: z.literal('trail'), symbol: z.string().min(1), trailing: Trailing }),
   z.object({ type: z.literal('close'), symbol: z.string().min(1), close: Close }),
   z.object({ type: z.literal('cancel'), symbol: z.string().min(1), id, order: z.string().min(32) }),
 ]);
@@ -73,6 +75,7 @@ export const ImperialAction = z.discriminatedUnion('type', [
 export type ImperialAction = z.infer<typeof ImperialAction>;
 export type ImperialEntry = z.infer<typeof Entry>;
 export type ImperialExit = z.infer<typeof Exit>;
+export type ImperialTrailing = z.infer<typeof Trailing>;
 export type ImperialClose = z.infer<typeof Close>;
 
 /** An action and the orders of ours it is about, in the order the outcomes are given. */
@@ -158,6 +161,11 @@ function aloneOf(request: VenueOrderRequest): ImperialAction {
   const { symbol } = instrument;
   if (!intent.reduceOnly) return openOf(request, []);
   if (type.kind === 'trigger') return { type: 'protect', symbol, exit: exitOf(request, type) };
+  if (type.kind === 'trailing' && type.distance.unit === 'price') {
+    const { distance, activationPrice: activation } = type;
+    const trailing = { id: orderId, side: intent.side, size: intent.size, distance: distance.value, activation };
+    return { type: 'trail', symbol, trailing };
+  }
   if (type.kind === 'market') {
     return {
       type: 'close',

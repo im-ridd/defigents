@@ -26,8 +26,15 @@ function mainKey(keys: SigningKeys): { privateKey: Uint8Array; address: string }
 }
 
 function judgedOf(action: OrderAction): Judged {
-  if (action.type !== 'updateLeverage') return { kind: 'orders', lines: orderLines(action) };
-  return { kind: 'leverage', market: String(action.asset), leverage: action.leverage, cross: action.isCross };
+  switch (action.type) {
+    case 'order':
+      return { kind: 'orders', lines: orderLines(action) };
+    case 'trailingStop':
+      // Only ever reduces: no line that opens.
+      return { kind: 'orders', lines: [] };
+    case 'updateLeverage':
+      return { kind: 'leverage', market: String(action.asset), leverage: action.leverage, cross: action.isCross };
+  }
 }
 
 /** Hyperliquid (Agents 3-4): L1 actions by the trading key, user-signed ones by the wallet's own. */

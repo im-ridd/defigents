@@ -17,6 +17,7 @@ import {
   orderDetail,
   orderState,
   orderTypeLabel,
+  trailKeeper,
   waitingPrice,
 } from '@/lib/trade.ts';
 import { MovePrice } from './move-price.tsx';
@@ -34,7 +35,13 @@ const LINK = 'text-xs text-zinc-400 hover:text-zinc-100';
 function notesOf(order: TradeOrderView, carrier: TradeOrderView | undefined): string {
   const timing = latencyText(carrier ?? order);
   const timingNote = isManaged(order) ? `last stop: ${timing}` : timing;
-  return [formatDay(order.createdAt, true), originLabel(order) ?? '', endReason(order), timing === '' ? '' : timingNote]
+  return [
+    formatDay(order.createdAt, true),
+    originLabel(order) ?? '',
+    trailKeeper(order, carrier),
+    endReason(order),
+    timing === '' ? '' : timingNote,
+  ]
     .filter((part) => part !== '')
     .join(' · ');
 }

@@ -1,10 +1,16 @@
-import type { OrderIntent } from '@defigents/core';
+import {
+  DEFAULT_MANAGED_OPTIONS,
+  type OpenVenueOrder,
+  type OrderIntent,
+  type VenueOrderRequest,
+} from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { ExitManager } from '../src/exits.ts';
 import { Reconciler } from '../src/reconciler.ts';
 import { WalletRunner } from '../src/runner.ts';
 import { OrderSender } from '../src/sender.ts';
-import { BTC, d, fill, harness, marketBuy, REF, stopSell, T0, type Harness } from './fakes.ts';
+import { TrailBoard } from '../src/trail-board.ts';
+import { BTC, d, FakeVenue, fill, harness, marketBuy, orderId, REF, stopSell, T0, type Harness } from './fakes.ts';
 
 const later = (ms: number): Date => new Date(T0.getTime() + ms);
 
@@ -127,6 +133,105 @@ describe('ExitManager', () => {
     h.at(later(10_000));
     await exits.run();
     expect(h.store.get(trailing).order).toMatchObject({ status: 'filled', filled: '0.002' });
+  });
+});
+
+describe("ExitManager with the venue's own trailing stop (ADR 0058)", () => {
+  class TrailingVenue extends FakeVenue {
+    readonly asked: VenueOrderRequest[] = [];
+
+    override orderActions(orders: readonly VenueOrderRequest[], now: Date) {
+      this.asked.push(...orders);
+      return super.orderActions(orders, now);
+    }
+  }
+
+  /** A trailing exit whose stop is on the venue. */
+  async function placed() {
+    const venue = new TrailingVenue();
+    const h = harness(venue);
+    held(h, '0.002');
+    h.store.held = h.store.held.map((p) => ({ ...p, id: 'position-1' }));
+    h.venue.state = { ...h.venue.state, positions: h.store.held };
+    const trails = new TrailBoard();
+    const options = { ...DEFAULT_MANAGED_OPTIONS, trailing: { share: true } };
+    const exits = new ExitManager(h.deps, REF, options, trails);
+    const sender = new OrderSender(h.deps, REF);
+    const reconciler = new Reconciler(h.deps, REF, trails);
+    const trailing = h.store.addManaged(TRAILING);
+    h.venue.onSubmit = () => [{ status: 'open', venueOrderId: 'trail-1' }];
+    await exits.run();
+    await sender.sendPending();
+    const carrier = h.store.managedBy(trailing)[0]?.order.id ?? '';
+    /** As the venue lists it. */
+    const listed: OpenVenueOrder = {
+      venueOrderId: 'trail-1',
+      orderId: undefined,
+      status: 'open',
+      reason: null,
+      market: BTC,
+      side: 'sell',
+      size: d('0.002'),
+      remaining: d('0.002'),
+      price: d('94050'),
+      reduceOnly: true,
+      placedAt: T0,
+      trail: { level: d('100980'), best: d('102000') },
+    };
+    return { h, venue, exits, sender, reconciler, trailing, carrier, listed };
+  }
+  const carriers = (h: Harness, id: string) => h.store.managedBy(id).map((o) => o.order.intent.type.kind);
+
+  it('places it once, for the position held, and shows the level the venue says', async () => {
+    const { h, venue, exits, reconciler, trailing, carrier, listed } = await placed();
+    expect(venue.asked).toMatchObject([
+      { orderId: carrier, positionId: 'position-1', intent: { type: TRAILING.type } },
+    ]);
+    expect(h.signer.calls.at(-1)?.mandateId).toBeNull();
+    expect(h.store.get(trailing).engineState).toMatchObject({ stop: '99000', keeper: 'venue' });
+
+    h.venue.open = [listed];
+    price(h, '101500', later(61_000));
+    await reconciler.run();
+    price(h, '101500', later(61_000));
+    await exits.run();
+    expect(h.store.get(trailing).engineState).toMatchObject({ best: '102000', stop: '100980' });
+    expect(carriers(h, trailing)).toEqual(['trailing']);
+    expect(h.store.foreign).toEqual([]);
+  });
+
+  it('puts its own stop back at once when the venue takes it off', async () => {
+    const { h, exits, reconciler, trailing, carrier } = await placed();
+    h.venue.open = [];
+    h.venue.views = new Map([[carrier, { venueOrderId: 'trail-1', status: 'cancelled', reason: 'failed' }]]);
+    price(h, '99500', later(61_000));
+    await reconciler.run();
+    expect(h.store.status(carrier)).toBe('cancelled');
+    price(h, '99500', later(61_000));
+    expect(await exits.run()).toBe(true);
+    expect(carriers(h, trailing)).toEqual(['trailing', 'trigger']);
+    expect(h.store.managedBy(trailing).at(-1)?.order.intent.type).toMatchObject({ triggerPrice: '99000' });
+  });
+
+  it('ends with the trade of the order the venue left when it fired', async () => {
+    const { h, exits, reconciler, trailing, carrier } = await placed();
+    const left = { ...fill('f1', h.store.get(carrier), '0.002', later(60_000), 'child-1'), orderId: orderId() };
+    h.venue.open = [];
+    h.venue.fillList = [left];
+    h.venue.views = new Map([
+      [carrier, { venueOrderId: 'trail-1', status: 'filled', reason: null, successorId: 'child-1' }],
+    ]);
+    h.at(later(61_000));
+    await reconciler.run();
+    await exits.run();
+    h.venue.state = { ...h.venue.state, positions: [] };
+    h.at(later(62_000));
+    await reconciler.run();
+    await exits.run();
+    expect(h.store.fillOwners.get('f1')).toBe(carrier);
+    expect(h.store.foreign).toEqual([]);
+    expect(h.store.get(trailing).order).toMatchObject({ status: 'filled', filled: '0.002' });
+    expect(carriers(h, trailing)).toEqual(['trailing']);
   });
 });
 

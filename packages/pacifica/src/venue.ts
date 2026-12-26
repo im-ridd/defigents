@@ -44,6 +44,7 @@ import { FillPacer } from './fill-pacer.ts';
 import { instrumentsOf } from './markets.ts';
 import { OrderLookup } from './order-lookup.ts';
 import type { PacificaOrdersApi, RawFunding, RawOpenOrder, RawTrade } from './orders-api.ts';
+import { openTrailingOf } from './trailing.ts';
 
 /**
  * Pacifica as an order-book venue (ADR 0042 and 0051, Agents 8-4): its perp markets, the actions for
@@ -77,11 +78,16 @@ const clientId = (raw: string | null | undefined): string | undefined =>
 /** Our action again, as the signer signed it. */
 const Signed = z.object({ type: z.string().min(1), data: z.record(z.string(), z.unknown()) });
 const Placed = z.object({ order_id: z.number().int().positive() });
+const PlacedTrailing = z.object({ strategy_id: z.uuid() });
 /** Operations that answer with the id of the order they placed. */
 const PLACES_ONE: ReadonlySet<string> = new Set(['create_order', 'create_stop_order']);
 
 /** The answer for each order of an accepted action: exits get their id later, with the open orders. */
 function outcomesOf(type: string, answer: unknown, orders: number): SubmitOutcome[] {
+  if (type === 'create_order_strategy') {
+    const trailing = PlacedTrailing.safeParse(answer);
+    return [trailing.success ? { status: 'open', venueOrderId: trailing.data.strategy_id } : { status: 'unknown' }];
+  }
   if (!PLACES_ONE.has(type)) return [{ status: 'done' }];
   const placed = Placed.safeParse(answer);
   const first: SubmitOutcome = placed.success
@@ -263,7 +269,11 @@ export class PacificaVenue implements VenueAdapter {
   }
 
   async openOrders(account: string): Promise<readonly OpenVenueOrder[]> {
-    return (await this.#orders.open(account)).filter(isPerp).map(openOrderOf);
+    const [orders, trailing] = await Promise.all([this.#orders.open(account), this.#orders.trailingStops(account)]);
+    return [
+      ...orders.filter(isPerp).map(openOrderOf),
+      ...trailing.filter((t) => isPerp(t.definition.params)).map(openTrailingOf),
+    ];
   }
 
   /** None, without asking, while the account shows that nothing traded since the last reading. */
@@ -312,6 +322,7 @@ export class PacificaVenue implements VenueAdapter {
       entryPrice: p.entry_price,
       liquidationPrice: liquidationPriceOf(p),
       leverage: settings.get(p.symbol)?.leverage ?? highest.get(p.symbol) ?? 1,
+      id: p.id ?? undefined,
     }));
   }
 }

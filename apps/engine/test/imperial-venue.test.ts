@@ -1,9 +1,11 @@
 import {
+  HYPERLIQUID_VENUE,
   IMPERIAL,
   IMPERIAL_VENUE,
   perpAssetId,
   type ChainId,
   type Instrument,
+  type OpenVenueOrder,
   type OrderIntent,
   type VenueCancelRequest,
   type VenueFeatures,
@@ -16,6 +18,7 @@ import { LiquidationGuardian } from '../src/guard.ts';
 import { Reconciler } from '../src/reconciler.ts';
 import { OrderSender } from '../src/sender.ts';
 import { GRACE_MS, StopWatch } from '../src/stop-watch.ts';
+import { TrailBoard } from '../src/trail-board.ts';
 import { BTC_PERP, d, FakeVenue, harness, marketBuy, REF, stopSell, T0, type Harness } from './fakes.ts';
 
 /**
@@ -172,6 +175,61 @@ describe('LiquidationGuardian where a position is closed whole', () => {
     hold(h, { ...HELD, size: d('0.01'), entryPrice: d('120000'), liquidationPrice: d('98000') });
     expect(await new LiquidationGuardian(h.deps, REF).run()).toBe(true);
     expect(h.store.byOrigin('guard').map((o) => o.order.intent.size)).toEqual(['0.01']);
+  });
+});
+
+describe('StopWatch with a trailing stop the venue moves (ADR 0058)', () => {
+  const TRAIL: OrderIntent = {
+    ...stop(),
+    type: { kind: 'trailing', distance: { unit: 'price', value: d('1000') }, activationPrice: null },
+  };
+
+  it.each([
+    ['Imperial', new ImperialLike(), IMPERIAL_VENUE],
+    ['a venue whose own stops are sure', new FakeVenue(), HYPERLIQUID_VENUE],
+  ] as const)('closes past the level told, and only that one, on %s', async (_name, venue, info) => {
+    const h = harness(venue, info);
+    const { market } = venue.instrument;
+    const trails = new TrailBoard();
+    const watch = new StopWatch(h.deps, REF, trails);
+    h.store.wallets.set(REF.walletId, {
+      ...REF,
+      name: 'Trading',
+      evmAddress: SOLANA,
+      solanaAddress: SOLANA,
+      paused: false,
+    });
+    h.store.held = [{ ...HELD, market }];
+    h.venue.state = { ...h.venue.state, positions: h.store.held };
+    const id = h.store.add(
+      { ...TRAIL, venue: venue.venue, market },
+      {
+        order: { status: 'open', venueOrderId: 'trail-1' },
+        submittedAt: T0,
+      },
+    );
+    const mark = (ms: number, value: string): void => {
+      h.at(later(ms));
+      h.prices.ticks([{ market, kind: 'mark', price: d(value), at: later(ms) }]);
+    };
+    const told = (level: string | null): void => {
+      const trail = { level: level === null ? null : d(level), best: level === null ? null : d('100000') };
+      trails.read([{ venueOrderId: 'trail-1', trail } as OpenVenueOrder]);
+    };
+    // Not told yet, then told that it does not follow: nothing to compare with.
+    mark(0, '90000');
+    await watch.run();
+    told(null);
+    mark(GRACE_MS + 2000, '90000');
+    expect(await watch.run()).toBe(false);
+
+    told('99000');
+    mark(60_000, '98900');
+    await watch.run();
+    mark(60_000 + GRACE_MS + 2000, '98900');
+    expect(await watch.run()).toBe(true);
+    expect(h.store.missedStops).toMatchObject([{ trigger: '99000', stopId: id }]);
+    expect(h.store.byOrigin('guard')).toHaveLength(1);
   });
 });
 

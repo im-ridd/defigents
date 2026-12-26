@@ -1,6 +1,8 @@
 import { compareDecimals, decimal, type DecimalString, type OrderToFind, type VenueOrderView } from '@defigents/core';
 import type { Clock } from '@defigents/providers';
+import { isStrategyId } from './actions.ts';
 import type { PacificaOrdersApi, Past, RawPastOrder } from './orders-api.ts';
+import { findTrailing } from './trailing.ts';
 
 /**
  * Finding one of our orders on Pacifica (Agents 8-4), among the last ones placed: by the venue's id
@@ -106,6 +108,10 @@ export class OrderLookup {
   }
 
   async find(account: string, order: OrderToFind): Promise<VenueOrderView | null> {
+    // Once it fired, the order that took its place is looked up as any other.
+    if (order.intent.type.kind === 'trailing' && (order.venueOrderId === null || isStrategyId(order.venueOrderId))) {
+      return findTrailing(this.#api, account, order, this.#sentBy(order) - SENT_WITHIN_MS);
+    }
     const found =
       order.venueOrderId === null
         ? await this.#byClientId(account, order)
@@ -115,9 +121,12 @@ export class OrderLookup {
     return this.#triggered(account, found, order.intent.size);
   }
 
+  #sentBy(order: OrderToFind): number {
+    return order.sendBy?.getTime() ?? this.#clock.now();
+  }
+
   async #byClientId(account: string, order: OrderToFind): Promise<Found | null> {
-    const sentBy = order.sendBy?.getTime() ?? this.#clock.now();
-    const past = await this.#past(account, sentBy - SENT_WITHIN_MS);
+    const past = await this.#past(account, this.#sentBy(order) - SENT_WITHIN_MS);
     const row = past.find((r) => r.client_order_id === order.id);
     return row === undefined ? null : foundIn(row);
   }

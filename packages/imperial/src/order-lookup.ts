@@ -5,11 +5,12 @@ import {
   isAboutSize,
   type DecimalString,
   type OrderToFind,
+  type TrailDistance,
   type VenueFillRecord,
   type VenueOrderView,
 } from '@defigents/core';
 import type { Clock } from '@defigents/providers';
-import type { ImperialApi, RawPastOrder } from './api.ts';
+import { TRAILING_ORDER, type ImperialApi, type RawPastOrder } from './api.ts';
 import { marketOfAddress } from './markets.ts';
 import { fillsOf, sideOf } from './trades.ts';
 import { fromUnits, PRICE_PLACES, USD_PLACES } from './units.ts';
@@ -47,16 +48,33 @@ const triggerOf = (order: OrderToFind): DecimalString | undefined => {
   return type.kind === 'trigger' ? type.triggerPrice : undefined;
 };
 
-function isLike(row: RawPastOrder, order: OrderToFind): boolean {
-  const { market, side, reduceOnly, type } = order.intent;
+/** A trailing stop is told by its distance: what it triggers at moves. */
+function isTrailingLike(row: RawPastOrder, distance: TrailDistance): boolean {
+  const own = row.ratchet?.trailDistance;
+  return (
+    row.orderType === TRAILING_ORDER &&
+    own !== undefined &&
+    distance.unit === 'price' &&
+    compareDecimals(fromUnits(own, PRICE_PLACES), distance.value) === 0
+  );
+}
+
+function isTriggerLike(row: RawPastOrder, order: OrderToFind): boolean {
   const price = triggerOf(order);
   return (
-    marketOfAddress(row.marketMint) === market &&
-    row.orderType === (type.kind === 'limit' ? 'limit' : 'stop_limit') &&
-    (row.action === 'decrease') === reduceOnly &&
-    sideOf(row.side, row.action === 'increase') === side &&
+    row.orderType === (order.intent.type.kind === 'limit' ? 'limit' : 'stop_limit') &&
     price !== undefined &&
     compareDecimals(fromUnits(row.triggerPrice ?? '0', PRICE_PLACES), price) === 0
+  );
+}
+
+function isLike(row: RawPastOrder, order: OrderToFind): boolean {
+  const { market, side, reduceOnly, type } = order.intent;
+  return (
+    marketOfAddress(row.marketMint) === market &&
+    (row.action === 'decrease') === reduceOnly &&
+    sideOf(row.side, row.action === 'increase') === side &&
+    (type.kind === 'trailing' ? isTrailingLike(row, type.distance) : isTriggerLike(row, order))
   );
 }
 

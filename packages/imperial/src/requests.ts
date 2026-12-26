@@ -9,7 +9,13 @@ import {
   type DecimalString,
   type OrderSide,
 } from '@defigents/core';
-import { unsupported, type ImperialClose, type ImperialEntry, type ImperialExit } from './actions.ts';
+import {
+  unsupported,
+  type ImperialClose,
+  type ImperialEntry,
+  type ImperialExit,
+  type ImperialTrailing,
+} from './actions.ts';
 import { PROFILE_INDEX } from './addresses.ts';
 import type { RawPosition } from './api.ts';
 import { fromUnits, PRICE_PLACES, toUnits, USD_PLACES } from './units.ts';
@@ -25,6 +31,7 @@ const VENUE_CODE = 7;
 const MARKET = 0;
 const LIMIT = 1;
 const TRIGGER = 2;
+const TRAILING = 4;
 const OPEN = 0;
 const CLOSE = 1;
 /** Isolated margin: Imperial picks which of the market's two isolated accounts. */
@@ -165,6 +172,50 @@ export function exitBody(place: OrderPlace, exit: ImperialExit, held?: HeldPosit
     extraData: {
       closeRole: profit ? 'tp' : 'sl',
       ...(held === undefined ? { sunriseSeat: ISOLATED } : targetOf(held)),
+    },
+  });
+}
+
+/** How far past its level a trailing stop may fill, as our own stops. */
+const TRAILING_SLIPPAGE_BPS = 500;
+/** For one that starts at once: how far below its first level (above, for a short) it still sells. */
+const TRAILING_ROOM = decimal('0.05');
+
+/**
+ * Imperial's own trailing stop (ADR 0058), as its site writes it. It starts to follow once the price
+ * is a distance past `worstPrice`, and never closes at a level worse than that: "if the price jumps
+ * past it, this stop does not sell". So one with an activation price has it a distance behind that
+ * price, and one that starts at once has it well behind the first level.
+ */
+export function trailingBody(
+  place: OrderPlace,
+  trailing: ImperialTrailing,
+  now: MarketNow,
+  held: HeldPosition,
+): OrderBody {
+  const { side, distance, activation } = trailing;
+  const long = side === 'sell';
+  const room = activation === null ? multiplyDecimals(now.mark, TRAILING_ROOM) : ZERO;
+  const back = addDecimals(distance, room);
+  const from = activation ?? now.mark;
+  const worst = long ? subtractDecimals(from, back) : addDecimals(from, back);
+  if (compareDecimals(worst, ZERO) <= 0) throw unsupported('the trailing distance is too large for the price');
+  return bodyOf(place, {
+    action: CLOSE,
+    orderType: TRAILING,
+    side: closes(side),
+    sizeUsd: dollars(held.sizeUsd),
+    closeBps: WHOLE_BPS,
+    collateralAmount: 0,
+    marketPrice: 0,
+    triggerPrice: whole(toUnits(now.mark, PRICE_PLACES, 'down')),
+    triggerCondition: long ? 1 : 0,
+    slippageBps: TRAILING_SLIPPAGE_BPS,
+    extraData: {
+      worstPrice: whole(toUnits(worst, PRICE_PLACES, 'down')),
+      ratchetSize: whole(toUnits(distance, PRICE_PLACES, 'down')),
+      triggerDelaySeconds: 0,
+      ...targetOf(held),
     },
   });
 }

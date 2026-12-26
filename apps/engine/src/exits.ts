@@ -16,11 +16,13 @@ import {
 } from '@defigents/core';
 import { scopeOf, type TraderDeps } from './deps.ts';
 import type { StoredOrder, WalletRef } from './store.ts';
+import { TrailBoard } from './trail-board.ts';
 
 /**
  * The exits the engine manages for one wallet (Agents 3-7a, ADR 0042): trailing stops, break-even
  * stops and time exits. Each is armed when its entry fills, and works through a real order on the
- * venue (its carrier): a stop, or a market close. A moved stop is placed first, and the one it
+ * venue (its carrier): a stop, or a market close; the venue's own trailing stop where it has one
+ * (ADR 0058), which is placed once. A moved stop is placed first, and the one it
  * replaces is cancelled only once the new one is on the venue, so there is always a stop there.
  * The sender sends what this places; the reconciliation tells how it went.
  */
@@ -35,8 +37,12 @@ function isLive(o: StoredOrder): boolean {
   return !isFinalStatus(o.order.status) && !o.cancelRequested;
 }
 
-function carrierOf(order: Order): NonNullable<ManagedContext['carrier']> {
+function carrierOf(order: Order, trails: TrailBoard): NonNullable<ManagedContext['carrier']> {
   const { type } = order.intent;
+  if (type.kind === 'trailing') {
+    const trailing = { distance: type.distance, told: trails.of(order) };
+    return { id: order.id, triggerPrice: null, trailing };
+  }
   return { id: order.id, triggerPrice: type.kind === 'trigger' ? type.triggerPrice : null };
 }
 
@@ -44,12 +50,19 @@ export class ExitManager {
   readonly #deps: TraderDeps;
   readonly #ref: WalletRef;
   readonly #options: ManagedOptions;
+  readonly #trails: TrailBoard;
   #idleUntil = Number.NEGATIVE_INFINITY;
 
-  constructor(deps: TraderDeps, ref: WalletRef, options: ManagedOptions = DEFAULT_MANAGED_OPTIONS) {
+  constructor(
+    deps: TraderDeps,
+    ref: WalletRef,
+    options: ManagedOptions = DEFAULT_MANAGED_OPTIONS,
+    trails: TrailBoard = new TrailBoard(),
+  ) {
     this.#deps = deps;
     this.#ref = ref;
     this.#options = options;
+    this.#trails = trails;
   }
 
   /** One round over the wallet's managed exits; true when it placed or cancelled something. */
@@ -142,7 +155,7 @@ export class ExitManager {
         position: position?.size ?? ZERO,
         entryPrice: position?.entryPrice ?? null,
         remaining: subtractDecimals(order.intent.size, order.filled),
-        carrier: current === undefined ? null : carrierOf(current.order),
+        carrier: current === undefined ? null : carrierOf(current.order, this.#trails),
       },
       this.#options,
     );

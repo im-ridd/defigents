@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyOrderEvent, newOrder, type Order, type OrderEvent } from './order.ts';
-import { reconcile, type OurOrders } from './reconcile.ts';
+import { reconcile, type OurOrders, type ReconcileInput } from './reconcile.ts';
 import { BTC, d, fill, limitBuy } from './trading-fixtures.test-support.ts';
 import type { OpenVenueOrder, VenueFillRecord } from './venue.ts';
 
@@ -180,6 +180,56 @@ describe('reconciliation', () => {
         expect(result.foreignOrders.map((o) => o.venueOrderId)).toEqual(['21', '22', '23']);
         expect(result.foreignFills.map((f) => f.venueOrderId)).toEqual(['21']);
       }
+    });
+  });
+
+  describe("with a trailing stop of the venue's, which has no id of ours (ADR 0058)", () => {
+    const intent = {
+      ...limitBuy('0.002', '97000'),
+      side: 'sell' as const,
+      reduceOnly: true,
+      type: { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null } as const,
+    };
+    const sent = [submitted].reduce(applyOrderEvent, newOrder(B, intent, 'native', at));
+    const stop = applyOrderEvent(sent, accepted('20'));
+    const read = (order: Order, over: Partial<ReconcileInput>, stableIds = true) =>
+      reconcile({
+        stableIds,
+        exactSizes: true,
+        now: at,
+        orders: [order],
+        ours: ours(order),
+        open: [],
+        fills: [],
+        ...over,
+      });
+    const seen = new Date(at.getTime() - 5000);
+    const unknown = { ...venueOpen('20', undefined), side: 'sell' as const, reduceOnly: true, placedAt: seen };
+
+    it('knows it by the id the venue gave', () => {
+      const result = read(stop, { open: [unknown] });
+      expect(result.foreignOrders).toEqual([]);
+      expect(result.lookups).toEqual([]);
+    });
+
+    it('looks it up before it calls foreign one found before its answer', () => {
+      const result = read(sent, { open: [unknown] });
+      expect(result.foreignOrders).toEqual([]);
+      expect(result.lookups).toEqual([B]);
+    });
+
+    it('looks it up before it calls foreign the trade of the order it left, whatever id that carries', () => {
+      const stranger = '0190a1b2-c3d4-4e5f-8a9b-0c1d2e3f4aff';
+      for (const id of [undefined, stranger]) {
+        for (const stableIds of [true, false]) {
+          const fill = { ...venueFill('21', id), side: 'sell' as const, at: seen };
+          const result = read(stop, { fills: [fill] }, stableIds);
+          expect(result.foreignFills).toEqual([]);
+          expect(result.lookups).toEqual([B]);
+        }
+      }
+      const old = { ...venueFill('21', stranger), side: 'sell' as const, at: new Date(at.getTime() - 60_000) };
+      expect(read(stop, { fills: [old] }).foreignFills).toHaveLength(1);
     });
   });
 });

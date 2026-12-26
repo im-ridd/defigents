@@ -13,6 +13,7 @@ import {
   orderDetail,
   orderState,
   orderTypeLabel,
+  trailKeeper,
   sizeFromCoins,
   sizeFromValue,
   marginNeeded,
@@ -224,6 +225,23 @@ describe('positions and orders', () => {
     expect(orderDetail(trailing)).toBe('1.5% behind from $102,000 · stop now $100,470');
     expect(orderDetail(order({ type: 'breakeven', price: null, breakevenAfterBps: 100 }))).toBe('after +1%');
     expect(orderDetail(order({ type: 'stop', triggerPrice: '95000' }))).toBe('at $95,000');
+  });
+
+  it('says who moves a trailing stop, and the dollars where the exchange takes no percentage', () => {
+    const exit = order({
+      type: 'trailing',
+      price: null,
+      trailing: { unit: 'bps', value: '100', activationPrice: null },
+    });
+    const held = (unit: 'bps' | 'price', value: string) =>
+      order({ type: 'trailing', managedBy: exit.id, trailing: { unit, value, activationPrice: null } });
+    expect(trailKeeper(exit, held('bps', '100'))).toBe('held by the exchange');
+    expect(trailKeeper(exit, held('price', '1.5'))).toBe('held by the exchange, $1.50 behind');
+    expect(trailKeeper(exit, order({ type: 'stop', managedBy: exit.id }))).toBe('moved by the app');
+    expect(trailKeeper(exit, order({ type: 'market', managedBy: exit.id }))).toBe('');
+    expect(trailKeeper(exit, undefined)).toBe('');
+    expect(trailKeeper({ ...exit, status: 'filled' }, held('bps', '100'))).toBe('');
+    expect(trailKeeper(order({ type: 'breakeven' }), order({ type: 'stop' }))).toBe('');
   });
 
   it('folds the stops the engine placed into their exit, with the latest timings', () => {

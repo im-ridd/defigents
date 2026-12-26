@@ -21,6 +21,7 @@ import {
 } from '@defigents/core';
 import { scopeOf, tradingAccount, type TraderDeps } from './deps.ts';
 import type { StoredOrder, TradeEvent, WalletRef } from './store.ts';
+import { TrailBoard } from './trail-board.ts';
 
 /**
  * Reconciliation of one wallet with the venue (ADR 0042): the venue is the truth. Its open orders
@@ -135,13 +136,15 @@ interface LookedUp {
 export class Reconciler {
   readonly #deps: TraderDeps;
   readonly #ref: WalletRef;
+  readonly #trails: TrailBoard;
   /** Since when each exit has been without a position to close. */
   #orphans: ReadonlyMap<string, number> = new Map();
   #fundingReadAt = Number.NEGATIVE_INFINITY;
 
-  constructor(deps: TraderDeps, ref: WalletRef) {
+  constructor(deps: TraderDeps, ref: WalletRef, trails: TrailBoard = new TrailBoard()) {
     this.#deps = deps;
     this.#ref = ref;
+    this.#trails = trails;
   }
 
   /**
@@ -163,6 +166,7 @@ export class Reconciler {
     const sent = earliest(...live.map((o) => o.submittedAt));
     const from = earliest(cursors.lastFillAt, sent) ?? new Date(now.getTime() - FIRST_LOOK_BACK_MS);
     const open = await venue.openOrders(trader.account);
+    this.#trails.read(open);
     const fills = await venue.fills(trader.account, new Date(from.getTime() - FILLS_OVERLAP_MS));
     const ours = await store.knownOrders(
       this.#ref,

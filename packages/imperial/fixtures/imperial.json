@@ -1352,7 +1352,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://api.imperial.trade/api/v1/orders?walletAddress=EbiuyC5KjmHnomVa3TNkAD6af5UpJpUwYv5SxhV1uvhB"
+        "url": "https://api.imperial.trade/api/v1/orders?walletAddress=EbiuyC5KjmHnomVa3TNkAD6af5UpJpUwYv5SxhV1uvhB&includeTrailingStops=true"
       },
       "response": {
         "status": 200,

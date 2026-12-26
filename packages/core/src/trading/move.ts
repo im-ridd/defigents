@@ -100,7 +100,7 @@ export function movedEntry(
 
 /** A stop goes on before the one it replaces is taken off; the other orders after. */
 export function goesOnFirst(type: OrderType): boolean {
-  return type.kind === 'trigger' && type.trigger === 'stop';
+  return type.kind === 'trailing' || (type.kind === 'trigger' && type.trigger === 'stop');
 }
 
 /** The old order did part of the new one's work before it was taken off. */

@@ -239,6 +239,18 @@ export function orderDetail(order: TradeOrderView): string {
   }
 }
 
+/**
+ * Who moves a live trailing stop (ADR 0058): the exchange, with the distance in dollars where it takes
+ * no percentage, or the app where the exchange's went away and for the bots.
+ */
+export function trailKeeper(order: TradeOrderView, carrier: TradeOrderView | undefined): string {
+  if (order.type !== 'trailing' || !isLive(order) || carrier === undefined) return '';
+  if (carrier.type !== 'trailing') return carrier.type === 'stop' ? 'moved by the app' : '';
+  const asked = carrier.trailing;
+  const inDollars = asked !== null && asked.unit === 'price' && order.trailing?.unit === 'bps';
+  return inDollars ? `held by the exchange, ${formatUsd(asked.value)} behind` : 'held by the exchange';
+}
+
 const entryOf = (order: TradeOrderView): string | null => order.parentId ?? order.managedBy;
 
 /**

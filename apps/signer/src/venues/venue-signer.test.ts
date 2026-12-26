@@ -290,6 +290,43 @@ describe('orders', () => {
     ).rejects.toBeInstanceOf(ActionRefusedError);
   });
 
+  it('signs a trailing stop that only closes without a mandate, also while paused, and no other (ADR 0058)', async () => {
+    const trailing = (over: Record<string, unknown> = {}): Promise<SignedVenueAction> =>
+      vault.venues.order({
+        ...VENUE,
+        mandateId: null,
+        action: {
+          type: 'trailingStop',
+          asset: BTC,
+          isBuy: false,
+          sz: '0.0020',
+          reduceOnly: true,
+          retracement: { pct: '1.50%' },
+          activationPx: null,
+          ...over,
+        } as unknown as OrderAction,
+        expiresAfter: null,
+      });
+    store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'paused');
+    const signed = await trailing();
+    // In this order: the bytes signed follow it.
+    expect(JSON.stringify(signed.action)).toBe(
+      '{"type":"trailingStop","asset":3,"isBuy":false,"sz":"0.002","reduceOnly":true,"retracement":{"pct":"1.5%"},"activationPx":null}',
+    );
+    expect(store.signatures.at(-1)).toMatchObject({ purpose: 'venue-order', opening: 0, notional: 0n });
+    const byAmount = await trailing({ retracement: { px: '500.0' }, activationPx: '101000.0' });
+    expect(byAmount.action).toMatchObject({ retracement: { px: '500' }, activationPx: '101000' });
+    for (const over of [
+      { reduceOnly: false },
+      { retracement: { pct: '0%' } },
+      { retracement: { pct: '100%' } },
+      { retracement: { pct: '1%', px: '5' } },
+      { c: CLOID },
+    ]) {
+      await expect(trailing(over)).rejects.toBeInstanceOf(ActionRefusedError);
+    }
+  });
+
   it('changes leverage only inside a mandate, isolated unless allowed, never while paused', async () => {
     const leverage = (value: number, isCross = false): Promise<SignedVenueAction> =>
       vault.venues.order({

@@ -53,6 +53,8 @@ const managedStateSchema = z.strictObject({
   retries: z.number().int().min(0),
   /** A bot's trailing distance, set at each candle (Agents 4-7). */
   distance: trailDistanceSchema.optional(),
+  /** Who moves the trailing stop, where the venue may (ADR 0058). */
+  keeper: z.enum(['venue', 'engine']).optional(),
 });
 
 export function managedStateOf(value: unknown): ManagedState | null {

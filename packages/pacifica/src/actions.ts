@@ -10,6 +10,7 @@ import {
   type VenueFeatures,
   type VenueOrderRequest,
 } from '@defigents/core';
+import { z } from 'zod';
 
 /**
  * Orders and cancels as Pacifica writes them (Agents 8-4), for the signer: an operation type and its
@@ -21,7 +22,7 @@ export const PACIFICA_FEATURES: VenueFeatures = {
   postOnly: true,
   reduceOnly: true,
   triggers: true,
-  trailing: false,
+  trailing: { share: true },
   twap: false,
   clientIds: true,
   scheduledCancel: false,
@@ -53,6 +54,7 @@ export interface OrderAction {
 const TIF = { gtc: 'GTC', ioc: 'IOC', 'post-only': 'ALO' } as const;
 
 type Trigger = Extract<OrderType, { kind: 'trigger' }>;
+type Trailing = Extract<OrderType, { kind: 'trailing' }>;
 type Placed = Extract<OrderType, { kind: 'limit' | 'market' }>;
 
 export function unsupported(message: string): VenueRefusedError {
@@ -144,10 +146,43 @@ function placed(request: VenueOrderRequest, type: Placed, exits: readonly VenueO
   };
 }
 
+/** As far as our own stops may fill past their price. */
+const TRAILING_SLIPPAGE_PERCENT = '5';
+
+/**
+ * The venue's own trailing stop (ADR 0058), one of its strategies: for our coins, following the mark,
+ * and tied to the position so that it ends with it. It takes no id of ours.
+ */
+function trailingOf(request: VenueOrderRequest, { distance, activationPrice }: Trailing): PacificaAction {
+  const { intent, instrument, positionId, parentId } = request;
+  if (!intent.reduceOnly || parentId !== undefined) throw unsupported('a trailing stop only closes a position');
+  return {
+    type: 'create_order_strategy',
+    data: {
+      strategy_type: 'trailing_stop',
+      params: {
+        symbol: instrument.symbol,
+        side: sideOf(intent.side),
+        direction: 'exit',
+        size_mode: 'defined',
+        amount: intent.size,
+        ...(distance.unit === 'bps' ? { trail_bps: distance.value } : { trail_value: distance.value }),
+        trigger_price_type: 'mark',
+        child_order_type: 'market',
+        ...(activationPrice === null ? {} : { activation_price: activationPrice }),
+        reduce_only: true,
+        slippage_percent: TRAILING_SLIPPAGE_PERCENT,
+        ...(positionId === undefined ? {} : { purpose: 'position_exit', position_id: positionId }),
+      },
+    },
+  };
+}
+
 function actionOf(request: VenueOrderRequest, exits: readonly VenueOrderRequest[]): PacificaAction {
   const { type } = request.intent;
   if (type.kind === 'limit' || type.kind === 'market') return placed(request, type, exits);
   if (type.kind === 'trigger' && exits.length === 0) return standaloneExit(request, type);
+  if (type.kind === 'trailing' && exits.length === 0) return trailingOf(request, type);
   throw unsupported('take profits and stops go after their entry, as reduce-only triggers');
 }
 
@@ -167,14 +202,23 @@ export function orderActionsOf(orders: readonly VenueOrderRequest[]): OrderActio
 const isStopOrder = ({ type, withEntry }: VenueCancelRequest): boolean =>
   type.kind === 'trigger' && (withEntry || !isTakeProfit(type));
 
-/** One order each, by our id; exits that wait for their price have a cancel of their own. */
+/** A trailing stop is a strategy, whose id is a UUID, until it fires and an order takes its place. */
+export const isStrategyId = (venueOrderId: string): boolean => z.uuid().safeParse(venueOrderId).success;
+
+/**
+ * One order each, by our id; exits that wait for their price have a cancel of their own. A trailing
+ * stop goes by the venue's: one it gave none yet waits for the next round.
+ */
 export function cancelActionsOf(cancels: readonly VenueCancelRequest[]): OrderAction[] {
   if (cancels.length === 0) throw unsupported('no order to cancel');
-  return cancels.map((cancel) => ({
-    action: {
-      type: isStopOrder(cancel) ? 'cancel_stop_order' : 'cancel_order',
-      data: { symbol: cancel.instrument.symbol, client_order_id: cancel.orderId },
-    },
-    orderIds: [cancel.orderId],
-  }));
+  return cancels.flatMap((cancel): OrderAction[] => {
+    const { instrument, orderId, type, venueOrderId } = cancel;
+    const orderIds = [orderId];
+    if (type.kind === 'trailing') {
+      if (!venueOrderId || !isStrategyId(venueOrderId)) return [];
+      return [{ action: { type: 'cancel_order_strategy', data: { strategy_id: venueOrderId } }, orderIds }];
+    }
+    const data = { symbol: instrument.symbol, client_order_id: orderId };
+    return [{ action: { type: isStopOrder(cancel) ? 'cancel_stop_order' : 'cancel_order', data }, orderIds }];
+  });
 }

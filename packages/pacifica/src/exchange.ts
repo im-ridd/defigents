@@ -31,6 +31,8 @@ const PATHS: ReadonlyMap<string, string> = new Map([
   ['create_stop_order', '/orders/stop/create'],
   ['cancel_order', '/orders/cancel'],
   ['cancel_stop_order', '/orders/stop/cancel'],
+  ['create_order_strategy', '/order_strategies/create'],
+  ['cancel_order_strategy', '/order_strategies/cancel'],
   ['update_leverage', '/account/leverage'],
   ['update_margin_mode', '/account/margin'],
   ['bind_agent_wallet', '/agent/bind'],

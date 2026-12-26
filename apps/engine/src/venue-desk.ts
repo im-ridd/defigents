@@ -17,6 +17,7 @@ import { eachOf, type WalletWork } from './runner.ts';
 import { OrderSender } from './sender.ts';
 import { StopWatch } from './stop-watch.ts';
 import type { WalletRef } from './store.ts';
+import { TrailBoard } from './trail-board.ts';
 
 /**
  * One venue as the engine serves it (ADR 0049): its adapter, its markets, its price stream and the
@@ -34,13 +35,14 @@ export interface VenueDeskOptions extends Pick<TraderDeps, 'store' | 'signer' | 
   readonly retryMs?: number;
 }
 
-/** The managed exits move their stops no more often than the venue takes it. */
+/** A trailing stop is the venue's own where it has one; stops the engine moves go no faster than it takes. */
 function managedOptionsOf({ features }: VenueAdapter): ManagedOptions {
-  const { stopMovesPerHour } = features;
-  if (stopMovesPerHour === null) return DEFAULT_MANAGED_OPTIONS;
-  const { minMoveIntervalMs } = DEFAULT_MANAGED_OPTIONS;
+  const { stopMovesPerHour, trailing } = features;
+  const options = { ...DEFAULT_MANAGED_OPTIONS, trailing };
+  if (stopMovesPerHour === null) return options;
+  const { minMoveIntervalMs } = options;
   return {
-    ...DEFAULT_MANAGED_OPTIONS,
+    ...options,
     minMoveIntervalMs: Math.max(minMoveIntervalMs, Math.ceil(3_600_000 / stopMovesPerHour)),
   };
 }
@@ -117,13 +119,15 @@ export class VenueDesk {
   workOf(ref: WalletRef, bots?: DeskBots): WalletWork {
     const { deps } = this;
     const sender = new OrderSender(deps, ref);
-    const reconciler = new Reconciler(deps, ref);
-    const exits = new ExitManager(deps, ref, managedOptionsOf(deps.venue));
+    const trails = new TrailBoard();
+    const reconciler = new Reconciler(deps, ref, trails);
+    const exits = new ExitManager(deps, ref, managedOptionsOf(deps.venue), trails);
     const flattener = new Flattener(deps, ref);
     const guard = new LiquidationGuardian(deps, ref);
     const at = { walletId: ref.walletId, venue: deps.info.slug };
     const sending = [() => flattener.run(), () => sender.sendCancels(), () => sender.sendPending()];
-    const stops = deps.venue.features.sureStops ? undefined : new StopWatch(deps, ref);
+    const { sureStops, trailing } = deps.venue.features;
+    const stops = sureStops && trailing === null ? undefined : new StopWatch(deps, ref, trails);
     const managing = [
       () => guard.run(),
       ...(stops ? [() => stops.run()] : []),

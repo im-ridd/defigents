@@ -183,9 +183,18 @@ const OpenOrderSchema = z.object({
   triggerPx: Dec.nullish(),
   reduceOnly: z.boolean().nullish(),
   orderType: z.string().nullish(),
+  triggerCondition: z.string().nullish(),
   cloid: z.string().regex(CLOID).nullish(),
 });
 export type RawOpenOrder = z.infer<typeof OpenOrderSchema>;
+
+/** An order of the account in its last state, or in one it went through. */
+const PastOrderSchema = z.object({
+  order: OpenOrderSchema,
+  status: z.string(),
+  statusTimestamp: z.number().int(),
+});
+export type RawPastOrder = z.infer<typeof PastOrderSchema>;
 
 /** `orderStatus` by client id: the order and its state, or `unknownOid`. */
 const OrderStatusSchema = z.union([
@@ -332,6 +341,13 @@ export class HyperliquidApi {
   /** Open orders with their trigger, reduce-only and client id. */
   async openOrders(user: string): Promise<RawOpenOrder[]> {
     const orders = await this.#call({ type: 'frontendOpenOrders', user }, WEIGHT_DEFAULT, z.array(OpenOrderSchema));
+    this.#budget.charge(Math.floor(orders.length / ITEMS_PER_EXTRA_WEIGHT));
+    return orders;
+  }
+
+  /** The last orders of the account, open ones too, with what became of them: at most 2000. */
+  async pastOrders(user: string): Promise<RawPastOrder[]> {
+    const orders = await this.#call({ type: 'historicalOrders', user }, WEIGHT_DEFAULT, z.array(PastOrderSchema));
     this.#budget.charge(Math.floor(orders.length / ITEMS_PER_EXTRA_WEIGHT));
     return orders;
   }

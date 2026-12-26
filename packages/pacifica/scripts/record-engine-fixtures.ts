@@ -19,7 +19,7 @@ import {
   PacificaOrdersApi,
   PacificaVenue,
 } from '../src/index.ts';
-import { TRADING_ACCOUNT } from '../src/test-addresses.ts';
+import { TRADING_ACCOUNT, TRAILING_ACCOUNT } from '../src/test-addresses.ts';
 
 const HOUR_MS = 3_600_000;
 /** Markets kept besides those of the account: coins with much and with little volume, a stock, gold. */
@@ -68,6 +68,8 @@ const recordedAt = new Date();
 await venue.instruments();
 const account = await venue.account(TRADING_ACCOUNT);
 await venue.openOrders(TRADING_ACCOUNT);
+// A trailing stop of the venue's that closed a position (ADR 0058).
+await orders.pastTrailingStops(TRAILING_ACCOUNT);
 const since = new Date(recordedAt.getTime() - 24 * HOUR_MS);
 const fills = await venue.fills(TRADING_ACCOUNT, since);
 const fundingSince = new Date(recordedAt.getTime() - 3 * HOUR_MS);

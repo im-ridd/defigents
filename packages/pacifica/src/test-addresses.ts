@@ -12,6 +12,8 @@ export const NO_ACCOUNT = '11111111111111111111111111111111';
  * stops with them, and had stops that triggered. For the engine's readings (Agents 8-4).
  */
 export const TRADING_ACCOUNT = '8poDMAhP6fnQPuJ7g1qZ6xJcK7d83pzo2iMoAmQgzyS2';
+/** Another of the public leaderboard, with a trailing stop of the venue's that closed its position (ADR 0058). */
+export const TRAILING_ACCOUNT = '9GN1GztuBJWWRC1q39P4fFtiN341ZbqC5FNXkL1MAxUh';
 
 /**
  * A withdrawal nobody signed, for an address without an account: the signature is made up, so the

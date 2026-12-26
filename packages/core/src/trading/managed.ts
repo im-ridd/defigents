@@ -2,22 +2,32 @@ import { decimal, type DecimalString } from '../decimal.ts';
 import { addDecimals, compareDecimals, negateDecimal, subtractDecimals, sumDecimals } from '../decimal-math.ts';
 import type { AssetId } from '../ids/caip.ts';
 import { roundPrice, roundSize, type Instrument, type OrderSide } from './instrument.ts';
-import { isFinalStatus, type Order, type OrderIntent, type OrderType, type TrailDistance } from './order.ts';
+import {
+  isFinalStatus,
+  type NativeTrailing,
+  type Order,
+  type OrderIntent,
+  type OrderType,
+  type TrailDistance,
+} from './order.ts';
 import { shiftedByBps } from './risk.ts';
+import type { TrailView } from './venue.ts';
 
 /**
  * Exits the engine manages itself (Agents 3-7a, ADR 0042): a trailing stop, a stop moved to
  * break-even after a gain, a close at a set time. Each works through a real order on the venue (its
  * carrier: a stop, or a market close) that the engine places and replaces. A new stop goes on before
- * the old one is cancelled, so if our server stops the last stop placed is still there. Pure: the
- * engine gives the position, the mark and the carrier, this says what to do.
+ * the old one is cancelled, so if our server stops the last stop placed is still there. Where the
+ * venue has a trailing stop of its own (ADR 0058), the user's trailing is that one: placed once, it
+ * moves by itself, and the engine goes back to its own stop only if it goes away. Pure: the engine
+ * gives the position, the mark and the carrier, this says what to do.
  */
 
 /** What the engine remembers of a managed exit between rounds (`trade_orders.engine_state`). */
 export interface ManagedState {
   /** Best mark since the trailing started: the highest for a long, the lowest for a short. */
   readonly best: DecimalString | null;
-  /** Trigger price of the last stop placed. */
+  /** Trigger price of the last stop placed; where the venue moves it, the level it is at. */
   readonly stop: DecimalString | null;
   /** When the last carrier was placed. */
   readonly placedAt: Date | null;
@@ -28,6 +38,11 @@ export interface ManagedState {
    * the ATR, again at each candle): it replaces the order's own. What the order asks never changes.
    */
   readonly distance?: TrailDistance | undefined;
+  /**
+   * Who moves the trailing stop: the venue, or the engine again after the venue's went away. Absent
+   * until the first one is placed, and where the engine always does.
+   */
+  readonly keeper?: 'venue' | 'engine' | undefined;
 }
 
 export const NEW_MANAGED_STATE: ManagedState = { best: null, stop: null, placedAt: null, retries: 0 };
@@ -47,6 +62,8 @@ export interface ManagedOptions {
   readonly maxRetries: number;
   /** A mark older than this moves nothing and closes nothing. */
   readonly maxMarkAgeMs: number;
+  /** The venue's own trailing stop; null where the engine moves one (`VenueFeatures.trailing`). */
+  readonly trailing: NativeTrailing | null;
 }
 
 export const DEFAULT_MANAGED_OPTIONS: ManagedOptions = {
@@ -57,6 +74,7 @@ export const DEFAULT_MANAGED_OPTIONS: ManagedOptions = {
   retryAfterMs: 30_000,
   maxRetries: 3,
   maxMarkAgeMs: 15_000,
+  trailing: null,
 };
 
 /** Break-even is moved past the entry by this much by default: about a taker fee in and out. */
@@ -73,7 +91,12 @@ export interface ManagedContext {
   /** The exit's size less what its carriers already closed. */
   readonly remaining: DecimalString;
   /** The carrier on the venue now, if any. */
-  readonly carrier: { readonly id: string; readonly triggerPrice: DecimalString | null } | null;
+  readonly carrier: {
+    readonly id: string;
+    readonly triggerPrice: DecimalString | null;
+    /** For a trailing stop the venue moves: the distance it was given, and where it last said it is. */
+    readonly trailing?: { readonly distance: TrailDistance; readonly told?: TrailView | undefined } | undefined;
+  } | null;
 }
 
 export type ManagedStep =
@@ -212,23 +235,122 @@ export function trailStop(
   return roundPrice(instrument, raw, side);
 }
 
+type TrailingType = Extract<OrderType, { kind: 'trailing' }>;
+
+/** The state with the best price so far; `best` stays null until the activation price is reached. */
+function withBest(state: ManagedState, type: TrailingType, mark: DecimalString, long: boolean): ManagedState {
+  const activation = type.activationPrice;
+  if (state.best === null && activation !== null && !reached(mark, activation, long)) return state;
+  return state.best !== null && !reached(mark, state.best, long) ? state : { ...state, best: mark };
+}
+
+/**
+ * What the venue's trailing stop is asked: the distance as the venue takes it, an amount in whole
+ * ticks where it knows no shares (measured where it starts), and the activation price while the
+ * mark is short of it. Null when the distance is less than a tick or more than the price.
+ */
+function nativeTrailing(
+  exit: OrderIntent,
+  type: TrailingType,
+  ctx: ManagedContext,
+  mark: DecimalString,
+  { share }: NativeTrailing,
+): TrailingType | null {
+  const waits = type.activationPrice !== null && !reached(mark, type.activationPrice, closesLong(exit.side));
+  const activationPrice = waits ? type.activationPrice : null;
+  if (type.distance.unit === 'bps' && share) return { ...type, activationPrice };
+  const from = activationPrice ?? mark;
+  const stop = trailStop(ctx.instrument, from, type.distance, exit.side);
+  if (stop === null) return null;
+  const value = closesLong(exit.side) ? subtractDecimals(from, stop) : subtractDecimals(stop, from);
+  if (compareDecimals(value, ZERO) <= 0) return null;
+  return { kind: 'trailing', distance: { unit: 'price', value }, activationPrice };
+}
+
+/** The venue's trailing stop is there: only where it is now is kept, for the user and the watch. */
+function followVenue(
+  exit: OrderIntent,
+  type: TrailingType,
+  state: ManagedState,
+  ctx: ManagedContext,
+  mark: DecimalString | null,
+  { distance, told }: NonNullable<NonNullable<ManagedContext['carrier']>['trailing']>,
+): ManagedStep {
+  const long = closesLong(exit.side);
+  const seen = mark === null ? state : withBest(state, type, mark, long);
+  const toldBest = told?.best ?? null;
+  const best = toldBest !== null && (seen.best === null || reached(toldBest, seen.best, long)) ? toldBest : seen.best;
+  const reckoned = best === null ? null : trailStop(ctx.instrument, best, distance, exit.side);
+  // The venue tells it once in a while: past the best price it told, the level is reckoned.
+  const stop = best === toldBest ? (told?.level ?? reckoned) : reckoned;
+  return wait(best === state.best && stop === state.stop ? state : { ...state, best, stop });
+}
+
+/** No stop is on the venue and the price is already past where it would be: the position closes now. */
+function isPast(mark: DecimalString, stop: DecimalString, long: boolean): boolean {
+  return reached(mark, stop, !long);
+}
+
+/** The engine's own trailing: a stop on the venue, moved after the best price. */
+function ownTrailingStep(
+  exit: OrderIntent,
+  type: TrailingType,
+  state: ManagedState,
+  ctx: ManagedContext,
+  options: ManagedOptions,
+  mark: DecimalString,
+): ManagedStep {
+  const long = closesLong(exit.side);
+  const next = withBest(state, type, mark, long);
+  if (next.best === null) return wait(next);
+  const stop = trailStop(ctx.instrument, next.best, state.distance ?? type.distance, exit.side);
+  if (stop === null) return wait(next);
+  if (ctx.carrier === null && isPast(mark, stop, long)) return closeStep(exit, next, ctx, options, mark, { stop });
+  return placeStop(exit, next, stop, ctx, options, true);
+}
+
+/** The venue's trailing stop, placed for the first time; null when it cannot be asked for one. */
+function placeNative(
+  exit: OrderIntent,
+  type: TrailingType,
+  state: ManagedState,
+  ctx: ManagedContext,
+  mark: DecimalString,
+  trailing: NativeTrailing,
+): ManagedStep | null {
+  const size = carrierSize(exit.side, ctx);
+  if (size === null) return wait(state);
+  const asked = nativeTrailing(exit, type, ctx, mark, trailing);
+  if (asked === null) return null;
+  const seen = withBest(state, type, mark, closesLong(exit.side));
+  const stop = seen.best === null ? null : trailStop(ctx.instrument, seen.best, asked.distance, exit.side);
+  return {
+    kind: 'place',
+    state: { ...seen, stop, placedAt: ctx.now, keeper: 'venue' },
+    intent: { ...exit, size, reduceOnly: true, type: asked },
+    replaces: null,
+  };
+}
+
 function trailingStep(
   exit: OrderIntent,
-  type: Extract<OrderType, { kind: 'trailing' }>,
+  type: TrailingType,
   state: ManagedState,
   ctx: ManagedContext,
   options: ManagedOptions,
 ): ManagedStep {
   const mark = freshMark(ctx, options);
+  const { carrier } = ctx;
+  if (carrier?.trailing !== undefined) return followVenue(exit, type, state, ctx, mark, carrier.trailing);
   if (mark === null) return wait(state);
-  const long = closesLong(exit.side);
-  const activation = type.activationPrice;
-  if (state.best === null && activation !== null && !reached(mark, activation, long)) return wait(state);
-  const best = state.best === null || reached(mark, state.best, long) ? mark : state.best;
-  const next = best === state.best ? state : { ...state, best };
-  const stop = trailStop(ctx.instrument, best, state.distance ?? type.distance, exit.side);
-  if (stop === null) return wait(next);
-  return placeStop(exit, next, stop, ctx, options, true);
+  // The venue's went away without closing the position: refused, or cancelled there. Ours goes on at once.
+  const own: ManagedState = state.keeper === 'venue' ? { ...state, keeper: 'engine', placedAt: null } : state;
+  // A bot changes its distance as it goes, and its trials follow the engine's rule.
+  const { trailing } = options;
+  const isNew = carrier === null && own.keeper === undefined && own.placedAt === null && own.distance === undefined;
+  const native =
+    trailing !== null && isNew && exit.bot === null ? placeNative(exit, type, own, ctx, mark, trailing) : null;
+  return native ?? ownTrailingStep(exit, type, own, ctx, options, mark);
 }
 
 /** The stop at the entry, past it by the offset for the fees. */
@@ -267,8 +389,20 @@ function timeExitStep(
 ): ManagedStep {
   if (ctx.now.getTime() < type.at.getTime() || ctx.carrier !== null) return wait(state);
   const mark = freshMark(ctx, options);
+  return mark === null ? wait(state) : closeStep(exit, state, ctx, options, mark, {});
+}
+
+/** Closes at market what the exit has left. */
+function closeStep(
+  exit: OrderIntent,
+  state: ManagedState,
+  ctx: ManagedContext,
+  options: ManagedOptions,
+  mark: DecimalString,
+  fields: Partial<ManagedState>,
+): ManagedStep {
   const size = carrierSize(exit.side, ctx);
-  if (mark === null || size === null) return wait(state);
+  if (size === null) return wait(state);
   const worst = shiftedByBps(mark, options.closeSlippageBps, closesLong(exit.side) ? -1 : 1);
   const intent: OrderIntent = {
     ...exit,
@@ -276,7 +410,7 @@ function timeExitStep(
     reduceOnly: true,
     type: { kind: 'market', worstPrice: roundPrice(ctx.instrument, worst, exit.side) },
   };
-  return placeAgain(state, ctx, options, intent, {});
+  return placeAgain(state, ctx, options, intent, fields);
 }
 
 /** What a managed exit does this round. */

@@ -84,6 +84,41 @@ const Funding = z.object({
   created_at: time,
 });
 
+/**
+ * A trailing stop (ADR 0058): one of the venue's strategies. What it is doing (`state`) is only used
+ * to show it: a shape never seen is read as nothing known.
+ */
+const TrailingStop = z.object({
+  strategy_id: z.uuid(),
+  lifecycle: z.string(),
+  definition: z.object({
+    params: z.object({
+      symbol: z.string().min(1),
+      side,
+      amount: Decimal.nullish(),
+      trail_bps: z.number().int().nullish(),
+      trail_value: Decimal.nullish(),
+      activation_price: Decimal.nullish(),
+      reduce_only: z.boolean(),
+    }),
+  }),
+  state: z
+    .object({
+      activated: z.boolean().nullish(),
+      /** The best price seen. */
+      anchor: Decimal.nullish(),
+      /** Where it fires. */
+      trigger: Decimal.nullish(),
+      execution: z.object({ filled: Decimal.nullish() }).nullish(),
+    })
+    .nullish()
+    .catch(null),
+  terminal_reason: z.string().nullish(),
+  /** The market order it left once it fired. */
+  owned_orders: z.array(z.object({ order_id: id })).nullish(),
+  created_at_ms: time,
+});
+
 const answer = <T extends z.ZodType>(data: T) => z.object({ success: z.literal(true), data });
 const pageOf = <T extends z.ZodType>(item: T) =>
   z.object({
@@ -98,6 +133,7 @@ export type RawPastOrder = z.infer<typeof PastOrder>;
 export type RawOrderEvent = z.infer<typeof OrderEvent>;
 export type RawTrade = z.infer<typeof Trade>;
 export type RawFunding = z.infer<typeof Funding>;
+export type RawTrailingStop = z.infer<typeof TrailingStop>;
 
 interface RawPage<T> {
   readonly data: T[];
@@ -142,6 +178,38 @@ export class PacificaOrdersApi {
   async open(account: string): Promise<RawOpenOrder[]> {
     const schema = answer(z.array(OpenOrder));
     return (await this.#reader.read({ path: '/orders', query: { account }, schema, what: 'orders' })).data;
+  }
+
+  /** The trailing stops that have not finished. */
+  trailingStops(account: string): Promise<RawTrailingStop[]> {
+    return this.#strategies('/order_strategies', account, PACIFICA_CREDITS.plain);
+  }
+
+  /** The last trailing stops that finished, whatever the end. */
+  pastTrailingStops(account: string): Promise<RawTrailingStop[]> {
+    return this.#strategies('/order_strategies/history', account, PACIFICA_CREDITS.history);
+  }
+
+  /** One trailing stop of the account by its id; null when the venue does not know it. */
+  async trailingStop(account: string, strategyId: string): Promise<RawTrailingStop | null> {
+    const found = await this.#reader.find({
+      path: `/order_strategies/${encodeURIComponent(strategyId)}`,
+      query: { account },
+      schema: answer(TrailingStop),
+      what: 'trailing stop',
+    });
+    return found?.data ?? null;
+  }
+
+  async #strategies(path: string, account: string, credits: number): Promise<RawTrailingStop[]> {
+    const { data } = await this.#reader.read({
+      path,
+      query: { account, type: 'trailing_stop', limit: PACIFICA_PAGE },
+      schema: answer(z.object({ strategies: z.array(TrailingStop) })),
+      what: 'trailing stops',
+      credits,
+    });
+    return data.strategies;
   }
 
   /** Orders placed since then or a little before, open ones too: one page or more. */

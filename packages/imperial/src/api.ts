@@ -14,6 +14,8 @@ import { Decimal, ImperialReader, NumberDecimal, Units, type ImperialReaderOptio
 const MARKETS_FOR_MS = 10 * 60_000;
 const PRICES_FOR_MS = 3000;
 const OWN_VENUE = 'sunrise';
+/** Imperial's word for a trailing stop. */
+export const TRAILING_ORDER = 'ratchet';
 const TRADES_PAGE = 50;
 const MAX_PAGES = 4;
 const PAST_ORDERS = 50;
@@ -57,6 +59,9 @@ const Position = z.object({
   sunriseMarginSeat: seat,
 });
 
+/** Units of 10^-9 that may come as a JSON number. */
+const Loose = z.union([Units, z.number().int().nonnegative().transform(String)]);
+
 const Order = z.object({
   ...mine,
   orderPda: z.string().min(32),
@@ -70,6 +75,9 @@ const Order = z.object({
   triggerPrice: Units.nullish(),
   status: z.string(),
   createdAt: seconds,
+  /** Of a trailing stop: the best price seen, and what it was asked. A shape never seen says nothing. */
+  currentBestPriceUsd: Decimal.nullish().catch(null),
+  orderData: z.object({ worst_price: Loose, ratchet_size: Loose }).nullish().catch(null),
 });
 const PastOrder = Order.extend({
   displayStatus: z.string(),
@@ -81,6 +89,8 @@ const PastOrder = Order.extend({
   /** In units of 10^-9. */
   avgFillPrice: Units.nullish(),
   executedAt: seconds.nullish(),
+  /** Of a trailing stop, in units of 10^-9. */
+  ratchet: z.object({ trailDistance: Units }).nullish(),
 });
 
 const Action = z.object({
@@ -187,11 +197,11 @@ export class ImperialApi {
     return dataList.filter(isMine);
   }
 
-  /** The orders that rest: limits, take profits and stops. */
+  /** The orders that rest: limits, take profits and stops, trailing ones too. */
   async openOrders(account: string): Promise<RawOrder[]> {
     const { passthroughOrders } = await this.#reader.read({
       path: '/orders',
-      query: { walletAddress: account },
+      query: { walletAddress: account, includeTrailingStops: 'true' },
       schema: z.object({ passthroughOrders: z.array(Order) }),
       what: 'orders',
     });

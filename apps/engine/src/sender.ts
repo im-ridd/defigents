@@ -42,7 +42,9 @@ const CANCEL_AGAIN_MS = 30_000;
 /** Statuses an order may be cancelled from on the venue. */
 const CANCELLABLE = new Set(['submitted', 'open', 'partially_filled', 'unknown']);
 
-type Check = { readonly ok: true; readonly instrument: Instrument } | { readonly ok: false; readonly reason: string };
+type Check =
+  | { readonly ok: true; readonly instrument: Instrument; readonly positionId: string | undefined }
+  | { readonly ok: false; readonly reason: string };
 
 /**
  * Entries with their exits; exits whose entry already left are refused (they go with it, or not at
@@ -238,6 +240,7 @@ export class OrderSender {
           intent: o.order.intent,
           parentId: o.parentId ?? undefined,
           leverage: o.leverage,
+          positionId: check.positionId,
         })),
         now,
       );
@@ -292,7 +295,10 @@ export class OrderSender {
     const taken = await this.#taken(account, entry);
     if (taken !== undefined) return { ok: false, reason: taken };
     const refusals = await this.#refusals(account, group, instrument, now);
-    if (refusals.length === 0) return { ok: true, instrument };
+    if (refusals.length === 0) {
+      const positionId = account.positions.find((p) => p.market === instrument.market)?.id;
+      return { ok: true, instrument, positionId };
+    }
     const event: TradeEvent = { kind: 'risk-refused', orderId: entry.order.id, details: { refusals } };
     await this.#deps.store.recordEvents(this.#ref, scopeOf(this.#deps), [event]);
     return { ok: false, reason: `Refused: ${riskRefusalText(refusals)}` };

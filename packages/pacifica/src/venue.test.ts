@@ -41,7 +41,7 @@ import {
   PacificaOrdersApi,
   PacificaVenue,
 } from './index.ts';
-import { NO_ACCOUNT, TRADING_ACCOUNT } from './test-addresses.ts';
+import { NO_ACCOUNT, TRADING_ACCOUNT, TRAILING_ACCOUNT } from './test-addresses.ts';
 
 type RecordedLookup = Omit<OrderToFind, 'sendBy'> & { readonly sendBy: string };
 const fixture = parsePreciseJson(
@@ -134,6 +134,8 @@ const withEntry = { reduceOnly: true, parentId: ENTRY };
 const takeProfit = request(TAKE_PROFIT, 'sell', takeProfitAt, withEntry);
 const stop = request(STOP, 'sell', stopAt, withEntry);
 
+const breakeven = request(STOP, 'sell', { kind: 'breakeven', afterGainBps: 100, offsetBps: 10 }, { reduceOnly: true });
+
 const quiet = venue(() => Promise.reject(new Error('no call expected')));
 
 describe('PacificaVenue actions (built, never signed)', () => {
@@ -201,7 +203,8 @@ describe('PacificaVenue actions (built, never signed)', () => {
 
   it.each<[string, VenueOrderRequest[], RegExp]>([
     ['nothing', [], /no order/],
-    ['a trailing stop', [request(STOP, 'sell', trailing, { reduceOnly: true })], /not held/],
+    ['a break-even', [breakeven], /not held/],
+    ['a trailing stop that could open', [request(STOP, 'sell', trailing)], /only closes/],
     ['an exit before its entry', [takeProfit, entry], /after their entry/],
     ['an exit on the side of its entry', [entry, request(STOP, 'buy', stopAt, withEntry)], /after their entry/],
     ['two stops with an entry', [entry, stop, request(TAKE_PROFIT, 'sell', stopAt, withEntry)], /one stop/],
@@ -295,7 +298,7 @@ describeVenueAdapterContract('PacificaVenue', {
   instruments: recordedFetch,
   marks: recordedFetch,
   orders: [entry, takeProfit, stop],
-  unsupported: request(STOP, 'sell', trailing, { reduceOnly: true }),
+  unsupported: breakeven,
   settings: recordedFetch,
   submitted: {
     signed: signedEntry,
@@ -626,15 +629,162 @@ describe('PacificaVenue and its credits', () => {
     const clock = new ManualClock(recordedAt.getTime());
     const budget = new WeightBudget(20, clock);
     const paced = venue(recordedFetch, clock, budget);
+    // The orders, then the trailing stops.
     await paced.openOrders(TRADING_ACCOUNT);
     await paced.funding(TRADING_ACCOUNT, new Date(fixture.fundingSince));
-    expect(budget.usedInLastMinute()).toBe(11);
+    expect(budget.usedInLastMinute()).toBe(12);
     const cancel = signedAs(
       paced.cancelActions([{ instrument, orderId: ENTRY, type: market, withEntry: false }], recordedAt)[0],
     );
     const sends = venue(answering(cancel, '/orders/cancel', 200, { success: true }), clock, budget);
     await sends.submit(TRADING_ACCOUNT, cancel);
-    expect(budget.usedInLastMinute()).toBe(11);
+    expect(budget.usedInLastMinute()).toBe(12);
     expect(clock.sleeps.filter((ms) => ms > 1000)).toEqual([]);
+  });
+});
+
+describe("PacificaVenue's own trailing stop", () => {
+  const STRATEGY = 'edda7b3b-22a9-492e-a6fe-66ac8d02b337';
+  const POSITION = '0190a1b2-c3d4-4e5f-8a9b-0c1d2e3f4a60';
+  const order = request(STOP, 'sell', trailing, { reduceOnly: true });
+  const ETH = perpAssetId(PACIFICA, 'ETH');
+  const history = fixture.exchanges.find((e) => e.request.url.includes('/order_strategies/history?'));
+  const [done] = (history?.response.body as { data: { strategies: Record<string, unknown>[] } }).data.strategies;
+  if (!done) throw new Error('no recorded trailing stop');
+  /** Ours, as the recorded one would have been. */
+  const recorded: OrderToFind = {
+    id: STOP,
+    venueOrderId: null,
+    sendBy: new Date(Number(done.created_at_ms) + 20_000),
+    intent: {
+      ...order.intent,
+      market: ETH,
+      size: decimal('37.9659'),
+      type: { kind: 'trailing', distance: { unit: 'price', value: decimal('5') }, activationPrice: decimal('2417') },
+    },
+  };
+  /** A venue with this trailing stop, by its id. */
+  const withOne = (raw: object, asked: string[] = []): PacificaVenue =>
+    venue((url) => {
+      asked.push(url.replace(API, ''));
+      return Promise.resolve(jsonResponse(200, ok(raw)));
+    });
+
+  it('is a strategy that closes, tied to the position where that is known', () => {
+    const params = {
+      symbol: 'BTC',
+      side: 'ask',
+      direction: 'exit',
+      size_mode: 'defined',
+      amount: '0.0002',
+      trigger_price_type: 'mark',
+      child_order_type: 'market',
+      reduce_only: true,
+      slippage_percent: '5',
+    };
+    const [action] = quiet.orderActions([order], recordedAt);
+    expect(action?.action).toEqual({
+      type: 'create_order_strategy',
+      data: { strategy_type: 'trailing_stop', params: { ...params, trail_bps: 100 } },
+    });
+    const type: OrderType = {
+      kind: 'trailing',
+      distance: { unit: 'price', value: decimal('500') },
+      activationPrice: decimal('90000'),
+    };
+    const tied = { ...request(STOP, 'sell', type, { reduceOnly: true }), positionId: POSITION };
+    expect(quiet.orderActions([tied], recordedAt)[0]?.action).toEqual({
+      type: 'create_order_strategy',
+      data: {
+        strategy_type: 'trailing_stop',
+        params: {
+          ...params,
+          trail_value: '500',
+          activation_price: '90000',
+          purpose: 'position_exit',
+          position_id: POSITION,
+        },
+      },
+    });
+  });
+
+  it('is cancelled by its own id, and left for later without one or once an order took its place', () => {
+    const one = { instrument, type: trailing, withEntry: false };
+    const actions = quiet.cancelActions(
+      [
+        { ...one, orderId: STOP, venueOrderId: STRATEGY },
+        { ...one, orderId: TAKE_PROFIT, venueOrderId: null },
+        { ...one, orderId: LATER_PROFIT, venueOrderId: '12747344938' },
+      ],
+      recordedAt,
+    );
+    expect(actions.map((a) => [a.orderIds, a.action])).toEqual([
+      [[STOP], { type: 'cancel_order_strategy', data: { strategy_id: STRATEGY } }],
+    ]);
+  });
+
+  it('is answered with its id', async () => {
+    const signed = signedAs(quiet.orderActions([order], recordedAt)[0]);
+    const send = (data: object) =>
+      venue(answering(signed, '/order_strategies/create', 200, ok(data))).submit(TRADING_ACCOUNT, signed);
+    expect(await send({ strategy_id: STRATEGY })).toEqual([{ status: 'open', venueOrderId: STRATEGY }]);
+    expect(await send({})).toEqual([{ status: 'unknown' }]);
+  });
+
+  it('is read among the open orders, with where it is once it follows the price', async () => {
+    const waiting = { ...done, strategy_id: POSITION, state: { activated: false }, lifecycle: 'active' };
+    const reads = venue((url) =>
+      Promise.resolve(jsonResponse(200, ok(url.includes('/order_strategies?') ? { strategies: [done, waiting] } : []))),
+    );
+    const [follows, waits] = await reads.openOrders(TRAILING_ACCOUNT);
+    expect(follows).toMatchObject({
+      venueOrderId: STRATEGY,
+      orderId: undefined,
+      market: ETH,
+      side: 'sell',
+      size: '37.9659',
+      reduceOnly: true,
+      trail: { level: '2415.45', best: '2420.45' },
+    });
+    expect(waits?.trail).toEqual({ level: null, best: null });
+  });
+
+  it('is found by what it is, as recorded, with the order it left', async () => {
+    const filled = { venueOrderId: STRATEGY, status: 'filled', reason: null, successorId: '12747344938' };
+    const found = venue((url, init) =>
+      url.includes('/order_strategies?')
+        ? Promise.resolve(jsonResponse(200, ok({ strategies: [] })))
+        : recordedFetch(url, init),
+    );
+    expect(await found.findOrder(TRAILING_ACCOUNT, recorded)).toEqual(filled);
+    const { intent } = recorded;
+    const others: OrderToFind[] = [
+      { ...recorded, sendBy: new Date(Number(done.created_at_ms) + HOUR_MS) },
+      { ...recorded, intent: { ...intent, side: 'buy' } },
+      { ...recorded, intent: { ...intent, size: decimal('1') } },
+      { ...recorded, intent: { ...intent, type: trailing } },
+    ];
+    for (const other of others) expect(await found.findOrder(TRAILING_ACCOUNT, other)).toBeNull();
+  });
+
+  it('is looked up by its id, and says how it ended', async () => {
+    const ours = { ...recorded, venueOrderId: STRATEGY };
+    const asked: string[] = [];
+    expect(await withOne(done, asked).findOrder(TRAILING_ACCOUNT, ours)).toMatchObject({ status: 'filled' });
+    expect(asked).toEqual([`/order_strategies/${STRATEGY}?account=${TRAILING_ACCOUNT}`]);
+    const noOrder = { owned_orders: [], state: null };
+    const cancelled = { ...done, ...noOrder, lifecycle: 'cancelled' };
+    const view = { venueOrderId: STRATEGY, status: 'cancelled' };
+    expect(await withOne(cancelled).findOrder(KEY, ours)).toEqual({ ...view, reason: null });
+    expect(await withOne({ ...cancelled, lifecycle: 'failed' }).findOrder(KEY, ours)).toEqual({
+      ...view,
+      reason: 'failed',
+    });
+    expect(await withOne({ ...cancelled, lifecycle: 'active' }).findOrder(KEY, ours)).toMatchObject({ status: 'open' });
+    const larger = { ...ours, intent: { ...ours.intent, size: decimal('40') } };
+    expect(await withOne(done).findOrder(KEY, larger)).toMatchObject({ ...view, reason: 'filled in part' });
+    // Not listed yet: the venue gave its id, so it is there.
+    const missing = venue(() => Promise.resolve(jsonResponse(404, { success: false, data: null, code: 404 })));
+    expect(await missing.findOrder(KEY, ours)).toEqual({ venueOrderId: STRATEGY, status: 'open', reason: null });
   });
 });

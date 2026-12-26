@@ -59,6 +59,100 @@
     {
       "request": {
         "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/order_strategies?account=8poDMAhP6fnQPuJ7g1qZ6xJcK7d83pzo2iMoAmQgzyS2&type=trailing_stop&limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": {
+            "strategies": [],
+            "total": 0,
+            "limit": 100,
+            "offset": 0,
+            "has_more": false
+          },
+          "error": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.pacifica.fi/api/v1/order_strategies/history?account=9GN1GztuBJWWRC1q39P4fFtiN341ZbqC5FNXkL1MAxUh&type=trailing_stop&limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": {
+            "strategies": [
+              {
+                "strategy_id": "edda7b3b-22a9-492e-a6fe-66ac8d02b337",
+                "revision": 1,
+                "account": "9GN1GztuBJWWRC1q39P4fFtiN341ZbqC5FNXkL1MAxUh",
+                "strategy_type": "trailing_stop",
+                "definition": {
+                  "params": {
+                    "activation_price": "2417",
+                    "amount": "37.9659",
+                    "child_order_type": "market",
+                    "direction": "exit",
+                    "reduce_only": true,
+                    "side": "ask",
+                    "size_mode": "defined",
+                    "slippage_percent": "3",
+                    "symbol": "ETH",
+                    "trail_value": "5",
+                    "trigger_price_type": "mid"
+                  },
+                  "strategy_type": "trailing_stop"
+                },
+                "lifecycle": "completed",
+                "state": {
+                  "activated": true,
+                  "anchor": "2420.45",
+                  "execution": {
+                    "filled": "37.9659",
+                    "status": "fired",
+                    "target": "37.9659"
+                  },
+                  "trigger": "2415.45",
+                  "watermark": 1789602521982
+                },
+                "applied_trade_history_id": 278569450,
+                "applied_order_history_id": 20797407033,
+                "expires_at_ms": null,
+                "scheduled_start_at_ms": null,
+                "scheduled_end_at_ms": null,
+                "created_at_ms": 1789589566832,
+                "updated_at_ms": 1789602522676,
+                "owned_orders": [
+                  {
+                    "order_id": 12747344938,
+                    "prev_order_id": null,
+                    "is_open": false,
+                    "client_order_id": "5e4a40e9-f3a9-44ff-aeb2-a68bc752b19c",
+                    "take_profit_client_order_id": null,
+                    "stop_loss_client_order_id": null
+                  }
+                ]
+              }
+            ],
+            "total": 1,
+            "limit": 100,
+            "offset": 0,
+            "has_more": false
+          },
+          "error": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
         "url": "https://api.pacifica.fi/api/v1/info"
       },
       "response": {

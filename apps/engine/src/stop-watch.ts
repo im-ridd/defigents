@@ -12,11 +12,13 @@ import {
 import { scopeOf, tradingAccount, type TraderDeps } from './deps.ts';
 import { FLATTEN_SLIPPAGE_BPS } from './flatten.ts';
 import type { GuardView, StoredOrder, WalletRef } from './store.ts';
+import { TrailBoard } from './trail-board.ts';
 
 /**
- * The stops of a venue where one may trigger and close nothing (`VenueFeatures.sureStops`, ADR 0057):
- * when the price has been past a stop for a while and its position is still open, the engine closes it
- * at market, tells the members, and tries again until it is gone. It looks with the streamed marks and
+ * The stops of a venue where one may trigger and close nothing (`VenueFeatures.sureStops`, ADR 0057),
+ * and everywhere the trailing stops the venue moves by itself, at the level it says (ADR 0058): when
+ * the price has been past a stop for a while and its position is still open, the engine closes it at
+ * market, tells the members, and tries again until it is gone. It looks with the streamed marks and
  * the positions of the last reconciliation, and reads the account again before it acts. What it saw is
  * kept in memory: after a restart it starts from the stops still live.
  */
@@ -36,21 +38,20 @@ interface Watched {
   readonly entryPrice: DecimalString | null;
   /** Since when the price is past it; null while it is not. */
   readonly pastSince: number | null;
+  /** The price it was seen to trigger at. */
+  readonly trigger: DecimalString | null;
   /** When the venue was seen without it, though nobody asked. */
   readonly goneSince: number | null;
 }
 
-const NEW = { pastSince: null, goneSince: null } as const;
-
-const triggerOf = ({ order }: StoredOrder): DecimalString | null => {
-  const { type } = order.intent;
-  return type.kind === 'trigger' && type.trigger === 'stop' ? type.triggerPrice : null;
-};
+const NEW = { pastSince: null, trigger: null, goneSince: null } as const;
 
 /** A stop that has left for the venue and that nobody wants gone. */
-function isWatched(o: StoredOrder): boolean {
-  const { status, execution } = o.order;
-  return triggerOf(o) !== null && execution === 'native' && status !== 'pending' && !o.cancelRequested;
+function isWatched(o: StoredOrder, sureStops: boolean): boolean {
+  const { status, execution, intent } = o.order;
+  const { type } = intent;
+  const mayFail = type.kind === 'trailing' || (!sureStops && type.kind === 'trigger' && type.trigger === 'stop');
+  return mayFail && execution === 'native' && status !== 'pending' && !o.cancelRequested;
 }
 
 function closes({ order }: StoredOrder, position: VenuePositionRecord): boolean {
@@ -67,14 +68,23 @@ function isSame({ entryPrice }: Watched, position: VenuePositionRecord): boolean
 export class StopWatch {
   readonly #deps: TraderDeps;
   readonly #ref: WalletRef;
+  readonly #trails: TrailBoard;
   #watched: ReadonlyMap<string, Watched> = new Map();
   /** When a close was last placed, per market. */
   readonly #closedAt = new Map<AssetId, number>();
   #nextAt = Number.NEGATIVE_INFINITY;
 
-  constructor(deps: TraderDeps, ref: WalletRef) {
+  constructor(deps: TraderDeps, ref: WalletRef, trails: TrailBoard = new TrailBoard()) {
     this.#deps = deps;
     this.#ref = ref;
+    this.#trails = trails;
+  }
+
+  /** Where a stop triggers; null for a trailing one the venue has not told of, or that does not follow yet. */
+  #triggerOf({ order }: StoredOrder): DecimalString | null {
+    const { type } = order.intent;
+    if (type.kind === 'trigger') return type.triggerPrice;
+    return this.#trails.of(order)?.level ?? null;
   }
 
   /** One look at the wallet's stops; true when it placed a close (a send follows). */
@@ -83,7 +93,8 @@ export class StopWatch {
     const now = this.#deps.now();
     if (now.getTime() < this.#nextAt) return false;
     const live = await store.liveOrders(this.#ref, scopeOf(this.#deps));
-    const stops = live.filter(isWatched);
+    const { sureStops } = this.#deps.venue.features;
+    const stops = live.filter((o) => isWatched(o, sureStops));
     if (stops.length === 0 && this.#watched.size === 0) {
       this.#nextAt = now.getTime() + IDLE_MS;
       return false;
@@ -120,6 +131,7 @@ export class StopWatch {
       const next: Watched = {
         ...before,
         stop,
+        trigger: this.#triggerOf(stop) ?? before.trigger,
         pastSince: this.#pastSince(before, stop, ended, now),
         goneSince: ended ? (before.goneSince ?? now.getTime()) : null,
       };
@@ -132,7 +144,7 @@ export class StopWatch {
   #pastSince({ pastSince }: Watched, stop: StoredOrder, ended: boolean, now: Date): number | null {
     // Once the venue took it off, the price may well have come back: it had triggered.
     if (ended) return pastSince;
-    const trigger = triggerOf(stop);
+    const trigger = this.#triggerOf(stop);
     const mark = this.#deps.prices.mark(stop.order.intent.market);
     if (trigger === null || mark === null || now.getTime() - mark.at.getTime() > MAX_MARK_AGE_MS) return pastSince;
     const distance = compareDecimals(mark.price, trigger);
@@ -171,7 +183,7 @@ export class StopWatch {
           market: instrument.symbol,
           side: position.size.startsWith('-') ? 'short' : 'long',
           size,
-          trigger: triggerOf(missed.stop) ?? '',
+          trigger: missed.trigger ?? '',
           again: this.#closedAt.has(position.market),
           stopId: missed.stop.order.id,
         },

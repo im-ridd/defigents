@@ -79,12 +79,15 @@ function ownerOf(ours: OurOrders, orderId: string | undefined, venueOrderId: str
 /** For how long an unknown order or trade may still turn out to be this order's. */
 function unsettledFor({ intent, venueOrderId }: Order): number {
   if (venueOrderId === null || intent.type.kind === 'market') return UNIDENTIFIED_MS;
-  return intent.type.kind === 'trigger' ? UNSETTLED_MS : Number.NEGATIVE_INFINITY;
+  const mayGoOn = intent.type.kind === 'trigger' || intent.type.kind === 'trailing';
+  return mayGoOn ? UNSETTLED_MS : Number.NEGATIVE_INFINITY;
 }
 
 /**
  * Our orders on the venue that an unknown order or trade without our id may be, or may have come
- * from. An order found resting closes if ours does; a trade does not say.
+ * from. An order found resting closes if ours does; a trade does not say. Where orders keep our id
+ * for life, only a trailing stop may go without one (Hyperliquid takes none for it); and only its
+ * market order may have an id that is neither ours nor someone's (Pacifica makes one up).
  */
 function possibleOwners(
   input: ReconcileInput,
@@ -96,11 +99,12 @@ function possibleOwners(
   },
   at: Date | undefined,
 ): string[] {
-  if (input.stableIds || found.orderId !== undefined || at === undefined) return [];
+  if (at === undefined) return [];
   const age = input.now.getTime() - at.getTime();
   return input.orders
     .filter((o) => {
-      const { market, side, reduceOnly } = o.intent;
+      const { market, side, reduceOnly, type } = o.intent;
+      if ((input.stableIds || found.orderId !== undefined) && type.kind !== 'trailing') return false;
       const waits = o.execution === 'native' && ON_THE_VENUE.has(o.status) && age <= unsettledFor(o);
       const same = market === found.market && side === found.side;
       return waits && same && (found.reduceOnly ?? reduceOnly) === reduceOnly;

@@ -48,7 +48,35 @@ const setPositionExits = z
 const updateLeverage = z.strictObject({ symbol, leverage: z.number().int().min(1).max(100) });
 const updateMarginMode = z.strictObject({ symbol, is_isolated: z.boolean() });
 
+/**
+ * The exchange's own trailing stop (ADR 0058), only to close: of its strategies no other is signed,
+ * for they may open positions.
+ */
+const trailingStop = z.strictObject({
+  strategy_type: z.literal('trailing_stop'),
+  params: z
+    .strictObject({
+      symbol,
+      side,
+      direction: z.literal('exit'),
+      size_mode: z.literal('defined'),
+      amount: decimalText,
+      trail_bps: z.number().int().min(1).max(9999).optional(),
+      trail_value: decimalText.optional(),
+      trigger_price_type: z.literal('mark'),
+      child_order_type: z.literal('market'),
+      activation_price: decimalText.optional(),
+      reduce_only: z.literal(true),
+      slippage_percent: decimalText.optional(),
+      purpose: z.literal('position_exit').optional(),
+      position_id: z.uuid().optional(),
+    })
+    .refine((p) => (p.trail_bps === undefined) !== (p.trail_value === undefined), 'one distance')
+    .refine((p) => (p.purpose === undefined) === (p.position_id === undefined), 'a position with its purpose'),
+});
+
 export const pacificaOrderSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('create_order_strategy'), data: trailingStop }),
   z.strictObject({ type: z.literal('create_order'), data: createOrder }),
   z.strictObject({ type: z.literal('create_stop_order'), data: createStopOrder }),
   z.strictObject({ type: z.literal('set_position_tpsl'), data: setPositionExits }),
@@ -64,6 +92,7 @@ const cancelled = z.union([
 export const pacificaCancelSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('cancel_order'), data: cancelled }),
   z.strictObject({ type: z.literal('cancel_stop_order'), data: cancelled }),
+  z.strictObject({ type: z.literal('cancel_order_strategy'), data: z.strictObject({ strategy_id: z.uuid() }) }),
 ]);
 
 export type PacificaOrder = z.infer<typeof pacificaOrderSchema>;
@@ -99,6 +128,27 @@ function exitsWire(data: {
   };
 }
 
+function trailingWire({ params: p }: z.infer<typeof trailingStop>): Readonly<Record<string, Packable>> {
+  return {
+    strategy_type: 'trailing_stop',
+    params: {
+      symbol: p.symbol,
+      side: p.side,
+      direction: p.direction,
+      size_mode: p.size_mode,
+      amount: wire(p.amount),
+      trigger_price_type: p.trigger_price_type,
+      child_order_type: p.child_order_type,
+      reduce_only: true,
+      ...(p.trail_bps === undefined ? {} : { trail_bps: p.trail_bps }),
+      ...(p.trail_value === undefined ? {} : { trail_value: wire(p.trail_value) }),
+      ...(p.activation_price === undefined ? {} : { activation_price: wire(p.activation_price) }),
+      ...(p.slippage_percent === undefined ? {} : { slippage_percent: wire(p.slippage_percent) }),
+      ...(p.position_id === undefined ? {} : { purpose: 'position_exit', position_id: p.position_id }),
+    },
+  };
+}
+
 /** The order action written again from what was checked, without a field the signer does not know. */
 export function canonicalPacificaOrder(action: PacificaOrder): PacificaAction {
   const { type, data } = action;
@@ -124,6 +174,8 @@ export function canonicalPacificaOrder(action: PacificaOrder): PacificaAction {
       };
     case 'set_position_tpsl':
       return { type, data: { symbol: data.symbol, side: data.side, ...exitsWire(data) } };
+    case 'create_order_strategy':
+      return { type, data: trailingWire(data) };
     case 'update_leverage':
       return { type, data: { symbol: data.symbol, leverage: data.leverage } };
     case 'update_margin_mode':
@@ -132,6 +184,7 @@ export function canonicalPacificaOrder(action: PacificaOrder): PacificaAction {
 }
 
 export function canonicalPacificaCancel({ type, data }: PacificaCancel): PacificaAction {
+  if ('strategy_id' in data) return { type, data: { strategy_id: data.strategy_id } };
   const id = 'order_id' in data ? { order_id: data.order_id } : { client_order_id: data.client_order_id };
   return { type, data: { symbol: data.symbol, ...id } };
 }
@@ -156,6 +209,7 @@ export function judgedPacifica(action: PacificaOrder): Judged {
     }
     case 'create_stop_order':
     case 'set_position_tpsl':
+    case 'create_order_strategy':
       return { kind: 'orders', lines: [] };
     case 'update_leverage':
       return { kind: 'leverage', market: data.symbol, leverage: data.leverage, cross: false };

@@ -36,6 +36,14 @@ const exit = z.strictObject({
   /** The worst price once it triggered. */
   price: decimalText,
 });
+/** Imperial's own trailing stop (ADR 0058): only a distance in dollars, from a price on or at once. */
+const trailing = z.strictObject({
+  id: orderId,
+  side,
+  size: decimalText,
+  distance: decimalText,
+  activation: decimalText.nullable(),
+});
 const close = z.strictObject({ id: orderId, side, size: decimalText, price: decimalText });
 
 export const imperialOrderSchema = z.discriminatedUnion('type', [
@@ -48,6 +56,7 @@ export const imperialOrderSchema = z.discriminatedUnion('type', [
     ),
   /** A take profit or a stop on a position. */
   z.strictObject({ type: z.literal('protect'), symbol, exit }),
+  z.strictObject({ type: z.literal('trail'), symbol, trailing }),
   z.strictObject({ type: z.literal('close'), symbol, close }),
 ]);
 
@@ -96,6 +105,20 @@ export function canonicalImperialOrder(action: ImperialOrder): Readonly<Record<s
     }
     case 'protect':
       return { type, symbol: market, exit: exitWire(action.exit) };
+    case 'trail': {
+      const t = action.trailing;
+      return {
+        type,
+        symbol: market,
+        trailing: {
+          id: t.id,
+          side: t.side,
+          size: wire(t.size),
+          distance: wire(t.distance),
+          activation: t.activation === null ? null : wire(t.activation),
+        },
+      };
+    }
     case 'close': {
       const c = action.close;
       return {
@@ -115,8 +138,8 @@ export const canonicalImperialCancel = (action: ImperialCancel): Readonly<Record
 });
 
 /**
- * What the policy judges: the entry's leverage first, then its value. Take profits, stops and closes
- * only shrink a position: the engine asks Imperial to close, never to sell.
+ * What the policy judges: the entry's leverage first, then its value. Take profits, stops, trailing
+ * stops and closes only shrink a position: the engine asks Imperial to close, never to sell.
  */
 export function judgedImperial(action: ImperialOrder): Judged[] {
   if (action.type !== 'open') return [{ kind: 'orders', lines: [] }];

@@ -22,7 +22,7 @@ const fresh = () => newOrder('order-1', limitBuy('0.003', '97000'), 'native', at
 const submitted = () => run(fresh(), { type: 'submitted', at, sendBy });
 
 describe('execution', () => {
-  const none = { ...HYPERLIQUID_FEATURES, postOnly: false, triggers: false, trailing: false, twap: false };
+  const none = { ...HYPERLIQUID_FEATURES, postOnly: false, triggers: false, trailing: null, twap: false };
   const trailing = { kind: 'trailing', distance: { unit: 'bps', value: 100 }, activationPrice: null } as const;
   const stop = { kind: 'trigger', trigger: 'stop', triggerPrice: d('90000'), worstPrice: d('89000') } as const;
 
@@ -36,6 +36,13 @@ describe('execution', () => {
     expect(chooseExecution(trailing, true, none)).toBe('synthetic');
     expect(chooseExecution(stop, true, none)).toBe('synthetic');
     expect(chooseExecution({ kind: 'market', worstPrice: d('1') }, false, none)).toBe('native');
+  });
+
+  it('keeps a trailing by a share itself where the venue only takes amounts', () => {
+    const amounts = { ...HYPERLIQUID_FEATURES, trailing: { share: false } };
+    const byAmount = { ...trailing, distance: { unit: 'price', value: d('500') } } as const;
+    expect(chooseExecution(trailing, true, amounts)).toBe('synthetic');
+    expect(chooseExecution(byAmount, true, amounts)).toBe('native');
   });
 
   it('manages break-even stops and time exits itself, only to reduce', () => {

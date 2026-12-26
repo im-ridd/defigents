@@ -1,4 +1,5 @@
 import {
+  addDecimals,
   compareDecimals,
   decimal,
   divideDecimals,
@@ -6,6 +7,7 @@ import {
   isAboutSize,
   negateDecimal,
   roundDecimal,
+  subtractDecimals,
   VenueRefusedError,
   type ChainId,
   type DecimalString,
@@ -16,6 +18,7 @@ import {
   type OrderToFind,
   type SignedVenueAction,
   type SubmitOutcome,
+  type TrailView,
   type UnsignedVenueAction,
   type VenueAccountState,
   type VenueAdapter,
@@ -34,10 +37,9 @@ import {
   ImperialAction,
   orderActionsOf,
   type ImperialClose,
-  type ImperialExit,
   type OrderAction,
 } from './actions.ts';
-import type { ImperialApi, RawFunding, RawOrder } from './api.ts';
+import { TRAILING_ORDER, type ImperialApi, type RawFunding, type RawOrder, type RawPosition } from './api.ts';
 import type { ImperialChain } from './chain.ts';
 import type { ImperialExchange, SignIn } from './exchange.ts';
 import { instrumentsOf, marketOf, marketOfAddress } from './markets.ts';
@@ -48,6 +50,7 @@ import {
   closeBody,
   entryBody,
   exitBody,
+  trailingBody,
   type MarketNow,
   type OrderBody,
   type OrderPlace,
@@ -60,6 +63,8 @@ import { fromUnits, PRICE_PLACES, USD_PLACES } from './units.ts';
  * and sending what it allowed as Imperial's own requests, with a sign-in code instead of a signature.
  * It never signs.
  */
+
+type ClosingAction = Extract<ImperialAction, { type: 'protect' | 'trail' | 'close' }>;
 
 const ORDERS = '/mobile/orders';
 const BATCH = '/mobile/orders/batch';
@@ -77,6 +82,20 @@ export interface ImperialVenueOptions {
 
 const secondsOf = (at: Date): number => Math.floor(at.getTime() / 1000);
 const byTime = (a: { readonly at: Date }, b: { readonly at: Date }): number => a.at.getTime() - b.at.getTime();
+
+/** Where a trailing stop is: a distance from the best price, never worse than its worst one. */
+function trailOf(raw: RawOrder): TrailView | undefined {
+  if (raw.orderType !== TRAILING_ORDER) return undefined;
+  const { orderData, currentBestPriceUsd: best } = raw;
+  if (!orderData || !best) return { level: null, best: null };
+  const worst = fromUnits(orderData.worst_price, PRICE_PLACES);
+  const distance = fromUnits(orderData.ratchet_size, PRICE_PLACES);
+  const long = raw.side === 'long';
+  const level = long ? subtractDecimals(best, distance) : addDecimals(best, distance);
+  // It follows only once the best price is a distance past the worst one.
+  const follows = long ? compareDecimals(level, worst) >= 0 : compareDecimals(level, worst) <= 0;
+  return follows ? { level, best } : { level: null, best: null };
+}
 
 function openOrderOf(raw: RawOrder): OpenVenueOrder[] {
   const price = fromUnits(raw.triggerPrice ?? '0', PRICE_PLACES);
@@ -97,6 +116,7 @@ function openOrderOf(raw: RawOrder): OpenVenueOrder[] {
       price,
       reduceOnly: raw.action === 'decrease',
       placedAt: new Date(raw.createdAt * 1000),
+      trail: trailOf(raw),
     },
   ];
 }
@@ -179,8 +199,7 @@ export class ImperialVenue implements VenueAdapter {
     if (action.type === 'cancel')
       return [cancelOutcome(service, await send(CANCEL, cancelBody(account, action.order)))];
     if (action.type !== 'open') {
-      const body = await this.#closing(place, action.type === 'close' ? action.close : action.exit);
-      return [orderOutcome(service, await send(ORDERS, body))];
+      return [orderOutcome(service, await send(ORDERS, await this.#closing(place, action)))];
     }
     const entry = entryBody(place, action.entry, await this.#now(place.symbol));
     if (action.exits.length === 0) return [orderOutcome(service, await send(ORDERS, entry))];
@@ -188,11 +207,29 @@ export class ImperialVenue implements VenueAdapter {
     return batchOutcomes(service, await send(BATCH, { entry, closeOrders }));
   }
 
+  async #closing(place: OrderPlace, action: ClosingAction): Promise<OrderBody> {
+    switch (action.type) {
+      case 'protect':
+        return exitBody(place, action.exit, (await this.#held(place, action.exit)).position);
+      case 'trail': {
+        const { position, now } = await this.#held(place, action.trailing);
+        return trailingBody(place, action.trailing, now, position);
+      }
+      case 'close': {
+        const { position, now } = await this.#held(place, action.close);
+        return closeBody(place, action.close, now, position);
+      }
+    }
+  }
+
   /**
-   * An order for all of a position: refused when it holds more coins than were allowed to be sold, by
-   * more than an entry in dollars explains.
+   * The position an order closes, whole: refused when it holds more coins than were allowed to be
+   * sold, by more than an entry in dollars explains.
    */
-  async #closing(place: OrderPlace, order: ImperialClose | ImperialExit): Promise<OrderBody> {
+  async #held(
+    place: OrderPlace,
+    order: Pick<ImperialClose, 'side' | 'size'>,
+  ): Promise<{ readonly position: RawPosition; readonly now: MarketNow }> {
     const { positions, now } = await this.#reading(async () => ({
       positions: await this.#api.positions(place.wallet),
       now: await this.#marketNow(place.symbol),
@@ -206,7 +243,7 @@ export class ImperialVenue implements VenueAdapter {
     if (others.length > 0 || larger) {
       throw new VenueRefusedError('rejected', 'the position is larger than the order: nothing was sent');
     }
-    return 'kind' in order ? exitBody(place, order, position) : closeBody(place, order, now, position);
+    return { position, now };
   }
 
   #now(symbol: string): Promise<MarketNow> {
