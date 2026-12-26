@@ -60,7 +60,7 @@ Come la 9-2, con le protezioni decise nella 9-3. Un altro sblocco del signer.
   produzione alle 21:51 UTC: stop, take profit e trailing su una posizione aperta sono accettati,
   il trailing si è spostato da solo e la chiusura a mercato è riuscita alle 22:11.
 
-### 9-4b — Trailing stop del DEX (proposto, [ADR 0058](../adr/0058-trailing-della-piattaforma.md))
+### 9-4b — Trailing stop del DEX (confermato, codice fatto il 2026-12-27, [ADR 0058](../adr/0058-trailing-della-piattaforma.md))
 Vale per Hyperliquid, Pacifica e Imperial. Per i bot resta quello del motore.
 - **Codice:** il trailing nativo nei tre adapter, nel motore (con il ritorno al nostro stop se il DEX rifiuta) e nel signer. Nell'app il
   livello detto dal DEX.

@@ -60,6 +60,7 @@ ferma gli errori del motore. **Non ferma chi avesse rubato il codice.**
 - **Stop scattato ma non eseguito:** Imperial lo toglie e la posizione resta scoperta. Se il prezzo ha passato lo stop e 45 secondi dopo la
   posizione è ancora aperta, il motore chiude a mercato e lo dice su Telegram; se non riesce, riprova e avvisa ancora.
 - **Trailing stop:** lo tiene il motore, come sugli altri DEX. Si sposta al massimo ogni 90 secondi, per restare nei 50 ordini all'ora.
+  Dall'[ADR 0058](0058-trailing-della-piattaforma.md) quello dell'utente è il trailing di Imperial.
 - Gli ordini che aprono restano entro 20 USDC finché un ordine vero non è stato ritrovato, come fatto con Pacifica. Il minimo di Imperial è 15.
 - Nessun limite al denaro sul conto (scelta dell'utente, che tiene circa 100 dollari per DEX). Restano i tetti del signer.
 

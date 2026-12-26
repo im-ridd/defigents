@@ -296,23 +296,27 @@ un altro conto, perché il nome dell'operazione nella documentazione non corrisp
   [faucet.solana.com](https://faucet.solana.com), con un accesso GitHub.
 
 ## Trailing stop dei tre DEX (2026-12-26)
-Dalle documentazioni ufficiali lette oggi; su Hyperliquid anche dal giro con i fondi qui sopra. Su Pacifica e Imperial **non è ancora
-stato provato con un ordine vero**.
+Dalle documentazioni ufficiali, dal giro con i fondi qui sopra (Hyperliquid) e da trailing veri di conti pubblici (Pacifica e Imperial).
+Su Pacifica e Imperial **non è ancora stato provato con un ordine nostro**.
 
 | | Hyperliquid | Pacifica | Imperial |
 |---|---|---|---|
 | **Come si chiama** | azione `trailingStop` | "order strategy" `trailing_stop`, dal 2026-09-13 | tipo d'ordine 4, `Ratchet` |
 | **Distanza** | percentuale o dollari | percentuale (0,01%–99,99%) o dollari | solo dollari (`ratchetSize`) |
 | **Prezzo seguito** | mark | mark, medio o ultimo | mark, come ogni suo scatto |
-| **Prezzo di partenza** | sì | sì | non documentato |
+| **Prezzo di partenza** | sì | sì | sì, con `worstPrice`: comincia quando il prezzo lo supera di una distanza |
 | **Quantità** | fissa | fissa, o tutta la posizione al momento dello scatto | percentuale della posizione |
-| **Se la posizione finisce** | non documentato | sparisce, se legato alla posizione (`position_exit`) | non documentato |
+| **Se la posizione finisce** | sparisce (`reduceOnlyCanceled`) | sparisce, se legato alla posizione (`position_exit`) | non documentato |
 | **Modifica** | non documentata: si toglie e si rimette | sì, anche mentre segue il prezzo | sì (`ratchetSize`, `worstPrice`) |
 | **Il nostro id** | no, risponde con il suo numero | no, risponde con `strategy_id` | no, risponde con `orderPda` |
 | **Limiti** | non documentati | 100 strategie aperte per conto | 50 fra limiti e stop l'ora; non è scritto se il trailing conta |
 | **Allo scatto** | ordine a mercato | ordine a mercato, una volta sola, anche parziale | a mercato entro lo scarto accettato; se fallisce, la posizione resta scoperta |
 
-- Su Imperial `worstPrice` è obbligatorio e non spiegato. I trailing si vedono nella posizione (`tpslOrders`) o con `includeTrailingStops=true`.
+- Su Imperial `worstPrice` è obbligatorio: il trailing non vende mai a un livello peggiore, nemmeno se il prezzo lo salta. I trailing si
+  leggono con `includeTrailingStops=true`; prezzi e distanza sono in unità di 10⁻⁹ dollari.
+- Su Pacifica una strategia si legge per numero solo aggiungendo `?account=` (senza risponde 400). Quando scatta, l'ordine a mercato che lascia
+  ha un numero suo e un id cliente inventato dal DEX.
+- Su Hyperliquid il livello è `triggerPx`; il prezzo migliore è scritto solo in `triggerCondition`.
 - Fonti: [Hyperliquid](https://hyperliquid.gitbook.io/hyperliquid-docs/support/faq/trailing-stops),
   [Pacifica](https://docs.pacifica.fi/api-documentation/api/rest-api/order-strategies/strategy-parameters.md),
   [Imperial](https://docs.imperial.trade/trading/order-types.md) e la sua API. Decisione: [ADR 0058](../adr/0058-trailing-della-piattaforma.md).
