@@ -1,6 +1,6 @@
 import type { PortfolioResponse, WalletLookResponse } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { arrivals, lookEffect } from './live-wallet.ts';
+import { arrivalLines, arrivals, lookEffect } from './live-wallet.ts';
 
 type Asset = PortfolioResponse['assets'][number];
 
@@ -44,6 +44,21 @@ describe('arrivals', () => {
     expect(arrivals(seen(), seen(asset(USDC, '0.001')))).toEqual([]);
     expect(arrivals(seen(), seen(asset(USDC, '500', { spam: true })))).toEqual([]);
     expect(arrivals(seen(), seen(asset(USDC, '0.001', { priceUsd: null })))).toHaveLength(1);
+  });
+});
+
+describe('arrivalLines', () => {
+  const came = { assetId: USDC, symbol: 'USDC', chain: 'Base', amount: '25.0', look: 3 };
+  const lines = (look: number, brings: string | null = null) =>
+    arrivalLines([came], look, [{ brings }]).map((l) => `${l.state}: ${l.text}`);
+
+  it('says it is seen, then arrived once the next look still finds it', () => {
+    expect(lines(3)).toEqual(['busy: 25 USDC seen on Base: being confirmed']);
+    expect(lines(4)).toEqual(['done: 25 USDC arrived on Base']);
+  });
+
+  it('leaves a withdrawal from a venue to its own line', () => {
+    expect(lines(4, USDC.toUpperCase())).toEqual([]);
   });
 });
 

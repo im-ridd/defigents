@@ -24,7 +24,7 @@ function isSignedOut(error: unknown): boolean {
 /** Loads the signed-in user; redirects to /login when there is no valid session. */
 export function SessionProvider({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   const router = useRouter();
-  const { data: me, error, reload } = useApiData(api.me);
+  const { data: me, error, reload } = useApiData(api.me, 'me');
 
   useEffect(() => {
     if (isSignedOut(error)) {
@@ -39,7 +39,8 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
 
   const value = useMemo(() => (me ? { me, tenant: me.tenants[0], refresh: reload } : null), [me, reload]);
 
-  if (error !== undefined && !isSignedOut(error)) {
+  // Who is signed in was known a moment ago: a failed reading of it does not take the page away.
+  if (me === undefined && error !== undefined && !isSignedOut(error)) {
     return (
       <div className="p-8">
         <Alert tone="error">{errorMessage(error)}</Alert>

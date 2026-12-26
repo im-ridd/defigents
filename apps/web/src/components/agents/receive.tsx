@@ -6,9 +6,9 @@ import { QrCode } from '@/components/qr-code.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Toggle } from '@/components/ui.tsx';
 import { receiveAddresses, type ReceiveAddress } from '@/lib/agents-view.ts';
-import type { Arrival } from '@/lib/live-wallet.ts';
 import type { LiveState } from '@/lib/use-live-wallet.ts';
-import { ArrivalNotice } from './live.tsx';
+import type { StatusLine } from '@/lib/venue-progress.ts';
+import { StatusLines } from './status-lines.tsx';
 
 function CopyAddress({ address }: Readonly<{ address: string }>): JSX.Element {
   const [copied, setCopied] = useState(false);
@@ -58,7 +58,7 @@ export function ReceiveSheet({
 }: Readonly<{
   wallet: ManagedWalletView;
   live: LiveState;
-  arrivals: readonly Arrival[];
+  arrivals: readonly StatusLine[];
   onClose: () => void;
 }>): JSX.Element {
   const addresses = receiveAddresses(wallet);
@@ -78,7 +78,7 @@ export function ReceiveSheet({
               />
             </div>
           ) : null}
-          <ArrivalNotice arrivals={arrivals} />
+          <StatusLines lines={arrivals} />
           <AddressPanel entry={entry} name={wallet.name} />
           <Alert tone="info">
             Send only coins of the network you pick in the sending app.{' '}

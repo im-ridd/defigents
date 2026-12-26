@@ -29,32 +29,41 @@ export function avatarSeed(wallet: Pick<ManagedWalletView, 'id' | 'evmAddress' |
   return wallet.evmAddress ?? wallet.solanaAddress ?? wallet.id;
 }
 
-/** Short mark and colour of the networks Agents sends on; others get their initials in grey. */
-const CHAIN_MARKS: Readonly<Record<string, { mark: string; color: string }>> = {
-  'eip155:1': { mark: 'Ξ', color: '#627eea' },
-  'eip155:10': { mark: 'OP', color: '#ff0420' },
-  'eip155:56': { mark: 'BN', color: '#f0b90b' },
-  'eip155:100': { mark: 'GN', color: '#04795b' },
-  'eip155:137': { mark: 'PO', color: '#8247e5' },
-  'eip155:146': { mark: 'S', color: '#1c4ed8' },
-  'eip155:8453': { mark: 'B', color: '#0052ff' },
-  'eip155:42161': { mark: 'AR', color: '#28a0f0' },
-  'eip155:43114': { mark: 'AV', color: '#e84142' },
-  'eip155:59144': { mark: 'LI', color: '#61dfff' },
-  'eip155:534352': { mark: 'SC', color: '#eeb96f' },
-  'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': { mark: 'SO', color: '#9945ff' },
-};
+/** The networks managed wallets live on, whose logos are ours to serve (`public/chains`). */
+const CHAIN_LOGOS: ReadonlySet<string> = new Set([
+  'eip155:1',
+  'eip155:10',
+  'eip155:25',
+  'eip155:56',
+  'eip155:100',
+  'eip155:130',
+  'eip155:137',
+  'eip155:146',
+  'eip155:324',
+  'eip155:999',
+  'eip155:8453',
+  'eip155:42161',
+  'eip155:43114',
+  'eip155:59144',
+  'eip155:80094',
+  'eip155:81457',
+  'eip155:534352',
+]);
 
-/** The mark of a network on its chip: known ones in their colour, the rest by their name's initials. */
-export function chainMark(chainId: string, name: string): { mark: string; color: string } {
-  const known = CHAIN_MARKS[chainId];
-  if (known) return known;
+/** The path of a network's logo, or undefined when there is none: its initials show instead. */
+export function chainLogo(chainId: string): string | undefined {
+  if (chainId.startsWith('solana:')) return '/chains/solana.webp';
+  return CHAIN_LOGOS.has(chainId) ? `/chains/${chainId.replace(':', '-')}.webp` : undefined;
+}
+
+/** The initials of a network without a logo. */
+export function chainInitials(name: string): string {
   const initials = name
     .replace(/[^\p{L}\p{N} ]/gu, '')
     .trim()
     .slice(0, 2)
     .toUpperCase();
-  return { mark: initials === '' ? '?' : initials, color: '#52525b' };
+  return initials === '' ? '?' : initials;
 }
 
 /** The networks a wallet holds something on, the largest first (the order of the portfolio). */

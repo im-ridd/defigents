@@ -30,13 +30,16 @@ export function usePoll(tick: () => Promise<unknown>, ms: number, active: boolea
 
 /**
  * Reloads now and twice more later: what the worker reads after a change (a send, a swap, a
- * receive) lands a few seconds after it is asked. The later reloads stop when the component goes.
+ * receive) lands a few seconds after it is asked. A new change takes the place of the later reloads
+ * of the one before; they stop when the component goes.
  * `afterMs` must be stable (a module constant).
  */
 export function useReloadSoon(reload: () => Promise<unknown>, afterMs: readonly number[]): () => void {
   const timers = useTimers();
   return useCallback((): void => {
     reload().catch(() => undefined);
+    for (const timer of timers) clearTimeout(timer);
+    timers.clear();
     for (const ms of afterMs) {
       timers.add(
         setTimeout(() => {

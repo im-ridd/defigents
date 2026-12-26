@@ -1,10 +1,10 @@
 import type { AgentOperationView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { changesLeft, moveStatus, onItsWay, spent, venueMoves } from './venue-progress.ts';
+import { changesLeft, moveStatus, onItsWay, venueMoves } from './venue-progress.ts';
 
 const ARBITRUM = 'eip155:42161';
 const SOLANA = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
-const WALLET = { id: '00000000-0000-4000-8000-000000000001', name: 'Perps' };
+const WALLET = '00000000-0000-4000-8000-000000000001';
 const START = Date.parse('2026-12-25T18:00:00.000Z');
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -14,7 +14,7 @@ const iso = (after: number): string => new Date(START + after).toISOString();
 function operation(over: Partial<AgentOperationView> = {}): AgentOperationView {
   return {
     id: '00000000-0000-4000-8000-000000000002',
-    walletId: WALLET.id,
+    walletId: WALLET,
     kind: 'venue-deposit',
     venue: null,
     chain: ARBITRUM,
@@ -35,119 +35,60 @@ function operation(over: Partial<AgentOperationView> = {}): AgentOperationView {
 const withdrawal = (over: Partial<AgentOperationView> = {}): AgentOperationView =>
   operation({ kind: 'venue-withdraw', status: 'confirmed', txHash: null, finishedAt: iso(0), ...over });
 
-function progress(o: AgentOperationView, after: number) {
+function line(o: AgentOperationView, after: number): string {
   const [move] = venueMoves([o], WALLET, START + after);
-  if (!move) throw new Error('not shown');
-  return move;
+  return move === undefined ? 'nothing' : `${move.state}: ${move.text}`;
 }
-const states = (o: AgentOperationView, after: number): string[] =>
-  progress(o, after).steps.map((s) => `${s.label}: ${s.state}`);
 
-describe('a deposit to a venue, step by step', () => {
-  it('leaves the wallet, is confirmed on its chain, then is credited', () => {
-    expect(progress(operation(), 5 * SECOND)).toMatchObject({
-      title: 'Deposit to Hyperliquid',
-      amount: '25 USDC',
-      badge: { label: 'Waiting for confirmation', done: false },
-      note: 'Arbitrum takes a few seconds.',
-    });
-    expect(states(operation(), 5 * SECOND)).toEqual([
-      'Sent from Perps: done',
-      'Being confirmed on Arbitrum: now',
-      'Credit on Hyperliquid: next',
-    ]);
+describe('the line of a deposit to a venue', () => {
+  it('follows it from the chain to the venue, then goes away', () => {
+    expect(line(operation(), 5 * SECOND)).toBe('busy: 25 USDC to Hyperliquid: being confirmed on Arbitrum');
     const confirmed = operation({ status: 'confirmed', finishedAt: iso(8 * SECOND) });
-    expect(progress(confirmed, 20 * SECOND)).toMatchObject({
-      badge: { label: 'Being credited' },
-      note: 'Hyperliquid usually credits it in about a minute.',
-    });
-    expect(states(confirmed, 20 * SECOND).slice(1)).toEqual([
-      'Confirmed on Arbitrum: done',
-      'Being credited on Hyperliquid: now',
-    ]);
+    expect(line(confirmed, 20 * SECOND)).toBe('busy: 25 USDC to Hyperliquid: being credited, usually about a minute');
     const credited = { ...confirmed, arrivedAt: iso(72 * SECOND) };
-    expect(progress(credited, 80 * SECOND)).toMatchObject({
-      badge: { label: 'Credited', done: true },
-      note: 'Credited after 1 min 12 s.',
-    });
-    expect(states(credited, 80 * SECOND)).toEqual([
-      'Sent from Perps: done',
-      'Confirmed on Arbitrum: done',
-      'Credited on Hyperliquid: done',
-    ]);
-    expect(progress(credited, 80 * SECOND).steps[1]?.txHash).toBe('0xdeposit');
+    expect(line(credited, 80 * SECOND)).toBe('done: 25 USDC credited on Hyperliquid');
+    expect(line(credited, 103 * SECOND)).toBe('nothing');
   });
 
-  it('to Pacifica goes through Solana', () => {
-    expect(states(operation({ chain: SOLANA, status: 'confirmed' }), 0).slice(1)).toEqual([
-      'Confirmed on Solana: done',
-      'Being credited on Pacifica: now',
-    ]);
+  it('to Pacifica does not say how long it takes', () => {
+    expect(line(operation({ chain: SOLANA, status: 'confirmed' }), 0)).toBe(
+      'busy: 25 USDC to Pacifica: being credited',
+    );
   });
 
-  it('stops where the chain refused it, and says why', () => {
-    const failed = operation({ status: 'failed', finishedAt: iso(MINUTE), error: 'The transaction failed on-chain' });
-    expect(progress(failed, 2 * MINUTE)).toMatchObject({
-      badge: { label: 'Failed', tone: 'bad' },
-      note: 'The transaction failed on-chain',
-    });
-    expect(states(failed, 2 * MINUTE).slice(1)).toEqual(['Failed on Arbitrum: failed', 'Credit on Hyperliquid: next']);
+  it('says why the chain refused it, for longer', () => {
+    const failed = operation({ status: 'failed', finishedAt: iso(MINUTE), error: 'the transaction failed on-chain' });
+    expect(line(failed, 5 * MINUTE)).toBe(
+      'failed: Deposit of 25 USDC to Hyperliquid failed: the transaction failed on-chain',
+    );
+    expect(line(failed, 7 * MINUTE)).toBe('nothing');
   });
 });
 
-describe('a withdrawal from a venue, step by step', () => {
-  it('is accepted, then reaches the wallet minutes later', () => {
-    expect(progress(withdrawal(), MINUTE)).toMatchObject({
-      title: 'Withdrawal from Hyperliquid',
-      badge: { label: 'On its way' },
-      note: 'Hyperliquid usually pays in 4 to 6 minutes.',
-    });
-    expect(states(withdrawal(), MINUTE)).toEqual([
-      'Accepted by Hyperliquid: done',
-      'On its way to Perps on Arbitrum: now',
-    ]);
+describe('the line of a withdrawal from a venue', () => {
+  it('says what the venue kept once it arrived', () => {
+    expect(line(withdrawal(), MINUTE)).toBe('busy: 25 USDC from Hyperliquid: on its way, usually 4 to 6 minutes');
     const paid = withdrawal({ arrivedAt: iso(4 * MINUTE + 21 * SECOND), txHash: '0xpaid' });
-    expect(progress(paid, 5 * MINUTE)).toMatchObject({
-      badge: { label: 'Arrived' },
-      note: 'Arrived after 4 min 21 s. Hyperliquid kept 1 USDC.',
-    });
-    expect(progress(paid, 5 * MINUTE).steps[1]).toEqual({
-      label: 'Arrived in Perps on Arbitrum',
-      state: 'done',
-      txHash: '0xpaid',
-    });
+    expect(line(paid, 4 * MINUTE + 30 * SECOND)).toBe('done: 25 USDC from Hyperliquid arrived, less its fee of 1 USDC');
   });
 
   it('says so when it takes longer than usual', () => {
-    expect(progress(withdrawal(), 9 * MINUTE).badge.label).toBe('On its way');
-    const late = progress(withdrawal(), 11 * MINUTE);
-    expect(late.badge.label).toBe('Taking longer');
-    expect(late.note).toMatch(/longer than usual/u);
+    expect(line(withdrawal(), 9 * MINUTE)).toMatch(/^busy/u);
+    expect(line(withdrawal(), 11 * MINUTE)).toMatch(/^warn: 25 USDC from Hyperliquid: taking longer than usual/u);
   });
 
   it('from Imperial is a transaction of the wallet', () => {
     const imperial = { venue: 'venue:imperial', chain: SOLANA, txHash: 'signature' } as const;
     const sent = withdrawal({ ...imperial, status: 'sent', finishedAt: null });
-    expect(progress(sent, 5 * SECOND)).toMatchObject({
-      title: 'Withdrawal from Imperial',
-      badge: { label: 'Waiting for confirmation' },
-      note: 'Solana takes a few seconds.',
-    });
-    expect(states(sent, 5 * SECOND)).toEqual(['Being confirmed on Solana: now', 'Arrival in Perps: next']);
+    expect(line(sent, 5 * SECOND)).toBe('busy: 25 USDC from Imperial: being confirmed on Solana');
     expect(changesLeft(sent, START)).toBe(2);
     const arrived = withdrawal({ ...imperial, arrivedAt: iso(12 * SECOND) });
-    expect(progress(arrived, 20 * SECOND).note).toBe('Arrived after 12 s.');
-    expect(states(arrived, 20 * SECOND)).toEqual(['Confirmed on Solana: done', 'Arrived in Perps: done']);
+    expect(line(arrived, 20 * SECOND)).toBe('done: 25 USDC from Imperial arrived');
   });
 
   it('without an answer from the venue asks to look at the account first', () => {
     const unknown = withdrawal({ status: 'sent', finishedAt: null });
-    expect(progress(unknown, MINUTE).badge.label).toBe('No answer yet');
-    expect(progress(unknown, MINUTE).note).toMatch(/may or may not have taken/u);
-    expect(states(unknown, MINUTE)).toEqual([
-      'Waiting for Hyperliquid to accept it: now',
-      'Arrival in Perps on Arbitrum: next',
-    ]);
+    expect(line(unknown, MINUTE)).toMatch(/^warn: Hyperliquid did not answer .* look at the account/u);
   });
 });
 
@@ -160,9 +101,7 @@ describe('what the page shows', () => {
     expect(count(withdrawal({ status: 'failed', sentAt: null }), 0)).toBe(0);
   });
 
-  it('keeps a finished move for five minutes, and one never seen arriving for four hours', () => {
-    const paid = withdrawal({ arrivedAt: iso(4 * MINUTE) });
-    expect([count(paid, 8 * MINUTE), count(paid, 10 * MINUTE)]).toEqual([1, 0]);
+  it('keeps one never seen arriving for four hours', () => {
     expect([count(withdrawal(), 3 * HOUR), count(withdrawal(), 5 * HOUR)]).toEqual([1, 0]);
   });
 });
@@ -193,9 +132,5 @@ describe('the list of the sends', () => {
     // Nobody follows it any more: the page stops asking.
     expect([left(operation(), 5 * HOUR), left(withdrawal(), 5 * HOUR)]).toEqual([0, 0]);
     expect(onItsWay(operation({ kind: 'transfer' }), START)).toBe(false);
-  });
-
-  it('writes how long a move took', () => {
-    expect([spent(400), spent(45_000), spent(120_000), spent(261_000)]).toEqual(['1 s', '45 s', '2 min', '4 min 21 s']);
   });
 });

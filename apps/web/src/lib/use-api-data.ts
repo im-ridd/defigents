@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { forgetInFlight, shareInFlight } from './in-flight.ts';
+import { askAgain, forgetInFlight, shareInFlight } from './in-flight.ts';
 
 export interface ApiData<T> {
   data: T | undefined;
@@ -82,7 +82,8 @@ export function useApiData<T>(fetcher: () => Promise<T>, key?: string): ApiData<
         if (active) setState({ data });
       },
       (error: unknown) => {
-        if (active) setState({ error });
+        // The last answer, when there is one, still shows.
+        if (active) setState(hit === undefined ? { error } : { data: hit, error });
       },
     );
     return () => {
@@ -92,7 +93,7 @@ export function useApiData<T>(fetcher: () => Promise<T>, key?: string): ApiData<
 
   const reload = useCallback(async (): Promise<void> => {
     try {
-      const data = await fetcher();
+      const data = await askAgain(key, fetcher);
       remember(key, data);
       setState({ data });
     } catch (error) {

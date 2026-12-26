@@ -1,5 +1,7 @@
 import type { PortfolioResponse, WalletLookResponse } from '@defigents/api-contract';
 import { subtractDecimals } from './agents-view.ts';
+import { formatAmount } from './format.ts';
+import type { StatusLine, VenueMoveLine } from './venue-progress.ts';
 
 /** More of a coin than a moment ago. */
 export interface Arrival {
@@ -38,6 +40,33 @@ export function arrivals(before: Seen, after: Seen): Arrival[] {
       },
     ];
   });
+}
+
+/** An arrival the page tells, and the look at the chains that was the last one when it was seen. */
+export interface SeenArrival extends Arrival {
+  readonly look: number;
+}
+
+const idOf = (a: SeenArrival): string => `${String(a.look)}|${a.assetId}|${a.amount}`;
+
+/**
+ * What came in, one line per coin: seen first, arrived once a later look at the chains (`look`) still
+ * finds it. A withdrawal from a venue already has a line of its own.
+ */
+export function arrivalLines(
+  seenArrivals: readonly SeenArrival[],
+  look: number,
+  moves: readonly Pick<VenueMoveLine, 'brings'>[] = [],
+): StatusLine[] {
+  const told = new Set(moves.flatMap((m) => (m.brings === null ? [] : [m.brings.toLowerCase()])));
+  return seenArrivals
+    .filter((a) => !told.has(a.assetId.toLowerCase()))
+    .map((a) => {
+      const what = `${formatAmount(a.amount)} ${a.symbol}`;
+      return look > a.look
+        ? { id: idOf(a), state: 'done', text: `${what} arrived on ${a.chain}` }
+        : { id: idOf(a), state: 'busy', text: `${what} seen on ${a.chain}: being confirmed` };
+    });
 }
 
 /** What a live look asks of the page: everything again, only what prices move, or nothing. */

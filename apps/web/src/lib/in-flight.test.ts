@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetInFlight, shareInFlight } from './in-flight.ts';
+import { askAgain, forgetInFlight, shareInFlight } from './in-flight.ts';
 
 describe('shareInFlight', () => {
   beforeEach(() => {
@@ -28,6 +28,19 @@ describe('shareInFlight', () => {
     expect(both.map((r) => r.status)).toEqual(['rejected', 'rejected']);
     expect(failing).toHaveBeenCalledTimes(1);
     await expect(shareInFlight('a', () => Promise.resolve('up'))).resolves.toBe('up');
+  });
+
+  it('asks again after a change, once for all who ask in the same go', async () => {
+    vi.useFakeTimers();
+    const old = Promise.withResolvers<string>();
+    const before = shareInFlight('wallets', () => old.promise);
+    vi.advanceTimersByTime(500);
+    const fetcher = vi.fn(() => Promise.resolve('fresh'));
+    const fresh = Promise.all([askAgain('wallets', fetcher), askAgain('wallets', fetcher)]);
+    old.resolve('old');
+    expect([await before, ...(await fresh)]).toEqual(['old', 'fresh', 'fresh']);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('forgets what was asked before a sign-out', async () => {

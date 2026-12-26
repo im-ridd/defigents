@@ -1,6 +1,13 @@
 import type { VenueAccountResponse } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { depositProblem, idleSpot, transferLimit, truncateDecimals, withdrawProblem } from './venue-funds.ts';
+import {
+  depositable,
+  depositProblem,
+  idleSpot,
+  transferLimit,
+  truncateDecimals,
+  withdrawProblem,
+} from './venue-funds.ts';
 import { PERP_VENUES } from './venues.ts';
 
 const account = (spotUsdc: string, withdrawable: string): VenueAccountResponse => ({
@@ -31,6 +38,14 @@ describe('venue funds', () => {
     expect(transferLimit(a, 'to-spot')).toBe('4.5');
     expect(idleSpot(a)).toBe(true);
     expect(idleSpot(account('0.001', '1'))).toBe(false);
+  });
+
+  it('tells the USDC a deposit can take', () => {
+    const asset = 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831';
+    const held = { assetId: asset, chainId: 'eip155:42161', amount: '19.2000009' };
+    expect(depositable({ asset }, undefined)).toBeNull();
+    expect(depositable({ asset }, [])).toBe('0');
+    expect(depositable({ asset }, [held])).toBe('19.2');
   });
 
   it('checks a deposit against the USDC and the ETH on Arbitrum, and a withdrawal against the free margin (3-10g)', () => {

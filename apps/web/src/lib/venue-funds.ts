@@ -33,6 +33,16 @@ type Holdings = readonly Pick<PortfolioResponse['assets'][number], 'assetId' | '
 
 const USDC_DECIMALS = 6;
 
+/** The USDC the wallet holds where the venue takes its deposits from; null while it is not known. */
+export function depositable(
+  deposit: Pick<NonNullable<VenueAccountResponse['deposit']>, 'asset'>,
+  holdings: Holdings | undefined,
+): string | null {
+  if (holdings === undefined) return null;
+  const held = holdings.find((h) => h.assetId.toLowerCase() === deposit.asset.toLowerCase());
+  return truncateDecimals(held?.amount ?? '0', USDC_DECIMALS);
+}
+
 /**
  * Why a deposit cannot leave the wallet (3-10g): the USDC on the venue's chain and the coin for the
  * fee, from the last scan; null when it can, or while the holdings are unknown.
@@ -45,13 +55,12 @@ export function depositProblem(
 ): string | null {
   if (holdings === undefined) return null;
   const coins = holdings.map((h) => ({ chain: h.chainId, asset: h.assetId, amount: h.amount }));
-  const usdc = holdings.find((h) => h.assetId.toLowerCase() === deposit.asset.toLowerCase());
   return fundsProblem({
     units,
     asset: deposit.asset,
     symbol: 'USDC',
     decimals: deposit.decimals,
-    held: usdc?.amount ?? '0',
+    held: depositable(deposit, holdings) ?? '0',
     chainName,
     fee: { symbol: feeCoin(deposit.chain).symbol, held: feeCoinHeld(deposit.chain, coins) },
   });

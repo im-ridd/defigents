@@ -206,7 +206,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   await app.register(cookie);
   await app.register(rateLimit, {
-    max: 300,
+    // A page open on a wallet asks about a hundred times a minute, and a phone and a computer share an address.
+    max: 900,
     timeWindow: '1 minute',
     ...(deps.redis ? { redis: deps.redis, nameSpace: 'ratelimit:' } : {}),
   });

@@ -3,7 +3,7 @@
 import type { PortfolioResponse, WalletLookResponse } from '@defigents/api-contract';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.ts';
-import { arrivals, lookEffect, type Arrival } from './live-wallet.ts';
+import { arrivals, lookEffect, type SeenArrival } from './live-wallet.ts';
 import { reloadAllData } from './use-api-data.ts';
 import { usePoll, useReloadSoon } from './use-poll.ts';
 
@@ -13,15 +13,17 @@ const LOOK_MS = 10_000;
 const AFTER_MOVE_MS = [15_000, 45_000] as const;
 /** Looks in a row without an answer before the page says it is not live. */
 const MISSES_BEFORE_OFF = 3;
-/** How long an arrival stays announced. */
-const ANNOUNCED_MS = 2 * 60_000;
-const MAX_ANNOUNCED = 4;
+/** How long an arrival stays announced once confirmed. */
+const ANNOUNCED_MS = 20_000;
+const MAX_ANNOUNCED = 3;
 
 /** `starting` until the first look answers. */
 export type LiveState = 'starting' | 'live' | 'off';
 
 export interface LiveWallet {
   readonly state: LiveState;
+  /** How many looks are over: answered by the chains, or given up on once none answers. */
+  readonly looks: number;
   /** Looks now; `full` also reads every network whole (something may be on its way). */
   readonly look: (full: boolean) => Promise<void>;
 }
@@ -33,6 +35,7 @@ export interface LiveWallet {
  */
 export function useLiveWallet(tenantId: string, walletId: string, onPriced: () => Promise<unknown>): LiveWallet {
   const [state, setState] = useState<LiveState>('starting');
+  const [looks, setLooks] = useState(0);
   const last = useRef<WalletLookResponse | undefined>(undefined);
   const misses = useRef(0);
   const reloadMoved = useReloadSoon(reloadAllData, AFTER_MOVE_MS);
@@ -41,8 +44,10 @@ export function useLiveWallet(tenantId: string, walletId: string, onPriced: () =
     async (full: boolean): Promise<void> => {
       const answer = await api.lookAtWallet(tenantId, walletId, { full }).catch(() => undefined);
       misses.current = answer?.live === true ? 0 : misses.current + 1;
+      const off = misses.current >= MISSES_BEFORE_OFF;
       if (misses.current === 0) setState('live');
-      else if (misses.current >= MISSES_BEFORE_OFF) setState('off');
+      else if (off) setState('off');
+      if (misses.current === 0 || off) setLooks((n) => n + 1);
       if (answer === undefined || answer.holdings === null) return;
       const effect = lookEffect(last.current, answer);
       last.current = answer;
@@ -58,27 +63,31 @@ export function useLiveWallet(tenantId: string, walletId: string, onPriced: () =
     look(true).catch(() => undefined);
   }, [look]);
   usePoll(lookAgain, LOOK_MS, true);
-  return { state, look };
+  return { state, looks, look };
 }
 
-/** What came into the wallet while its page is open: announced for a couple of minutes. */
-export function useArrivals(portfolio: PortfolioResponse | undefined): readonly Arrival[] {
+/**
+ * What came into the wallet while its page is open: announced until a later look (`looks`) confirms
+ * it, and for some seconds more.
+ */
+export function useArrivals(portfolio: PortfolioResponse | undefined, looks: number): readonly SeenArrival[] {
   const [seen, setSeen] = useState(portfolio);
-  const [announced, setAnnounced] = useState<readonly Arrival[]>([]);
+  const [announced, setAnnounced] = useState<readonly SeenArrival[]>([]);
   // Derived from the portfolio that changed: adjusted while rendering, not in an effect.
   if (portfolio !== undefined && portfolio !== seen) {
     setSeen(portfolio);
-    const fresh = seen === undefined ? [] : arrivals(seen, portfolio);
+    const fresh = seen === undefined ? [] : arrivals(seen, portfolio).map((a) => ({ ...a, look: looks }));
     if (fresh.length > 0) setAnnounced([...fresh, ...announced].slice(0, MAX_ANNOUNCED));
   }
+  const lastConfirmed = Math.max(-1, ...announced.filter((a) => looks > a.look).map((a) => a.look));
   useEffect(() => {
-    if (announced.length === 0) return undefined;
+    if (lastConfirmed < 0) return undefined;
     const timer = setTimeout(() => {
-      setAnnounced([]);
+      setAnnounced((now) => now.filter((a) => a.look > lastConfirmed));
     }, ANNOUNCED_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [announced]);
+  }, [lastConfirmed]);
   return announced;
 }

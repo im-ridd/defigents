@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 import { cn } from '@/components/ui.tsx';
-import { avatarColors, chainMark } from '@/lib/agents-view.ts';
+import { avatarColors, chainInitials, chainLogo } from '@/lib/agents-view.ts';
 
 /** A glass card of Agents: dark, translucent, a faint light border. */
 export const GLASS =
@@ -27,16 +27,28 @@ export function AgentAvatar({
   );
 }
 
-/** A network as a small coloured disc with its mark. */
+/** A network as a small disc: its logo, else its initials. */
 export function ChainDot({ chainId, name }: Readonly<{ chainId: string; name: string }>): JSX.Element {
-  const { mark, color } = chainMark(chainId, name);
+  const logo = chainLogo(chainId);
+  if (logo !== undefined) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a small file of ours, nothing to optimise
+      <img
+        src={logo}
+        alt=""
+        title={name}
+        width={20}
+        height={20}
+        className="block size-5 shrink-0 rounded-full bg-zinc-800 ring-2 ring-zinc-950"
+      />
+    );
+  }
   return (
     <span
       title={name}
-      className="flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white ring-2 ring-zinc-950"
-      style={{ backgroundColor: color }}
+      className="flex size-5 shrink-0 items-center justify-center rounded-full bg-zinc-600 text-[9px] font-bold text-white ring-2 ring-zinc-950"
     >
-      {mark}
+      {chainInitials(name)}
     </span>
   );
 }

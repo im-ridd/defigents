@@ -28,10 +28,11 @@ import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { inCurrency, signed, tone } from '@/lib/pnl.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import type { Arrival } from '@/lib/live-wallet.ts';
+import { arrivalLines } from '@/lib/live-wallet.ts';
 import { useArrivals, useLiveWallet, type LiveState } from '@/lib/use-live-wallet.ts';
 import { useReloadSoon } from '@/lib/use-poll.ts';
 import { useVenueMoves } from '@/lib/use-venue-moves.ts';
+import type { StatusLine } from '@/lib/venue-progress.ts';
 import { walletTotal } from '@/lib/wallet-value.ts';
 import { WalletBots } from '@/components/bots/wallet-bots.tsx';
 import { AgentsLog } from './log.tsx';
@@ -46,14 +47,14 @@ import {
   SendIcon,
   SwapIcon,
 } from './look.tsx';
-import { ArrivalNotice, LiveBadge } from './live.tsx';
+import { LiveBadge } from './live.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
 import { ReceiveSheet } from './receive.tsx';
 import { SendSheet } from './send.tsx';
+import { StatusLines } from './status-lines.tsx';
 import { SwapSheet } from './swap.tsx';
 import { SwapsList } from './swaps-list.tsx';
 import { DayChange } from './values.tsx';
-import { VenueProgress } from './venue-progress.tsx';
 import { PerpAccounts, useWalletPerps, type WalletPerps } from './wallet-perps.tsx';
 import { DeleteWallet, EditWallet, ExportWallet } from './wallet-sheets.tsx';
 
@@ -524,7 +525,7 @@ function OpenSheets({
   status: AgentsStatusResponse;
   live: LiveState;
   /** What came in while the page is open. */
-  arrivals: readonly Arrival[];
+  arrivals: readonly StatusLine[];
   setOpen: (open: Open) => void;
   onChanged: () => Promise<void>;
   onSent: (tab: Tab) => void;
@@ -760,8 +761,9 @@ export function AgentWallet({
     await Promise.all([reloadPortfolio(), reloadPnl(), reloadPerps?.()]);
   }, [reloadPortfolio, reloadPnl, reloadPerps]);
   const live = useLiveWallet(tenantId, wallet.id, reloadValues);
-  const arrived = useArrivals(portfolio.data);
-  const venueMoves = useVenueMoves(tenantId, wallet);
+  const seen = useArrivals(portfolio.data, live.looks);
+  const venueMoves = useVenueMoves(tenantId, wallet.id);
+  const arrived = arrivalLines(seen, live.looks, venueMoves.moves);
   const received = (): void => {
     live.look(true).catch(() => undefined);
   };
@@ -817,8 +819,7 @@ export function AgentWallet({
             : undefined
         }
       />
-      <VenueProgress moves={venueMoves.moves} />
-      <ArrivalNotice arrivals={arrived} />
+      <StatusLines lines={[...venueMoves.moves, ...arrived]} />
       <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
         <div className="space-y-5">
           <SpotActions wallet={wallet} status={status} onOpen={setOpen} />

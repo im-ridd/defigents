@@ -44,7 +44,7 @@ Chiave usa e getta, USDC finti, tutte le operazioni che servono all'app. Risulta
 - **Transazioni controllate** su conti pubblici, senza inviarle: deposito, prelievo, registrazione della seconda chiave.
 - **Limiti e stop senza risposta si ritrovano.** Gli ordini a mercato si cercano fra gli scambi.
 
-### 9-4 — Imperial nell'app (sviluppato il 2026-12-26, da mettere in produzione e provare)
+### 9-4 — Imperial nell'app (in produzione dal 2026-12-26, prova dell'utente in corso)
 Come la 9-2, con le protezioni decise nella 9-3. Un altro sblocco del signer.
 - **Conto:** deposito da 1 USDC e prelievo, passo per passo; *Enable* dopo il primo deposito e *Disable*. Li paga il wallet, con un po' di SOL.
 - **Ordini:** a mercato e limite, stop, take profit, trailing, pareggio e chiusura a un'ora. Da 15 a 20 USDC per ora. Una posizione si
@@ -53,6 +53,8 @@ Come la 9-2, con le protezioni decise nella 9-3. Un altro sblocco del signer.
 - **Restano fuori** i bot. Sulla rete di prova Imperial non c'è: in sviluppo la sua pagina dice che non è raggiungibile.
 - **La prova dell'utente:** deposito di circa 30 USDC, *Enable*, un ordine a mercato da 16–18 USDC con stop e take profit, chiusura, un
   limite lontano dal prezzo da annullare, un prelievo. Se gli ordini si ritrovano, si toglie il tetto di 20 USDC.
+- **Primo tentativo, 2026-12-26:** deposito e *Enable* riusciti; due ordini a mercato rifiutati da Imperial, senza spese. Li vuole in
+  dollari, non in monete come dice la sua documentazione: corretto, da riprovare.
 
 ### 9-5 — Arch sulla sua rete di prova
 Lo stesso giro della 9-1, con dollari finti: chiave nuova, chiave per gli ordini da 30 giorni, ordine con stop e take profit, ricerca con

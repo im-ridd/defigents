@@ -28,8 +28,9 @@ La freccia ↻ dell'intestazione legge tutto il workspace e consuma le quote di 
 - **Differenze che non sono depositi:** sotto un centomillesimo del saldo è interesse (i token di Aave crescono a ogni blocco). Se dopo 4
   snapshot il nodo e il database restano diversi (SOL in staking, che conta solo lo snapshot), quel valore si accetta e non si insiste.
 - **Una rete che non risponde 3 volte** riposa per 30 minuti e resta agli snapshot dell'ora.
-- **La pagina lo dice:** "Live" se il controllo risponde, "Updated hourly" se non risponde da tre volte. Quello che arriva è annunciato
-  per 2 minuti ("Arrived in this wallet: +25 USDC on Base"), anche dentro "Receive".
+- **La pagina lo dice:** "Live" se il controllo risponde, "Updated hourly" se non risponde da tre volte. Quello che arriva è detto
+  in una riga ("25 USDC seen on Base: being confirmed"), che al controllo dopo diventa "arrived" e dopo 20 secondi sparisce; anche dentro
+  "Receive".
 - **La freccia ↻ è solo dell'operatore**, nel sito e nell'API (`FORBIDDEN` per gli altri). Le letture che l'app chiede da sola dopo un
   invio, uno swap o un saldo inserito a mano restano per tutti.
 
@@ -44,9 +45,9 @@ Tra un wallet e il suo conto su Hyperliquid o Pacifica i soldi restano in viaggi
 risultava "Confirmed" quando lo confermava la rete, prima che il DEX lo accreditasse. Un prelievo risultava "Confirmed" appena il DEX lo
 accettava, minuti prima che arrivasse.
 
-- **La pagina mostra ogni passaggio**, sotto il riquadro del wallet, sia su Spot sia su Perp. Versamento: partito, confermato dalla rete,
-  accreditato dal DEX. Prelievo: accettato dal DEX, arrivato nel wallet. Un movimento finito resta in vista 5 minuti; dopo 10 minuti senza
-  arrivo la pagina dice che ci sta mettendo più del solito.
+- **La pagina lo dice in una riga sola**, sotto il riquadro del wallet, sia su Spot sia su Perp (dal 2026-12-26, al posto dell'elenco dei
+  passaggi: scelta dell'utente). La riga cambia testo: in conferma sulla rete, in accredito, arrivato. A cose fatte sparisce dopo 30 secondi,
+  un errore dopo 5 minuti; dopo 10 minuti senza arrivo dice che ci sta mettendo più del solito.
 - **L'arrivo si guarda, non si suppone.** `agent_operations.arrived_at` lo scrive il worker quando vede i soldi dall'altra parte: per un
   versamento l'accredito nel conto del DEX (`VenueAccounts.deposits`), per un prelievo il pagamento nello storico del wallet, trovato con
   il controllo leggero di questo ADR.

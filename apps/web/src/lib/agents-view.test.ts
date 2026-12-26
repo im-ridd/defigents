@@ -1,9 +1,11 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   agentHref,
   avatarColors,
   avatarSeed,
-  chainMark,
+  chainInitials,
+  chainLogo,
   heldNetworks,
   multiplyDecimals,
   receiveAddresses,
@@ -41,11 +43,18 @@ describe('avatarSeed', () => {
   });
 });
 
-describe('chainMark', () => {
-  it('knows the networks Agents sends on, and writes the initials of the others', () => {
-    expect(chainMark('eip155:42161', 'Arbitrum').mark).toBe('AR');
-    expect(chainMark('eip155:999999', 'zkSync Era')).toEqual({ mark: 'ZK', color: '#52525b' });
-    expect(chainMark('eip155:999998', '—').mark).toBe('?');
+describe('the logo of a network', () => {
+  it('is one of our files, for the networks managed wallets live on', () => {
+    const solana = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+    for (const id of ['eip155:1', 'eip155:8453', 'eip155:42161', solana]) {
+      const path = chainLogo(id);
+      expect(existsSync(new URL(`../../public${path ?? '/missing'}`, import.meta.url))).toBe(true);
+    }
+    expect(chainLogo('eip155:999999')).toBeUndefined();
+  });
+
+  it('gives way to its initials when there is none', () => {
+    expect([chainInitials('Zora Network'), chainInitials('—')]).toEqual(['ZO', '?']);
   });
 });
 

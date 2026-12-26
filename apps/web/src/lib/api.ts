@@ -227,6 +227,7 @@ import {
   type SecurityResponse,
 } from '@defigents/api-contract';
 import { z } from 'zod';
+import { Hold } from './hold.ts';
 
 /** Error returned by the API, with its stable `code` and a message ready for the user. */
 export class ApiError extends Error {
@@ -245,15 +246,14 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export const ok = z.object({ ok: z.literal(true) });
 
-export async function request<T extends z.ZodType>(
-  method: Method,
-  path: string,
-  schema: T,
-  body?: unknown,
-): Promise<z.infer<T>> {
-  let response: Response;
+const TOO_MANY = 429;
+/** How many times a reading refused for the traffic is sent again. */
+const READ_AGAIN = 2;
+const hold = new Hold();
+
+async function send(method: Method, path: string, body: unknown): Promise<Response> {
   try {
-    response = await fetch(`/api${path}`, {
+    return await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
       ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
@@ -261,6 +261,27 @@ export async function request<T extends z.ZodType>(
   } catch {
     throw new ApiError(0, 'NETWORK', 'Server unreachable: check your connection');
   }
+}
+
+/** A reading: when the server takes no more for now, it waits its turn and is sent again. */
+async function read(path: string): Promise<Response> {
+  await hold.over();
+  let response = await send('GET', path, undefined);
+  for (let again = 0; response.status === TOO_MANY && again < READ_AGAIN; again += 1) {
+    hold.start(response.headers.get('retry-after'));
+    await hold.over();
+    response = await send('GET', path, undefined);
+  }
+  return response;
+}
+
+export async function request<T extends z.ZodType>(
+  method: Method,
+  path: string,
+  schema: T,
+  body?: unknown,
+): Promise<z.infer<T>> {
+  const response = method === 'GET' ? await read(path) : await send(method, path, body);
   const json: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
     const parsed = errorBody.safeParse(json);

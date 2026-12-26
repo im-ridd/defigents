@@ -1,9 +1,7 @@
 'use client';
 
 import type { JSX } from 'react';
-import { Alert, Badge } from '@/components/ui.tsx';
-import { formatAmount } from '@/lib/format.ts';
-import type { Arrival } from '@/lib/live-wallet.ts';
+import { Badge } from '@/components/ui.tsx';
 import type { LiveState } from '@/lib/use-live-wallet.ts';
 
 /** Whether the wallet's balances follow the chains by themselves right now; nothing until it is known. */
@@ -26,22 +24,5 @@ export function LiveBadge({ state }: Readonly<{ state: LiveState }>): JSX.Elemen
         Live
       </Badge>
     </span>
-  );
-}
-
-/** What just came into the wallet, one line per coin. */
-export function ArrivalNotice({ arrivals }: Readonly<{ arrivals: readonly Arrival[] }>): JSX.Element | null {
-  if (arrivals.length === 0) return null;
-  return (
-    <Alert tone="success">
-      <p className="font-medium">Arrived in this wallet</p>
-      <ul className="mt-1 space-y-0.5">
-        {arrivals.map((a) => (
-          <li key={`${a.assetId}|${a.amount}`} className="break-words tabular-nums">
-            +{formatAmount(a.amount)} {a.symbol} on {a.chain}
-          </li>
-        ))}
-      </ul>
-    </Alert>
   );
 }

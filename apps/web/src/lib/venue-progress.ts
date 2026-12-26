@@ -4,8 +4,9 @@ import { formatAmount } from './format.ts';
 import { venueOfOperation, type PerpVenue } from './venues.ts';
 
 /**
- * USDC between a managed wallet and a venue, step by step (ADR 0052): the chain or the venue takes it
- * at once, and it shows on the other side some time later. Pure: the components draw what this says.
+ * USDC between a managed wallet and a venue (ADR 0052): the chain or the venue takes it at once, and it
+ * shows on the other side some time later. The wallet's page tells it in one line, which goes away by
+ * itself. Pure: the components draw what this says.
  */
 
 const USDC_DECIMALS = 6;
@@ -14,29 +15,21 @@ const MINUTE_MS = 60_000;
 const FOLLOWED_MS = 4 * 60 * MINUTE_MS;
 /** Past this a move takes longer than usual: nine in ten from Hyperliquid take under seven minutes. */
 const LATE_MS = 10 * MINUTE_MS;
-/** How long a finished move stays on the page. */
-const SHOWN_AFTER_MS = 5 * MINUTE_MS;
+/** How long the line of a move that arrived stays, and of one that did not: that one is to be read. */
+const SHOWN_AFTER_MS = 30_000;
+const FAILURE_SHOWN_MS = 5 * MINUTE_MS;
 
-export type StepState = 'done' | 'now' | 'next' | 'failed';
-
-export interface MoveStep {
-  readonly label: string;
-  readonly state: StepState;
-  /** The transaction that made it, when there is one. */
-  readonly txHash: string | null;
+/** What happens to some money, in one line. */
+export interface StatusLine {
+  readonly id: string;
+  /** `warn`: it is still awaited, and something is not as usual. */
+  readonly state: 'busy' | 'done' | 'warn' | 'failed';
+  readonly text: string;
 }
 
-export interface VenueMoveProgress {
-  readonly id: string;
-  readonly title: string;
-  /** `25 USDC`. */
-  readonly amount: string;
-  readonly chain: string;
-  readonly sentAt: string;
-  readonly badge: OperationStatusView;
-  readonly steps: readonly MoveStep[];
-  /** What to expect, or what happened. */
-  readonly note: string;
+export interface VenueMoveLine extends StatusLine {
+  /** The asset a withdrawal brings into the wallet: its arrival needs no line of its own. */
+  readonly brings: string | null;
 }
 
 const elapsed = (since: string, now: number): number => now - Date.parse(since);
@@ -79,123 +72,60 @@ export function moveStatus(o: AgentOperationView, now: number = Date.now()): Ope
   return badge(deposit ? 'Being credited' : 'On its way', 'warn', false);
 }
 
-/** `45 s`, `4 min 21 s`. */
-export function spent(ms: number): string {
-  const seconds = Math.max(1, Math.round(ms / 1000));
-  if (seconds < 60) return `${String(seconds)} s`;
-  const minutes = `${String(Math.floor(seconds / 60))} min`;
-  const rest = seconds % 60;
-  return rest === 0 ? minutes : `${minutes} ${String(rest)} s`;
-}
-
-function step(label: string, state: StepState, txHash: string | null = null): MoveStep {
-  return { label, state, txHash };
-}
-
-/** The chain's answer about our own transaction. */
-const ON_CHAIN: Readonly<Record<AgentOperationView['status'], StepState>> = {
-  preparing: 'next',
-  sent: 'now',
-  confirmed: 'done',
-  failed: 'failed',
-  dropped: 'failed',
-};
-
-// What is under way never reads as done already.
-const CHAIN_LABEL: Readonly<Record<StepState, string>> = {
-  done: 'Confirmed',
-  now: 'Being confirmed',
-  next: 'Confirmation',
-  failed: 'Failed',
-};
-const CREDIT_LABEL = { done: 'Credited', now: 'Being credited', next: 'Credit' } as const;
-const ARRIVAL_LABEL = { done: 'Arrived in', now: 'On its way to', next: 'Arrival in' } as const;
-
-function depositSteps(o: AgentOperationView, venue: PerpVenue, walletName: string): MoveStep[] {
-  const chain = o.arrivedAt === null ? ON_CHAIN[o.status] : 'done';
-  const awaited = chain === 'done' ? 'now' : 'next';
-  const credit = o.arrivedAt === null ? awaited : 'done';
-  return [
-    step(`Sent from ${walletName}`, 'done'),
-    step(`${CHAIN_LABEL[chain]} on ${venue.chainName}`, chain, o.txHash),
-    step(`${CREDIT_LABEL[credit]} on ${venue.name}`, credit),
-  ];
-}
-
-function withdrawalSteps(o: AgentOperationView, venue: PerpVenue, walletName: string): MoveStep[] {
-  if (byWallet(o)) {
-    const chain = o.arrivedAt === null ? ON_CHAIN[o.status] : 'done';
-    const landing = chain === 'done' ? 'now' : 'next';
-    const landed = o.arrivedAt === null ? landing : 'done';
-    return [
-      step(`${CHAIN_LABEL[chain]} on ${venue.chainName}`, chain, o.txHash),
-      step(`${ARRIVAL_LABEL[landed]} ${walletName}`, landed),
-    ];
-  }
-  const answered = o.status === 'confirmed' || o.arrivedAt !== null;
-  const awaited = answered ? 'now' : 'next';
-  const arrival = o.arrivedAt === null ? awaited : 'done';
-  return [
-    answered ? step(`Accepted by ${venue.name}`, 'done') : step(`Waiting for ${venue.name} to accept it`, 'now'),
-    step(`${ARRIVAL_LABEL[arrival]} ${walletName} on ${venue.chainName}`, arrival, o.txHash),
-  ];
-}
-
-function noteOf(o: AgentOperationView, venue: PerpVenue, now: number): string {
+/** A move that has not arrived yet, in the words of where it is. */
+function awaited(o: AgentOperationView, venue: PerpVenue, amount: string): string {
   const deposit = o.kind === 'venue-deposit';
-  if (o.status === 'failed' || o.status === 'dropped') return o.error ?? 'It did not go through.';
+  const what = deposit ? `${amount} to ${venue.name}` : `${amount} from ${venue.name}`;
+  if (o.status === 'sent') return `${what}: being confirmed on ${venue.chainName}`;
+  const usual = deposit ? venue.depositTime : venue.withdrawalTime;
+  const time = usual === null ? '' : `, usually ${usual}`;
+  return `${what}: ${deposit ? 'being credited' : 'on its way'}${time}`;
+}
+
+function lineOf(o: AgentOperationView, venue: PerpVenue, now: number): Omit<StatusLine, 'id'> {
+  const deposit = o.kind === 'venue-deposit';
+  const amount = `${formatAmount(fromBaseUnits(o.amount ?? '0', USDC_DECIMALS))} USDC`;
+  if (o.status === 'failed' || o.status === 'dropped') {
+    const what = deposit ? `Deposit of ${amount} to ${venue.name}` : `Withdrawal of ${amount} from ${venue.name}`;
+    return { state: 'failed', text: `${what} failed: ${o.error ?? 'it did not go through'}` };
+  }
   if (o.arrivedAt !== null) {
-    const took = spent(Date.parse(o.arrivedAt) - Date.parse(o.sentAt ?? o.createdAt));
-    if (deposit) return `Credited after ${took}.`;
-    const kept = venue.withdrawalFee === '0' ? '' : ` ${venue.name} kept ${venue.withdrawalFee} USDC.`;
-    return `Arrived after ${took}.${kept}`;
+    if (deposit) return { state: 'done', text: `${amount} credited on ${venue.name}` };
+    const kept = venue.withdrawalFee === '0' ? '' : `, less its fee of ${venue.withdrawalFee} USDC`;
+    return { state: 'done', text: `${amount} from ${venue.name} arrived${kept}` };
   }
   if (o.status === 'sent' && !byWallet(o)) {
-    return `${venue.name} did not answer in time, so it may or may not have taken the request. Look at the account before you ask again: if it was taken, the money arrives by itself.`;
+    return {
+      state: 'warn',
+      text: `${venue.name} did not answer about the ${amount} to withdraw: look at the account before you ask again`,
+    };
   }
   if (elapsed(o.sentAt ?? o.createdAt, now) >= LATE_MS) {
-    return 'It is taking longer than usual. The app keeps looking for it: there is nothing to do here.';
+    const what = deposit ? `${amount} to ${venue.name}` : `${amount} from ${venue.name}`;
+    return { state: 'warn', text: `${what}: taking longer than usual, the app keeps looking for it` };
   }
-  if (o.status === 'sent') return `${venue.chainName} takes a few seconds.`;
-  return deposit ? venue.depositTime : venue.withdrawalTime;
+  return { state: 'busy', text: awaited(o, venue, amount) };
 }
 
-/** Whether a move is worth a place on the page: under way, or finished a moment ago. */
+/** Whether a move is worth a line on the page: under way, or over a moment ago. */
 function shown(o: AgentOperationView, now: number): boolean {
   // One refused before it left already said so where it was asked.
   if (o.kind === 'transfer' || o.sentAt === null) return false;
   if (onItsWay(o, now)) return true;
-  const end = o.arrivedAt ?? (o.status === 'failed' || o.status === 'dropped' ? o.finishedAt : null);
-  return end !== null && elapsed(end, now) < SHOWN_AFTER_MS;
+  if (o.arrivedAt !== null) return elapsed(o.arrivedAt, now) < SHOWN_AFTER_MS;
+  const failed = o.status === 'failed' || o.status === 'dropped';
+  return failed && o.finishedAt !== null && elapsed(o.finishedAt, now) < FAILURE_SHOWN_MS;
 }
 
-function badgeOf(o: AgentOperationView, now: number): OperationStatusView {
-  const status = moveStatus(o, now);
-  const late = !status.done && elapsed(o.sentAt ?? o.createdAt, now) >= LATE_MS;
-  return late ? { ...status, label: 'Taking longer' } : status;
-}
-
-/** The moves of a wallet to show on its page, newest first. */
+/** The moves of a wallet to tell on its page, newest first. */
 export function venueMoves(
   operations: readonly AgentOperationView[],
-  wallet: { readonly id: string; readonly name: string },
+  walletId: string,
   now: number = Date.now(),
-): VenueMoveProgress[] {
+): VenueMoveLine[] {
   return operations.flatMap((o) => {
     const venue = venueOfOperation(o);
-    if (o.walletId !== wallet.id || !venue || o.sentAt === null || !shown(o, now)) return [];
-    const deposit = o.kind === 'venue-deposit';
-    return [
-      {
-        id: o.id,
-        title: deposit ? `Deposit to ${venue.name}` : `Withdrawal from ${venue.name}`,
-        amount: `${formatAmount(fromBaseUnits(o.amount ?? '0', USDC_DECIMALS))} USDC`,
-        chain: o.chain,
-        sentAt: o.sentAt,
-        badge: badgeOf(o, now),
-        steps: (deposit ? depositSteps : withdrawalSteps)(o, venue, wallet.name),
-        note: noteOf(o, venue, now),
-      },
-    ];
+    if (o.walletId !== walletId || !venue || !shown(o, now)) return [];
+    return [{ id: o.id, ...lineOf(o, venue, now), brings: o.kind === 'venue-withdraw' ? o.asset : null }];
   });
 }
