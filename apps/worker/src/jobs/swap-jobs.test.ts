@@ -75,7 +75,8 @@ function route(script: RouteScript, log: string[] = []): SwapRouteProvider {
 
 interface Chain {
   allowance: bigint;
-  refuse?: boolean;
+  /** What the chain says of the call, when it refuses it. */
+  refuse?: string;
   drafts: CallDraft[];
 }
 
@@ -85,7 +86,7 @@ function chainCalls(chain: Chain): ChainCallProvider {
     supportsChain: (c) => c === ARBITRUM,
     prepareCall(draft) {
       chain.drafts.push(draft);
-      if (chain.refuse) return Promise.reject(new TransferRefusedError('rejected', 'it would revert'));
+      if (chain.refuse) return Promise.reject(new TransferRefusedError('rejected', chain.refuse));
       return Promise.resolve({ chain: draft.chain, fee: 7n, maxFee: 9n, transaction: '0x02ff' });
     },
     allowance: () => Promise.resolve(chain.allowance),
@@ -198,11 +199,17 @@ describe('prepareSwap', () => {
   });
 
   it('passes on what the chain says of the transaction', async () => {
-    const chain: Chain = { allowance: 10n ** 9n, refuse: true, drafts: [] };
+    const chain: Chain = { allowance: 10n ** 9n, refuse: 'it would revert', drafts: [] };
     expect(await prepareSwap(deps([route({ id: 'kyber', expected: 1000n })], chain), minimum)).toEqual({
       status: 'refused',
       reason: 'rejected',
       message: 'it would revert',
+    });
+    // Jupiter's own error for a route that gives less than its minimum by now.
+    chain.refuse = 'This call would fail: Program JUP6 failed: custom program error: 0x1771';
+    expect(await prepareSwap(deps([route({ id: 'kyber', expected: 1000n })], chain), minimum)).toMatchObject({
+      status: 'refused',
+      reason: 'price-moved',
     });
   });
 });

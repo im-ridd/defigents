@@ -216,6 +216,17 @@ async function prepared(deps: SwapJobDeps, request: SwapRequest, call: SwapCall)
   return onChain(deps.calls, request.chain, (p) => p.prepareCall({ chain: request.chain, from: request.wallet, call }));
 }
 
+const PRICE_MOVED = 'The price moved past the worst one accepted for this swap';
+/** How the routers say, when the chain tries a swap, that it would give less than its minimum (Jupiter: 0x1771). */
+const BELOW_MINIMUM = /custom program error: 0x1771\b|slippage|return amount is not enough/iu;
+
+/** A swap refused because its price moved since its route was asked, told as such. */
+function swapRefusal(refusal: Refused): Refused {
+  return refusal.reason === 'rejected' && BELOW_MINIMUM.test(refusal.message)
+    ? refused('price-moved', PRICE_MOVED)
+    : refusal;
+}
+
 /** The next transaction of a built route: its approval, or the swap itself. */
 async function nextTransaction(
   deps: SwapJobDeps,
@@ -239,7 +250,7 @@ async function nextTransaction(
     };
   }
   const swap = await prepared(deps, request, built.call);
-  if ('status' in swap) return swap;
+  if ('status' in swap) return swapRefusal(swap);
   return {
     status: 'ready',
     provider: built.provider,
@@ -258,9 +269,7 @@ export async function prepareSwap(deps: SwapJobDeps, data: unknown): Promise<Pre
   if (routes.length === 0) return refused('unsupported', 'Swaps are not available on this chain');
   const usable = await usableQuotes(deps, routes, request, minimum);
   if (usable.ranked.length === 0) {
-    return usable.asked.quotes.length > 0
-      ? refused('price-moved', 'The price moved past the worst one accepted for this swap')
-      : noRoute(usable.asked);
+    return usable.asked.quotes.length > 0 ? refused('price-moved', PRICE_MOVED) : noRoute(usable.asked);
   }
   // The best route first; one that cannot be built leaves its place to the next.
   let last: Refused = noRoute(usable.asked);

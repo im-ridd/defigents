@@ -299,11 +299,28 @@ describe('swaps of a managed wallet (Agents 3-8b)', () => {
     expect(store.ended.get('swap-4')?.status).toBe('expired');
   });
 
+  it('asks a fresh route a few times when the price moved under the last one', async () => {
+    store.add(swap());
+    const { next } = network;
+    network.next = { status: 'refused', reason: 'price-moved', message: 'below the minimum' };
+    await executor.run();
+    await executor.run();
+    expect(network.prepared).toHaveLength(1);
+    now = new Date(T0.getTime() + 5000);
+    network.next = next;
+    await executor.run();
+    expect(store.swaps.get('swap-1')?.status).toBe('sent');
+  });
+
   it('fails a swap the route or the signer refuses, and tells why', async () => {
     store.add(swap());
     network.next = { status: 'refused', reason: 'price-moved', message: 'below the minimum' };
-    await executor.run();
-    expect(store.ended.get('swap-1')?.reason).toMatch(/price moved/);
+    for (let round = 0; round < 4; round += 1) {
+      expect(store.ended.size).toBe(0);
+      now = new Date(T0.getTime() + round * 5000);
+      await executor.run();
+    }
+    expect(store.ended.get('swap-1')?.reason).toMatch(/price moved.*nothing was spent/);
     store.add(swap({ id: 'swap-2' }));
     network.next = { ...new FakeNetwork().next };
     signer.mode = 'refuse';

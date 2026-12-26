@@ -39,13 +39,17 @@ const LOOK_EVERY_MS = 10_000;
 const MAX_REASON = 300;
 /** After a miss (reached, but no route at the worst price), an order is tried again this much later. */
 const RETRY_AFTER_MISS_MS = 60_000;
+/** A route is good for seconds: refused for its price or by the chain, a fresh one is asked, up to these times. */
+const FRESH_ROUTES = 4;
+const FRESH_ROUTE_AFTER_MS = 4000;
+const PASSING: ReadonlySet<Refused['reason']> = new Set(['price-moved', 'rejected']);
 /** The price seen when an order fires, as kept and told: ten figures are plenty. */
 const SEEN_FIGURES = 10;
 
 type Refused = Extract<PrepareSwapResult, { status: 'refused' }>;
 
 const REFUSALS: Record<Refused['reason'], string> = {
-  'price-moved': 'the price moved: no route gives at least your minimum any more',
+  'price-moved': 'the price moved past the slippage you accept: nothing was spent, try again',
   'no-route': 'no route serves this pair right now',
   'insufficient-funds': 'not enough funds for the swap and its network fee',
   unsupported: 'swaps are not available on this network',
@@ -78,6 +82,8 @@ export class SwapExecutor {
   readonly #leaseValid: () => boolean;
   /** When each transaction was last looked up. */
   readonly #lookedAt = new Map<string, number>();
+  /** Swaps whose route was refused a moment ago, and when the last one was. */
+  readonly #refusals = new Map<string, { readonly times: number; readonly at: number }>();
   #running: Promise<void> | undefined;
 
   constructor(deps: SwapDeps, ref: WalletRef, leaseValid: () => boolean) {
@@ -106,6 +112,7 @@ export class SwapExecutor {
   async run(): Promise<void> {
     let swaps = await this.#deps.store.liveSwaps(this.#ref);
     this.#deps.prices.keepOnly(new Set(swaps.map((s) => s.id)));
+    for (const id of this.#refusals.keys()) if (!swaps.some((s) => s.id === id)) this.#refusals.delete(id);
     if (swaps.length === 0) return;
     const wallet = await this.#deps.wallets.wallet(this.#ref);
     if (!wallet) return;
@@ -214,6 +221,8 @@ export class SwapExecutor {
     }
     const address = addressOn(wallet, swap.chain);
     if (address === null || swap.mandateId === null || !this.#leaseValid()) return;
+    const refusedAt = this.#refusals.get(swap.id)?.at;
+    if (refusedAt !== undefined && this.#deps.now().getTime() - refusedAt < FRESH_ROUTE_AFTER_MS) return;
     let prepared: PrepareSwapResult;
     try {
       prepared = await this.#deps.network.prepare({
@@ -260,12 +269,25 @@ export class SwapExecutor {
     if (await this.#deps.store.sent(this.#ref, swap.id, sent)) await this.#broadcast(swap, signed, 'swap');
   }
 
+  /** True while a fresh route may still do what the last one could not. */
+  #triesAgain(swap: StoredSwap, { reason, message }: Refused): boolean {
+    const times = (this.#refusals.get(swap.id)?.times ?? 0) + 1;
+    if (!PASSING.has(reason) || times >= FRESH_ROUTES) {
+      this.#refusals.delete(swap.id);
+      return false;
+    }
+    this.#refusals.set(swap.id, { times, at: this.#deps.now().getTime() });
+    log.info('swap asks a fresh route', { walletId: this.#ref.walletId, swapId: swap.id, reason, message });
+    return true;
+  }
+
   /** An order reached but without a route at the user's worst price waits for its price again; the rest fail. */
   async #refused(swap: StoredSwap, refused: Refused): Promise<void> {
     if (refused.reason === 'price-moved' && swap.trigger !== null) {
       await this.#deps.store.rearm(this.#ref, swap.id, this.#deps.now());
       return;
     }
+    if (this.#triesAgain(swap, refused)) return;
     await this.#fail(swap, refusalText(refused));
   }
 
