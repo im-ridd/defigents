@@ -65,13 +65,18 @@ Script `spikes/execution/src/perp/txflow-{orders,position,stream}.mjs`.
 Dal VPS le letture funzionano, sulla rete di prova e su quella vera. Gli ordini sono partiti solo dal PC.
 
 ## Imperial
-- **Accesso a tempo.** Il wallet registra una seconda chiave, che firma l'accesso; Imperial risponde con un codice valido fino a 24 ore.
-  Chi ha quel codice può mandare qualsiasi ordine ([API](https://api.imperial.trade/api/v1/docs)). Il signer controlla l'accesso, non il
-  singolo ordine: tetti e mandati li farebbe rispettare solo il motore.
+- **Accesso a tempo.** Il wallet, o una seconda chiave che ha registrato, firma l'accesso; Imperial risponde con un codice. Chi ha quel codice
+  può mandare qualsiasi ordine ([API](https://api.imperial.trade/api/v1/docs)): tetti e mandati li fa rispettare solo il motore. Il codice del
+  wallet dura **30 giorni** (provato), quello della seconda chiave fino a 24 ore (documentazione). La scelta è nell'[ADR
+  0057](../adr/0057-accesso-a-imperial.md).
 - **Il codice non permette di prelevare:** i prelievi vanno solo al conto dello stesso wallet e chiedono la firma del wallet.
-- **Nessun nostro id sugli ordini.** Un ordine senza risposta va cercato confrontando posizioni e ordini prima e dopo.
-- **Deposito e prelievo** sono transazioni preparate dal server di Imperial: il signer deve rileggerle pezzo per pezzo prima di firmare,
-  come fa per il deposito su Pacifica.
+- **Nessun nostro id sugli ordini, ma limiti e stop si ritrovano:** prendono il numero successivo di un contatore sulla rete, che dà il loro
+  indirizzo (78 ordini su 78 di sei conti pubblici). Gli ordini a mercato non lo usano: si cercano fra posizioni e scambi.
+- **Deposito e prelievo** si possono scrivere senza il server di Imperial. Il deposito è un trasferimento di USDC a un indirizzo calcolato dal
+  wallet; il prelievo torna solo al wallet, e verso un altro il programma lo rifiuta (simulato).
+- **Uno stop che scatta ma non chiude viene tolto:** la posizione resta scoperta, come su TxFlow.
+- **Mercati:** 342, di cui 85 in sola chiusura. In 24 ore BTC 4,8 milioni, SOL 1,2, ETH 0,7 ([API](https://api.imperial.trade/api/v1/armada/markets),
+  2026-12-26).
 - **Punti:** contano al massimo 250 volte la media delle posizioni aperte. Le serie: 100 dollari al giorno e 1.000 a settimana.
 - **Limiti:** un ordine limite vale almeno 15 dollari secondo la guida, 10 secondo l'API; 50 ordini in attesa all'ora.
 - **Paesi esclusi:** i termini li citano ma l'elenco continua a mancare.
@@ -96,5 +101,5 @@ Dal VPS le letture funzionano, sulla rete di prova e su quella vera. Gli ordini 
 ## Non verificato
 - TxFlow: quanto ci mettono a rispondere alla domanda; se accettano ordini dal VPS; uno stop che scatta ma non riesce a chiudere.
 - Arch: deposito, ordini e prelievo, anche sulla sua rete di prova; se l'Italia è fra i Paesi bloccati.
-- Imperial: il contenuto esatto delle transazioni che prepara; quanto spesso un ordine resta senza risposta.
+- Imperial: un ordine vero, e quanto spesso resta senza risposta; la durata del codice della seconda chiave; l'accesso dal VPS.
 - Quanto valgono i punti: nessuno dei tre lo dice.

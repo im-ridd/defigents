@@ -38,10 +38,11 @@ Chiave usa e getta, USDC finti, tutte le operazioni che servono all'app. Risulta
 - **Tetti:** quelli di oggi, sommati fra i DEX. Ordini fino a 20 USDC finché un ordine vero non si ritrova con il nostro id.
 - **Finito quando** l'utente ha depositato, aperto con stop e take profit, chiuso e prelevato una parte.
 
-### 9-3 — Imperial: decisione e controllo (prossimo)
-- **ADR:** su Imperial il signer controlla l'accesso ma non il singolo ordine. Da decidere: dove sta il codice d'accesso, quanto dura, quanto
-  denaro tenere lì, come si cerca un ordine senza risposta. Nel caso peggiore chi ruba il codice fa operazioni in perdita, ma non preleva.
-- **Controllo delle transazioni** di deposito e prelievo su un conto pubblico, senza inviarle.
+### 9-3 — Imperial: decisione e controllo (fatto il 2026-12-26, l'ADR aspetta l'utente)
+- **[ADR 0057](../adr/0057-accesso-a-imperial.md), proposto:** il codice d'accesso dura al massimo 24 ore e sta solo nella memoria del motore; depositi
+  e prelievi li firma solo il signer. Chi rubasse il codice può perdere il denaro che sta su Imperial, non prelevarlo.
+- **Transazioni controllate** su conti pubblici, senza inviarle: deposito, prelievo, registrazione della seconda chiave.
+- **Limiti e stop senza risposta si ritrovano.** Gli ordini a mercato si cercano fra posizioni e scambi.
 - **Finito quando** l'utente ha accettato l'ADR.
 
 ### 9-4 — Imperial nell'app
@@ -52,8 +53,8 @@ Lo stesso giro della 9-1, con dollari finti: chiave nuova, chiave per gli ordini
 il numero nostro, deposito e prelievo. Nessuna modifica all'app.
 
 ### 9-6 — Arch nell'app
-Un terzo tipo di indirizzo nei wallet, il deposito in USDC dal ponte di Arch, gli ordini. Proposta: **al massimo 100 USDC sul conto**, scritto
-nel codice, finché la solidità del DEX non cambia (sotto).
+Un terzo tipo di indirizzo nei wallet, il deposito in USDC dal ponte di Arch, gli ordini. **Nessun limite al denaro sul conto** (l'utente,
+2026-12-26: tiene già circa 100 dollari per DEX). La pagina del deposito dice il rischio qui sotto.
 
 Ogni blocco si chiude con i controlli del progetto verdi, un commit e, con l'ok dell'utente, il deploy.
 

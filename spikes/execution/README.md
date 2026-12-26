@@ -25,5 +25,7 @@ leggere i contratti e decodificare il calldata degli aggregatori).
 | `node spikes/execution/src/perp/txflow-orders.mjs` | testnet di TxFlow: conto usa e getta, ordine in attesa, nostro id, doppioni |
 | `node spikes/execution/src/perp/txflow-position.mjs` | dopo `txflow-orders`: posizione con stop e take profit, stop spostato, prelievo |
 | `node spikes/execution/src/perp/txflow-stream.mjs` | dopo `txflow-orders`: flusso in tempo reale e uno stop che scatta |
+| `node spikes/execution/src/perp/imperial-account.mjs` | Imperial: deposito, prelievo e chiave delegata di conti pubblici, solo simulati; ordini ritrovati dal contatore |
+| `node spikes/execution/src/perp/imperial-session.mjs` | Imperial: durata e revoca dell'accesso, con una chiave usa e getta |
 
 `output/` (chiavi usa e getta della testnet) e `node_modules/` non vanno nel repository.

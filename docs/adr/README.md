@@ -60,5 +60,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0053](0053-ordini-in-attesa-a-un-altro-prezzo.md) | Ordini in attesa a un altro prezzo: spostare vuol dire sostituire, uno stop si mette prima di togliere il vecchio, gli altri ordini dopo; stop e take profit in parti, con l'ultimo stop che copre tutto fin dall'ingresso | Accettato |
 | [0054](0054-bot-su-piu-dex.md) | Bot su più DEX: il DEX si sceglie all'avvio, i segnali restano sulle candele di Hyperliquid, ordini, stop e costi sono del DEX dove si opera, nessun ingresso se i due prezzi distano più dell'1%; su Pacifica solo in paper per ora | Accettato |
 | [0055](0055-avvisi-su-tutto-quello-che-succede.md) | Avvisi Telegram su tutto quello che succede in Agents: posizioni aperte e chiuse con il risultato, ordini finiti male, versamenti e prelievi arrivati, fondi mossi senza l'app; bot simulati e prove del Lab in una categoria a parte | Accettato |
+| [0057](0057-accesso-a-imperial.md) | Imperial: codice d'accesso di 24 ore al massimo, solo nella memoria del motore e mai quello da 30 giorni; depositi e prelievi scritti da noi e firmati solo dal signer; limiti e stop si ritrovano dal contatore sulla rete | Proposto |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.
