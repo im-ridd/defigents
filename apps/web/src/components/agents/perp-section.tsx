@@ -329,12 +329,10 @@ function PerpCard({
       {error ? <Alert tone="error">{error}</Alert> : null}
       <FlattenNotice flatten={emergency.flatten} />
       {data ? <AccountFigures venue={venue} account={data} /> : null}
-      {trading ? (
-        <GuardLine guard={emergency.guard} whole={venue.wholePositions} onEdit={emergency.onEditGuard} />
-      ) : null}
+      {trading ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
       {data ? <FundsGuide venue={venue} account={data} walletName={walletName} /> : null}
       {data && trading && canReduce && venue.keyRemovable ? (
-        <TradingKeyLine venue={venue} account={data} onDisable={onDisable} />
+        <TradingKeyLine account={data} onDisable={onDisable} />
       ) : null}
       <PerpTabs
         calls={calls}

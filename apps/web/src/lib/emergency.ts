@@ -9,22 +9,6 @@ import { formatTime } from './format.ts';
  * thresholds again.
  */
 
-/** Basis points as a percent: 1000 → "10%", 250 → "2.5%". */
-export function percentOf(bps: number): string {
-  return `${String(bps / 100)}%`;
-}
-
-/** `whole`: the venue only closes all of a position, whatever share the guard has. */
-export function guardSummary(guard: LiquidationGuardBody, whole = false): string {
-  if (!guard.enabled) return 'Off: no alert and no automatic reduction near liquidation.';
-  const share = whole ? 'the whole position' : `${String(guard.reducePercent)}% of the position`;
-  return (
-    `Alert at ${percentOf(guard.alertBps)} from the liquidation price, ` +
-    `then close ${share} at ${percentOf(guard.reduceBps)}, at most every 2 minutes. ` +
-    'With high leverage it waits for half of the starting distance to be gone, then three quarters.'
-  );
-}
-
 /** The guard's form: percents as typed. */
 export interface GuardDraft {
   readonly enabled: boolean;

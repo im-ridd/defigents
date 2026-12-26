@@ -4,7 +4,7 @@ import type { FlattenView, LiquidationGuardBody } from '@defigents/api-contract'
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Field } from '@/components/ui.tsx';
-import { flattenNotice, guardDraft, guardOf, guardSummary, type GuardDraft } from '@/lib/emergency.ts';
+import { flattenNotice, guardDraft, guardOf, type GuardDraft } from '@/lib/emergency.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
 
@@ -29,7 +29,7 @@ export function ConfirmButton({
   confirm: string;
   onConfirm: () => Promise<void>;
   disabled?: boolean;
-  title?: string;
+  title?: string | undefined;
 }>): JSX.Element {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,23 +57,19 @@ export function FlattenNotice({ flatten }: Readonly<{ flatten: FlattenView | nul
   return <Alert tone={notice.tone}>{notice.text}</Alert>;
 }
 
-/** The guard in one line, with Edit for those who manage the wallet. */
+/** Whether the guard is on, with Edit for those who manage the wallet: what it does is told there. */
 export function GuardLine({
   guard,
-  whole,
   onEdit,
 }: Readonly<{
   guard: LiquidationGuardBody | undefined;
-  /** The venue only closes all of a position. */
-  whole: boolean;
   onEdit: (() => void) | undefined;
 }>): JSX.Element | null {
   if (!guard) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
       <p className="min-w-0 flex-1">
-        <span className="font-medium text-zinc-300">Liquidation guard. </span>
-        {guardSummary(guard, whole)}
+        <span className="font-medium text-zinc-300">Liquidation guard</span> · {guard.enabled ? 'On' : 'Off'}
       </p>
       {onEdit ? (
         <Button variant="ghost" onClick={onEdit}>
@@ -166,7 +162,7 @@ export function GuardSheet({
         <PercentField
           label="Alert at (% from liquidation)"
           value={draft.alert}
-          hint="Between 2% and 50%."
+          hint="Between 2% and 50%. With high leverage it waits for half of the starting distance to be gone, then three quarters."
           disabled={off}
           onChange={(alert) => {
             patch({ alert });

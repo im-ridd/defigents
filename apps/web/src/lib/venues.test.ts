@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { accountVenue } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import { hasAccount, PERP_VENUES, venueOfOperation } from './venues.ts';
@@ -5,6 +6,12 @@ import { hasAccount, PERP_VENUES, venueOfOperation } from './venues.ts';
 describe('the perp venues of the pages', () => {
   it('describes every venue the API serves', () => {
     expect(Object.keys(PERP_VENUES)).toEqual(accountVenue.options);
+  });
+
+  it('has a logo for each of them', () => {
+    for (const slug of accountVenue.options) {
+      expect(existsSync(new URL(`../../public/venues/${slug}.webp`, import.meta.url)), slug).toBe(true);
+    }
   });
 
   it('finds the account of a wallet by the address the venue uses', () => {

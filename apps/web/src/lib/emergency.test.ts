@@ -1,14 +1,6 @@
 import type { FlattenView, VenuePositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import {
-  alertPercent,
-  DEFAULT_GUARD,
-  flattenNotice,
-  guardDraft,
-  guardOf,
-  guardSummary,
-  percentOf,
-} from './emergency.ts';
+import { alertPercent, DEFAULT_GUARD, flattenNotice, guardDraft, guardOf } from './emergency.ts';
 
 const flatten: FlattenView = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -22,17 +14,6 @@ const flatten: FlattenView = {
 };
 
 describe('liquidation guard', () => {
-  it('reads its thresholds as percents', () => {
-    expect(percentOf(1000)).toBe('10%');
-    expect(percentOf(250)).toBe('2.5%');
-    expect(guardSummary(DEFAULT_GUARD)).toBe(
-      'Alert at 10% from the liquidation price, then close 25% of the position at 5%, at most every 2 minutes. ' +
-        'With high leverage it waits for half of the starting distance to be gone, then three quarters.',
-    );
-    expect(guardSummary({ ...DEFAULT_GUARD, enabled: false })).toContain('Off');
-    expect(guardSummary(DEFAULT_GUARD, true)).toContain('then close the whole position at 5%');
-  });
-
   it('shows a position as near where the engine would alert', () => {
     const position = (entryPrice: string | null, liquidationPrice: string | null): VenuePositionView => ({
       market: 'hyperliquid:mainnet/perp:BTC',
