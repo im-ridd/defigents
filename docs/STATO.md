@@ -324,8 +324,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Patrimonio della home e DeFi:** la home somma i token nei wallet, non le posizioni di Earn. Un deposito con un token di
   ricevuta (Aave) c'è, i debiti non si tolgono; un deposito senza ricevuta (Kamino Lend, Uniswap v3) manca.
 - **Quote dei fornitori** (cause misurate in produzione il 2026-12-23): CoinGecko legge tutte le coin insieme, circa 25
-  chiamate al giorno invece di 440, e i riavvii del worker non rileggono più le posizioni DeFi da Zerion, che ne concede
-  circa 75 al giorno: ne servono 52 per 13 wallet EVM, e oltre i 18 non bastano più
+  chiamate al giorno invece di 440, e i riavvii del worker non rileggono più le posizioni DeFi da Zerion: ne servono 52 al
+  giorno per 13 wallet EVM, e con il piano Developer (2.000 al giorno, dal 2026-12-26) ne concede circa 500
   ([ADR 0005](adr/0005-fornitori-dati-v1.md)). Restano: il tetto di Alchemy, che conta 50 unità per chiamata quando una
   pagina di saldi ne costa 360; l'avviso di Nansen, che scatta sull'uso previsto.
 - **Candele:** le coin senza mercato su Binance hanno dai fornitori solo prezzi, non candele vere: le candele vecchie
@@ -397,8 +397,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    a mano ([ADR 0051](adr/0051-ordini-su-pacifica.md)), è in produzione dallo stesso giorno e provata con i primi ordini
    veri. In produzione dallo stesso giorno, da provare con ordini veri: la 8-4c, che corregge ciò che la prova ha mostrato (take profit di *Protect*, tetto
    di 20 USDC, guardia della liquidazione secondo la leva), e la 8-4d, apertura e gestione come sui DEX su Hyperliquid e Pacifica
-   ([ADR 0053](adr/0053-ordini-in-attesa-a-un-altro-prezzo.md)). Sviluppata il 2026-12-26 e da mettere in
-   produzione: la 8-5a, bot in paper su Pacifica con i segnali di Hyperliquid ([ADR 0054](adr/0054-bot-su-piu-dex.md)). Poi la 8-5b, i
+   ([ADR 0053](adr/0053-ordini-in-attesa-a-un-altro-prezzo.md)). In produzione dal
+   2026-12-26: la 8-5a, bot in paper su Pacifica con i segnali di Hyperliquid ([ADR 0054](adr/0054-bot-su-piu-dex.md)). Poi la 8-5b, i
    bot live su Pacifica, dopo il primo bot live su Hyperliquid. Sostituisce la 5-3 di Agents 5.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).

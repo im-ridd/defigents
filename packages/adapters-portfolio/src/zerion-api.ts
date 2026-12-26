@@ -10,7 +10,7 @@ import {
 import { z } from 'zod';
 
 export const ZERION_BASE_URL = 'https://api.zerion.io/v1';
-/** Each page costs one call of a small daily budget (300 on the demo plan). */
+/** Each page costs one call of a daily budget (2,000 on the free Developer plan). */
 const MAX_PAGES = 5;
 /** Zerion adds a network a few times a year: its list is read once a day, for every reader. */
 const CHAINS_KEY = 'zerion:chains';

@@ -27,7 +27,7 @@ import { ZerionApi, type ZerionOptions } from './zerion-api.ts';
 
 /**
  * One reading per wallet this often. Zerion counts these calls apart from the others: a quarter of
- * the plan (developers.zerion.io/rate-limits), so 75 a day on the demo plan, enough for 18 wallets.
+ * the plan (developers.zerion.io/rate-limits), so 500 a day on the Developer plan: 125 wallets.
  */
 const REFRESH_MS = 6 * 3_600_000;
 /** Once Zerion refuses, no wallet asks for this long: the allowance used up is the account's. */

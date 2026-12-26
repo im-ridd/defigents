@@ -43,8 +43,8 @@ const envSchema = z.object({
   SNAPSHOT_INTERVAL_MINUTES: integer(5, 24 * 60, 60),
   PRICES_INTERVAL_MINUTES: integer(1, 24 * 60, 15),
   DISCOVERY_INTERVAL_HOURS: integer(1, 30 * 24, 24),
-  /** All that Zerion's demo plan allows (its answers say so, 2026-12-23); its free Developer plan has 2,000. */
-  ZERION_CALLS_PER_DAY: integer(0, 100_000, 300),
+  /** Zerion's free Developer plan (2026-12-26); a quarter of it for the DeFi positions. Its demo plan has 300. */
+  ZERION_CALLS_PER_DAY: integer(0, 100_000, 2000),
   /** CoinGecko Demo allows 10k calls/month. */
   COINGECKO_CALLS_PER_MONTH: integer(0, 10_000_000, 9000),
   /** Spacing between Alchemy calls: bursts triggered throughput warnings in the spikes. */

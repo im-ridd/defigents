@@ -1,7 +1,7 @@
 import type { Clock } from './clock.ts';
 import { ProviderError } from './errors.ts';
 
-/** Budget of calls for a provider, in UTC days and months (e.g. Zerion free tier: ~300 calls/day). */
+/** Budget of calls for a provider, in UTC days and months (e.g. Zerion's free plan: 2,000 calls a day). */
 export interface QuotaLimits {
   readonly perDay?: number | undefined;
   readonly perMonth?: number | undefined;

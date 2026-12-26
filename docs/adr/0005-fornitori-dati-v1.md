@@ -24,9 +24,9 @@ Ordine nel registro ([ADR 0002](0002-capacita-e-registro-fornitori.md)) per capa
 | Sicurezza / spam | GoPlus + flag spam di Zerion | euristiche proprie | — |
 
 ## Criteri di uscita (quando cambiare)
-- **Zerion:** la quota gratuita non basta più (300 chiamate al giorno nel piano demo, lette nelle sue risposte il
-  2026-12-23), oppure perde entrate reali in modo sistematico → il piano Developer, gratuito, da 2.000 al giorno;
-  poi un piano a pagamento o un'alternativa (DeBank Cloud).
+- **Zerion:** dal 2026-12-26 il piano è il Developer, gratuito, da 2.000 chiamate al giorno (prima il demo, da 300, finito
+  il 24 e il 25 dicembre); un quarto vale per posizioni DeFi, grafici e PnL. Se non basta più, oppure perde entrate reali
+  in modo sistematico → un piano a pagamento o un'alternativa (DeBank Cloud).
 - **Alchemy:** si supera il limite mensile o di throughput, oppure servono chain che non copre (Blast, Mantle, Sonic per il Portfolio) → piano a consumo o fornitore RPC alternativo.
 - **Trasferimenti interni su Base e BNB:** nessuna fonte gratuita. Quando il ledger arriva su quelle chain serve un piano con trace (Alchemy a consumo, dRPC, QuickNode) o un nodo proprio.
 - **CoinGecko Demo:** 10.000 chiamate al mese (il worker si ferma a 9.000). Se anche con i limiti sotto non basta,
