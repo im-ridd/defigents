@@ -22,9 +22,8 @@ import {
   buildTicket,
   checkCloseAt,
   checkGuard,
-  checkWholeClose,
-  checkWholeExits,
-  checkWholeTicket,
+  checkVenueClose,
+  checkVenueTicket,
   closedPositions,
   closeTicket,
   compareDecimals,
@@ -40,6 +39,7 @@ import {
   movedEntry,
   movedExit,
   openingLimit,
+  opensAgainst,
   protectPosition,
   ticketMandate,
   type AssetId,
@@ -49,6 +49,7 @@ import {
   type Instrument,
   type MarketCandleInterval,
   type OrderIntent,
+  type OrderSide,
   type OrderStatus,
   type Ticket,
   type TicketExit,
@@ -378,8 +379,8 @@ export class TradingService {
   ): Promise<PlacedOrderResponse> {
     const walletId = wallet.row.id;
     this.#checkValue(venue, instrument, ticket);
-    checkWholeTicket(venue, ticket);
-    await this.#checkOnlyOne(ctx, venue, wallet, instrument, replaces);
+    checkVenueTicket(venue, ticket);
+    await this.#checkSameWay(ctx, venue, wallet, ticket.entry, replaces);
     const mandate = ticketMandate(randomUUID(), instrument, ticket, leverage, this.#later(MANDATE_TTL_MS));
     const entryId = randomUUID();
     const orders: NewTradeOrder[] = [
@@ -423,29 +424,33 @@ export class TradingService {
   }
 
   /**
-   * Where a position is opened by one order (`TradingVenue.wholePositions`): no second one on a market
-   * with a position, or with an entry that waits. The engine looks again before it sends.
+   * Where an order against a position opens a second one (`TradingVenue.nets`): none against the one
+   * held, or against an entry that waits. The engine looks again before it sends.
    */
-  async #checkOnlyOne(
+  async #checkSameWay(
     ctx: TenantContext,
     venue: TradingVenue,
     wallet: VenueWallet,
-    { market, symbol }: Instrument,
+    { market, side }: OrderIntent,
     replaces: MovedOrder | undefined,
   ): Promise<void> {
-    if (!venue.wholePositions) return;
+    if (venue.nets) return;
     const { repository, network, gateway } = this.#deps;
     const [orders, { positions }] = await Promise.all([
       repository.orders(ctx, wallet.row.id, venue.venue, network),
       gateway.account({ venue: venue.venue, network, account: wallet.account }),
     ]);
-    const waiting = orders.some(
+    const waiting = orders.filter(
       (o) =>
         o.market === market && !o.reduceOnly && o.id !== replaces?.orderId && !isFinalStatus(o.status as OrderStatus),
     );
-    if (waiting || positions.some((p) => p.asset === market)) {
+    const others: OrderSide[] = [
+      ...waiting.map((o) => (o.side === 'buy' ? 'buy' : 'sell')),
+      ...positions.filter((p) => p.asset === market).map((p) => (p.side === 'long' ? 'buy' : 'sell')),
+    ];
+    if (opensAgainst(venue, side, others)) {
       throw new InvalidOrderError(
-        `On ${venue.name} one order opens a position: close the one on ${symbol}, or cancel its order, first`,
+        `On ${venue.name} this order would open a second position on ${marketSymbol(market)}, against yours: close that one, or part of it, instead`,
       );
     }
   }
@@ -461,7 +466,7 @@ export class TradingService {
     const open = { side: position.side, size: abs(decimal(position.size)) };
     const limitPrice = optionalDecimal(body.price);
     const input = { percent: body.percent, limitPrice };
-    checkWholeClose(venue, input);
+    checkVenueClose(venue, input);
     const ticket = closeTicket(instrument, mark, open, input);
     const orders = exitOrders([{ intent: ticket.entry, withEntry: false }], null);
     return this.#reduce(ctx, walletId, instrument, {
@@ -520,7 +525,6 @@ export class TradingService {
     const { instrument, mark } = await this.#market(venue, body.market);
     const open = { side: position.side, size: abs(decimal(position.size)) };
     const exits = protectPosition(instrument, mark, open, exitInput(body, this.#now()));
-    checkWholeExits(venue, exits, open.size);
     const orders = exitOrders(exits, null);
     return this.#reduce(ctx, walletId, instrument, {
       orders,

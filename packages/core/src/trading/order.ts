@@ -252,7 +252,9 @@ function onFill(order: Order, event: Extract<OrderEvent, { type: 'fill' }>): Ord
   const filled = addDecimals(order.filled, fill.size);
   const fillIds = [...order.fillIds, fill.id];
   const { size } = order.intent;
-  if (event.aboutSize === true && isAboutSize(filled, size)) {
+  // There an exit set for all of a position also closes what was added to it later (Imperial).
+  const closesMore = order.intent.reduceOnly && compareDecimals(filled, size) > 0;
+  if (event.aboutSize === true && (isAboutSize(filled, size) || closesMore)) {
     // Never more than asked, as for any order: the fills tell the coins.
     const counted = compareDecimals(filled, size) > 0 ? size : filled;
     return { ...order, status: 'filled', reason: null, filled: counted, fillIds, updatedAt: event.at };

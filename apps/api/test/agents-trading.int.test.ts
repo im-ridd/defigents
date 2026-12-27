@@ -914,22 +914,26 @@ describe('manual trading on Imperial (Agents 9-4)', () => {
     await signer.confirmVenueAgent(ref, (await signer.approveVenueAgent(ref)).agentAddress);
   });
 
-  it('caps an order at 20 USDC until the first real ones, and has none under 15', async () => {
+  it('takes orders up to the cap of the platform, and none under 15 USDC', async () => {
     const markets = (await alice.client.get(`${imperial()}/markets`)).body as VenueMarketsResponse;
-    expect(markets).toMatchObject({ venue: 'venue:imperial', maxOrderNotional: '20' });
-    expect(errorCode(await send({ ...order, size: '0.03' }))).toBe('PLATFORM_LIMIT');
+    expect(markets).toMatchObject({ venue: 'venue:imperial', maxOrderNotional: '500' });
+    expect(errorCode(await send({ ...order, size: '0.7' }))).toBe('PLATFORM_LIMIT');
     expect(errorCode(await send({ ...order, size: '0.01' }))).toBe('INVALID_ORDER');
   });
 
-  it('opens a position with one order, and closes and protects all of it', async () => {
+  it('adds to a position, closes and protects a part of it, and opens none against it', async () => {
+    const against = { ...order, side: 'sell', price: '810' };
     expect(reasonOf(await send({ ...order, postOnly: true }))).toContain('no post-only');
     const half = [{ price: '1000', percent: 80 }];
-    expect(reasonOf(await send({ ...order, takeProfits: half }))).toContain('whole position');
-    const placedOne = await send({ ...order, stopLosses: [{ price: '700', percent: 100 }] });
+    const placedOne = await send({ ...order, takeProfits: half, stopLosses: [{ price: '700', percent: 100 }] });
     expectStatus(placedOne, 201);
-    expect(reasonOf(await send(order))).toContain('one order opens a position');
-    const [entry] = (placedOne.body as PlacedOrderResponse).orders;
-    expectStatus(await alice.client.post(`${imperial()}/orders/${entry?.id ?? ''}/cancel`, {}), 200);
+    expect(reasonOf(await send(against))).toContain('would open a second position on ZEC');
+    const second = await send(order);
+    expectStatus(second, 201);
+    for (const response of [placedOne, second]) {
+      const [entry] = (response.body as PlacedOrderResponse).orders;
+      expectStatus(await alice.client.post(`${imperial()}/orders/${entry?.id ?? ''}/cancel`, {}), 200);
+    }
 
     const before = venue.positions;
     const held = {
@@ -939,15 +943,18 @@ describe('manual trading on Imperial (Agents 9-4)', () => {
       leverage: '3',
       liquidationPrice: null,
     } as const;
-    venue.positions = [{ ...held, asset: ZEC, size: '0.024', value: '19' }];
-    expect(reasonOf(await send(order))).toContain('one order opens a position');
+    venue.positions = [{ ...held, asset: ZEC, size: '0.1', value: '79' }];
+    expect(reasonOf(await send(against))).toContain('would open a second position on ZEC');
     const close = (body: object) => alice.client.post(`${imperial()}/positions/close`, { market: ZEC, ...body });
-    expect(reasonOf(await close({ percent: 50 }))).toContain('closed whole');
     expect(reasonOf(await close({ price: '900' }))).toContain('no closing limit');
-    expectStatus(await close({}), 201);
+    const sizes = (response: ApiResponse): string[] => {
+      expectStatus(response, 201);
+      return (response.body as PlacedOrderResponse).orders.map((o) => o.size);
+    };
+    expect(sizes(await close({ percent: 50 }))).toEqual(['0.05']);
     const stops = [{ price: '700', percent: 50 }];
-    const partial = await alice.client.post(`${imperial()}/positions/protect`, { market: ZEC, stopLosses: stops });
-    expect(errorCode(partial)).toBe('INVALID_ORDER');
+    const protect = alice.client.post(`${imperial()}/positions/protect`, { market: ZEC, stopLosses: stops });
+    expect(sizes(await protect)).toEqual(['0.05']);
     venue.positions = before;
   });
 });

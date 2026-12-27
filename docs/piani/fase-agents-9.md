@@ -73,9 +73,14 @@ Vale per Hyperliquid, Pacifica e Imperial. Per i bot resta quello del motore.
 - **Aggiunto lo stesso giorno, chiesto dall'utente:** con una posizione già aperta il modulo d'ordine mostra come diventa (quantità, prezzo
   medio, liquidazione, parte senza stop).
 
-### 9-4c — Imperial: il tetto di 20 USDC per ordine (proposto, da confermare)
-Gli ordini veri si ritrovano, quindi il tetto si può togliere. Prima si guarda che cosa sono i due scambi segnati come "fatti da altri".
-Resta la prudenza su un invio senza risposta (`provenLookup`): non è ancora capitato, quindi in quel caso il wallet continua a fermarsi.
+### 9-4c — Imperial senza i limiti della prova (chiesto dall'utente il 2026-12-27, codice fatto, da pubblicare)
+- **Tolto il tetto di 20 USDC per ordine:** vale quello della piattaforma, 500. I due scambi segnati come "fatti da altri" erano lo short di SOL
+  aperto e chiuso a mano dall'utente sul sito.
+- **Si può chiudere una parte**, mettere stop, take profit e trailing su una parte, e aggiungere a una posizione aperta.
+- **Restano:** niente chiusure a limite né *post-only*, che Imperial non ha; niente ordini contro la posizione, che ne aprirebbero una seconda.
+- Resta la prudenza su un invio senza risposta (`provenLookup`): non è ancora capitato, quindi in quel caso il wallet continua a fermarsi.
+- **Rilascio:** il signer non cambia, non va sbloccato.
+- **Finito quando** l'utente ha chiuso metà di una posizione vera, messo un take profit su una parte e aggiunto a una posizione.
 
 ### 9-5 — Arch sulla sua rete di prova
 Lo stesso giro della 9-1, con dollari finti: chiave nuova, chiave per gli ordini da 30 giorni, ordine con stop e take profit, ricerca con

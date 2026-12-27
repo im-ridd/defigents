@@ -129,7 +129,7 @@ describe('ImperialVenue actions (built, never signed)', () => {
     expect(quiet.orderActions([close, later], recordedAt).map((a) => a.action.type)).toEqual(['close', 'protect']);
   });
 
-  it('refuses what Imperial does not hold: partial exits, no leverage, post-only, closing limits', () => {
+  it('refuses what Imperial does not hold: partial exits with an entry, no leverage, post-only, closing limits', () => {
     const smaller = request(STOP, 'sell', triggerAt('stop', '47000', '46000'), { ...withEntry, size: '0.0002' });
     const twoStops = [entry, stop, { ...stop, orderId: TAKE_PROFIT }];
     const postOnly = request(ENTRY, 'buy', { kind: 'limit', price: decimal('49000'), timeInForce: 'post-only' });
@@ -264,7 +264,51 @@ describe('ImperialVenue sending', () => {
     });
   });
 
-  it('sends nothing for a price already passed, no position, or one larger than allowed', async () => {
+  const ofHype = (size: string, reduceOnly = true) => ({ symbol: 'HYPE', reduceOnly, size });
+
+  it('closes a part of it by its share, with the dollars and the margin of that part', async () => {
+    const close = request(ENTRY, 'buy', atMarket('71'), ofHype('2.4'));
+    const { sent } = await sending([close], { '/mobile/orders': [[200, order({ signature: 'tx-close' })]] });
+    expect(sent?.body).toMatchObject({
+      action: 1,
+      orderType: 0,
+      // 2.4 of 4.81 coins, rounded up: cut to the lot, never less than asked.
+      closeBps: 4990,
+      sizeUsd: 168_051_928,
+      collateralAmount: 1_679_812,
+    });
+  });
+
+  it('puts an exit on a part of it by its dollars at the entry, which stay the same coins', async () => {
+    const half = request(STOP, 'buy', triggerAt('stop', '70.4', '71.4'), ofHype('2.4'));
+    const { sent } = await sending([half], { '/mobile/orders': [[200, placed(RESTING)]] });
+    expect(sent?.body).toMatchObject({ sizeUsd: 168_051_928, extraData: { closeRole: 'sl', sunriseSeat: 2 } });
+    expect(sent?.body).not.toHaveProperty('closeBps');
+  });
+
+  it.each(['4.78', '4.81', '5'])('takes %s of 4.81 coins as all of them: an entry in dollars drifts', async (size) => {
+    const close = request(ENTRY, 'buy', atMarket('71'), ofHype(size));
+    const { sent } = await sending([close], { '/mobile/orders': [[200, order({ signature: 'tx-close' })]] });
+    expect(sent?.body).toMatchObject({ closeBps: 10_000, sizeUsd: 336_453_600 });
+  });
+
+  it('adds to a position with the margin of the order alone, and exits for its coins alone', async () => {
+    const add = request(ENTRY, 'sell', limitAt('72'), ofHype('1', false));
+    const target = request(TAKE_PROFIT, 'buy', triggerAt('take-profit', '65', '66'), {
+      ...ofHype('1'),
+      parentId: ENTRY,
+    });
+    const { sent } = await sending([add, target], {
+      '/mobile/orders/batch': [[200, { entry: placed(RESTING), closeOrders: [placed(FIRED)] }]],
+    });
+    expect(sent?.body.entry).toMatchObject({ action: 0, sizeUsd: 72_000_000, collateralAmount: 14_400_000 });
+    const [exit] = sent?.body.closeOrders as Record<string, unknown>[];
+    // At the entry the position will have: (336.4536 + 72) / 5.81 dollars a coin.
+    expect(exit).toMatchObject({ sizeUsd: 70_477_579, extraData: { closeRole: 'tp', sunriseSeat: 1 } });
+    expect(exit).not.toHaveProperty('closeBps');
+  });
+
+  it('sends nothing for a price already passed, or no position', async () => {
     const refusedWith = async (orders: Parameters<typeof quiet.orderActions>[0]) => {
       const { fetch, posts } = posting(signInAnswers);
       const sent = venueOf(fetch).submit(TRADING_ACCOUNT, signedAs(quiet.orderActions(orders, recordedAt)[0]));
@@ -273,7 +317,6 @@ describe('ImperialVenue sending', () => {
     };
     await refusedWith([request(ENTRY, 'buy', atMarket('49400'))]);
     await refusedWith([request(ENTRY, 'sell', atMarket('49000'), { symbol: 'BTC', reduceOnly: true })]);
-    await refusedWith([request(ENTRY, 'buy', atMarket('71'), { symbol: 'HYPE', reduceOnly: true, size: '4.3' })]);
   });
 
   it('sends nothing once the permission is over, nor when Imperial cannot be read', async () => {
@@ -372,6 +415,7 @@ describe('ImperialVenue looking orders up', () => {
   it('finds an order whose answer was lost by what it is, then by its address', async () => {
     expect(await find({})).toEqual({ venueOrderId: RESTING, status: 'open', reason: null });
     expect(await find({ venueOrderId: RESTING })).toMatchObject({ status: 'open' });
+    expect(await find({ taken: new Set([RESTING]) })).toBeNull();
     // Placed before this one left: not it.
     expect(await find({ sendBy: new Date(1_798_294_000_000 + 60_000) })).toBeNull();
   });
@@ -414,6 +458,15 @@ describe('ImperialVenue looking orders up', () => {
     const larger = { ...intent, size: decimal('6') };
     expect(await find({ ...sent, intent: larger })).toMatchObject({ status: 'cancelled', reason: 'filled in part' });
     expect(await find({ ...sent, intent: { ...intent, size: decimal('4') } })).toBeNull();
+    // Known to be of another order of ours, one just like it.
+    expect(await find({ ...sent, taken: new Set([lost?.venueOrderId ?? '']) })).toBeNull();
+  });
+
+  it('never takes a stop that fired for an order at market', async () => {
+    const fired = (await venue.fills(TRADING_ACCOUNT, new Date(fixture.since))).find((f) => f.venueOrderId === FIRED);
+    if (fired === undefined) throw new Error('no such trade');
+    const intent = request(ENTRY, 'buy', atMarket('72'), { symbol: 'HYPE', reduceOnly: true, size: fired.size }).intent;
+    expect(await find({ intent, sendBy: new Date(fired.at.getTime() + 25_000) })).toBeNull();
   });
 
   it('gives an order Imperial answered for five minutes to be listed', async () => {

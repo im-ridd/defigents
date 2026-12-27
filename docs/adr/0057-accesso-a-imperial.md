@@ -44,12 +44,13 @@ ferma gli errori del motore. **Non ferma chi avesse rubato il codice.**
 
 ### 5. Ordini
 - Un solo profilo, margine isolato, mercati da un elenco scritto a mano come su Pacifica.
-- **Una posizione si apre con un ordine e si chiude tutta.** Su un mercato con una posizione o un'entrata in attesa non se ne apre un'altra.
-  Take profit e stop chiudono il 100%, niente chiusure in parte né a limite, niente *post-only*. La guardia della liquidazione chiude tutto.
+- **Una posizione si apre con uno o più ordini e si chiude tutta o in parte** (dal 2026-12-27, vedi sotto "Aggiunte e chiusure in parte").
+  Fino a quel giorno un solo ordine la apriva e uno solo la chiudeva. Restano fuori le chiusure a limite e il *post-only*, che Imperial non ha.
 - **Senza risposta non si rimanda mai.**
-  - *Limite e stop:* si cercano nello storico di Imperial per mercato, lato, prezzo e ora d'invio. Due uguali non possono esserci, perché
-    un solo ordine apre su un mercato. Il contatore sulla rete non è servito.
-  - *A mercato:* Imperial li esegue entro circa un minuto o li annulla. Il motore li cerca fra gli scambi.
+  - *Limite e stop:* si cercano nello storico di Imperial per mercato, lato, prezzo e ora d'invio. Il contatore sulla rete non è servito.
+  - *A mercato:* Imperial li esegue entro circa un minuto o li annulla. Il motore li cerca fra gli scambi, senza contare quelli di stop e limiti.
+  - Due ordini possono essere uguali: si scartano quelli che si sanno già di un altro nostro ordine. E finché un'apertura non ha risposta,
+    sullo stesso mercato non ne parte un'altra.
   - Se dopo un minuto e mezzo un ordine non si trova, il motore mette in pausa il wallet e avvisa su Telegram.
 - **Quantità a mercato in dollari** (2026-12-26, dai primi ordini veri rifiutati): la documentazione dice che si può indicare la quantità in
   monete, ma Imperial risponde "not available yet". L'ordine parte in dollari al prezzo del momento e Imperial li trasforma in monete.
@@ -61,8 +62,22 @@ ferma gli errori del motore. **Non ferma chi avesse rubato il codice.**
   posizione è ancora aperta, il motore chiude a mercato e lo dice su Telegram; se non riesce, riprova e avvisa ancora.
 - **Trailing stop:** lo tiene il motore, come sugli altri DEX. Si sposta al massimo ogni 90 secondi, per restare nei 50 ordini all'ora.
   Dall'[ADR 0058](0058-trailing-della-piattaforma.md) quello dell'utente è il trailing di Imperial.
-- Gli ordini che aprono restano entro 20 USDC finché un ordine vero non è stato ritrovato, come fatto con Pacifica. Il minimo di Imperial è 15.
+- Gli ordini che aprono sono rimasti entro 20 USDC fino al 2026-12-27, quando tutti quelli veri erano stati ritrovati (5 eseguiti, 9
+  cancellati, 9 rifiutati, nessuno perso). Ora vale il tetto della piattaforma, 500. Il minimo di Imperial è 15. Un invio rimasto senza
+  risposta non è ancora capitato: in quel caso il wallet continua a fermarsi.
 - Nessun limite al denaro sul conto (scelta dell'utente, che tiene circa 100 dollari per DEX). Restano i tetti del signer.
+
+**Aggiunte e chiusure in parte** (2026-12-27, chieste dall'utente). La forma viene dalla documentazione e dagli ordini di conti pubblici:
+- **Aggiungere:** l'ordine porta il suo margine e la sua leva, che si sommano a quelli della posizione (28 ordini letti su 28). Non esiste
+  una leva sola per mercato come sugli altri DEX.
+- **Un ordine contro la posizione** non la riduce: ne aprirebbe una seconda accanto. L'app e il motore lo rifiutano.
+- **Chiudere una parte a mercato:** la quota della posizione (`closeBps`), con il valore e il margine di quella parte.
+- **Stop, take profit e trailing per una parte:** solo i dollari contati al prezzo d'ingresso, che restano le stesse monete (5 casi letti su
+  5). La quota no: Imperial la calcola quando l'ordine scatta, e dopo un primo take profit il secondo chiuderebbe meno del dovuto.
+- **Per tutta la posizione** resta "chiudi il 100%", già provato: chiude anche quello che si aggiunge dopo (38 casi letti). L'app lo dice nel
+  modulo d'ordine. Se poi lo si sposta a un altro prezzo, tiene la quantità di prima.
+- **Uscite mandate con un ordine che aggiunge:** valgono solo per le monete di quell'ordine.
+- La guardia della liquidazione riduce della quota scelta, come altrove. Il signer non cambia: giudicava già la quantità.
 
 ### 6. In caso di emergenza
 Si chiudono le posizioni, si prelevano gli USDC nel wallet e si cancella la chiave delegata. Cancellarla ferma i nuovi accessi. Un codice già
@@ -102,6 +117,8 @@ e getta senza fondi).
   esemplare letto faceva sembrare fisso quel numero; corretto prima di usarlo con soldi veri. Le transazioni dell'app, rilette dal signer,
   passano la simulazione: primo deposito su quattro wallet pubblici senza conto, prelievo, chiave registrata e cancellata.
 - La stessa firma d'accesso non vale due volte. Un codice revocato smette di funzionare entro circa un secondo.
+
+**Non verificato (2026-12-27):** una nostra chiusura in parte, un'uscita per una parte e un ordine che aggiunge, con ordini veri.
 
 **Non verificato:** la durata vera del codice della chiave delegata (24 ore secondo la documentazione); un ordine vero; quanto ci mette a
 comparire un ordine a mercato; l'accesso dal VPS; se Imperial toglie da sé stop e take profit quando la posizione si chiude (se non lo fa,

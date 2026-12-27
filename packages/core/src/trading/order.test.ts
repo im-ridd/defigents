@@ -109,6 +109,13 @@ describe('order life', () => {
     expect(() => run(submitted(), about('0.004'))).toThrow(OrderStateError);
   });
 
+  it('takes an exit that closed more than its size, where it also closes what was added since', () => {
+    const exit = { ...submitted(), intent: { ...submitted().intent, reduceOnly: true } };
+    const event = { type: 'fill', at, fill: fill('buy', '0.005', '1') } as const;
+    expect(run(exit, { ...event, aboutSize: true })).toMatchObject({ status: 'filled', filled: '0.003' });
+    expect(() => run(exit, event)).toThrow(OrderStateError);
+  });
+
   it('refuses contradictions', () => {
     const rejected = run(submitted(), { type: 'rejected', at, reason: 'margin' });
     expect(rejected).toMatchObject({ status: 'rejected', reason: 'margin' });

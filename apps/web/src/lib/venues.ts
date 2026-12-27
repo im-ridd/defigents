@@ -29,8 +29,14 @@ export interface PerpVenue {
    * transaction of the wallet itself.
    */
   readonly withdrawal: 'request' | 'transaction';
-  /** One order opens a position, and closing means closing all of it: no shares, no additions, no post-only. */
-  readonly wholePositions: boolean;
+  /** An order against a position takes from it; elsewhere it would open a second one, and is refused. */
+  readonly nets: boolean;
+  /** Limits may be post-only, and may close a position; elsewhere they only open one. */
+  readonly bookLimits: boolean;
+  /** Each order keeps its own leverage and margin, added to the position's; elsewhere there is one per market. */
+  readonly leveragePerOrder: boolean;
+  /** An exit set for all of a position also closes what is added later; elsewhere it keeps its size. */
+  readonly exitsGrow: boolean;
   /** How an order at market is filled there, in half a sentence. */
   readonly marketOrders: string;
   /** Its trading key can be taken away again. */
@@ -58,7 +64,10 @@ export const PERP_VENUES = {
     chainName: 'Arbitrum',
     smallDeposits: "the venue's bridge keeps smaller deposits",
     withdrawal: 'request',
-    wholePositions: false,
+    nets: true,
+    bookLimits: true,
+    leveragePerOrder: false,
+    exitsGrow: false,
     marketOrders: "fills at the book's best prices, near the mark",
     keyRemovable: false,
     withdrawalFee: '1',
@@ -80,7 +89,10 @@ export const PERP_VENUES = {
     chainName: 'Solana',
     smallDeposits: 'Pacifica does not credit smaller deposits',
     withdrawal: 'request',
-    wholePositions: false,
+    nets: true,
+    bookLimits: true,
+    leveragePerOrder: false,
+    exitsGrow: false,
     marketOrders: "fills at the book's best prices, near the mark",
     keyRemovable: false,
     withdrawalFee: '1',
@@ -101,7 +113,10 @@ export const PERP_VENUES = {
     chainName: 'Solana',
     smallDeposits: 'smaller deposits are not worth their network fee',
     withdrawal: 'transaction',
-    wholePositions: true,
+    nets: false,
+    bookLimits: false,
+    leveragePerOrder: true,
+    exitsGrow: true,
     marketOrders: 'goes to the best of the exchanges behind Imperial and may take up to a minute',
     keyRemovable: true,
     withdrawalFee: '0',
@@ -112,6 +127,11 @@ export const PERP_VENUES = {
 } as const satisfies Readonly<Record<AccountVenueSlug, PerpVenue>>;
 
 const VENUES: readonly PerpVenue[] = Object.values(PERP_VENUES);
+
+/** The venue a perp is traded on, from the market's id (`venue:imperial/perp:BTC`); undefined for any other asset. */
+export function venueOfMarket(market: string): PerpVenue | undefined {
+  return VENUES.find((v) => market.startsWith(`venue:${v.slug}/`));
+}
 
 /** Reads a venue's slug from an address of the app; undefined for anything else. */
 export function venueSlug(text: string | null): AccountVenueSlug | undefined {

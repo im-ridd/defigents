@@ -18,6 +18,7 @@ import {
 } from './actions.ts';
 import { PROFILE_INDEX } from './addresses.ts';
 import type { RawPosition } from './api.ts';
+import { WHOLE_BPS, type ClosedPart } from './closed-part.ts';
 import { fromUnits, PRICE_PLACES, toUnits, USD_PLACES } from './units.ts';
 
 /**
@@ -36,7 +37,6 @@ const OPEN = 0;
 const CLOSE = 1;
 /** Isolated margin: Imperial picks which of the market's two isolated accounts. */
 const ISOLATED = 1;
-const WHOLE_BPS = 10_000;
 /** Of a resting limit, where it does not count: it fills at its price or better. */
 const LIMIT_SLIPPAGE_BPS = 100;
 const BPS = decimal('10000');
@@ -137,11 +137,14 @@ export function entryBody(place: OrderPlace, entry: ImperialEntry, now: MarketNo
   });
 }
 
-/** The position an exit or a close is for. */
-export type HeldPosition = Pick<RawPosition, 'sunriseMarginSeat' | 'openingSlot' | 'sizeUsd' | 'collateralUsd'>;
+/** The position an exit or a close is for, and how much of it. */
+export interface HeldPosition {
+  readonly position: Pick<RawPosition, 'sunriseMarginSeat' | 'openingSlot'>;
+  readonly part: ClosedPart;
+}
 
 /** Which position it is: a later one on the same side is never touched. */
-function targetOf(position: HeldPosition): OrderBody {
+function targetOf({ position }: HeldPosition): OrderBody {
   const seat = position.sunriseMarginSeat ?? null;
   let sunriseSeat = 0;
   if (seat !== null) sunriseSeat = seat.endsWith('#2') ? 2 : ISOLATED;
@@ -149,21 +152,37 @@ function targetOf(position: HeldPosition): OrderBody {
 }
 
 /**
- * An exit that waits for its price: of a position held, or of the entry it is sent with. Imperial
- * writes the size of the first at once and refuses it without one, whatever `closeBps` says; the
- * second takes the size its entry opens.
+ * How much an order that rests closes. Imperial writes its size at once and refuses it without one,
+ * whatever `closeBps` says. A part goes by its dollars alone, which stay the same coins: a share would
+ * be taken of what other exits leave.
  */
-export function exitBody(place: OrderPlace, exit: ImperialExit, held?: HeldPosition): OrderBody {
+const restingSize = ({ whole: all, sizeUsd }: ClosedPart): OrderBody => ({
+  sizeUsd: dollars(sizeUsd),
+  ...(all ? { closeBps: WHOLE_BPS } : {}),
+});
+
+/** Of the position its entry opens: all of it. */
+const OF_ITS_ENTRY: OrderBody = { sizeUsd: 0, closeBps: WHOLE_BPS };
+
+/**
+ * An exit that waits for its price: of a position held (`held`), or of the entry it is sent with. This
+ * one closes all its entry opens, or, where the entry adds to a position (`added`), its coins alone.
+ */
+export function exitBody(
+  place: OrderPlace,
+  exit: ImperialExit,
+  { held, added }: { readonly held?: HeldPosition; readonly added?: ClosedPart | undefined } = {},
+): OrderBody {
   const { kind, side, trigger, price } = exit;
   const profit = kind === 'take-profit';
   // A long takes its profit above and stops below; a short the other way round.
   const above = profit === (side === 'sell');
+  const part = held?.part ?? added;
   return bodyOf(place, {
     action: CLOSE,
     orderType: TRIGGER,
     side: closes(side),
-    sizeUsd: held === undefined ? 0 : dollars(held.sizeUsd),
-    closeBps: WHOLE_BPS,
+    ...(part === undefined ? OF_ITS_ENTRY : restingSize(part)),
     collateralAmount: 0,
     marketPrice: dollars(trigger),
     triggerPrice: whole(toUnits(trigger, PRICE_PLACES, 'down')),
@@ -204,8 +223,7 @@ export function trailingBody(
     action: CLOSE,
     orderType: TRAILING,
     side: closes(side),
-    sizeUsd: dollars(held.sizeUsd),
-    closeBps: WHOLE_BPS,
+    ...restingSize(held.part),
     collateralAmount: 0,
     marketPrice: 0,
     triggerPrice: whole(toUnits(now.mark, PRICE_PLACES, 'down')),
@@ -220,16 +238,16 @@ export function trailingBody(
   });
 }
 
-/** All of a position at market. Its size and margin go along: without them Imperial finds it too small to close. */
+/** A position, or a part of it, at market. Size and margin go along: without them Imperial finds it too small to close. */
 export function closeBody(place: OrderPlace, close: ImperialClose, now: MarketNow, held: HeldPosition): OrderBody {
+  const { bps, sizeUsd, collateralUsd } = held.part;
   return bodyOf(place, {
     action: CLOSE,
     orderType: MARKET,
     side: closes(close.side),
-    sizeUsd: dollars(held.sizeUsd),
-    closeBps: WHOLE_BPS,
-    // Losses may have eaten all of it: that must not stop the close.
-    collateralAmount: compareDecimals(held.collateralUsd, ZERO) > 0 ? dollars(held.collateralUsd) : 0,
+    sizeUsd: dollars(sizeUsd),
+    closeBps: bps,
+    collateralAmount: dollars(collateralUsd),
     marketPrice: whole(toUnits(now.mark, USD_PLACES, 'down')),
     triggerPrice: 0,
     triggerCondition: 0,

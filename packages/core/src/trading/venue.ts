@@ -78,7 +78,10 @@ export interface VenueCancelRequest {
 }
 
 /** One of our orders as far as we know it, to find it on the venue. */
-export type OrderToFind = Pick<Order, 'id' | 'intent' | 'venueOrderId' | 'sendBy'>;
+export type OrderToFind = Pick<Order, 'id' | 'intent' | 'venueOrderId' | 'sendBy'> & {
+  /** Ids of the venue known to be of other orders of ours: where an order is told by what it is, never its own. */
+  readonly taken?: ReadonlySet<string> | undefined;
+};
 
 /**
  * The venue's answer for one item of a sent action, in the order sent: an order resting or filled; a

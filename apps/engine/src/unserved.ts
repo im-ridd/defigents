@@ -80,20 +80,18 @@ export async function unservedBy(
 }
 
 /**
- * How much to close for what is missing: never more than is held, all of it where the venue only
- * closes whole positions. A part under the venue's smallest order becomes that order, unless it is
- * mere rounding: then nothing is.
+ * How much to close for what is missing, never more than is held. A part under the venue's smallest
+ * order becomes that order, unless it is mere rounding: then nothing is.
  */
 export function sizeToClose(
   instrument: Instrument,
   positionSize: DecimalString,
   missing: DecimalString,
   mark: DecimalString,
-  whole: boolean,
 ): DecimalString | null {
   const held = wholePosition(instrument, positionSize);
   if (held === null || compareDecimals(missing, ZERO) <= 0) return null;
-  if (whole || compareDecimals(missing, held) >= 0) return held;
+  if (compareDecimals(missing, held) >= 0) return held;
   const { minNotional, lot } = instrument;
   const value = notionalOf(missing, mark);
   if (compareDecimals(value, minNotional) >= 0) return roundSize(instrument, missing);

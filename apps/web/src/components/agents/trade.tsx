@@ -19,6 +19,7 @@ import { combinedPosition, heldLeverage, startLeverage, type CombinedPosition } 
 import {
   coinOf,
   estimateTicket,
+  goesAgainst,
   sizeFromCoins,
   sizeFromValue,
   ticketFrame,
@@ -132,7 +133,19 @@ function MarketSelect({
 }
 
 /** What the leverage is for: one per market, so with a position open it is that position's too. */
-function LeverageHint({ value, held, coin }: Readonly<{ value: number; held: number; coin: string }>): JSX.Element {
+function LeverageHint({
+  value,
+  held,
+  coin,
+  perOrder,
+}: Readonly<{ value: number; held: number; coin: string; perOrder: boolean }>): JSX.Element {
+  if (perOrder && value !== held) {
+    return (
+      <span className="mt-1 block text-xs text-zinc-500">
+        For this order alone: its margin is added to that of your {coin} position, now at about {held}x.
+      </span>
+    );
+  }
   return value === held ? (
     <span className="mt-1 block text-xs text-zinc-500">The same as your open {coin} position.</span>
   ) : (
@@ -148,6 +161,7 @@ function LeverageField({
   max,
   held,
   coin,
+  perOrder,
   onChange,
 }: Readonly<{
   value: number;
@@ -156,6 +170,8 @@ function LeverageField({
   /** That of the position open on the market; null without one. */
   held: number | null;
   coin: string;
+  /** Each order keeps its own (`PerpVenue.leveragePerOrder`). */
+  perOrder: boolean;
   onChange: (leverage: number) => void;
 }>): JSX.Element {
   return (
@@ -178,7 +194,7 @@ function LeverageField({
       <span className="mt-1 block text-xs text-zinc-500">
         Isolated margin, {min > 1 ? `from ${String(min)}x ` : ''}up to {max}x on this market.
       </span>
-      {held === null ? null : <LeverageHint value={value} held={held} coin={coin} />}
+      {held === null ? null : <LeverageHint value={value} held={held} coin={coin} perOrder={perOrder} />}
     </label>
   );
 }
@@ -429,16 +445,27 @@ function leverageOf(
   return { value: chosen ?? startLeverage(position, DEFAULT_LEVERAGE, market.maxLeverage), min, held };
 }
 
+/** The position the order adds to: none where an order against it would open a second one, which the ticket refuses. */
+function joinedBy(
+  form: FormState,
+  position: VenuePositionView | undefined,
+  nets: boolean,
+): VenuePositionView | undefined {
+  return !nets && goesAgainst(form, position) ? undefined : position;
+}
+
 /** The position held with the order in it; null without one, or without a size and a price. */
 function withOrder(
   position: VenuePositionView | undefined,
   draft: TicketDraft,
   frame: ExitFrame | null,
   maxLeverage: number,
+  ownMargin: boolean,
 ): CombinedPosition | null {
   if (position === undefined || frame === null) return null;
   const { long, from, size } = frame;
-  return combinedPosition(position, { long, from, size: size ?? 0, leverage: draft.leverage }, maxLeverage);
+  const order = { long, from, size: size ?? 0, leverage: draft.leverage, ownMargin };
+  return combinedPosition(position, order, maxLeverage);
 }
 
 /**
@@ -500,16 +527,12 @@ export function TradeSheet({
   const leverage = leverageOf(form.leverage, position, market, venue.leverageOnlyUp);
   const draft = draftOf(form, size, leverage.value);
   const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
-  const funds =
-    free === null
-      ? undefined
-      : { free, position, leverageOnlyUp: venue.leverageOnlyUp, wholePositions: venue.wholePositions };
+  const funds = free === null ? undefined : { free, position, leverageOnlyUp: venue.leverageOnlyUp, nets: venue.nets };
   const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional, funds);
   const frame = ticketFrame(draft, market);
   const outcome = frame === null ? null : ticketOutcome(draft, frame, market.maxLeverage);
-  // Where one order opens a position nothing is added to it: the ticket says so instead.
-  const joined = venue.wholePositions ? undefined : position;
-  const combined = withOrder(joined, draft, frame, market.maxLeverage);
+  const joined = joinedBy(form, position, venue.nets);
+  const combined = withOrder(joined, draft, frame, market.maxLeverage, venue.leveragePerOrder);
   const submit = (): void => {
     const body = frame === null ? null : bodyOf(form, draft, frame);
     if (body === null) return;
@@ -570,7 +593,7 @@ export function TradeSheet({
             }}
           />
         </div>
-        {form.type === 'limit' ? <PriceFields form={form} postOnly={!venue.wholePositions} onChange={patch} /> : null}
+        {form.type === 'limit' ? <PriceFields form={form} postOnly={venue.bookLimits} onChange={patch} /> : null}
         <SizeField
           form={form}
           leverage={leverage.value}
@@ -582,6 +605,7 @@ export function TradeSheet({
           {...leverage}
           max={market.maxLeverage}
           coin={coin}
+          perOrder={venue.leveragePerOrder}
           onChange={(chosen) => {
             patch({ leverage: chosen });
           }}
@@ -589,7 +613,6 @@ export function TradeSheet({
         <ExitFields
           venueName={venue.name}
           coin={coin}
-          whole={venue.wholePositions}
           frame={frame}
           draft={form.exits}
           onChange={(change) => {

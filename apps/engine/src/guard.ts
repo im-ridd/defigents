@@ -71,13 +71,11 @@ export class LiquidationGuardian {
 
   async #plan(view: GuardView, positions: readonly VenuePositionRecord[], now: Date): Promise<Planned[]> {
     const plan: Planned[] = [];
-    // Where a position is closed whole, a reduction closes it all.
-    const guard = this.#deps.info.wholePositions ? { ...view.guard, reducePercent: 100 } : view.guard;
     for (const position of positions) {
       const instrument = await this.#deps.instruments.get(position.market);
       if (!instrument) continue;
       const step = guardStep(
-        guard,
+        view.guard,
         {
           now,
           instrument,

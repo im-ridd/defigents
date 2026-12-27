@@ -5,7 +5,8 @@ import type { TicketDraft } from './trade.ts';
 /**
  * What an order makes of the position already open on its market. A perp DEX holds one position per
  * market: an order the same way adds to it at the average price, one the other way takes from it, and
- * opens the rest beyond it. Its leverage is one too: the last order's. Estimates, before fees and funding.
+ * opens the rest beyond it. Its leverage is one too, the last order's, but where each order keeps its
+ * own (`ownMargin`). Estimates, before fees and funding.
  */
 
 export interface CombinedPosition {
@@ -24,6 +25,8 @@ interface NewOrder {
   from: number;
   size: number;
   leverage: number;
+  /** Its margin is added to the position's, which keeps its own (`PerpVenue.leveragePerOrder`). */
+  ownMargin?: boolean;
 }
 
 /** Coins without the noise of binary fractions: 0.1 + 0.2 is 0.3. */
@@ -57,13 +60,13 @@ function liquidationWith(
   { size, entry }: { size: number; entry: number },
   maxLeverage: number,
 ): number | null {
-  const { long, leverage } = order;
+  const { long, leverage, ownMargin = false } = order;
   const held = heldLeverage(position) ?? leverage;
   const told = Number(position.liquidationPrice ?? 0);
   const before = told > 0 ? told : rawLiquidation(long, Number(position.entryPrice), held, maxLeverage);
   const added = rawLiquidation(long, order.from, leverage, maxLeverage);
   const kept = (before * Number(position.size) + added * order.size) / size;
-  if (held === leverage) return positive(kept);
+  if (held === leverage || ownMargin) return positive(kept);
   const counted = rawLiquidation(long, entry, leverage, maxLeverage);
   return positive(long ? Math.max(kept, counted) : Math.min(kept, counted));
 }
@@ -125,13 +128,16 @@ export function sharesOfTicket(
 
 /**
  * How much of the position the exits close once the order is in it. Exits keep the size they were set
- * for: those held do not grow with the position, and the order's cover only its own part.
+ * for: those held do not grow with the position, and the order's cover only its own part. Where one
+ * for all of the position does grow (`PerpVenue.exitsGrow`), it still closes everything.
  */
 export function sharesTogether(
-  held: { size: number; closed: ClosedShares },
+  held: { size: number; closed: ClosedShares; grows?: { target: boolean; stop: boolean } },
   added: { size: number; closed: ClosedShares },
 ): ClosedShares {
   const share = (kind: keyof ClosedShares): number =>
-    Math.round((held.closed[kind] * held.size + added.closed[kind] * added.size) / (held.size + added.size));
+    held.grows?.[kind] === true
+      ? 100
+      : Math.round((held.closed[kind] * held.size + added.closed[kind] * added.size) / (held.size + added.size));
   return { target: share('target'), stop: share('stop') };
 }

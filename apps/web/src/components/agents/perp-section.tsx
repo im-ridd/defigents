@@ -493,7 +493,7 @@ export function PerpSection({
         emergency={emergency}
         canReduce={canReduce}
         onDisable={disable}
-        positionActions={{ close: closePosition, exits: openExits, whole: venue.wholePositions }}
+        positionActions={{ close: closePosition, exits: openExits, limits: venue.bookLimits }}
         orderActions={orderActions}
       />
       <CardSheets

@@ -1,4 +1,4 @@
-import { decimal, type DecimalString } from '../decimal.ts';
+import type { DecimalString } from '../decimal.ts';
 import { compareDecimals } from '../decimal-math.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import { HYPERLIQUID } from '../smart-money/model.ts';
@@ -41,10 +41,12 @@ export interface TradingVenue {
    */
   readonly accountMoves: 'signed' | 'transaction';
   /**
-   * One order at a time opens a position on a market, and closing means closing all of it: no share
-   * of a position is closed, and nothing is added to one (Imperial).
+   * An order against an open position takes from it. Elsewhere (Imperial) it would open a second one
+   * next to it: such an order is refused, and only closing makes a position smaller.
    */
-  readonly wholePositions: boolean;
+  readonly nets: boolean;
+  /** Limit orders may be post-only, and may close a position. Elsewhere (Imperial) they only open one. */
+  readonly bookLimits: boolean;
 }
 
 export const HYPERLIQUID_VENUE: TradingVenue = {
@@ -55,7 +57,8 @@ export const HYPERLIQUID_VENUE: TradingVenue = {
   openingCap: null,
   botModes: ['paper', 'live'],
   accountMoves: 'signed',
-  wholePositions: false,
+  nets: true,
+  bookLimits: true,
 };
 
 export const PACIFICA_VENUE: TradingVenue = {
@@ -67,7 +70,8 @@ export const PACIFICA_VENUE: TradingVenue = {
   openingCap: null,
   botModes: ['paper'],
   accountMoves: 'signed',
-  wholePositions: false,
+  nets: true,
+  bookLimits: true,
 };
 
 export const IMPERIAL_VENUE: TradingVenue = {
@@ -75,11 +79,12 @@ export const IMPERIAL_VENUE: TradingVenue = {
   slug: 'imperial',
   name: 'Imperial',
   accountFamily: 'solana',
-  // Until the first real orders were found again after they were sent (ADR 0057); its smallest is 15.
-  openingCap: decimal('20'),
+  // It was 20 USDC until every real order sent from here was found again (2026-12-27, ADR 0057).
+  openingCap: null,
   botModes: [],
   accountMoves: 'transaction',
-  wholePositions: true,
+  nets: false,
+  bookLimits: false,
 };
 
 export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE, IMPERIAL_VENUE];

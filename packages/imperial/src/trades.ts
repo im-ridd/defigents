@@ -68,6 +68,12 @@ export function fillsOf(trades: readonly RawTrade[]): VenueFillRecord[] {
     .sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
+/** Those of orders at market alone: a stop that fires at the same moment is told apart by its address. */
+export function fillsAtMarket(trades: readonly RawTrade[]): VenueFillRecord[] {
+  const own = trades.map((trade) => ({ ...trade, actions: trade.actions.filter((a) => !a.orderPda) }));
+  return fillsOf(own).filter((f) => f.kind === 'trade');
+}
+
 /** The coins of a position, that Imperial gives as its value at the entry price. */
 export function coinsOf(
   { sizeUsd, entryPrice }: Pick<RawPosition, 'sizeUsd' | 'entryPrice'>,

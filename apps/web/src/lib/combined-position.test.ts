@@ -46,6 +46,11 @@ describe('an order on a market with a position open', () => {
     expect(lower).toBeGreaterThan(Number(priceOf(true, 145, 2)));
   });
 
+  it('keeps the margin of each part where the leverage is of the order alone', () => {
+    const own = combinedPosition(held, { ...order, leverage: 10, ownMargin: true }, MAX)?.liquidation;
+    expect(own).toBeCloseTo((Number(priceOf(true, 150, 5)) + Number(priceOf(true, 140, 10))) / 2);
+  });
+
   it('has no liquidation for a long at 1x, and no figures without an entry', () => {
     const safe = { ...held, leverage: '1', liquidationPrice: null };
     expect(combinedPosition(safe, { ...order, leverage: 1 }, MAX)?.liquidation).toBeNull();
@@ -92,6 +97,11 @@ describe('what the exits close once the order is in', () => {
       target: 0,
       stop: 75,
     });
+  });
+
+  it('covers what is added with an exit that grows', () => {
+    const grown = { size: 0.1, closed: all, grows: { target: false, stop: true } };
+    expect(sharesTogether(grown, { size: 0.1, closed: none })).toEqual({ target: 50, stop: 100 });
   });
 
   it('counts a trailing stop for the whole order, unless it waits for a price', () => {

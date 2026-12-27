@@ -41,14 +41,14 @@ function Outcome({ pnl }: Readonly<{ pnl: number | null }>): JSX.Element | null 
 export function ClosePosition({
   position,
   market,
-  whole,
+  limits,
   onClose,
   onDone,
 }: Readonly<{
   position: VenuePositionView;
   market: VenueMarketView | undefined;
-  /** The venue only closes all of it, at the market. */
-  whole: boolean;
+  /** It can also close at a limit that waits. */
+  limits: boolean;
   onClose: (choice: CloseChoice) => Promise<void>;
   /** Closes the panel: done, or changed one's mind. */
   onDone: () => void;
@@ -77,7 +77,7 @@ export function ClosePosition({
   };
   return (
     <div className="space-y-3 border-t border-zinc-800 pt-3">
-      {whole ? null : (
+      {limits ? (
         <Toggle
           label="Close at"
           options={TYPES}
@@ -88,7 +88,7 @@ export function ClosePosition({
           }}
           className="w-fit"
         />
-      )}
+      ) : null}
       {type === 'limit' ? (
         <Field
           label="Limit price (USD)"
@@ -101,26 +101,22 @@ export function ClosePosition({
           hint="It waits for this price or better. Take profits and stops stay on meanwhile."
         />
       ) : null}
-      {whole ? null : (
-        <>
-          <ShareButtons
-            label="Share to close"
-            all="All"
-            pressed={(share) => typed === String(share)}
-            onPick={(share) => {
-              setTyped(String(share));
-            }}
-          />
-          <Field
-            label="Share to close (%)"
-            inputMode="numeric"
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.target.value);
-            }}
-          />
-        </>
-      )}
+      <ShareButtons
+        label="Share to close"
+        all="All"
+        pressed={(share) => typed === String(share)}
+        onPick={(share) => {
+          setTyped(String(share));
+        }}
+      />
+      <Field
+        label="Share to close (%)"
+        inputMode="numeric"
+        value={typed}
+        onChange={(event) => {
+          setTyped(event.target.value);
+        }}
+      />
       <Outcome pnl={priced && part !== null ? pnlAt(position.side, position.entryPrice, price, part) : null} />
       {percent !== null && percent < 100 ? (
         <p className="text-xs text-zinc-500">

@@ -4,7 +4,6 @@ import {
   decimal,
   divideDecimals,
   IMPERIAL,
-  isAboutSize,
   negateDecimal,
   roundDecimal,
   subtractDecimals,
@@ -37,10 +36,12 @@ import {
   ImperialAction,
   orderActionsOf,
   type ImperialClose,
+  type ImperialEntry,
   type OrderAction,
 } from './actions.ts';
-import { TRAILING_ORDER, type ImperialApi, type RawFunding, type RawOrder, type RawPosition } from './api.ts';
+import { TRAILING_ORDER, type ImperialApi, type RawFunding, type RawOrder } from './api.ts';
 import type { ImperialChain } from './chain.ts';
+import { closedPart, withAdded, type ClosedPart } from './closed-part.ts';
 import type { ImperialExchange, SignIn } from './exchange.ts';
 import { instrumentsOf, marketOf, marketOfAddress } from './markets.ts';
 import { OrderLookup, SEND_WINDOW_MS } from './order-lookup.ts';
@@ -51,11 +52,12 @@ import {
   entryBody,
   exitBody,
   trailingBody,
+  type HeldPosition,
   type MarketNow,
   type OrderBody,
   type OrderPlace,
 } from './requests.ts';
-import { coinsOf, fillsOf, sideOf } from './trades.ts';
+import { fillsOf, sideOf } from './trades.ts';
 import { fromUnits, PRICE_PLACES, USD_PLACES } from './units.ts';
 
 /**
@@ -201,53 +203,58 @@ export class ImperialVenue implements VenueAdapter {
     if (action.type !== 'open') {
       return [orderOutcome(service, await send(ORDERS, await this.#closing(place, action)))];
     }
-    const entry = entryBody(place, action.entry, await this.#now(place.symbol));
+    const now = await this.#reading(() => this.#marketNow(place.symbol));
+    const entry = entryBody(place, action.entry, now);
     if (action.exits.length === 0) return [orderOutcome(service, await send(ORDERS, entry))];
-    const closeOrders = action.exits.map((exit) => exitBody(place, exit));
+    const added = await this.#added(place, action.entry, now);
+    const closeOrders = action.exits.map((exit) => exitBody(place, exit, { added }));
     return batchOutcomes(service, await send(BATCH, { entry, closeOrders }));
   }
 
   async #closing(place: OrderPlace, action: ClosingAction): Promise<OrderBody> {
     switch (action.type) {
       case 'protect':
-        return exitBody(place, action.exit, (await this.#held(place, action.exit)).position);
+        return exitBody(place, action.exit, { held: (await this.#held(place, action.exit)).held });
       case 'trail': {
-        const { position, now } = await this.#held(place, action.trailing);
-        return trailingBody(place, action.trailing, now, position);
+        const { held, now } = await this.#held(place, action.trailing);
+        return trailingBody(place, action.trailing, now, held);
       }
       case 'close': {
-        const { position, now } = await this.#held(place, action.close);
-        return closeBody(place, action.close, now, position);
+        const { held, now } = await this.#held(place, action.close);
+        return closeBody(place, action.close, now, held);
       }
     }
   }
 
-  /**
-   * The position an order closes, whole: refused when it holds more coins than were allowed to be
-   * sold, by more than an entry in dollars explains.
-   */
+  /** What the exits of an entry close where it adds to a position; undefined where it opens one. */
+  async #added(
+    { wallet, symbol }: OrderPlace,
+    { kind, side, size, price }: ImperialEntry,
+    { mark, sizeDecimals }: MarketNow,
+  ): Promise<ClosedPart | undefined> {
+    const positions = await this.#reading(() => this.#api.positions(wallet));
+    const held = positions.find((p) => p.asset === symbol && sideOf(p.side, true) === side);
+    if (held === undefined) return undefined;
+    const joined = withAdded(held, { size, price: kind === 'limit' ? price : mark }, sizeDecimals);
+    return closedPart(joined, size, sizeDecimals);
+  }
+
+  /** The position an order closes, and how much of it: never more coins than were allowed to be sold. */
   async #held(
     place: OrderPlace,
     order: Pick<ImperialClose, 'side' | 'size'>,
-  ): Promise<{ readonly position: RawPosition; readonly now: MarketNow }> {
+  ): Promise<{ readonly held: HeldPosition; readonly now: MarketNow }> {
     const { positions, now } = await this.#reading(async () => ({
       positions: await this.#api.positions(place.wallet),
       now: await this.#marketNow(place.symbol),
     }));
-    const held = positions.filter((p) => p.asset === place.symbol && sideOf(p.side, false) === order.side);
-    const [position, ...others] = held;
+    const mine = positions.filter((p) => p.asset === place.symbol && sideOf(p.side, false) === order.side);
+    const [position, ...others] = mine;
     if (position === undefined) throw new VenueRefusedError('rejected', 'there is no such position to close');
-    const { sizeDecimals } = now;
-    const coins = coinsOf(position, sizeDecimals);
-    const larger = compareDecimals(coins, order.size) > 0 && !isAboutSize(coins, order.size);
-    if (others.length > 0 || larger) {
-      throw new VenueRefusedError('rejected', 'the position is larger than the order: nothing was sent');
+    if (others.length > 0) {
+      throw new VenueRefusedError('rejected', 'there are two such positions: close one on Imperial first');
     }
-    return { position, now };
-  }
-
-  #now(symbol: string): Promise<MarketNow> {
-    return this.#reading(() => this.#marketNow(symbol));
+    return { held: { position, part: closedPart(position, order.size, now.sizeDecimals) }, now };
   }
 
   async #marketNow(symbol: string): Promise<MarketNow> {

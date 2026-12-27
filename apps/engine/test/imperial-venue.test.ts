@@ -23,9 +23,8 @@ import { sizeToClose } from '../src/unserved.ts';
 import { BTC_PERP, d, FakeVenue, harness, marketBuy, REF, stopSell, T0, type Harness } from './fakes.ts';
 
 /**
- * The engine on a venue like Imperial (ADR 0057): one order opens a position and closing is closing all
- * of it, orders have no id of ours, an answer may say that nobody knows, a stop may trigger and close
- * nothing.
+ * The engine on a venue like Imperial (ADR 0057): an order against a position would open a second one,
+ * orders have no id of ours, an answer may say that nobody knows, a stop may trigger and close nothing.
  */
 
 const SOLANA = 'SysvarC1ock11111111111111111111111111111111';
@@ -75,6 +74,7 @@ function setup() {
 }
 
 const buy = (size = '0.001'): OrderIntent => marketBuy(size, '101000', HERE);
+const sell = (): OrderIntent => ({ ...buy(), side: 'sell', type: { kind: 'market', worstPrice: d('99000') } });
 const stop = (trigger = '95000'): OrderIntent => ({ ...stopSell('0.001', trigger, '90000'), ...HERE });
 const hold = (h: Harness, ...positions: VenuePositionRecord[]): void => {
   h.store.held = positions;
@@ -86,30 +86,46 @@ const at = (h: Harness, ms: number, price: string): void => {
   h.prices.ticks([{ market: MARKET, kind: 'mark', price: d(price), at: later(ms) }]);
 };
 
-describe('OrderSender where one order opens a position', () => {
-  it('sends the leverage with the order, and refuses a second position or a second entry on the market', async () => {
+describe('OrderSender where an order against a position opens a second one', () => {
+  it('sends the leverage with the order, adds to a position, and refuses the other way', async () => {
     const h = setup();
     h.store.add(buy(), { leverage: 5 });
     await h.sender.sendPending();
     expect(h.venue.asked.map((o) => o.leverage)).toEqual([5]);
 
-    const second = h.store.add(buy(), { leverage: 5 });
+    const second = h.store.add(buy(), { leverage: 10 });
+    const against = h.store.add(sell(), { leverage: 5 });
     await h.sender.sendPending();
-    expect(h.store.get(second).order).toMatchObject({
-      status: 'rejected',
-      reason: 'another order is already opening a position on this market',
-    });
+    expect(h.store.status(second)).toBe('open');
+    expect(h.venue.asked.map((o) => o.leverage)).toEqual([5, 10]);
+    const refused = { status: 'rejected', reason: 'it would open a second position on this market, against yours' };
+    expect(h.store.get(against).order).toMatchObject(refused);
 
     const held = setup();
     hold(held, HELD);
-    const entry = held.store.add(buy(), { leverage: 5 });
-    const close = held.store.add({ ...buy(), side: 'sell', reduceOnly: true, type: stop().type });
+    const adding = held.store.add(buy(), { leverage: 5 });
+    const other = held.store.add(sell(), { leverage: 5 });
+    const close = held.store.add({ ...stop(), size: d('0.0005') });
     await held.sender.sendPending();
-    expect(held.store.get(entry).order).toMatchObject({
-      status: 'rejected',
-      reason: 'a position is already open on this market',
-    });
+    expect(held.store.status(adding)).toBe('open');
+    expect(held.store.get(other).order).toMatchObject(refused);
     expect(held.store.status(close)).toBe('open');
+  });
+
+  it('waits for the answer to an entry before another one like it leaves', async () => {
+    const h = setup();
+    h.venue.onSubmit = () => {
+      throw new Error('timeout');
+    };
+    const lost = h.store.add(buy(), { leverage: 5 });
+    await h.sender.sendPending();
+    expect(h.store.status(lost)).toBe('unknown');
+    const next = h.store.add(buy(), { leverage: 5 });
+    await h.sender.sendPending();
+    expect(h.store.get(next).order).toMatchObject({
+      status: 'rejected',
+      reason: 'the order before it on this market has no answer yet',
+    });
   });
 
   it("looks up an item the venue cannot tell about, and cancels by the venue's own id", async () => {
@@ -170,12 +186,34 @@ describe('Reconciler where an order at market is told only by its trade', () => 
   });
 });
 
-describe('LiquidationGuardian where a position is closed whole', () => {
-  it('closes all of it', async () => {
+describe('Reconciler with two orders that look the same', () => {
+  it('looks one up without the ids of the others', async () => {
+    const h = setup();
+    hold(h, HELD);
+    const [known, lost] = ['order-1', null].map((venueOrderId) =>
+      h.store.add(
+        { ...buy(), type: { kind: 'limit', price: d('90000'), timeInForce: 'gtc' } },
+        { leverage: 5, order: { status: venueOrderId === null ? 'unknown' : 'open', venueOrderId }, submittedAt: T0 },
+      ),
+    );
+    const asked = new Map<string, readonly string[]>();
+    h.venue.findOrder = (_account, { id, taken }) => {
+      asked.set(id, [...(taken ?? [])]);
+      return Promise.resolve(null);
+    };
+    h.at(later(5000));
+    await h.reconciler.run();
+    expect(asked.get(lost ?? '')).toEqual(['order-1']);
+    expect(asked.get(known ?? '')).toEqual([]);
+  });
+});
+
+describe('LiquidationGuardian on it', () => {
+  it('closes the share asked, as elsewhere', async () => {
     const h = setup();
     hold(h, { ...HELD, size: d('0.01'), entryPrice: d('120000'), liquidationPrice: d('98000') });
     expect(await new LiquidationGuardian(h.deps, REF).run()).toBe(true);
-    expect(h.store.byOrigin('guard').map((o) => o.order.intent.size)).toEqual(['0.01']);
+    expect(h.store.byOrigin('guard').map((o) => o.order.intent.size)).toEqual(['0.0025']);
   });
 });
 
@@ -339,13 +377,12 @@ describe('StopWatch with a trailing stop for a part of the position (2026-12-27,
 });
 
 describe('sizeToClose', () => {
-  const size = (missing: string, held = '-0.00175', whole = false): string | null =>
-    sizeToClose(BTC_PERP, d(held), d(missing), d('50000'), whole);
+  const size = (missing: string, held = '-0.00175'): string | null =>
+    sizeToClose(BTC_PERP, d(held), d(missing), d('50000'));
 
-  it('closes what is missing, never more than is held, and all of it where parts do not exist', () => {
+  it('closes what is missing, never more than is held', () => {
     expect(size('0.00051')).toBe('0.00051');
     expect(size('0.01')).toBe('0.00175');
-    expect(size('0.0002', '0.00175', true)).toBe('0.00175');
     expect(size('0')).toBeNull();
     expect(size('0.001', '0')).toBeNull();
   });

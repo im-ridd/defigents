@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   closedShares,
   closeShare,
+  growing,
   linkedExits,
   openedBy,
   partOf,
@@ -59,6 +60,50 @@ function order(over: Partial<TradeOrderView>): TradeOrderView {
     ...over,
   };
 }
+
+describe('exits for all of a position where they also close what is added (Imperial)', () => {
+  const market = 'venue:imperial/perp:BTC';
+  const at = (minute: number): string => `2026-12-27T10:${String(minute).padStart(2, '0')}:00.000Z`;
+  const here = (over: Partial<TradeOrderView>): TradeOrderView => order({ market, triggerPrice: '90000', ...over });
+  const entry = (minute: number, size: string): TradeOrderView =>
+    here({
+      type: 'market',
+      side: 'buy',
+      reduceOnly: false,
+      status: 'filled',
+      size,
+      filled: size,
+      createdAt: at(minute),
+    });
+  const held = { ...long, market, size: '0.003' };
+  const first = entry(0, '0.002');
+  const added = entry(5, '0.001');
+
+  it('counts a stop set for all there was, and not one for a part', () => {
+    const whole = here({ size: '0.002', createdAt: at(1) });
+    const exits = linkedExits(held, [added, whole, first]);
+    expect(exits).toMatchObject([{ size: '0.003', share: 100, grows: true }]);
+    expect(growing(exits)).toEqual({ target: false, stop: true });
+    const part = here({ size: '0.001', createdAt: at(1) });
+    expect(linkedExits(held, [added, part, first])).toMatchObject([{ size: '0.001', share: 33, grows: false }]);
+  });
+
+  it('counts back what was closed since, the exits sent with an order that adds, and a break-even stop', () => {
+    // A half stop, then a third closed: it is not for all because it now has the size of what is left.
+    const closed = here({ type: 'market', status: 'filled', size: '0.001', filled: '0.001', createdAt: at(4) });
+    const half = here({ size: '0.0015', createdAt: at(1) });
+    expect(linkedExits({ ...held, size: '0.0015' }, [closed, half])).toMatchObject([{ grows: false }]);
+    const withAdded = here({ size: '0.001', createdAt: at(5), parentId: added.id });
+    expect(linkedExits(held, [withAdded, added, first])).toMatchObject([{ size: '0.001', grows: false }]);
+    const breakeven = here({ type: 'breakeven', size: '0.002', createdAt: at(1) });
+    expect(linkedExits(held, [added, breakeven, first])).toMatchObject([{ grows: false }]);
+  });
+
+  it('keeps every exit at its size on the other venues', () => {
+    const orders = [added, here({ size: '0.002', createdAt: at(1) }), first].map((o) => ({ ...o, market: BTC }));
+    expect(linkedExits({ ...held, market: BTC }, orders)).toMatchObject([{ size: '0.002', share: 67, grows: false }]);
+  });
+});
 
 describe('position figures (3-10)', () => {
   it('reads the gain on the margin as Hyperliquid does', () => {

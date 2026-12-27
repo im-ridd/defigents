@@ -145,8 +145,7 @@ export function GuardSheet({
       <div className="space-y-4">
         <p className="text-sm text-zinc-400">
           The engine watches every position of this wallet on {venue.name}. Near the liquidation price it alerts you on
-          Telegram, then closes {venue.wholePositions ? 'the position' : 'part of the position'} with a reduce-only
-          market order.
+          Telegram, then closes part of the position with a reduce-only market order.
         </p>
         <label className="flex items-center gap-2 text-sm text-zinc-200">
           <input
@@ -177,17 +176,15 @@ export function GuardSheet({
             patch({ reduce });
           }}
         />
-        {venue.wholePositions ? null : (
-          <PercentField
-            label="Close each time (% of the position)"
-            value={draft.share}
-            hint="Between 10% and 100%; at least the venue's smallest order."
-            disabled={off}
-            onChange={(share) => {
-              patch({ share });
-            }}
-          />
-        )}
+        <PercentField
+          label="Close each time (% of the position)"
+          value={draft.share}
+          hint="Between 10% and 100%; at least the venue's smallest order."
+          disabled={off}
+          onChange={(share) => {
+            patch({ share });
+          }}
+        />
         {'problem' in checked ? <Alert tone="warning">{checked.problem}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button className="w-full" busy={busy} disabled={'problem' in checked} onClick={save}>

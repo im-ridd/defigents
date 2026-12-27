@@ -7,6 +7,7 @@ import {
   multiplyDecimals,
   negateDecimal,
   goesOnFirst,
+  opensAgainst,
   replacementStep,
   riskRefusals,
   riskRefusalText,
@@ -304,18 +305,27 @@ export class OrderSender {
     return { ok: false, reason: `Refused: ${riskRefusalText(refusals)}` };
   }
 
-  /** Where one order opens a position (`TradingVenue.wholePositions`): what is in the way of another. */
+  /**
+   * What is in the way of an entry: where orders do not net (`TradingVenue.nets`), a position or an
+   * entry the other way; where they have no ids of ours, an entry like it not yet answered for, for
+   * the two could not be told apart.
+   */
   async #taken(account: VenueAccountState, { order }: StoredOrder): Promise<string | undefined> {
-    const { info, store } = this.#deps;
-    const { market, reduceOnly } = order.intent;
-    if (!info.wholePositions || reduceOnly) return undefined;
-    if (account.positions.some((p) => p.market === market)) return 'a position is already open on this market';
+    const { info, store, venue } = this.#deps;
+    const { market, side, reduceOnly } = order.intent;
+    if (reduceOnly || (info.nets && venue.features.clientIds)) return undefined;
     const live = await store.liveOrders(this.#ref, scopeOf(this.#deps));
-    const other = live.some(({ order: o }) => {
-      const opens = o.intent.market === market && !o.intent.reduceOnly;
-      return opens && o.id !== order.id && o.status !== 'pending';
-    });
-    return other ? 'another order is already opening a position on this market' : undefined;
+    const entries = live
+      .map((o) => o.order)
+      .filter((o) => o.id !== order.id && o.status !== 'pending' && o.intent.market === market && !o.intent.reduceOnly);
+    const positions = account.positions.filter((p) => p.market === market);
+    const others = [
+      ...positions.map((p) => (p.size.startsWith('-') ? 'sell' : 'buy')),
+      ...entries.map((o) => o.intent.side),
+    ];
+    if (opensAgainst(info, side, others)) return 'it would open a second position on this market, against yours';
+    const unanswered = entries.some((o) => o.status === 'submitted' || o.status === 'unknown');
+    return unanswered && !venue.features.clientIds ? 'the order before it on this market has no answer yet' : undefined;
   }
 
   async #refusals(

@@ -13,8 +13,8 @@ import { Decimal } from './reader.ts';
 
 /**
  * Orders and cancels as the signer judges them (ADR 0057). Imperial takes none signed: these are
- * ours, and `requests.ts` writes Imperial's own requests from what the signer allowed. A position is
- * opened by one order and closed whole, so exits and closes are always for all of it.
+ * ours, and `requests.ts` writes Imperial's own requests from what the signer allowed. Exits sent with
+ * an entry close all it opens; exits and closes of a position held may be for a part of it.
  */
 
 export const IMPERIAL_FEATURES: VenueFeatures = {
@@ -121,7 +121,7 @@ function attached(entry: VenueOrderRequest, exits: readonly VenueOrderRequest[])
       throw unsupported('take profits and stops go after their entry, as reduce-only triggers');
     }
     if (compareDecimals(size, entry.intent.size) !== 0) {
-      throw unsupported('on Imperial a take profit or a stop closes the whole position');
+      throw unsupported('a take profit or a stop sent with its entry closes all of it');
     }
     if (kinds.has(type.trigger)) throw unsupported('an entry takes one take profit and one stop with it');
     kinds.add(type.trigger);

@@ -569,7 +569,7 @@ export {
   type TicketExit,
   type TicketOptions,
 } from './trading/exit-plan.ts';
-export { checkWholeClose, checkWholeExits, checkWholeTicket } from './trading/whole-position.ts';
+export { checkVenueClose, checkVenueTicket, opensAgainst } from './trading/venue-rules.ts';
 export { goesOnFirst, movedEntry, movedExit, replacementStep, stopsToTakeOff } from './trading/move.ts';
 export {
   BREAKEVEN_OFFSET_BPS,

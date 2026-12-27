@@ -120,8 +120,8 @@ export interface TicketFunds {
   position: Pick<VenuePositionView, 'side' | 'size' | 'leverage'> | undefined;
   /** The venue does not lower the leverage of an open position (`PerpVenue.leverageOnlyUp`). */
   leverageOnlyUp: boolean;
-  /** One order opens a position there, and nothing is added to it (`PerpVenue.wholePositions`). */
-  wholePositions: boolean;
+  /** An order against the position takes from it (`PerpVenue.nets`). */
+  nets: boolean;
 }
 
 /** The leverage is under that of the position held, where it can only go up. */
@@ -129,6 +129,14 @@ function leverageProblem(leverage: number, { position, leverageOnlyUp }: TicketF
   const held = Number(position?.leverage ?? 0);
   if (!leverageOnlyUp || leverage >= held) return undefined;
   return `With this position open the leverage can only go up: choose at least ${String(held)}x`;
+}
+
+/** The order is the other way of the position held. */
+export function goesAgainst(
+  { side }: Pick<TicketDraft, 'side'>,
+  position: Pick<VenuePositionView, 'side'> | undefined,
+): boolean {
+  return position !== undefined && (position.side === 'long') !== (side === 'buy');
 }
 
 /**
@@ -141,15 +149,14 @@ export function marginNeeded(
   position: Pick<VenuePositionView, 'side' | 'size'> | undefined,
 ): number {
   const size = Number(draft.size);
-  const against = position !== undefined && (position.side === 'long') !== (draft.side === 'buy');
-  const closing = against ? Math.min(Number(position.size), size) : 0;
+  const closing = position !== undefined && goesAgainst(draft, position) ? Math.min(Number(position.size), size) : 0;
   return ((size - closing) * estimate.price) / Math.max(draft.leverage, 1);
 }
 
 /** What the account cannot do for the order: its margin, or its leverage with the position held. */
 function fundsProblem(draft: TicketDraft, estimate: TicketEstimate, funds: TicketFunds): string | undefined {
-  if (funds.wholePositions && funds.position !== undefined) {
-    return 'A position is already open on this market: here one order opens it, and nothing is added to it';
+  if (!funds.nets && goesAgainst(draft, funds.position)) {
+    return 'This would open a second position, against the one open on this market: close that one, or part of it, instead';
   }
   const margin = marginNeeded(draft, estimate, funds.position);
   if (margin > Number(funds.free)) {

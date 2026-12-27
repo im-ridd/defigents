@@ -93,7 +93,7 @@ function StopWarning({ stop }: Readonly<{ stop: number }>): JSX.Element | null {
 }
 
 /** The share a new exit starts with: what the ones set now leave, or everything. */
-const leftOf = (closed: number, whole: boolean): number => (closed < 100 && !whole ? 100 - closed : 100);
+const leftOf = (closed: number): number => (closed < 100 ? 100 - closed : 100);
 
 /** The position in one line: its size, where it started, the price now. */
 function PositionLine({
@@ -135,8 +135,7 @@ export function ExitsSheet({
   const coin = coinOf(position.market);
   const exits = linkedExits(position, orders);
   const closed = closedShares(position, exits);
-  const whole = venue.wholePositions;
-  const draft = typed ?? emptyExits(leftOf(closed.target, whole), leftOf(closed.stop, whole));
+  const draft = typed ?? emptyExits(leftOf(closed.target), leftOf(closed.stop));
   const frame = positionFrame(position, market);
   const checked =
     frame === null ? { problem: 'This market has no price right now' } : exitsOf(draft, frame, new Date());
@@ -177,7 +176,6 @@ export function ExitsSheet({
           <h3 className="text-xs font-medium tracking-wide text-zinc-500 uppercase">Add</h3>
           <ExitFields
             venueName={venue.name}
-            whole={whole}
             coin={coin}
             frame={frame}
             covered={closed.stop}

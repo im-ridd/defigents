@@ -125,6 +125,10 @@ function withIdsOf(ours: OurOrders, orders: Iterable<Order>): OurOrders {
   return { ids: ours.ids, byVenueId };
 }
 
+/** The venue ids known to be of any order of ours but this one. */
+const idsOfOthers = (id: string, { byVenueId }: OurOrders): ReadonlySet<string> =>
+  new Set([...byVenueId].flatMap(([venueOrderId, owner]) => (owner === id ? [] : [venueOrderId])));
+
 /** What the lookups found out. */
 interface LookedUp {
   /** An order goes on under another id, or got its first: what was left out may be its. */
@@ -243,7 +247,7 @@ export class Reconciler {
       return result;
     };
     let result = compared(read.ours);
-    const { renumbered, lost } = await this.#lookUp(address, result.lookups, updated, conflicts);
+    const { renumbered, lost } = await this.#lookUp(address, result.lookups, updated, read.ours, conflicts);
     if (renumbered) result = compared(withIdsOf(read.ours, updated.values()));
     // Told before they are written as over: after that nobody would look for them again.
     await this.#tellLost(lost, stored);
@@ -291,6 +295,7 @@ export class Reconciler {
     address: string,
     ids: readonly string[],
     updated: Map<string, Order>,
+    ours: OurOrders,
     conflicts: TradeEvent[],
   ): Promise<LookedUp> {
     const { venue } = this.#deps;
@@ -301,7 +306,9 @@ export class Reconciler {
       const order = updated.get(id);
       // Its last fill has just been read: nothing more to know.
       if (!order || isFinalStatus(order.status)) continue;
-      const events = eventsOfLookup(order, await venue.findOrder(address, order), this.#deps.now(), graceMs);
+      const taken = idsOfOthers(id, withIdsOf(ours, updated.values()));
+      const view = await venue.findOrder(address, { ...order, taken });
+      const events = eventsOfLookup(order, view, this.#deps.now(), graceMs);
       const after = applyAll(order, events, conflicts);
       updated.set(id, after);
       const identified = order.venueOrderId === null && after.venueOrderId !== null;

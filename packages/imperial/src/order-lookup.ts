@@ -12,14 +12,14 @@ import {
 import type { Clock } from '@defigents/providers';
 import { TRAILING_ORDER, type ImperialApi, type RawPastOrder } from './api.ts';
 import { marketOfAddress } from './markets.ts';
-import { fillsOf, sideOf } from './trades.ts';
+import { fillsAtMarket, sideOf } from './trades.ts';
 import { fromUnits, PRICE_PLACES, USD_PLACES } from './units.ts';
 
 /**
  * Finding one of our orders on Imperial (ADR 0057), which takes no ids of ours. Once it told us an
- * order's own, that one; before, what the order is and when it left: one order at a time opens a
- * position, and exits name its price, so no two of ours look the same. An order at market never
- * rests: only its trade tells.
+ * order's own, that one; before, what the order is and when it left, leaving out what is known to be
+ * of our other orders (`taken`): two may look the same. An order at market never rests: only its
+ * trade tells.
  */
 
 /** How long an order may take to leave: the permission's window (`SEND_WINDOW_MS`). */
@@ -110,7 +110,7 @@ export class OrderLookup {
     const row =
       order.venueOrderId === null
         ? (await this.#api.pastOrders(account, Math.floor(from / 1000))).find(
-            (r) => r.createdAt * 1000 >= from && isLike(r, order),
+            (r) => r.createdAt * 1000 >= from && !order.taken?.has(r.orderPda) && isLike(r, order),
           )
         : await this.#api.order(order.venueOrderId);
     return row ? this.#viewOf(row, order) : this.#notListed(order);
@@ -146,7 +146,7 @@ export class OrderLookup {
 
   async #atMarket(account: string, order: OrderToFind): Promise<VenueOrderView | null> {
     const from = leftAt(order, this.#clock.now());
-    const trades = fillsOf(await this.#api.trades(account, Math.floor(from / 1000))).filter((f) => f.kind === 'trade');
+    const trades = fillsAtMarket(await this.#api.trades(account, Math.floor(from / 1000)));
     const own =
       trades.find((f) => f.venueOrderId === order.venueOrderId) ?? trades.find((f) => this.#couldBe(f, order, from));
     if (own === undefined) return this.#notListed(order);
@@ -161,9 +161,10 @@ export class OrderLookup {
   }
 
   /** A trade at market of the same market and side, no larger than about ours, done when the order was. */
-  #couldBe(fill: VenueFillRecord, { intent }: OrderToFind, from: number): boolean {
+  #couldBe(fill: VenueFillRecord, { intent, taken }: OrderToFind, from: number): boolean {
     const at = fill.at.getTime();
     return (
+      !taken?.has(fill.venueOrderId) &&
       fill.market === intent.market &&
       fill.side === intent.side &&
       (compareDecimals(fill.size, intent.size) <= 0 || isAboutSize(fill.size, intent.size)) &&

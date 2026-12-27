@@ -2,7 +2,7 @@ import type { TradeOrderView, VenuePositionView } from '@defigents/api-contract'
 import type { JSX } from 'react';
 import { sharesOfTicket, sharesTogether, type ClosedShares, type CombinedPosition } from '@/lib/combined-position.ts';
 import { formatAmount, formatPrice } from '@/lib/format.ts';
-import { closedShares, linkedExits } from '@/lib/position.ts';
+import { closedShares, growing, linkedExits } from '@/lib/position.ts';
 import type { TicketOutcome } from '@/lib/ticket-outcome.ts';
 import { coinOf, type TicketDraft } from '@/lib/trade.ts';
 
@@ -31,6 +31,12 @@ function CoverNote({ shares }: Readonly<{ shares: ClosedShares }>): JSX.Element 
       position afterwards.
     </p>
   );
+}
+
+/** Which of the exits held also close what the order adds. */
+function grownExits({ target, stop }: Readonly<{ target: boolean; stop: boolean }>): string {
+  if (target && stop) return 'take profit and stop';
+  return target ? 'take profit' : 'stop';
 }
 
 function Row({ label, value, now }: Readonly<{ label: string; value: string; now: string }>): JSX.Element {
@@ -62,13 +68,15 @@ export function CombinedBlock({
 }>): JSX.Element | null {
   if (!position || !combined || !outcome) return null;
   const coin = coinOf(position.market);
-  const shares =
-    combined.change === 'added'
-      ? sharesTogether(
-          { size: Number(position.size), closed: closedShares(position, linkedExits(position, orders)) },
-          { size: Number(draft.size), closed: sharesOfTicket(outcome, draft.exits) },
-        )
-      : null;
+  const exits = linkedExits(position, orders);
+  const grows = growing(exits);
+  const added = combined.change === 'added';
+  const shares = added
+    ? sharesTogether(
+        { size: Number(position.size), closed: closedShares(position, exits), grows },
+        { size: Number(draft.size), closed: sharesOfTicket(outcome, draft.exits) },
+      )
+    : null;
   return (
     <div className="rounded-lg bg-zinc-950/60 px-3 py-2 text-sm">
       <p className="text-xs text-zinc-400">{CHANGE[combined.change]}</p>
@@ -88,6 +96,11 @@ export function CombinedBlock({
           />
         </dl>
       )}
+      {added && (grows.target || grows.stop) ? (
+        <p className="mt-2 text-xs text-zinc-400">
+          The {grownExits(grows)} you set for all of the position will close this order too.
+        </p>
+      ) : null}
       {shares === null ? null : <CoverNote shares={shares} />}
     </div>
   );

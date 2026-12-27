@@ -1,6 +1,7 @@
 import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
 import { isPositive } from './decimal-text.ts';
 import type { ExitFrame } from './exit-draft.ts';
+import { venueOfMarket } from './venues.ts';
 import { groupOrders, isLive, isMovable, liquidationDistance, waitedEntry, waitingPrice } from './trade.ts';
 
 /**
@@ -21,6 +22,8 @@ export interface LinkedExit {
   share: number;
   /** The ones before it already close everything: it has nothing left to do. */
   idle: boolean;
+  /** Set for all of the position, where that covers what is added to it later (`PerpVenue.exitsGrow`). */
+  grows: boolean;
   /** What it would give at its price, in USDC; null without a price or an entry. */
   pnl: number | null;
   /** When a close at a time fires. */
@@ -121,6 +124,23 @@ const priceOf = (order: TradeOrderView): string | null => waitingPrice(order) ??
 /** Under this share of the position nothing is left: what is over is only rounding. */
 const NOTHING_LEFT = 1e-9;
 
+/** Those the engine places when their moment comes. */
+const LATER: ReadonlySet<string> = new Set<ExitKind>(['breakeven', 'time-exit']);
+/** An exit set for this much of a position was for all of it: the rest is rounding. */
+const ALL_OF_IT = 0.995;
+
+/**
+ * Whether the venue closes the whole position with this exit, however much was added since: it was for
+ * all there was when it was set. What there was is counted back from the orders filled later. A stop or
+ * a close the engine places later is never one: it goes with the size it was asked with.
+ */
+function isForAll(position: VenuePositionView, exit: TradeOrderView, orders: readonly TradeOrderView[]): boolean {
+  if (venueOfMarket(position.market)?.exitsGrow !== true || LATER.has(exit.type)) return false;
+  const later = orders.filter((o) => o.market === position.market && o.createdAt > exit.createdAt);
+  const since = later.reduce((sum, o) => sum + (o.reduceOnly ? -Number(o.filled) : Number(o.filled)), 0);
+  return Number(exit.size) >= (Number(position.size) - since) * ALL_OF_IT;
+}
+
 /**
  * The exits in the order they come, each with what it closes at its turn: they only reduce, so none
  * closes more than the ones before it leave.
@@ -135,7 +155,9 @@ function inTurn(
   return exits.map((o): LinkedExit => {
     const price = priceOf(o);
     const idle = price !== null && left <= whole * NOTHING_LEFT;
-    const part = Math.min(Number(o.size) - Number(o.filled), idle ? whole : left);
+    const grows = isForAll(position, o, orders);
+    const asked = grows ? whole : Number(o.size) - Number(o.filled);
+    const part = Math.min(asked, idle ? whole : left);
     if (price !== null && !idle) left -= part;
     const size = String(Number(part.toPrecision(12)));
     return {
@@ -145,6 +167,7 @@ function inTurn(
       size,
       share: Math.round((part / whole) * 100),
       idle,
+      grows,
       pnl: price === null ? null : pnlAt(position.side, position.entryPrice, price, size),
       closeAt: o.closeAt,
       moving: o.replaces !== null && o.status !== 'open' && o.status !== 'partially_filled',
@@ -191,6 +214,12 @@ export function closedShares(
   exits: readonly LinkedExit[],
 ): { target: number; stop: number } {
   return { target: together(position, exits, TARGETS).share, stop: together(position, exits, STOPS).share };
+}
+
+/** Whether one of the take profits, or of the stops, also closes what is added to the position. */
+export function growing(exits: readonly LinkedExit[]): { target: boolean; stop: boolean } {
+  const some = (kinds: ReadonlySet<string>): boolean => exits.some((e) => e.grows && !e.idle && kinds.has(e.kind));
+  return { target: some(TARGETS), stop: some(STOPS) };
 }
 
 /** Risk and reward of the position as it is now. */

@@ -199,7 +199,7 @@ export class StopWatch {
     const earlier = this.#closing.get(market)?.orderIds ?? [];
     const dueStops = due.map((w) => w.stop);
     const { missing, stops } = await unservedBy(this.#deps, this.#ref, account, dueStops, earlier);
-    const size = sizeToClose(instrument, position.size, missing, mark.price, info.wholePositions);
+    const size = sizeToClose(instrument, position.size, missing, mark.price);
     if (size === null) return this.#finish(market, dueStops, earlier.length > 0 ? stops : []);
     const intent = closingIntent(instrument, position.size, size, mark.price, FLATTEN_SLIPPAGE_BPS);
     const order = newOrder(randomUUID(), intent, 'native', now);
