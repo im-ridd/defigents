@@ -25,7 +25,7 @@ const PRICE_PLACES = 12;
 const { takerFee } = FUNDING_VENUE_TERMS.hyperliquid;
 
 /** Why a position is closed. */
-export type BasketCloseReason = 'stopped' | 'ranking' | 'stop' | 'delisted';
+export type BasketCloseReason = 'stopped' | 'ranking' | 'kijun' | 'stop' | 'delisted';
 
 export interface BasketPosition {
   readonly coin: string;
@@ -41,6 +41,8 @@ export interface BasketPosition {
   base: DecimalString;
   /** ...and until when what it traded at was checked against it. */
   checkedAt: number;
+  /** A stop of its own, set when it was opened, for the trials that do not count it from a review. */
+  stop?: DecimalString;
   readonly openedAt: number;
   /** What the price made on the coins already given back. */
   realized: DecimalString;

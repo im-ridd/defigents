@@ -177,6 +177,7 @@ export {
   meanFunding,
   openCoinBaskets,
   openFundingTrials,
+  openIchimokuTrials,
   openPointsPlans,
   pointsPlan,
   postLimitProbe,

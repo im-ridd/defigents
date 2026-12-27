@@ -240,14 +240,34 @@ export {
   type BasketResult,
 } from './basket/account.ts';
 export {
-  CoinBasket,
-  newCoinBasket,
-  stopPriceOf,
+  HeldCoins,
   type BasketEvent,
   type BasketEventKind,
   type BasketQuotes,
   type BasketRate,
+  type HeldCoinsState,
+} from './basket/held.ts';
+export {
+  CoinBasket,
+  newCoinBasket,
+  stopPriceOf,
   type BasketReading,
   type BasketTarget,
   type CoinBasketState,
 } from './basket/basket.ts';
+export {
+  ICHIMOKU,
+  ICHIMOKU_CAPITAL,
+  ICHIMOKU_RULES,
+  ichimokuCandleDays,
+  parseIchimokuConfig,
+  type IchimokuConfig,
+} from './ichimoku/config.ts';
+export {
+  viewCoins,
+  type CoinView,
+  type DailyCandles,
+  type IchimokuCondition,
+  type IchimokuSide,
+} from './ichimoku/conditions.ts';
+export { IchimokuTrial, newIchimokuTrial, type DailyReading, type IchimokuState } from './ichimoku/trial.ts';

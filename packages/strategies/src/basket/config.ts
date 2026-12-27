@@ -1,4 +1,4 @@
-import { decimal } from '@defigents/core';
+import { decimal, type DecimalString } from '@defigents/core';
 import { z } from 'zod';
 import { InvalidCoinBasketError } from '../errors.ts';
 import { chosenAmount } from '../funding/config.ts';
@@ -35,12 +35,8 @@ export const BASKET_RULES = {
   perSide: 0.4,
   /** A position is closed when its price goes this much against it since the last review. */
   stop: decimal('0.5'),
-  /** What the order of a stop is filled worse than its level. */
-  stopSlippage: decimal('0.01'),
   /** The smallest order: Hyperliquid's own minimum, or this share of the money when it is more. */
   minOrder: { usdc: decimal('10'), share: decimal('0.01') },
-  /** A coin held without a price for this long, three steps, counts as closed by the venue. */
-  goneAfter: 2.5 * HOUR,
   /** How long a review waits for what could not be read, before doing without it. */
   patience: 6 * HOUR,
   /** USD traded in 24 hours under which a coin is not looked at: none that qualifies was ever below. */
@@ -56,15 +52,18 @@ export const BASKET_CAPITAL = { min: 500, max: 5000 } as const;
 const coinBasketConfigSchema = z.object({ kind: z.literal(COIN_BASKET), capital: chosenAmount }).strict();
 export type CoinBasketConfig = z.infer<typeof coinBasketConfigSchema>;
 
+/** Why a capital cannot be simulated; null when it can. */
+export function capitalRefusal(capital: DecimalString, { min, max }: { min: number; max: number }): string | null {
+  const amount = Number(capital);
+  return amount < min || amount > max ? `The capital goes from ${String(min)} to ${String(max)} USDC` : null;
+}
+
 /** Checks what the operator chose; throws with the reason in words. */
 export function parseCoinBasketConfig(input: unknown): CoinBasketConfig {
   const parsed = coinBasketConfigSchema.safeParse(input);
   if (!parsed.success) throw new InvalidCoinBasketError('Write the capital as a number of USDC, like 1000');
-  const { min, max } = BASKET_CAPITAL;
-  const capital = Number(parsed.data.capital);
-  if (capital < min || capital > max) {
-    throw new InvalidCoinBasketError(`The capital goes from ${String(min)} to ${String(max)} USDC`);
-  }
+  const refusal = capitalRefusal(parsed.data.capital, BASKET_CAPITAL);
+  if (refusal !== null) throw new InvalidCoinBasketError(refusal);
   return parsed.data;
 }
 

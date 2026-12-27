@@ -63,5 +63,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0056](0056-swap-con-indirizzo-di-deposito.md) | Swap con indirizzo di deposito: lo genera il servizio scelto e i fondi non passano mai da noi, vince chi fa arrivare di più, solo per l'operatore e senza commissione fino al parere legale | Accettato |
 | [0057](0057-accesso-a-imperial.md) | Imperial: codice d'accesso di 24 ore al massimo, solo nella memoria del motore e mai quello da 30 giorni; depositi e prelievi scritti da noi e firmati solo dal signer; una posizione si apre con un ordine e si chiude tutta; il motore chiude ciò che uno stop ha lasciato aperto | Accettato |
 | [0058](0058-trailing-della-piattaforma.md) | Trailing stop: lo tiene il DEX quando lo sa fare (Hyperliquid, Pacifica, Imperial), un ordine solo invece di tanti stop spostati; resta del motore per i bot e quando il DEX lo rifiuta o lo toglie | Accettato |
+| [0059](0059-ichimoku-su-molte-monete.md) | Ichimoku su molte monete, solo in paper: ogni notte le 30 più scambiate, si apre il primo giorno in cui valgono tutte le condizioni e si chiude oltre la Kijun, stop di sicurezza fisso; conto e letture in comune con Crowded coins | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

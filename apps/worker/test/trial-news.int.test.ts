@@ -53,6 +53,7 @@ describe('what a step of a trial tells', () => {
   it('is named as in the Lab', () => {
     expect(trialName({ kind: 'coin-basket', capital: '1000' })).toBe('Crowded coins');
     expect(trialName({ kind: 'points-plan' })).toBe('Airdrop points');
+    expect(trialName({ kind: 'ichimoku', capital: '1000' })).toBe('Ichimoku');
     expect(trialName({ objective: 'income' })).toBe('Same coin, two exchanges');
     expect(trialName({ objective: 'points' })).toBe('Same coin, for points');
   });
@@ -64,6 +65,19 @@ describe('what a step of a trial tells', () => {
     expect(news?.data.lines.slice(0, 2)).toEqual(['Reviewed', 'Opened 0']);
     expect(news?.data.more).toBe(3);
     expect(trialNews('Crowded coins', [event('started'), event('transfer')])).toBeNull();
+  });
+
+  it('leaves out the nights Ichimoku only looked at its coins', () => {
+    const reviewed = event('reviewed', 'Looked at 30 coins');
+    expect(trialNews('Ichimoku', [reviewed])).toBeNull();
+    expect(trialNews('Crowded coins', [reviewed])?.data.lines).toEqual(['Looked at 30 coins']);
+    expect(trialNews('Ichimoku', [event('closed', 'Closed X'), reviewed])?.data.lines).toEqual([
+      'Looked at 30 coins',
+      'Closed X',
+    ]);
+    expect(trialNews('Ichimoku', [reviewed, event('error', 'Could not close X')])?.data.lines).toEqual([
+      'Could not close X',
+    ]);
   });
 
   it('reaches the platform account in one message, with what was saved', async () => {

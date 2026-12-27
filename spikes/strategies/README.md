@@ -63,6 +63,19 @@ Controlli decisi dopo i risultati:
   della stessa età, con uno stop, su Hyperliquid.
 - `node src/check-options.ts`: V ai prezzi veri delle opzioni e dal 2021.
 
+## Dopo la ricerca 10: Ichimoku (2026-12-27)
+Chiesta dall'utente; regole in testa allo script, scritte prima dei risultati. Non ancora in un documento.
+- `node src/run-ichimoku.ts coins`, `majors`, `stocks`: 50 perp al giorno, BTC/ETH/SOL a 1 giorno, 4 ore e 1 ora, i 30 titoli del
+  Dow Jones del 2010 (li scarica da Yahoo).
+- `node src/run-ichimoku.ts closer years`, `neighbours`, `placebo`, `hyperliquid`: l'uscita sulla Kijun, scelta dopo i primi risultati.
+- `python -I src/check_ichimoku.py output`: la stessa versione riscritta da zero.
+- `node src/run-ichimoku.ts trial`: la prova del Lab giorno per giorno sui prezzi di Hyperliquid ([Agents 10](../../docs/piani/fase-agents-10.md)),
+  con lo stop di sicurezza: +17,0% l'anno, discesa 23,9%. `closer hyperliquid` dà +12,5% e 36,7% perché riusa il posto di una
+  posizione chiusa solo il giorno dopo; senza il limite di dieci posizioni i due conti coincidevano.
+- `node src/run-ichimoku.ts lab`: le regole dell'app (`packages/strategies/src/ichimoku`) sugli stessi dati, operazione per operazione.
+- Il 2026-12-27 il funding è passato dal valore d'ingresso a quello del giorno: i risultati detti prima erano più alti (+19,0% e +14,3%
+  su Hyperliquid; su Binance quasi uguali, +28,0% invece di +28,1%). `check_ichimoku.py` ha ancora il conto vecchio.
+
 ## Confronti (dopo le prove)
 - `node src/combine.ts paper-binance paper-hyperliquid`: ogni candidata con le strategie che ci sono già.
 - `node src/tables.ts` e `node src/second-tables.ts`: le tabelle del documento, per anno e per fase di mercato.

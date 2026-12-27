@@ -10,6 +10,7 @@ import {
   meanFunding,
   openCoinBaskets,
   openFundingTrials,
+  openIchimokuTrials,
   openPointsPlans,
   pointsPlan,
   postLimitProbe,
@@ -131,6 +132,22 @@ describe('funding trials (Agents 5)', () => {
     );
     for (const id of own) await saveFundingStep(db, id, step({ stopped: true }));
     expect(ids(await openCoinBaskets(db))).toEqual([]);
+  });
+
+  it('keeps Ichimoku apart from the others', async () => {
+    const { db } = handle;
+    const [ichimoku, basket] = [randomUUID(), randomUUID()];
+    await startFundingTrial(db, ichimoku, { kind: 'ichimoku', capital: '1000' });
+    await startFundingTrial(db, basket, { kind: 'coin-basket', capital: '1000' });
+    const own: string[] = [ichimoku, basket];
+    const ids = (rows: readonly { readonly id: string }[]): string[] =>
+      rows.map((r) => r.id).filter((id) => own.includes(id));
+    expect(ids(await openIchimokuTrials(db))).toEqual([ichimoku]);
+    expect(ids(await openCoinBaskets(db))).toEqual([basket]);
+    expect(ids(await openFundingTrials(db))).toEqual([]);
+    expect(ids(await openPointsPlans(db))).toEqual([]);
+    for (const id of own) await saveFundingStep(db, id, step({ stopped: true }));
+    expect(ids(await openIchimokuTrials(db))).toEqual([]);
   });
 
   it('keeps ten open at most', async () => {

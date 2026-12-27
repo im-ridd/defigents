@@ -49,3 +49,8 @@ export class InvalidPointsPlanError extends DomainError {
 export class InvalidCoinBasketError extends DomainError {
   readonly code = 'INVALID_COIN_BASKET';
 }
+
+/** A trial of Ichimoku cannot start as asked (ADR 0059). */
+export class InvalidIchimokuTrialError extends DomainError {
+  readonly code = 'INVALID_ICHIMOKU_TRIAL';
+}

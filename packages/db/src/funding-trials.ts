@@ -10,9 +10,9 @@ import {
 
 /**
  * The simulated funding bots (Agents 5, ADR 0045) and the funding they are judged on. Global tables:
- * read directly, written only through the functions of `defigents_strategist`. The points plans (ADR 0047)
- * and the baskets of coins (ADR 0048) are kept in the same tables and told apart by the kind their
- * configuration names; a trial names none.
+ * read directly, written only through the functions of `defigents_strategist`. The points plans (ADR 0047),
+ * the baskets of coins (ADR 0048) and Ichimoku (ADR 0059) are kept in the same tables and told apart by
+ * the kind their configuration names; a trial names none.
  */
 type Executor = Database | Transaction;
 
@@ -62,6 +62,7 @@ const kind = sql<string | null>`${fundingTrials.config}->>'kind'`;
 const isTrial = isNull(kind);
 const isPlan = eq(kind, 'points-plan');
 const isBasket = eq(kind, 'coin-basket');
+const isIchimoku = eq(kind, 'ichimoku');
 
 const openRows = (db: Executor, ofKind: SQL): Promise<FundingTrialRow[]> =>
   db
@@ -81,7 +82,7 @@ const oneRow = async (db: Executor, ofKind: SQL, id: string): Promise<FundingTri
   return row;
 };
 
-/** What any of the three was started with; undefined when there is no such trial. */
+/** What any of them was started with; undefined when there is no such trial. */
 export async function fundingTrialConfig(db: Executor, id: string): Promise<unknown> {
   const [row] = await db.select({ config: fundingTrials.config }).from(fundingTrials).where(eq(fundingTrials.id, id));
   return row?.config;
@@ -104,6 +105,9 @@ export const openCoinBaskets = (db: Executor): Promise<FundingTrialRow[]> => ope
 export const recentCoinBaskets = (db: Executor, limit: number): Promise<FundingTrialRow[]> =>
   recentRows(db, isBasket, limit);
 export const coinBasket = (db: Executor, id: string): Promise<FundingTrialRow | undefined> => oneRow(db, isBasket, id);
+
+/** And for Ichimoku on many coins. */
+export const openIchimokuTrials = (db: Executor): Promise<FundingTrialRow[]> => openRows(db, isIchimoku);
 
 export interface FundingEquityRow {
   readonly trialId: string;

@@ -65,20 +65,27 @@ function deviation(values: readonly number[]): number {
 const tradedIn = ({ open, high, low, close, volume }: MarketCandle): number =>
   (Number(volume) * (Number(open) + Number(high) + Number(low) + Number(close))) / 4;
 
-/** Undefined when the coin does not qualify: too new, too little traded, or without enough history. */
-export function profileOf(coin: string, candles: readonly MarketCandle[], monday: number): CoinProfile | undefined {
-  /** By days before the Monday: 1 is the Sunday. */
-  const days = new Map(candles.map((c) => [Math.round((monday - c.start.getTime()) / DAY), c]));
-  const { lookbackDays, minAgeDays, minReturns, minVolume, minVolatility } = BASKET_RULES;
-  const last = days.get(1);
-  if (last === undefined || Number(last.volume) === 0 || Math.max(...days.keys()) < minAgeDays) return undefined;
-  const lookback = Array.from({ length: lookbackDays }, (_, i) => lookbackDays - i);
-  const volume = median(
-    lookback.map((ago) => {
+/** The candles by how many days before `day` they began: 1 is the day before. */
+export const daysBefore = (candles: readonly MarketCandle[], day: number): ReadonlyMap<number, MarketCandle> =>
+  new Map(candles.map((c) => [Math.round((day - c.start.getTime()) / DAY), c]));
+
+/** USD traded on the median of some days, given by how long ago they were; a day without a candle traded nothing. */
+export const medianTraded = (days: ReadonlyMap<number, MarketCandle>, agos: readonly number[]): number =>
+  median(
+    agos.map((ago) => {
       const candle = days.get(ago);
       return candle === undefined ? 0 : tradedIn(candle);
     }),
   );
+
+/** Undefined when the coin does not qualify: too new, too little traded, or without enough history. */
+export function profileOf(coin: string, candles: readonly MarketCandle[], monday: number): CoinProfile | undefined {
+  const days = daysBefore(candles, monday);
+  const { lookbackDays, minAgeDays, minReturns, minVolume, minVolatility } = BASKET_RULES;
+  const last = days.get(1);
+  if (last === undefined || Number(last.volume) === 0 || Math.max(...days.keys()) < minAgeDays) return undefined;
+  const lookback = Array.from({ length: lookbackDays }, (_, i) => lookbackDays - i);
+  const volume = medianTraded(days, lookback);
   const returns = lookback.flatMap((ago) => {
     const [close, before] = [days.get(ago)?.close, days.get(ago + 1)?.close];
     return close === undefined || before === undefined ? [] : [Number(close) / Number(before) - 1];

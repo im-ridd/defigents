@@ -1,4 +1,3 @@
-import type { FundingTrialStep } from '@defigents/db';
 import type { Clock } from '@defigents/providers';
 import {
   CoinBasket,
@@ -9,9 +8,9 @@ import {
   type BasketTarget,
   type CoinBasketState,
 } from '@defigents/strategies';
-import { errorText, log } from '../log.ts';
-import { readBook, readForReview, readHeld, readQuotes, type BasketSources } from './basket-market.ts';
+import { readBook, readForReview, readQuotes, type BasketSources } from './basket-market.ts';
 import type { OpenRow } from './funding-trials.ts';
+import { closeLeaving, keepUp, OneByOne, saveStep, stepEach, type TrialSaver } from './held-coins.ts';
 
 /**
  * The simulated baskets of coins (Agents 7, ADR 0048): every hour the funding paid, the prices and the
@@ -21,10 +20,8 @@ import type { OpenRow } from './funding-trials.ts';
 
 export type OpenCoinBasket = OpenRow<CoinBasketState>;
 
-export interface CoinBasketStore {
+export interface CoinBasketStore extends TrialSaver {
   openBaskets(): Promise<OpenCoinBasket[]>;
-  /** False when the basket ended meanwhile. */
-  save(id: string, step: FundingTrialStep): Promise<boolean>;
 }
 
 export interface CoinBasketDependencies {
@@ -43,7 +40,7 @@ const NO_REVIEW: Review = { made: false, targets: [], events: [] };
 
 export class CoinBasketRunner {
   readonly #deps: CoinBasketDependencies;
-  #running: Promise<unknown> = Promise.resolve();
+  readonly #steps = new OneByOne();
 
   constructor(deps: CoinBasketDependencies) {
     this.#deps = deps;
@@ -51,45 +48,23 @@ export class CoinBasketRunner {
 
   /** Steps every open basket, one run after the other; returns how many were saved. */
   step(): Promise<number> {
-    const run = this.#running.then(() => this.#stepAll());
-    this.#running = run.catch(() => undefined);
-    return run;
+    return this.#steps.run(async () =>
+      stepEach('coin basket', await this.#deps.store.openBaskets(), (row) => this.#stepOne(row)),
+    );
   }
 
-  /** Each one on its own: one failing leaves the others, the job still fails at the end. */
-  async #stepAll(): Promise<number> {
-    const failures: unknown[] = [];
-    let saved = 0;
-    for (const row of await this.#deps.store.openBaskets()) {
-      try {
-        saved += (await this.#stepOne(row)) ? 1 : 0;
-      } catch (error) {
-        failures.push(error);
-        log.warn('coin basket failed', { id: row.id, error: errorText(error) });
-      }
-    }
-    if (failures.length > 0) throw failures[0];
-    return saved;
-  }
-
-  async #stepOne({ id, config: chosen, state: saved, stopping }: OpenCoinBasket): Promise<boolean> {
-    const { sources, store, clock } = this.#deps;
-    const config = parseCoinBasketConfig(chosen);
+  async #stepOne(row: OpenCoinBasket): Promise<boolean> {
+    const { sources, clock } = this.#deps;
+    const config = parseCoinBasketConfig(row.config);
     const quotes = await readQuotes(sources);
     const now = clock.now();
-    const state = saved ?? newCoinBasket(config, now);
+    const state = row.state ?? newCoinBasket(config, now);
     const basket = new CoinBasket(state, config);
-    basket.follow(quotes, now);
-    const held = await readHeld(sources, basket.account.positions, state.fundedHour, now);
-    basket.payFunding(held.rate, quotes, now);
-    const events = basket.stopOut(held.tapes, now);
-    if (stopping) basket.leaveAll();
-    const review = stopping ? NO_REVIEW : await this.#review(basket, quotes, now);
+    const events = await keepUp(basket, sources, quotes, now);
+    if (row.stopping) basket.leaveAll();
+    const review = row.stopping ? NO_REVIEW : await this.#review(basket, quotes, now);
     events.push(...review.events, ...(await this.#trade(basket, review)));
-    const stopped = stopping && basket.account.positions.length === 0;
-    if (stopped) events.push(basket.finish());
-    basket.measure();
-    return store.save(id, { at: new Date(clock.now()), state, equity: basket.account.equity(), stopped, events });
+    return saveStep(this.#deps, row, basket, state, events);
   }
 
   /** The review of the Monday, when it is due and everything it needs could be read. */
@@ -109,10 +84,7 @@ export class CoinBasketRunner {
   /** What has to be closed first, then the rest: the money of the one pays for the other. */
   async #trade(basket: CoinBasket, { made, targets }: Review): Promise<BasketEvent[]> {
     const { sources, clock } = this.#deps;
-    const events: BasketEvent[] = [];
-    for (const position of basket.leaving()) {
-      events.push(basket.leave(position, await readBook(sources, position.coin)));
-    }
+    const events = await closeLeaving(basket, sources);
     for (const target of targets) {
       events.push(...basket.trade(target, await readBook(sources, target.coin), clock.now()));
     }

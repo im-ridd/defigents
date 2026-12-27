@@ -14,11 +14,13 @@ import {
   type PerpTape,
 } from '@defigents/core';
 import type { FundingTrialStep } from '@defigents/db';
-import type { CoinBasketState } from '@defigents/strategies';
+import type { CoinBasketState, IchimokuState } from '@defigents/strategies';
 import type { BasketSources } from '../src/jobs/basket-market.ts';
 import type { CoinBasketStore, OpenCoinBasket } from '../src/jobs/coin-baskets.ts';
+import type { OpenRow } from '../src/jobs/funding-trials.ts';
+import type { IchimokuStore, OpenIchimokuTrial } from '../src/jobs/ichimoku.ts';
 
-/** A venue with its history and a store in memory for the steps of the simulated baskets of coins. */
+/** A venue with its history and stores in memory for the steps of the simulated trials with many coins. */
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -30,6 +32,10 @@ export type FakeRead = 'quotes' | 'books' | 'trades' | 'candles' | 'paid' | 'sig
 export class FakeCoinMarket {
   coins = Array.from({ length: 15 }, (_, i) => `C${String(i).padStart(2, '0')}`);
   readonly prices = new Map<string, number>();
+  /** What a coin closed its days at, by how many days before the last one asked; without it, 100 and 105 by turns. */
+  readonly closes = new Map<string, (ago: number) => number>();
+  /** USD traded in 24 hours, ten million without it. */
+  readonly volumes = new Map<string, string>();
   /** What each coin traded at lately, when it matters. */
   readonly trades = new Map<string, readonly PerpMinute[]>();
   /** The rate of every hour on the venue, and the one its quotes tell for the hour going on. */
@@ -68,7 +74,7 @@ export class FakeCoinMarket {
         coin,
         mark: decimal(this.#price(coin)),
         funding: decimal(this.quotedRate),
-        volume24h: decimal('10000000'),
+        volume24h: decimal(this.volumes.get(coin) ?? '10000000'),
       }));
     },
     book: async (coin): Promise<PerpBook> => {
@@ -93,7 +99,9 @@ export class FakeCoinMarket {
       const days = Math.round((to.getTime() - from.getTime()) / DAY) + 1;
       return Array.from({ length: days }, (_, i) => {
         const start = new Date(from.getTime() + i * DAY);
-        const price = decimal((start.getTime() / DAY) % 2 === 0 ? '100' : '105');
+        const closeOf = this.closes.get(perpCoin(market));
+        const byTurns = (start.getTime() / DAY) % 2 === 0 ? 100 : 105;
+        const price = decimal(String(closeOf?.(days - 1 - i) ?? byTurns));
         return { start, open: price, high: price, low: price, close: price, volume: decimal('100000') };
       });
     },
@@ -135,11 +143,16 @@ export class FakeCoinMarket {
   }
 }
 
-export class MemoryBasketStore implements CoinBasketStore {
-  readonly rows = new Map<string, OpenCoinBasket>();
+class MemoryTrialStore<State> {
+  readonly rows = new Map<string, OpenRow<State>>();
   readonly steps: (FundingTrialStep & { readonly id: string })[] = [];
+  readonly #config: unknown;
 
-  add(id: string, config: unknown = { kind: 'coin-basket', capital: '1000' }): void {
+  constructor(config: unknown) {
+    this.#config = config;
+  }
+
+  add(id: string, config: unknown = this.#config): void {
     this.rows.set(id, { id, config, stopping: false, state: null });
   }
 
@@ -153,14 +166,14 @@ export class MemoryBasketStore implements CoinBasketStore {
     return (this.steps.at(-1)?.events ?? []).map((e) => e.kind);
   }
 
-  stateOf(id: string): CoinBasketState {
+  stateOf(id: string): State {
     const state = this.rows.get(id)?.state;
     if (!state) throw new Error(`${id} has no state`);
     return state;
   }
 
   /** As the database does: what comes back is a copy, so a step that fails changes nothing. */
-  openBaskets(): Promise<OpenCoinBasket[]> {
+  protected open(): Promise<OpenRow<State>[]> {
     return Promise.resolve(structuredClone([...this.rows.values()]));
   }
 
@@ -169,8 +182,28 @@ export class MemoryBasketStore implements CoinBasketStore {
     const row = this.rows.get(id);
     if (row === undefined) return Promise.resolve(false);
     if (step.stopped) this.rows.delete(id);
-    else this.rows.set(id, { ...row, state: copy.state as CoinBasketState });
+    else this.rows.set(id, { ...row, state: copy.state as State });
     this.steps.push({ ...copy, at: step.at, id });
     return Promise.resolve(true);
+  }
+}
+
+export class MemoryBasketStore extends MemoryTrialStore<CoinBasketState> implements CoinBasketStore {
+  constructor() {
+    super({ kind: 'coin-basket', capital: '1000' });
+  }
+
+  openBaskets(): Promise<OpenCoinBasket[]> {
+    return this.open();
+  }
+}
+
+export class MemoryIchimokuStore extends MemoryTrialStore<IchimokuState> implements IchimokuStore {
+  constructor() {
+    super({ kind: 'ichimoku', capital: '1000' });
+  }
+
+  openTrials(): Promise<OpenIchimokuTrial[]> {
+    return this.open();
   }
 }

@@ -4,6 +4,7 @@ import {
   meanFunding,
   openCoinBaskets,
   openFundingTrials,
+  openIchimokuTrials,
   openPointsPlans,
   postLimitProbe,
   settleLimitProbe,
@@ -18,11 +19,13 @@ import {
   type FundingAverage,
   type FundingTrialState,
   type FundingVenue,
+  type IchimokuState,
   type LimitOutcome,
   type SavedPointsPlan,
   type PostedPair,
 } from '@defigents/strategies';
 import type { CoinBasketStore, OpenCoinBasket } from './jobs/coin-baskets.ts';
+import type { IchimokuStore, OpenIchimokuTrial } from './jobs/ichimoku.ts';
 import type { LimitProbeStore, WaitingProbe } from './jobs/limit-probes.ts';
 import type {
   FundingTrialStore,
@@ -98,6 +101,23 @@ export class PostgresCoinBasketStore implements CoinBasketStore {
 
   async openBaskets(): Promise<OpenCoinBasket[]> {
     return (await openCoinBaskets(this.#db)).map((row) => openRow<CoinBasketState>(row));
+  }
+
+  save(id: string, step: FundingTrialStep): Promise<boolean> {
+    return saveAndTellStep(this.#db, id, step);
+  }
+}
+
+/** IchimokuStore on Postgres: the same tables. */
+export class PostgresIchimokuStore implements IchimokuStore {
+  readonly #db: Database;
+
+  constructor(db: Database) {
+    this.#db = db;
+  }
+
+  async openTrials(): Promise<OpenIchimokuTrial[]> {
+    return (await openIchimokuTrials(this.#db)).map((row) => openRow<IchimokuState>(row));
   }
 
   save(id: string, step: FundingTrialStep): Promise<boolean> {

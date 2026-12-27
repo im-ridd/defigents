@@ -58,9 +58,15 @@ import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresBacktestStore } from './backtest-store.ts';
 import { runStrategyBacktest } from './jobs/backtest.ts';
 import { CoinBasketRunner } from './jobs/coin-baskets.ts';
+import { IchimokuRunner } from './jobs/ichimoku.ts';
 import { FundingTrialRunner } from './jobs/funding-trials.ts';
 import { LimitProbeRunner } from './jobs/limit-probes.ts';
-import { PostgresCoinBasketStore, PostgresFundingTrialStore, PostgresLimitProbeStore } from './funding-trial-store.ts';
+import {
+  PostgresCoinBasketStore,
+  PostgresFundingTrialStore,
+  PostgresIchimokuStore,
+  PostgresLimitProbeStore,
+} from './funding-trial-store.ts';
 import { PostgresPriceHistoryStore } from './price-history-store.ts';
 import { LiveWallets } from './jobs/live-wallets.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
@@ -115,6 +121,11 @@ const LIMIT_PROBES_INTERVAL_MS = 30 * 60_000;
  * exchanges have published what they paid at the end of the last one.
  */
 const COIN_BASKETS_SCHEDULE = '4 * * * *';
+/**
+ * When the simulated Ichimoku takes a step (Agents 10): after the baskets, whose Mondays read the same
+ * candles from the same exchange.
+ */
+const ICHIMOKU_SCHEDULE = '8 * * * *';
 /** When the swap services are asked for their quotes (ADR 0056): away from the jobs at the hour. */
 const SWAP_QUOTES_SCHEDULE = '20 * * * *';
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
@@ -352,6 +363,11 @@ async function main(): Promise<void> {
     { name: HISTORY_JOB.stepCoinBaskets, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
   await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.stepIchimoku,
+    { pattern: ICHIMOKU_SCHEDULE },
+    { name: HISTORY_JOB.stepIchimoku, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
+  await historyQueue.upsertJobScheduler(
     HISTORY_JOB.refreshCampaigns,
     { every: YIELDS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshCampaigns, opts: { removeOnComplete: true, removeOnFail: 50 } },
@@ -403,6 +419,11 @@ async function main(): Promise<void> {
     store: new PostgresCoinBasketStore(database.db),
     clock: systemClock,
   });
+  const ichimoku = new IchimokuRunner({
+    sources: services.coinBaskets,
+    store: new PostgresIchimokuStore(database.db),
+    clock: systemClock,
+  });
   const backfill = {
     store: new PostgresPriceHistoryStore(database.db),
     providers: services.priceHistory,
@@ -430,6 +451,7 @@ async function main(): Promise<void> {
       [HISTORY_JOB.stepFundingTrials]: () => fundingTrials.step(),
       [HISTORY_JOB.probeLimitOrders]: () => limitProbes.step(),
       [HISTORY_JOB.stepCoinBaskets]: () => coinBaskets.step(),
+      [HISTORY_JOB.stepIchimoku]: () => ichimoku.step(),
       [HISTORY_JOB.recordSwapQuotes]: async () =>
         swapComparison === undefined
           ? 0

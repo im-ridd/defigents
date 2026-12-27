@@ -1,14 +1,8 @@
 import { decimal, type PerpBook, type PerpMinute, type PerpQuote } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import {
-  CoinBasket,
-  newCoinBasket,
-  stopPriceOf,
-  type BasketEvent,
-  type BasketReading,
-  type CoinBasketState,
-} from './basket.ts';
+import { CoinBasket, newCoinBasket, stopPriceOf, type BasketReading, type CoinBasketState } from './basket.ts';
 import { COIN_BASKET, parseCoinBasketConfig } from './config.ts';
+import type { BasketEvent } from './held.ts';
 import type { ScoredCoin } from './ranking.ts';
 
 const HOUR = 3_600_000;
