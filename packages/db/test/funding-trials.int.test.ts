@@ -10,7 +10,9 @@ import {
   meanFunding,
   openCoinBaskets,
   openFundingTrials,
+  ichimokuTrial,
   openIchimokuTrials,
+  recentIchimokuTrials,
   openPointsPlans,
   pointsPlan,
   postLimitProbe,
@@ -143,6 +145,9 @@ describe('funding trials (Agents 5)', () => {
     const ids = (rows: readonly { readonly id: string }[]): string[] =>
       rows.map((r) => r.id).filter((id) => own.includes(id));
     expect(ids(await openIchimokuTrials(db))).toEqual([ichimoku]);
+    expect(ids(await recentIchimokuTrials(db, 50))).toEqual([ichimoku]);
+    expect(await ichimokuTrial(db, ichimoku)).toMatchObject({ status: 'running', state: null });
+    expect(await ichimokuTrial(db, basket)).toBeUndefined();
     expect(ids(await openCoinBaskets(db))).toEqual([basket]);
     expect(ids(await openFundingTrials(db))).toEqual([]);
     expect(ids(await openPointsPlans(db))).toEqual([]);

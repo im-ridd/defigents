@@ -67,3 +67,9 @@ export const ichimokuCandleDays = (day: number): { readonly from: Date; readonly
   from: new Date(day - ICHIMOKU_RULES.readDays * DAY),
   to: new Date(day - DAY),
 });
+
+/** The first midnight a trial started at a moment can open something: the one just gone while its prices last. */
+export const firstNightOf = (startedAt: number): number => {
+  const night = midnightOf(startedAt);
+  return startedAt < night + ICHIMOKU_RULES.lateAfter ? night : night + DAY;
+};

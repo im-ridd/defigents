@@ -17,6 +17,8 @@ export * from './backtests.ts';
 export * from './funding-trials.ts';
 export * from './points-plans.ts';
 export * from './coin-baskets.ts';
+export * from './held-coins.ts';
+export * from './ichimoku.ts';
 export * from './bots.ts';
 export * from './strategies.ts';
 export * from './smart-money.ts';

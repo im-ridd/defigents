@@ -13,16 +13,21 @@ import {
   fundingTrialParams,
   fundingTrialResponse,
   fundingTrialSummary,
+  ichimokuParams,
+  ichimokuResponse,
+  ichimokuSummary,
   operatorBacktestsResponse,
   operatorCoinBasketsResponse,
   operatorFundingOrdersResponse,
   operatorFundingTrialsResponse,
+  operatorIchimokuResponse,
   operatorPointsPlansResponse,
   pointsPlanParams,
   pointsPlanResponse,
   pointsPlanSummary,
   startCoinBasketBody,
   startFundingTrialBody,
+  startIchimokuBody,
   startPointsPlanBody,
   operatorBackupsResponse,
   operatorScansResponse,
@@ -42,6 +47,7 @@ import type { FundingTrialService } from '../operator/funding-trial-service.ts';
 import type { BackupService } from '../operator/backup-service.ts';
 import type { OperatorRepository } from '../operator/operator-repository.ts';
 import { operatorScans } from '../operator/operator-scans.ts';
+import type { IchimokuService } from '../operator/ichimoku-service.ts';
 import type { PointsPlanService } from '../operator/points-plan-service.ts';
 import { operatorSystem } from '../operator/operator-system.ts';
 import type { StrategyService } from '../operator/strategy-service.ts';
@@ -58,6 +64,7 @@ export interface OperatorServices {
   readonly fundingTrials: FundingTrialService;
   readonly pointsPlans: PointsPlanService;
   readonly coinBaskets: CoinBasketService;
+  readonly ichimoku: IchimokuService;
   readonly swapComparison: SwapComparisonService;
 }
 
@@ -72,6 +79,7 @@ export function operatorRoutes({
   fundingTrials,
   pointsPlans,
   coinBaskets,
+  ichimoku,
   swapComparison,
 }: OperatorServices): FastifyPluginCallbackZod {
   return (app, _options, done) => {
@@ -217,6 +225,27 @@ export function operatorRoutes({
       '/operator/coin-baskets/:id/stop',
       { schema: { tags: ['operator'], params: coinBasketParams, response: { 200: coinBasketSummary } } },
       (request) => coinBaskets.stop(requireSession(request), request.params.id),
+    );
+    // The simulated Ichimoku on many coins (Agents 10): the same.
+    app.get(
+      '/operator/ichimoku',
+      { schema: { tags: ['operator'], response: { 200: operatorIchimokuResponse } } },
+      (request) => ichimoku.overview(requireSession(request)),
+    );
+    app.post(
+      '/operator/ichimoku',
+      { schema: { tags: ['operator'], body: startIchimokuBody, response: { 200: ichimokuSummary } } },
+      (request) => ichimoku.start(requireSession(request), request.body),
+    );
+    app.get(
+      '/operator/ichimoku/:id',
+      { schema: { tags: ['operator'], params: ichimokuParams, response: { 200: ichimokuResponse } } },
+      (request) => ichimoku.trial(requireSession(request), request.params.id),
+    );
+    app.post(
+      '/operator/ichimoku/:id/stop',
+      { schema: { tags: ['operator'], params: ichimokuParams, response: { 200: ichimokuSummary } } },
+      (request) => ichimoku.stop(requireSession(request), request.params.id),
     );
     // The strategies' versions and their stages (Agents 4-8).
     app.get(

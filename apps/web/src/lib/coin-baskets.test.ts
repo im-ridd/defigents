@@ -1,7 +1,8 @@
 import type { CoinBasketSummary } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { basketCostPerThousand, coinBasketOf, firstOrders, nextRanking, yearlyFunding } from './coin-baskets.ts';
+import { coinBasketOf, firstOrders, nextRanking, yearlyFunding } from './coin-baskets.ts';
 import { formatDateTime } from './format.ts';
+import { costPerThousand } from './held-coins.ts';
 import { progressText } from './trials.ts';
 
 const MONDAY = '2026-12-28T00:00:00.000Z';
@@ -74,8 +75,8 @@ describe('a basket of coins in the Lab', () => {
     );
     expect(trial.next?.what).toBe('changes its coins');
     expect(trial.missing).toBe('21 more weeks, about 5 months.');
-    expect(basketCostPerThousand(BASKET)).toBeCloseTo(0.8);
-    expect(basketCostPerThousand(NEW)).toBeNull();
+    expect(costPerThousand(BASKET)).toBeCloseTo(0.8);
+    expect(costPerThousand(NEW)).toBeNull();
   });
 
   it('counts the stops and the Mondays without enough coins', () => {

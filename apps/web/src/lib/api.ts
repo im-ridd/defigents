@@ -108,6 +108,9 @@ import {
   pointsPlanSummary,
   coinBasketResponse,
   coinBasketSummary,
+  ichimokuResponse,
+  ichimokuSummary,
+  operatorIchimokuResponse,
   operatorCoinBasketsResponse,
   operatorStrategiesResponse,
   operatorSwapComparisonResponse,
@@ -140,6 +143,10 @@ import {
   type StartPointsPlanBody,
   type CoinBasketResponse,
   type CoinBasketSummary,
+  type IchimokuResponse,
+  type IchimokuSummary,
+  type OperatorIchimokuResponse,
+  type StartIchimokuBody,
   type OperatorCoinBasketsResponse,
   type StartCoinBasketBody,
   type OperatorBacktestsResponse,
@@ -430,6 +437,14 @@ export const api = {
     request('POST', '/operator/coin-baskets', coinBasketSummary, body),
   stopCoinBasket: (id: string): Promise<CoinBasketSummary> =>
     request('POST', `/operator/coin-baskets/${id}/stop`, coinBasketSummary, {}),
+  /** The simulated Ichimoku on many coins (Agents 10): the same. */
+  ichimoku: (): Promise<OperatorIchimokuResponse> => request('GET', '/operator/ichimoku', operatorIchimokuResponse),
+  ichimokuTrial: (id: string): Promise<IchimokuResponse> =>
+    request('GET', `/operator/ichimoku/${id}`, ichimokuResponse),
+  startIchimoku: (body: StartIchimokuBody): Promise<IchimokuSummary> =>
+    request('POST', '/operator/ichimoku', ichimokuSummary, body),
+  stopIchimoku: (id: string): Promise<IchimokuSummary> =>
+    request('POST', `/operator/ichimoku/${id}/stop`, ichimokuSummary, {}),
   /** The ways to do a swap with a deposit address (ADR 0056): quotes only. */
   swapComparison: (): Promise<OperatorSwapComparisonResponse> =>
     request('GET', '/operator/swap-comparison', operatorSwapComparisonResponse),

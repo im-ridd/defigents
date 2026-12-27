@@ -108,6 +108,10 @@ export const coinBasket = (db: Executor, id: string): Promise<FundingTrialRow | 
 
 /** And for Ichimoku on many coins. */
 export const openIchimokuTrials = (db: Executor): Promise<FundingTrialRow[]> => openRows(db, isIchimoku);
+export const recentIchimokuTrials = (db: Executor, limit: number): Promise<FundingTrialRow[]> =>
+  recentRows(db, isIchimoku, limit);
+export const ichimokuTrial = (db: Executor, id: string): Promise<FundingTrialRow | undefined> =>
+  oneRow(db, isIchimoku, id);
 
 export interface FundingEquityRow {
   readonly trialId: string;

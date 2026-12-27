@@ -9,7 +9,7 @@ import {
   type DecimalString,
   type PerpBook,
 } from '@defigents/core';
-import { bookFill, valueOfPosition } from '../basket/account.ts';
+import { bookFill, valueOfPosition, type BasketPosition } from '../basket/account.ts';
 import {
   HeldCoins,
   newHeldCoins,
@@ -19,7 +19,7 @@ import {
   type HeldCoinsState,
 } from '../basket/held.ts';
 import type { CoinView, IchimokuSide } from './conditions.ts';
-import { ICHIMOKU_RULES, midnightOf, type IchimokuConfig } from './config.ts';
+import { firstNightOf, ICHIMOKU_RULES, midnightOf, type IchimokuConfig } from './config.ts';
 
 /**
  * A trial of Ichimoku step by step (ADR 0059): every hour the funding paid, the prices and the safety
@@ -27,6 +27,7 @@ import { ICHIMOKU_RULES, midnightOf, type IchimokuConfig } from './config.ts';
  * the money that are left. Whoever runs it reads the markets and saves the state.
  */
 
+const DAY = 86_400_000;
 const ZERO = decimal('0');
 const SIZE_DIGITS = 5;
 const SIZE_DECIMALS = 8;
@@ -60,6 +61,9 @@ export const newIchimokuTrial = ({ capital }: IchimokuConfig, at: number): Ichim
   coins: [],
 });
 
+/** The price that closes a position whatever its Kijun says. */
+export const safetyStopOf = ({ stop, base }: BasketPosition): DecimalString => stop ?? base;
+
 /** Whether a day ended on the other side of the Kijun of who holds this side. */
 const isBeyondKijun = (side: IchimokuSide, { close, kijun }: CoinView): boolean =>
   side === 'long' ? close < kijun : close > kijun;
@@ -74,7 +78,7 @@ export class IchimokuTrial extends HeldCoins {
 
   /** Works on `state` in place. */
   constructor(state: IchimokuState, { capital }: IchimokuConfig) {
-    super(state, { capital, stopOf: ({ stop, base }) => stop ?? base, stopText: 'its price reached the safety stop' });
+    super(state, { capital, stopOf: safetyStopOf, stopText: 'its price reached the safety stop' });
     this.#state = state;
   }
 
@@ -83,6 +87,15 @@ export class IchimokuTrial extends HeldCoins {
     const day = midnightOf(now);
     const { reviewed } = this.#state;
     return reviewed !== null && reviewed >= day ? undefined : day;
+  }
+
+  /**
+   * The midnight of the next look, today's while it is still to do; for one that never could open anything,
+   * the first that can.
+   */
+  nextReview(now: number): number {
+    const next = this.due(now) ?? midnightOf(now) + DAY;
+    return this.#state.tradingSince === null ? Math.max(next, firstNightOf(now)) : next;
   }
 
   /** Whether enough was read to review: everything, or the rest once it waited; with a source down, never. */

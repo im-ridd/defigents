@@ -1,7 +1,7 @@
 # Agents 10 — Ichimoku su molte monete — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-27. **10-1 sviluppata lo stesso giorno**, non ancora in produzione: si avvia dalla pagina
-  della 10-2.
+- **Stato:** confermato dall'utente il 2026-12-27. **10-1 e 10-2 sviluppate lo stesso giorno**, non ancora in
+  produzione.
 - **Regole tecniche:** [ADR 0059](../adr/0059-ichimoku-su-molte-monete.md).
 - **Base:** chiesto dall'utente (un trader che conosceva lo usava sulle azioni). Simulazione in
   [`spikes/strategies`](../../spikes/strategies/README.md), sezione "Dopo la ricerca 10". La prova riusa il lavoro di
@@ -104,9 +104,12 @@ Soglie scritte prima di partire. La pagina le segnala; a fermarla è l'utente.
    rete né database. Un job suo nel worker: ogni ora prezzi, funding e stop, ogni notte le condizioni. Conto simulato e tabelle sono
    quelli di Crowded coins, che non cambia: niente migrazioni previste.
    **Finito quando** le regole dell'app, sui dati della simulazione, danno le stesse operazioni.
-2. **10-2 — Pagina e lista nel Lab.** Avvio, posizioni, curva, diario, lista del giorno, avvisi. Solo operatore, in inglese, guardata a
+2. **10-2 — Pagina e lista nel Lab.** Sviluppata il 2026-12-27, da rilasciare e avviare. Avvio, posizioni, curva, diario, lista del giorno, avvisi. Solo operatore, in inglese, guardata a
    1200 e a 390 pixel. Poi in produzione, e l'utente la avvia.
    **Finito quando** la prima notte vera è stata controllata nel diario.
+   Com'è venuta: la pagina e il servizio dell'API hanno in comune con Crowded coins cifre, posizioni e avvio, e quella pagina è
+   rimasta uguale. Ogni posizione mostra i due prezzi che la chiudono, lo stop di sicurezza e la Kijun. Avviata dopo le 06:00 UTC, la
+   prova mostra subito la lista ma apre dalla notte dopo, e la pagina lo dice.
 3. **Verifiche a 13 e a 26 settimane** dall'avvio.
 4. **Fondi veri:** solo se la prova non la boccia e l'utente vuole, con un piano suo. Servono circa 1.000 USDC su un DEX: con 100 quasi
    tutte le posizioni sarebbero sotto il minimo di 10 USDC.

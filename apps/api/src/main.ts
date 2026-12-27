@@ -31,7 +31,7 @@ import { ValkeyFlowStore } from './auth/valkey-flow-store.ts';
 import { loadConfig } from './config.ts';
 import { QueueBackground } from './operator/background.ts';
 import { QueueBacktestLauncher } from './operator/backtest-service.ts';
-import { BASKET_STEP, QueueFundingStepper } from './operator/funding-trial-service.ts';
+import { BASKET_STEP, ICHIMOKU_STEP, QueueFundingStepper } from './operator/funding-trial-service.ts';
 import { QueueSnapshotTrigger } from './portfolio/snapshot-trigger.ts';
 import { QueueWalletLookups } from './portfolio/wallet-lookups.ts';
 import { kickoffFollowed } from './smart-money/follow-kickoff.ts';
@@ -63,6 +63,7 @@ function openQueues(redis: Redis) {
   const backtestLauncher = new QueueBacktestLauncher(historyQueue);
   const fundingStepper = new QueueFundingStepper(historyQueue);
   const basketStepper = new QueueFundingStepper(historyQueue, BASKET_STEP);
+  const ichimokuStepper = new QueueFundingStepper(historyQueue, ICHIMOKU_STEP);
   const followKickoff = (): Promise<void> => kickoffFollowed(smartMoneyQueues);
   const airdropReadKickoff = async (): Promise<void> => {
     await airdropQueue.add(
@@ -121,6 +122,7 @@ function openQueues(redis: Redis) {
     backtestLauncher,
     fundingStepper,
     basketStepper,
+    ichimokuStepper,
     followKickoff,
     airdropReadKickoff,
     airdropFactsKickoff,
@@ -162,6 +164,7 @@ async function main(): Promise<void> {
           backtestLauncher: queues.backtestLauncher,
           fundingStepper: queues.fundingStepper,
           basketStepper: queues.basketStepper,
+          ichimokuStepper: queues.ichimokuStepper,
           followKickoff: queues.followKickoff,
           airdropReadKickoff: queues.airdropReadKickoff,
           airdropFactsKickoff: queues.airdropFactsKickoff,

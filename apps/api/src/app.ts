@@ -10,10 +10,13 @@ import {
   fundingTrial,
   fundingTrialCurves,
   fundingTrialLog,
+  ichimokuTrial,
   openCoinBaskets,
+  openIchimokuTrials,
   openPointsPlans,
   pointsPlan,
   recentCoinBaskets,
+  recentIchimokuTrials,
   recentFundingTrials,
   recentPointsPlans,
   recentStrategyRuns,
@@ -89,6 +92,7 @@ import type { BackgroundReads } from './operator/background.ts';
 import { BackupService, DiskBackupFolder } from './operator/backup-service.ts';
 import { BacktestService, type BacktestLauncher } from './operator/backtest-service.ts';
 import { CoinBasketService } from './operator/coin-basket-service.ts';
+import { IchimokuService } from './operator/ichimoku-service.ts';
 import { FundingTrialService, type FundingStepper } from './operator/funding-trial-service.ts';
 import { PointsPlanService } from './operator/points-plan-service.ts';
 import { StrategyResultsRepository } from './operator/strategy-results.ts';
@@ -150,6 +154,8 @@ export interface AppDeps {
   fundingStepper?: FundingStepper;
   /** The same for the simulated baskets of coins (Agents 7). */
   basketStepper?: FundingStepper;
+  /** And for the simulated Ichimoku on many coins (Agents 10). */
+  ichimokuStepper?: FundingStepper;
   /** Asks the worker to read a newly followed address now (ADR 0032); absent = next round. */
   followKickoff?: () => Promise<void>;
   /** Asks the worker to read the pending airdrop posts now (A2); absent = next round. */
@@ -525,7 +531,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
   });
-  // Trials, points plans and baskets of coins share their tables: only which rows each one sees differs.
+  // Trials, points plans, baskets of coins and Ichimoku share their tables: only which rows each one sees differs.
   const fundingRows = {
     curve: (id: string) => fundingTrialCurves(deps.db, [id]),
     log: (id: string, limit: number) => fundingTrialLog(deps.db, id, limit),
@@ -565,6 +571,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
   });
+  const ichimoku = new IchimokuService({
+    trials: {
+      ...fundingRows,
+      recent: (limit) => recentIchimokuTrials(deps.db, limit),
+      open: () => openIchimokuTrials(deps.db),
+      one: (id) => ichimokuTrial(deps.db, id),
+    },
+    stepper: deps.ichimokuStepper,
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+    ...clock,
+  });
   const swapComparison = new SwapComparisonService({
     quotes: { rounds: () => swapQuoteRounds(deps.db), summaries: () => swapQuoteSummaries(deps.db) },
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
@@ -587,6 +604,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       fundingTrials,
       pointsPlans,
       coinBaskets,
+      ichimoku,
       swapComparison,
     }),
     { prefix: '/api' },

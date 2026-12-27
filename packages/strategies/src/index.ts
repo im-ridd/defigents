@@ -259,6 +259,7 @@ export {
   ICHIMOKU,
   ICHIMOKU_CAPITAL,
   ICHIMOKU_RULES,
+  firstNightOf,
   ichimokuCandleDays,
   parseIchimokuConfig,
   type IchimokuConfig,
@@ -270,4 +271,10 @@ export {
   type IchimokuCondition,
   type IchimokuSide,
 } from './ichimoku/conditions.ts';
-export { IchimokuTrial, newIchimokuTrial, type DailyReading, type IchimokuState } from './ichimoku/trial.ts';
+export {
+  IchimokuTrial,
+  newIchimokuTrial,
+  safetyStopOf,
+  type DailyReading,
+  type IchimokuState,
+} from './ichimoku/trial.ts';

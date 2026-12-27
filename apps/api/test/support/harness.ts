@@ -60,6 +60,7 @@ export async function startApp(
     | 'walletLooker'
     | 'fundingStepper'
     | 'basketStepper'
+    | 'ichimokuStepper'
     | 'now'
     | 'sleep'
   > = {},

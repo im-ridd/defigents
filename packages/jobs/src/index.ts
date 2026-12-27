@@ -141,7 +141,7 @@ export const HISTORY_JOB = {
   stepFundingTrials: 'step-funding-trials',
   /** A step of the simulated baskets of coins: every hour, and at once after a start or a stop (Agents 7). */
   stepCoinBaskets: 'step-coin-baskets',
-  /** A step of the simulated Ichimoku on many coins: every hour (Agents 10). */
+  /** A step of the simulated Ichimoku on many coins: every hour, and at once after a start or a stop (Agents 10). */
   stepIchimoku: 'step-ichimoku',
   /** Limit orders simulated on the pairs of the funding bots (Agents 5-2). */
   probeLimitOrders: 'probe-limit-orders',
@@ -156,6 +156,10 @@ export function fundingStepJobId(trialId: string, after: 'start' | 'stop'): stri
 
 export function basketStepJobId(basketId: string, after: 'start' | 'stop'): string {
   return `coin-basket-${after}-${basketId}`;
+}
+
+export function ichimokuStepJobId(trialId: string, after: 'start' | 'stop'): string {
+  return `ichimoku-${after}-${trialId}`;
 }
 
 const isoTime = z.iso.datetime({ offset: true });

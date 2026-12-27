@@ -2,7 +2,7 @@ import { decimal, decimalFromNumber, type PerpBook, type PerpQuote } from '@defi
 import { describe, expect, it } from 'vitest';
 import type { BasketEvent } from '../basket/held.ts';
 import type { CoinView } from './conditions.ts';
-import { ICHIMOKU, ichimokuCandleDays, parseIchimokuConfig } from './config.ts';
+import { firstNightOf, ICHIMOKU, ichimokuCandleDays, parseIchimokuConfig } from './config.ts';
 import { IchimokuTrial, newIchimokuTrial, type IchimokuState } from './trial.ts';
 
 const MINUTE = 60_000;
@@ -77,7 +77,14 @@ describe('when the coins are looked at', () => {
     expect(trial.due(MIDNIGHT - HOUR)).toBe(MIDNIGHT - DAY);
     night([]);
     expect(trial.due(NOW + HOUR)).toBeUndefined();
+    expect(trial.nextReview(NOW + HOUR)).toBe(MIDNIGHT + DAY);
+    expect(trial.nextReview(MIDNIGHT + DAY + HOUR)).toBe(MIDNIGHT + DAY);
     expect(trial.due(MIDNIGHT + DAY + 9 * HOUR)).toBe(MIDNIGHT + DAY);
+  });
+
+  it('can open the night just gone in its first six hours, the next one after that', () => {
+    expect(firstNightOf(MIDNIGHT + 6 * HOUR - 1)).toBe(MIDNIGHT);
+    expect(firstNightOf(MIDNIGHT + 6 * HOUR)).toBe(MIDNIGHT + DAY);
   });
 
   it('reads two hundred days, up to yesterday', () => {

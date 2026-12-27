@@ -8,6 +8,7 @@ import { api } from '@/lib/api.ts';
 import { coinBasketOf } from '@/lib/coin-baskets.ts';
 import { formatDay } from '@/lib/format.ts';
 import { fundingTrialOf, ordersTrial } from '@/lib/funding-trials.ts';
+import { ichimokuOf } from '@/lib/ichimoku.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { pointsPlanOf } from '@/lib/points-plans.ts';
 import { strategyTrial } from '@/lib/strategy-trials.ts';
@@ -41,6 +42,17 @@ interface LabData {
   readonly forms: TrialForms | null;
 }
 
+/** What a new trial needs, once it was all read. */
+const formsOf = (
+  funding: TrialForms['funding'] | undefined,
+  baskets: TrialForms['baskets'] | undefined,
+  plans: TrialForms['plans'] | undefined,
+  ichimoku: TrialForms['ichimoku'] | undefined,
+): TrialForms | null =>
+  funding === undefined || baskets === undefined || plans === undefined || ichimoku === undefined
+    ? null
+    : { funding, baskets, plans, ichimoku };
+
 /** Everything the platform's own account has on trial, read again every half minute while it shows. */
 function useLab(tenantId: string): LabData {
   const loadBots = useCallback(() => api.bots(tenantId), [tenantId]);
@@ -50,6 +62,7 @@ function useLab(tenantId: string): LabData {
   const orders = useApiData(api.fundingOrders, cacheKey('funding-orders'));
   const plans = useApiData(api.pointsPlans, cacheKey('points-plans'));
   const baskets = useApiData(api.coinBaskets, cacheKey('coin-baskets'));
+  const ichimoku = useApiData(api.ichimoku, cacheKey('ichimoku'));
   const swaps = useApiData(api.swapComparison, cacheKey('swap-comparison'));
   const reloadBots = bots.reload;
   const reloadStrategies = strategies.reload;
@@ -57,6 +70,7 @@ function useLab(tenantId: string): LabData {
   const reloadOrders = orders.reload;
   const reloadPlans = plans.reload;
   const reloadBaskets = baskets.reload;
+  const reloadIchimoku = ichimoku.reload;
   const reloadSwaps = swaps.reload;
   const reload = useCallback(
     () =>
@@ -67,12 +81,22 @@ function useLab(tenantId: string): LabData {
         reloadOrders(),
         reloadPlans(),
         reloadBaskets(),
+        reloadIchimoku(),
         reloadSwaps(),
       ]),
-    [reloadBots, reloadStrategies, reloadFunding, reloadOrders, reloadPlans, reloadBaskets, reloadSwaps],
+    [
+      reloadBots,
+      reloadStrategies,
+      reloadFunding,
+      reloadOrders,
+      reloadPlans,
+      reloadBaskets,
+      reloadIchimoku,
+      reloadSwaps,
+    ],
   );
   usePoll(reload, POLL_MS, useContext(SectionShown));
-  const sources = [bots, strategies, funding, orders, plans, baskets, swaps];
+  const sources = [bots, strategies, funding, orders, plans, baskets, ichimoku, swaps];
   const ownBots = bots.data?.bots;
   const swapWays = swaps.data === undefined ? undefined : swapTrial(swaps.data);
   const fundingTrials = funding.data?.trials ?? [];
@@ -83,15 +107,13 @@ function useLab(tenantId: string): LabData {
       // They are tried on the pairs of the funding trials.
       ...(orders.data === undefined || fundingTrials.length === 0 ? [] : [ordersTrial(orders.data)]),
       ...(baskets.data?.baskets ?? []).map((b) => coinBasketOf(b)),
+      ...(ichimoku.data?.trials ?? []).map((t) => ichimokuOf(t)),
       ...(plans.data?.plans ?? []).map((p) => pointsPlanOf(p)),
       ...(swapWays === undefined ? [] : [swapWays]),
     ],
     loading: sources.some((s) => s.data === undefined && s.error === undefined),
     failure: sources.find((s) => s.error !== undefined)?.error,
-    forms:
-      funding.data === undefined || baskets.data === undefined || plans.data === undefined
-        ? null
-        : { funding: funding.data, baskets: baskets.data, plans: plans.data },
+    forms: formsOf(funding.data, baskets.data, plans.data, ichimoku.data),
   };
 }
 
@@ -155,7 +177,7 @@ function Group({
 
 /**
  * The Lab tab of Agents: everything the platform's own account is trying out before any real money (ADR 0044,
- * 0045, 0047, 0048), by what it is for and told in one way. Each trial opens its page.
+ * 0045, 0047, 0048, 0059), by what it is for and told in one way. Each trial opens its page.
  */
 export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const { trials, loading, failure, forms } = useLab(tenantId);

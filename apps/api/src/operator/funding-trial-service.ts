@@ -8,7 +8,7 @@ import type {
 } from '@defigents/api-contract';
 import { decimal, sumDecimals } from '@defigents/core';
 import type { FundingEquityRow, FundingEventRow, FundingTrialRow } from '@defigents/db';
-import { basketStepJobId, fundingStepJobId, HISTORY_JOB } from '@defigents/jobs';
+import { basketStepJobId, fundingStepJobId, HISTORY_JOB, ichimokuStepJobId } from '@defigents/jobs';
 import {
   FUNDING_CAPITAL,
   FUNDING_VENUE_TERMS,
@@ -51,9 +51,10 @@ interface StepJob {
   readonly name: string;
   readonly idOf: (trialId: string, after: 'start' | 'stop') => string;
 }
-/** The one of the trials and of the points plans, and the one of the baskets of coins. */
+/** The one of the trials and of the points plans, then the trials that hold many coins. */
 const FUNDING_STEP: StepJob = { name: HISTORY_JOB.stepFundingTrials, idOf: fundingStepJobId };
 export const BASKET_STEP: StepJob = { name: HISTORY_JOB.stepCoinBaskets, idOf: basketStepJobId };
+export const ICHIMOKU_STEP: StepJob = { name: HISTORY_JOB.stepIchimoku, idOf: ichimokuStepJobId };
 
 export class QueueFundingStepper implements FundingStepper {
   readonly #queue: JobQueue;
