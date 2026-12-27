@@ -137,14 +137,19 @@ export type AccountSlug = AccountVenueSlug | 'arch';
 export type MoneyVenue = Pick<
   PerpVenue,
   'name' | 'chainName' | 'withdrawal' | 'withdrawalFee' | 'depositTime' | 'withdrawalTime'
->;
+> & {
+  /** Past this a move takes longer than usual, in milliseconds; ten minutes unless said. */
+  readonly lateMs?: number;
+};
 
 const ARCH_MONEY: Omit<MoneyVenue, 'chainName'> = {
   name: 'Arch',
   withdrawal: 'request',
   withdrawalFee: '0.1',
   depositTime: null,
+  // A wallet of ours has it in a minute; of another address Arch tells it 15 to 24 minutes later.
   withdrawalTime: null,
+  lateMs: 30 * 60_000,
 };
 
 const VENUES: readonly PerpVenue[] = Object.values(PERP_VENUES);

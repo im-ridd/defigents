@@ -44,6 +44,7 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
           sentAt: agentOperations.sentAt,
           status: agentOperations.status,
           txHash: agentOperations.txHash,
+          destination: agentOperations.destination,
           finishedAt: agentOperations.finishedAt,
           evmAddress: managedWallets.evmAddress,
           solanaAddress: managedWallets.solanaAddress,
@@ -75,7 +76,8 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
         amount: BigInt(row.amount),
         sentAt: row.sentAt,
         account,
-        readers: await readersOf(tx, row.walletId, address),
+        // From Arch the USDC can go straight to another wallet (ADR 0060).
+        readers: await readersOf(tx, row.kind === 'venue-withdraw' && venue.venue === ARCH ? row.destination : address),
         claimed: await claimedBy(tx, ref.operationId, { ...row, sentAt: row.sentAt }),
         arrival: venue.accountMoves === 'transaction' && venue.venue !== ARCH ? ownArrival(row) : undefined,
       };
@@ -111,9 +113,10 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
 
   /**
    * A withdrawal ends here: also one the venue never answered about, and the transaction that paid it
-   * is now known, but from Arch, whose bridge does not tell it. A deposit keeps its own transaction. The members are told in the same transaction.
+   * is now known; Arch's bridge does not tell it, and then the arrival carries our own id. A deposit keeps its own
+   * transaction. The members are told in the same transaction.
    */
-  async arrived(ref: OperationRef, { kind, venue }: AwaitedOperation, arrival: VenueArrival): Promise<void> {
+  async arrived(ref: OperationRef, { kind }: AwaitedOperation, arrival: VenueArrival): Promise<void> {
     const now = new Date();
     await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
       const ended = await tx
@@ -121,7 +124,7 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
         .set({
           arrivedAt: arrival.at,
           status: 'confirmed',
-          ...(kind === 'venue-withdraw' && venue !== ARCH ? { txHash: arrival.key } : {}),
+          ...(kind === 'venue-withdraw' && arrival.key !== ref.operationId ? { txHash: arrival.key } : {}),
           finishedAt: sql`COALESCE(${agentOperations.finishedAt}, ${now.toISOString()}::timestamptz)`,
           updatedAt: now,
         })
@@ -188,12 +191,12 @@ function ownArrival(row: {
   return { key: txHash, at: finishedAt, amount: BigInt(amount) };
 }
 
-/** The read wallets at the managed wallet's address on the chain of the move. */
-async function readersOf(tx: Transaction, managedWalletId: string, account: string): Promise<string[]> {
+/** The read wallets, of the managed ones, at an address. */
+async function readersOf(tx: Transaction, address: string): Promise<string[]> {
   const rows = await tx
     .select({ id: wallets.id })
     .from(wallets)
-    .where(and(eq(wallets.managedWalletId, managedWalletId), eq(wallets.address, account)));
+    .where(and(isNotNull(wallets.managedWalletId), eq(wallets.address, address)));
   return rows.map((r) => r.id);
 }
 

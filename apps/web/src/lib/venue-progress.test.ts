@@ -145,6 +145,12 @@ describe('the line of money on its way to Arch or back', () => {
     expect(line(paid, MINUTE + SECOND)).toBe('done: 25 USDC from Arch arrived, less its fee of 0.1 USDC');
   });
 
+  it('gives it the half hour Arch may take to tell of a payment', () => {
+    const leaving = withdrawal({ venue: 'venue:arch', chain: base });
+    expect(line(leaving, 24 * MINUTE)).toBe('busy: 25 USDC from Arch: on its way');
+    expect(line(leaving, 31 * MINUTE)).toMatch(/^warn: .*longer than usual/);
+  });
+
   it('says that a withdrawal without an answer is still open', () => {
     const silent = withdrawal({ venue: 'venue:arch', chain: base, status: 'sent' });
     expect(line(silent, SECOND)).toMatch(/^warn: Arch did not answer about the 25 USDC to withdraw/);

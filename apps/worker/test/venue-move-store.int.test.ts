@@ -213,6 +213,13 @@ describe('PostgresVenueMoveStore', () => {
     await store.arrived(ref, move, { key: early, at: later(90), amount: 24_900_000n });
     expect(await row(early)).toMatchObject({ status: 'confirmed', txHash: null, arrivedAt: later(90) });
 
+    // Seen in the wallet itself, its transaction is known; at an address of the book there is nothing to read.
+    const seen = { tenantId, operationId: await operation(venue) };
+    await store.arrived(seen, move, { key: '0xarchpaid', at: later(95), amount: 24_900_000n });
+    expect(await row(seen.operationId)).toMatchObject({ txHash: '0xarchpaid' });
+    const outside = await operation({ ...venue, destination: `0x${'9'.repeat(40)}` });
+    expect(await store.awaiting({ tenantId, operationId: outside })).toMatchObject({ readers: [] });
+
     const given = { tenantId, operationId: await operation(venue) };
     await member.told();
     await store.returned(given, 'The bridge gave it back');

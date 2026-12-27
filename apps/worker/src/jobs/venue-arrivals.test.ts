@@ -261,7 +261,24 @@ describe('a move with Arch', () => {
     expect(t.arrived.map((a) => a.amount)).toEqual([24_900_000n]);
     // The number of the withdrawal is made from the id of the operation.
     expect(t.asked).toEqual([{ account: KEY, nonce: 2n }]);
-    expect(t.looks).toHaveLength(1);
+    expect(t.looks.map((l) => l.full)).toEqual([false, true]);
+  });
+
+  it('is over as soon as the wallet has it, long before the bridge says so', async () => {
+    const sentAt = new Date();
+    const payment = { key: '0xpaid', at: new Date(sentAt.getTime() + 30_000), amount: 24_900_000n };
+    const t = setup(leaving(sentAt), { bridge: 'pending', received: [payment] });
+    expect(await trackArrival(t.deps, round(1))).toBe('arrived');
+    expect(t.arrived).toEqual([payment]);
+  });
+
+  it('is not late before the bridge usually speaks', async () => {
+    const outside = { ...leaving(new Date()), readers: [] };
+    const t = setup(outside, { bridge: 'pending' });
+    await trackArrival(t.deps, round(59));
+    expect(t.late).toHaveLength(0);
+    await trackArrival(t.deps, round(61));
+    expect(t.late).toHaveLength(1);
   });
 
   it('is waited for while pending, and ends when it was given back or never got there', async () => {

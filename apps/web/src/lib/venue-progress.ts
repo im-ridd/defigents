@@ -100,7 +100,7 @@ function lineOf(o: AgentOperationView, venue: MoneyVenue, now: number): Omit<Sta
       text: `${venue.name} did not answer about the ${amount} to withdraw: look at the account before you ask again`,
     };
   }
-  if (elapsed(o.sentAt ?? o.createdAt, now) >= LATE_MS) {
+  if (elapsed(o.sentAt ?? o.createdAt, now) >= (venue.lateMs ?? LATE_MS)) {
     const what = deposit ? `${amount} to ${venue.name}` : `${amount} from ${venue.name}`;
     return { state: 'warn', text: `${what}: taking longer than usual, the app keeps looking for it` };
   }

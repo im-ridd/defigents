@@ -20,8 +20,9 @@ lo si dice in chat, senza riprovare più volte.
 ## 2b. Arch: entrare e uscire
 Un wallet creato nell'app con la frase, pagina del wallet → *Perp* → *Arch*.
 - [x] **Enable:** fatto il 2026-12-27. Conto salvato, e Arch ha mandato 0,001 ARCH da solo, più di quanto serve per prelevare.
-- [ ] **Versare 20 USDC** su Base o Arbitrum all'indirizzo mostrato, da un'app esterna: da un wallet dell'app servono 24 ore di attesa.
-- [ ] **Prelevare 10 USDC** verso il wallet stesso: ne devono arrivare 9,90. I 10 che restano servono per la prova degli ordini.
+- [x] **Versamento di 11 USDC da un'app esterna:** fatto il 2026-12-27, accreditato.
+- [x] **Prelievo di 11 USDC** verso il wallet stesso, su Arbitrum: fatto il 2026-12-27, arrivati 10,90 in mezzo minuto. La riga *on its way* restava
+      però accesa per una ventina di minuti: corretto lo stesso giorno, da rivedere al prossimo prelievo.
 - [ ] Facoltativo, dal giorno dopo: un prelievo verso un indirizzo della rubrica.
 
 ## 3. Swap con un prezzo

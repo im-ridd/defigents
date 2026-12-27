@@ -76,6 +76,10 @@ risponde, l'esito si cerca sulla chain con il numero del prelievo: non si paga d
 risulta fallito e i dollari sono ancora su Arch.
 
 Il primo prelievo apre anche il conto aUSD del wallet: una transazione in più, una volta sola. Se il secondo fallisce, i dollari restano nel wallet su Arch e l'app propone di riprovare.
+**Quando è arrivato:** il ponte paga in meno di un minuto, ma sulla chain di Arch lo segna solo 15-24 minuti dopo (il primo prelievo vero, e altri 6
+pubblici, il 2026-12-27). L'app guarda quindi prima il wallet che riceve, se è nostro. Per un indirizzo della rubrica vale solo il segno del ponte: la riga
+può restare fino a mezz'ora.
+
 **Minimo 10 USDC, costo 0,10.** Esempio: con 100 USDC ne arrivano 99,90; con 8 USDC non si può uscire finché non se ne aggiungono.
 
 ### 6. ARCH per prelevare

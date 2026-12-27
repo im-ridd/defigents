@@ -96,8 +96,8 @@ tre errori che la documentazione non faceva prevedere.
 ### 9-6 — Arch nell'app (confermata il 2026-12-27)
 [ADR 0060](../adr/0060-arch-nell-app.md), accettato dall'utente il 2026-12-27, in tre blocchi:
 - **9-6a, conto e denaro: in produzione dal 2026-12-27 (20:40 UTC).** *Enable* riuscito, con l'ARCH arrivato da solo. Nella pagina del wallet c'è *Arch* fra gli exchange: *Enable*, versamento
-  da cinque reti, prelievo verso il wallet o un indirizzo della rubrica, saldo. Si chiude quando l'utente ha versato 20 USDC e ne ha ripresi una parte.
-- **9-6b, ordini.** Dopo la prova della 9-6a.
+  da cinque reti, prelievo verso il wallet o un indirizzo della rubrica, saldo. **Provata con soldi veri lo stesso giorno:** 11 USDC versati da fuori, 11 prelevati, 10,90 arrivati in mezzo minuto.
+- **9-6b, ordini.** Il prossimo blocco. Il conto su Arch ora è vuoto: per la prova degli ordini servirà un nuovo versamento.
 - **9-6c, correzioni** dopo i primi ordini veri, e tetto di 20 USDC tolto.
 
 Un terzo tipo di indirizzo nei wallet, il deposito in USDC dal ponte di Arch, gli ordini. **Nessun limite al denaro sul conto** (l'utente,

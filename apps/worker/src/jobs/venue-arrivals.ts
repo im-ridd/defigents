@@ -36,7 +36,7 @@ export interface AwaitedOperation extends AwaitedMove {
   readonly asset: AssetId;
   /** The wallet's account on the venue: its address on that chain, or its own key on Arch. */
   readonly account: string;
-  /** The read wallets of that address. */
+  /** The read wallets of the address on that chain the USDC leaves from, or comes to; none for an address of the book. */
   readonly readers: readonly string[];
   /**
    * Known already: on some venues (Imperial) the wallet's own transaction moves the USDC from one side
@@ -87,6 +87,9 @@ const RARE_LOOK_MS = 5 * 60_000;
 /** About four hours in all; past them the move stays as it is. */
 const MAX_LOOKS = CLOSE_LOOKS + 45;
 
+/** Arch's bridge marks a withdrawal as paid 15 to 24 minutes after it (6 of them, 2026-12-27): not late before this. */
+const ARCH_LATE_LOOK = CLOSE_LOOKS + 2;
+
 /** A transaction on Arch is good for seconds: one it does not know after this long never got there. */
 const ARCH_LOST_AFTER_MS = 10 * 60_000;
 
@@ -117,12 +120,15 @@ export async function trackArrival(
     return 'returned';
   }
   const round = request.round + 1;
-  if (round === CLOSE_LOOKS) await deps.moves.late(ref);
+  if (round === lateLook(move)) await deps.moves.late(ref);
   if (round < MAX_LOOKS) {
     await deps.scheduleArrival({ ...request, round }, seen.soon ? LOOK_SOON_MS : arrivalDelay(round));
   }
   return 'awaited';
 }
+
+const lateLook = ({ venue, kind }: AwaitedOperation): number =>
+  venue === ARCH && kind === 'venue-withdraw' ? ARCH_LATE_LOOK : CLOSE_LOOKS;
 
 interface Seen {
   readonly arrival?: VenueArrival | undefined;
@@ -186,11 +192,14 @@ async function paid(deps: VenueArrivalDeps, ref: OperationRef, move: AwaitedOper
 }
 
 /**
- * Arch's bridge keeps each withdrawal under a number of ours, and says there whether it paid: also when
- * the money went to another address. It does not say with which transaction.
+ * Arch's bridge pays in less than a minute, but marks the withdrawal as paid much later: a wallet of ours
+ * is looked at first. Its mark, kept under a number of ours, tells of the money sent to other addresses,
+ * and of the one that never left; it does not say with which transaction it paid.
  */
-async function paidByBridge({ arch }: VenueArrivalDeps, ref: OperationRef, move: AwaitedOperation): Promise<Seen> {
-  const state = await arch.withdrawal(move.account, archWithdrawalNonce(ref.operationId));
+async function paidByBridge(deps: VenueArrivalDeps, ref: OperationRef, move: AwaitedOperation): Promise<Seen> {
+  const seen = await paid(deps, ref, move);
+  if (seen.arrival) return seen;
+  const state = await deps.arch.withdrawal(move.account, archWithdrawalNonce(ref.operationId));
   const now = new Date();
   if (state === 'paid') {
     return { arrival: { key: ref.operationId, at: now, amount: move.amount - ARCH_WITHDRAWAL_FEE }, soon: false };
@@ -201,7 +210,7 @@ async function paidByBridge({ arch }: VenueArrivalDeps, ref: OperationRef, move:
   if (state === 'missing' && now.getTime() - move.sentAt.getTime() > ARCH_LOST_AFTER_MS) {
     return { returned: 'Arch never received this withdrawal: the USDC is still in your wallet there', soon: false };
   }
-  return { soon: false };
+  return seen;
 }
 
 /** The wallet and its account on the venue are read whole: the money is counted once, where it is now. */
