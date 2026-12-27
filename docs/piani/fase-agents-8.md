@@ -186,7 +186,7 @@ Ogni blocco si chiude con i controlli del progetto verdi, un commit e, con l'ok 
    signer li conta già così.
 5. **Margine isolato** di partenza, come su Hyperliquid.
 6. **Bot dopo il primo live su Hyperliquid**, con i segnali di Hyperliquid.
-7. **Codice invito dell'utente:** solo per gli altri utenti dell'app, non sul suo wallet. Oggi l'app non ne collega nessuno. Si aggiunge
+7. **Codice invito dell'utente:** solo per gli altri utenti dell'app, non sul suo wallet. Oggi l'app non ne collega nessuno ([ricerca 13](../research/13-referral-e-builder-code.md)). Si aggiunge
    quando l'app si apre ad altri, come scelta visibile e non automatica; chiede una modifica al signer e quindi uno sblocco.
 
 ## Rischi

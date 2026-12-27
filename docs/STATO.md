@@ -61,7 +61,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   In Agents: valore totale con la variazione di 24 ore, valore per wallet, link al portafoglio di
   ogni rete; nel selettore e in "Wallets and exchanges" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
   Agents). Il riquadro Agents della home è stato tolto il 2026-12-17.
-- **Wallet dal vivo ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md), in produzione dal 2026-12-25, da provare con un deposito vero):**
+- **Wallet dal vivo ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md), in produzione dal 2026-12-25, provato con un deposito vero):**
   mentre la pagina di un wallet è aperta il worker confronta ogni 10 secondi le sue reti con i saldi salvati e rilegge subito
   quelle cambiate; prezzi ogni minuto. Etichetta "Live" (o "Updated hourly" se le reti non rispondono) e avviso di quello che
   arriva, anche dentro "Receive".
@@ -101,7 +101,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
     signer bloccato, job che falliscono, quote dei fornitori, backup. Gli avvisi dell'ADR 0055 sono in produzione dal
     2026-12-26, da vedere con un'operazione vera.
   - Provati dall'utente in produzione con pochi dollari: perp con stop, take profit, trailing e Flatten, deposito,
-    uno swap immediato su EVM. Da provare: limit e stop loss su uno swap, prelievo da Hyperliquid, swap su Solana.
+    uno swap immediato su EVM. Poi, entro il 2026-12-27, il prelievo da Hyperliquid e tre swap su Solana. Da provare: limit e stop loss su uno swap.
 - **Strategie e bot (4, [ADR 0044](adr/0044-strategie-e-bot.md), sviluppo finito il 2026-12-23):**
   - **Fatto:** strategie a blocchi nel pacchetto `strategies` (indicatori, condizioni, passo puro), backtest con i costi
     sulle candele di Hyperliquid e Binance, bot in paper e live nel motore, mandato del bot (±50% dal prezzo, 30 giorni) con
@@ -312,6 +312,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   alternative.me, Polymarket e CoinGecko ([ADR 0034](adr/0034-contesto-di-mercato.md)).
 
 ## Cosa resta da fare
+
+**Le prove che toccano all'utente stanno tutte in [prove-da-fare.md](prove-da-fare.md)**, con le voci da spuntare. **Prossimo lavoro:** 9-5, Arch
+sulla sua rete di prova ([piano](piani/fase-agents-9.md)). Referral e commissioni nostre sui DEX: [ricerca 13](research/13-referral-e-builder-code.md).
 
 ### Scadenze
 - **SM-3 — test in avanti:** prima misura fatta il 2026-12-23: i trader scelti per risultati recenti e la lista di
