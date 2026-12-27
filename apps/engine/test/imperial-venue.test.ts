@@ -19,6 +19,7 @@ import { Reconciler } from '../src/reconciler.ts';
 import { OrderSender } from '../src/sender.ts';
 import { GRACE_MS, StopWatch } from '../src/stop-watch.ts';
 import { TrailBoard } from '../src/trail-board.ts';
+import { sizeToClose } from '../src/unserved.ts';
 import { BTC_PERP, d, FakeVenue, harness, marketBuy, REF, stopSell, T0, type Harness } from './fakes.ts';
 
 /**
@@ -230,6 +231,130 @@ describe('StopWatch with a trailing stop the venue moves (ADR 0058)', () => {
     expect(await watch.run()).toBe(true);
     expect(h.store.missedStops).toMatchObject([{ trigger: '99000', stopId: id }]);
     expect(h.store.byOrigin('guard')).toHaveLength(1);
+  });
+});
+
+describe('StopWatch with a trailing stop for a part of the position (2026-12-27, a real one)', () => {
+  const MARKET_HERE = new FakeVenue().instrument.market;
+  /** A long of 0.00175, a trailing stop for 0.00051 of it, and the price past its level for the time it has. */
+  async function pastLevel(managed = false) {
+    const venue = new FakeVenue();
+    const h = harness(venue, HYPERLIQUID_VENUE);
+    const trails = new TrailBoard();
+    const watch = new StopWatch(h.deps, REF, trails);
+    h.store.wallets.set(REF.walletId, { ...REF, name: 'T', evmAddress: SOLANA, solanaAddress: null, paused: false });
+    const position = { ...HELD, market: MARKET_HERE, size: d('0.00175') };
+    const holdSize = (size: string): void => {
+      h.venue.state = { ...h.venue.state, positions: [{ ...position, size: d(size) }] };
+    };
+    h.store.held = [position];
+    holdSize('0.00175');
+    const intent: OrderIntent = {
+      ...stopSell('0.00051', '99000', '95000'),
+      type: { kind: 'trailing', distance: { unit: 'bps', value: 20 }, activationPrice: null },
+    };
+    const exit = managed ? h.store.add(intent, { order: { execution: 'synthetic', status: 'open' } }) : null;
+    const id = h.store.add(intent, {
+      order: { status: 'open', venueOrderId: 'trail-1' },
+      submittedAt: T0,
+      managedBy: exit,
+    });
+    trails.read([{ venueOrderId: 'trail-1', trail: { level: d('99000'), best: d('99200') } } as OpenVenueOrder]);
+    const look = (ms: number): Promise<boolean> => {
+      h.at(later(ms));
+      h.prices.ticks([{ market: MARKET_HERE, kind: 'mark', price: d('98900'), at: later(ms) }]);
+      return watch.run();
+    };
+    const traded = (venueOrderId: string, size: string, orderId?: string): void => {
+      h.venue.fillList.push({
+        id: `fill-${String(h.venue.fillList.length)}`,
+        market: MARKET_HERE,
+        side: 'sell',
+        price: d('98900'),
+        size: d(size),
+        fee: d('0'),
+        at: later(1000),
+        orderId,
+        venueOrderId,
+        kind: 'trade',
+        closedPnl: d('0'),
+      });
+    };
+    await look(0);
+    return { h, id, exit, look, traded, holdSize };
+  }
+  const sizes = (h: Harness): string[] => h.store.byOrigin('guard').map((o) => o.order.intent.size);
+
+  it('leaves the rest alone when the stop closed its part, though our own state does not know yet', async () => {
+    const { h, id, look, holdSize } = await pastLevel();
+    holdSize('0.00124');
+    h.venue.views.set(id, { venueOrderId: 'trail-1', status: 'filled', reason: null });
+    expect(await look(GRACE_MS)).toBe(false);
+    expect(await look(3 * GRACE_MS)).toBe(false);
+    expect(sizes(h)).toEqual([]);
+    expect(h.store.missedStops).toEqual([]);
+    expect(h.venue.lookups).toEqual([id]);
+    expect(h.store.get(id).cancelRequested).toBe(false);
+  });
+
+  it('closes only the part of a stop that did nothing, once, then takes it off', async () => {
+    const { h, id, exit, look, traded, holdSize } = await pastLevel(true);
+    expect(await look(GRACE_MS)).toBe(true);
+    expect(sizes(h)).toEqual(['0.00051']);
+    const [close] = h.store.byOrigin('guard');
+    if (!close || exit === null) throw new Error('no close');
+    await h.store.saveOrders(REF, [{ ...close.order, status: 'filled', venueOrderId: 'close-1' }]);
+    traded('close-1', '0.00051', close.order.id);
+    holdSize('0.00124');
+    // The stop still rests past its price: it must not take what was never its own.
+    expect(await look(2 * GRACE_MS)).toBe(true);
+    expect(sizes(h)).toEqual(['0.00051']);
+    expect(h.store.get(exit).cancelRequested).toBe(true);
+    expect(h.store.get(id).cancelRequested).toBe(false);
+    expect(h.store.missedStops).toMatchObject([{ size: '0.00051', trigger: '99000', again: false }]);
+  });
+
+  it('closes what is missing of a stop filled in part, told under the id it goes on with', async () => {
+    const { h, id, look, traded, holdSize } = await pastLevel();
+    h.venue.views.set(id, { venueOrderId: 'trail-1', status: 'cancelled', reason: 'part', successorId: 'fired-1' });
+    traded('fired-1', '0.00031');
+    traded('someone-else', '0.0001');
+    holdSize('0.00134');
+    expect(await look(GRACE_MS)).toBe(true);
+    expect(sizes(h)).toEqual(['0.0002']);
+  });
+
+  it('counts what the engine closed itself in the place of a stop the venue dropped', async () => {
+    const { h, id, exit, look, traded, holdSize } = await pastLevel(true);
+    h.venue.views.set(id, { venueOrderId: 'trail-1', status: 'cancelled', reason: 'dropped' });
+    const own = h.store.add(stopSell('0.00051', '99000', '95000'), {
+      order: { status: 'filled', venueOrderId: 'own-1' },
+      managedBy: exit,
+    });
+    traded('own-1', '0.00051', own);
+    holdSize('0.00124');
+    expect(await look(GRACE_MS)).toBe(false);
+    expect(sizes(h)).toEqual([]);
+  });
+});
+
+describe('sizeToClose', () => {
+  const size = (missing: string, held = '-0.00175', whole = false): string | null =>
+    sizeToClose(BTC_PERP, d(held), d(missing), d('50000'), whole);
+
+  it('closes what is missing, never more than is held, and all of it where parts do not exist', () => {
+    expect(size('0.00051')).toBe('0.00051');
+    expect(size('0.01')).toBe('0.00175');
+    expect(size('0.0002', '0.00175', true)).toBe('0.00175');
+    expect(size('0')).toBeNull();
+    expect(size('0.001', '0')).toBeNull();
+  });
+
+  it("raises a part under the venue's smallest order to it, and leaves mere rounding alone", () => {
+    // 10 USDC at 50,000 are 0.0002.
+    expect(size('0.00018')).toBe('0.0002');
+    expect(size('0.00018', '0.00019')).toBe('0.00019');
+    expect(size('0.00001')).toBeNull();
   });
 });
 

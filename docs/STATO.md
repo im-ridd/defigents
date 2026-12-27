@@ -414,7 +414,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    Imperial a mercato vuole i dollari e non le monete. Corretto lo stesso giorno, e il primo ordine è stato eseguito e ritrovato.
    Poi rifiutati la chiusura e gli stop aggiunti a posizione aperta (mancava il valore della posizione): corretti, e dalle 22:11 UTC
    tutto il giro è riuscito. La 9-4b, il trailing tenuto dal DEX ([ADR 0058](adr/0058-trailing-della-piattaforma.md)), è confermata e il codice è fatto
-   il 2026-12-27: in produzione dalle 09:12 UTC; mancano uno sblocco del signer e la prova con ordini veri. Con lo stesso
+   il 2026-12-27: in produzione dalle 09:12 UTC e provata lo stesso giorno con ordini veri sui tre DEX. Il motore però ha chiuso più del
+   dovuto dopo un trailing su una parte della posizione: corretto lo stesso giorno (ADR 0058, punto 5). Con lo stesso
    rilascio: la riga di versamenti e prelievi non resta più in attesa a soldi arrivati ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md)). Poi la 9-5, Arch sulla sua rete di prova.
    **Agents 10**, Ichimoku su molte monete ([piano](piani/fase-agents-10.md), confermato il 2026-12-27,
    [ADR 0059](adr/0059-ichimoku-su-molte-monete.md)): la 10-1, regole e job, e la 10-2, avvio, pagina e lista nel Lab, sono in

@@ -1,6 +1,6 @@
 # 0058 — Il trailing stop lo tiene il DEX, quando lo sa fare
 
-- **Stato:** Accettato il 2026-12-26 ("confermo il piano, procedi con il trailing dei DEX"). Codice fatto il 2026-12-27; da provare con ordini veri.
+- **Stato:** Accettato il 2026-12-26 ("confermo il piano, procedi con il trailing dei DEX"). In produzione dal 2026-12-27; provato con ordini veri sui tre DEX lo stesso giorno.
 - **Data:** 2026-12-26
 - **Base:** [ADR 0040](0040-sezione-agents-e-motore-delle-strategie.md) (ordini nativi quando ci sono) ·
   [ADR 0042](0042-esecuzione-di-agents.md) (uscite tenute dal motore) · [ADR 0051](0051-ordini-su-pacifica.md) (ordini senza risposta) ·
@@ -46,6 +46,11 @@ Il trailing scatta una volta sola e può chiudere solo in parte. Il controllo ch
 dopo lo scatto: il motore chiude e avvisa) vale per ogni trailing nativo. Usa solo il livello **detto dal DEX**, letto a ogni
 riconciliazione (60 secondi): può essere un po' indietro, quindi interviene più tardi e mai prima del dovuto.
 
+**Corretto il 2026-12-27, dopo un caso vero.** Su Hyperliquid un trailing per 0,00051 BTC di una posizione da 0,00175 ha chiuso la sua
+parte. Il motore non l'aveva ancora letto, ha visto la posizione aperta e 45 secondi dopo ha chiuso anche gli altri 0,00124. Ora, prima di
+chiudere, chiede al DEX che cosa ha fatto lo stop e quanto si è scambiato, e chiude solo la parte che manca. Poi toglie lo stop di cui ha
+preso il posto, perché non scatti sul resto. Dove si chiude solo tutta la posizione (Imperial) non cambia niente.
+
 ### 6. Il signer
 Impara a leggere il trailing dei tre DEX e lo accetta solo se riduce una posizione. **Una sola modifica per tutti e tre, quindi un solo sblocco.**
 
@@ -60,10 +65,13 @@ Impara a leggere il trailing dei tre DEX e lo accetta solo se riduce una posizio
 - Il livello mostrato nell'app è quello che dice il DEX; se nel frattempo il prezzo è migliorato, è ricalcolato con la stessa distanza.
 - La posizione può chiudersi a un prezzo peggiore del livello: quando scatta parte un ordine a mercato, come oggi.
 
-## Da verificare con un ordine vero per DEX
-- Hyperliquid: se il numero resta lo stesso dopo lo scatto (il motore regge entrambi i casi), la distanza minima.
-- Pacifica: che la chiave degli ordini basti per mandarlo e toglierlo.
-- Imperial: che accetti la nostra richiesta, scritta come quella del suo sito, e se il trailing conta nei 50 ordini l'ora.
+## Verificato con un ordine vero per DEX (2026-12-27)
+- **Hyperliquid:** accettato, il numero resta lo stesso dopo lo scatto. Short BTC, 0,2%: il livello è sceso con il prezzo fino a 49.396,6 e
+  ha chiuso a 49.403.
+- **Pacifica:** la chiave degli ordini basta per mandarlo. Short SOL, 0,3%: livello 60,0396, chiuso a 60,04.
+- **Imperial:** accetta la nostra richiesta. Long BTC, 0,1%: livello 49.751,8, chiuso a 49.742,9.
+
+Restano da vedere: la distanza minima di Hyperliquid, l'annullamento su Pacifica, se il trailing conta nei 50 ordini l'ora di Imperial.
 
 Già verificato leggendo trailing veri di conti pubblici: fine del trailing con la posizione su Hyperliquid, trailing aperti e finiti di
 Pacifica, unità e significato dei prezzi su Imperial.

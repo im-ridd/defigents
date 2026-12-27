@@ -4,7 +4,6 @@ import {
   compareDecimals,
   isFinalStatus,
   newOrder,
-  wholePosition,
   type AssetId,
   type DecimalString,
   type VenuePositionRecord,
@@ -13,13 +12,15 @@ import { scopeOf, tradingAccount, type TraderDeps } from './deps.ts';
 import { FLATTEN_SLIPPAGE_BPS } from './flatten.ts';
 import type { GuardView, StoredOrder, WalletRef } from './store.ts';
 import { TrailBoard } from './trail-board.ts';
+import { sizeToClose, unservedBy } from './unserved.ts';
 
 /**
  * The stops of a venue where one may trigger and close nothing (`VenueFeatures.sureStops`, ADR 0057),
  * and everywhere the trailing stops the venue moves by itself, at the level it says (ADR 0058): when
- * the price has been past a stop for a while and its position is still open, the engine closes it at
- * market, tells the members, and tries again until it is gone. It looks with the streamed marks and
- * the positions of the last reconciliation, and reads the account again before it acts. What it saw is
+ * the price has been past a stop for a while and its position is still open, the engine closes at
+ * market what the stop was for, tells the members, and tries again until it is done. It looks with the
+ * streamed marks and the positions of the last reconciliation; before it acts it reads the account
+ * again and asks the venue what the stop did, so it never closes what no stop was for. What it saw is
  * kept in memory: after a restart it starts from the stops still live.
  */
 
@@ -42,6 +43,12 @@ interface Watched {
   readonly trigger: DecimalString | null;
   /** When the venue was seen without it, though nobody asked. */
   readonly goneSince: number | null;
+}
+
+/** The closes placed for the stops of a market, until they have done their work. */
+interface Closing {
+  readonly at: number;
+  readonly orderIds: readonly string[];
 }
 
 const NEW = { pastSince: null, trigger: null, goneSince: null } as const;
@@ -70,8 +77,9 @@ export class StopWatch {
   readonly #ref: WalletRef;
   readonly #trails: TrailBoard;
   #watched: ReadonlyMap<string, Watched> = new Map();
-  /** When a close was last placed, per market. */
-  readonly #closedAt = new Map<AssetId, number>();
+  readonly #closing = new Map<AssetId, Closing>();
+  /** Stops that did their part, though our own state does not say so yet. */
+  #served: ReadonlySet<string> = new Set();
   #nextAt = Number.NEGATIVE_INFINITY;
 
   constructor(deps: TraderDeps, ref: WalletRef, trails: TrailBoard = new TrailBoard()) {
@@ -94,7 +102,8 @@ export class StopWatch {
     if (now.getTime() < this.#nextAt) return false;
     const live = await store.liveOrders(this.#ref, scopeOf(this.#deps));
     const { sureStops } = this.#deps.venue.features;
-    const stops = live.filter((o) => isWatched(o, sureStops));
+    this.#served = new Set(live.map((o) => o.order.id).filter((id) => this.#served.has(id)));
+    const stops = live.filter((o) => isWatched(o, sureStops) && !this.#served.has(o.order.id));
     if (stops.length === 0 && this.#watched.size === 0) {
       this.#nextAt = now.getTime() + IDLE_MS;
       return false;
@@ -102,6 +111,8 @@ export class StopWatch {
     this.#nextAt = now.getTime() + LOOK_MS;
     const view = await store.guardView(this.#ref, scopeOf(this.#deps));
     this.#watched = this.#look([...stops, ...(await this.#gone(live))], view.positions, now);
+    const markets = new Set([...this.#watched.values()].map((w) => w.stop.order.intent.market));
+    for (const market of this.#closing.keys()) if (!markets.has(market)) this.#closing.delete(market);
     const due = [...this.#watched.values()].filter((w) => this.#isDue(w, view, now));
     return due.length > 0 && (await this.#close(due, now));
   }
@@ -155,42 +166,76 @@ export class StopWatch {
   #isDue({ stop, pastSince, goneSince }: Watched, view: GuardView, now: Date): boolean {
     const { market } = stop.order.intent;
     if (pastSince === null || view.flattening || view.reducing.has(market)) return false;
-    const since = Math.max(goneSince ?? pastSince, this.#closedAt.get(market) ?? Number.NEGATIVE_INFINITY);
+    const since = Math.max(goneSince ?? pastSince, this.#closing.get(market)?.at ?? Number.NEGATIVE_INFINITY);
     return now.getTime() - since >= GRACE_MS;
   }
 
-  /** Closes, at market, the positions the account still holds: one order per market. */
+  /** Closes, at market, what the account still holds of it: one order per market. */
   async #close(due: readonly Watched[], now: Date): Promise<boolean> {
-    const { venue, instruments, prices, store, info } = this.#deps;
     const trader = await tradingAccount(this.#deps, this.#ref);
     if (!trader) return false;
-    const { positions } = await venue.account(trader.account);
-    let placed = false;
+    // Before the stops are looked up: one that fills in between only makes less to close.
+    const { positions } = await this.#deps.venue.account(trader.account);
+    let sends = false;
     for (const position of positions) {
-      const missed = due.find((w) => closes(w.stop, position) && isSame(w, position));
-      const instrument = missed && (await instruments.get(position.market));
-      const mark = prices.mark(position.market);
-      const size = instrument ? wholePosition(instrument, position.size) : null;
-      if (!missed || !instrument || mark === null || size === null) continue;
-      const intent = closingIntent(instrument, position.size, size, mark.price, FLATTEN_SLIPPAGE_BPS);
-      const order = newOrder(randomUUID(), intent, 'native', now);
-      await store.missedStop(
-        this.#ref,
-        scopeOf(this.#deps),
-        { order, managedBy: null, origin: 'guard', triggeredAt: now },
-        {
-          venue: info.name,
-          market: instrument.symbol,
-          side: position.size.startsWith('-') ? 'short' : 'long',
-          size,
-          trigger: missed.trigger ?? '',
-          again: this.#closedAt.has(position.market),
-          stopId: missed.stop.order.id,
-        },
-      );
-      this.#closedAt.set(position.market, now.getTime());
-      placed = true;
+      const missed = due.filter((w) => closes(w.stop, position) && isSame(w, position));
+      if (missed.length > 0 && (await this.#closeMissed(trader.account, position, missed, now))) sends = true;
     }
-    return placed;
+    return sends;
+  }
+
+  async #closeMissed(
+    account: string,
+    position: VenuePositionRecord,
+    due: readonly Watched[],
+    now: Date,
+  ): Promise<boolean> {
+    const { instruments, prices, store, info } = this.#deps;
+    const { market } = position;
+    const instrument = await instruments.get(market);
+    const mark = prices.mark(market);
+    const [first] = due;
+    if (!first || !instrument || mark === null) return false;
+    const earlier = this.#closing.get(market)?.orderIds ?? [];
+    const dueStops = due.map((w) => w.stop);
+    const { missing, stops } = await unservedBy(this.#deps, this.#ref, account, dueStops, earlier);
+    const size = sizeToClose(instrument, position.size, missing, mark.price, info.wholePositions);
+    if (size === null) return this.#finish(market, dueStops, earlier.length > 0 ? stops : []);
+    const intent = closingIntent(instrument, position.size, size, mark.price, FLATTEN_SLIPPAGE_BPS);
+    const order = newOrder(randomUUID(), intent, 'native', now);
+    const missed = due.find((w) => w.stop.order.id === stops[0]?.order.id) ?? first;
+    await store.missedStop(
+      this.#ref,
+      scopeOf(this.#deps),
+      { order, managedBy: null, origin: 'guard', triggeredAt: now },
+      {
+        venue: info.name,
+        market: instrument.symbol,
+        side: position.size.startsWith('-') ? 'short' : 'long',
+        size,
+        trigger: missed.trigger ?? '',
+        again: earlier.length > 0,
+        stopId: missed.stop.order.id,
+      },
+    );
+    this.#closing.set(market, { at: now.getTime(), orderIds: [...earlier, order.id] });
+    return true;
+  }
+
+  /**
+   * Nothing is left to close for these stops: they are not watched any more. Those the engine closed
+   * for are taken off, or they could still fire on the rest of the position. True when it asked to.
+   */
+  async #finish(market: AssetId, stops: readonly StoredOrder[], replaced: readonly StoredOrder[]): Promise<boolean> {
+    const ids = new Set(stops.map((o) => o.order.id));
+    this.#served = new Set([...this.#served, ...ids]);
+    this.#watched = new Map([...this.#watched].filter(([id]) => !ids.has(id)));
+    this.#closing.delete(market);
+    if (replaced.length === 0) return false;
+    await this.#deps.store.requestCancels(
+      this.#ref,
+      replaced.map((o) => o.managedBy ?? o.order.id),
+    );
+    return true;
   }
 }
