@@ -4,13 +4,10 @@ Le prove che può fare solo l'utente, dall'app e con importi piccoli. Le voci gi
 ordini e nelle operazioni di produzione il 2026-12-27. Fatta una prova, si spunta con la data. Se qualcosa viene rifiutato ci si ferma e
 lo si dice in chat, senza riprovare più volte.
 
-## 1. Prima queste: Imperial senza i limiti della prova (in produzione dal 2026-12-27)
-In fila, sulla stessa posizione. Dettagli: [piano 9-4c](piani/fase-agents-9.md).
-- [ ] Aprire una posizione da circa 20 $ e **aggiungerne altri 20** nella stessa direzione, con una leva diversa.
-- [ ] Mettere un **take profit su metà**: la quantità mostrata deve essere la metà.
-- [ ] **Chiudere il 50%** a mercato: l'altra metà resta aperta.
-- [ ] Chiudere il resto: gli ordini rimasti spariscono da soli.
-- [ ] Un ordine **limite lontano dal prezzo**, da annullare (su Imperial mai provato).
+## 1. Imperial senza i limiti della prova: fatto il 2026-12-27
+- [x] Posizione BTC aperta e aumentata, take profit su metà accettato, 50% chiuso e poi il resto, stop e take profit spariti da soli, un
+      limite lontano annullato. Controllato negli ordini e nello storico di Imperial: quantità giuste al lotto e metà margine restituito.
+- [ ] Vedere **scattare** un take profit o uno stop su una parte, quando capita.
 
 ## 2. Ordini sugli altri DEX
 - [ ] **Trailing su una parte** della posizione, meglio su Hyperliquid: quando scatta, il resto deve restare aperto. È l'errore corretto il
