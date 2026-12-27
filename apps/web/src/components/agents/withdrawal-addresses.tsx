@@ -3,7 +3,7 @@
 import type { AgentsStatusResponse, WithdrawalAddressView, WithdrawalFamily } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Badge, Button, Card, Field, SectionTitle } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Field, Fold } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
@@ -135,7 +135,7 @@ function AddressRow({
 }
 
 /**
- * The address book of withdrawals (ADR 0039), under the managed wallets. A managed wallet sends
+ * The address book of withdrawals (ADR 0039), folded under the managed wallets. A managed wallet sends
  * funds only to the other managed wallets and to these addresses, each usable 24 hours after it was
  * added; the read-only wallets of the workspace come in on their own.
  */
@@ -158,26 +158,14 @@ export function WithdrawalAddresses({
       });
   };
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  const actions = status.canManage ? (
-    <Button
-      variant="secondary"
-      onClick={() => {
-        setAdding(true);
-      }}
-    >
-      Add address
-    </Button>
-  ) : null;
   return (
     <div className="space-y-4">
       {failure ? <Alert tone="error">{failure}</Alert> : null}
-      <Card>
-        <SectionTitle
-          title="Withdrawal addresses"
-          count={data?.addresses.length}
-          hint="Managed wallets send funds only to these addresses and to each other."
-          actions={actions}
-        />
+      <Fold
+        title="Withdrawal addresses"
+        count={data?.addresses.length}
+        hint="Managed wallets send funds only to these addresses and to each other."
+      >
         {data === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
         {data?.addresses.length === 0 ? (
           <p className="py-6 text-center text-sm text-zinc-500">
@@ -191,7 +179,17 @@ export function WithdrawalAddresses({
             ))}
           </ul>
         ) : null}
-      </Card>
+        {status.canManage ? (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            Add address
+          </Button>
+        ) : null}
+      </Fold>
       <AddAddress
         tenantId={tenantId}
         open={adding}

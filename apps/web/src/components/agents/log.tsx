@@ -7,7 +7,7 @@ import type {
   WithdrawalAddressView,
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { Alert, Badge, Card, SectionTitle, ShowMore } from '@/components/ui.tsx';
+import { Alert, Badge, Fold, SectionTitle, ShowMore } from '@/components/ui.tsx';
 import { destinationLabel, feeCoin, fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
@@ -125,8 +125,8 @@ function OperationList({
 }
 
 /**
- * What the managed wallets sent (or one of them, on its page), newest first, with its outcome and
- * its transaction. Reads again while one is on its way.
+ * What the managed wallets sent, folded, or what one of them did, on its page: newest first, with its
+ * outcome and its transaction. Reads again while one is on its way.
  */
 export function AgentsLog({
   tenantId,
@@ -167,19 +167,8 @@ export function AgentsLog({
     (portfolio?.assets ?? []).map((a) => [a.assetId, { symbol: a.symbol, decimals: a.decimals }]),
   );
   const chainNames = new Map((portfolio?.byChain ?? []).map((c) => [c.chainId, c.name]));
-  // On a wallet's page the log sits in that page's card.
-  const Frame = walletId === undefined ? Card : 'div';
-  return (
-    <Frame>
-      <SectionTitle
-        title={walletId === undefined ? 'Latest movements' : 'Sends'}
-        count={operations?.length}
-        hint={
-          walletId === undefined
-            ? 'What the managed wallets sent, with its transaction.'
-            : 'What this wallet sent from here, with its transaction.'
-        }
-      />
+  const list = (
+    <>
       {operations === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
       {operations?.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nothing sent yet.</p> : null}
       {operations && operations.length > 0 ? (
@@ -191,6 +180,28 @@ export function AgentsLog({
           chainNames={chainNames}
         />
       ) : null}
-    </Frame>
+    </>
+  );
+  if (walletId === undefined) {
+    return (
+      <Fold
+        title="Latest movements"
+        count={operations?.length}
+        hint="What the managed wallets sent, with its transaction."
+      >
+        <div>{list}</div>
+      </Fold>
+    );
+  }
+  // On a wallet's page the log sits in that page's card, in a tab of its own.
+  return (
+    <div>
+      <SectionTitle
+        title="Sends"
+        count={operations?.length}
+        hint="What this wallet sent from here, with its transaction."
+      />
+      {list}
+    </div>
   );
 }

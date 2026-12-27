@@ -221,6 +221,14 @@ export function Stat({
   );
 }
 
+/** How many there are, next to a title; nothing while it is not known. */
+function Count({ value }: Readonly<{ value: number | undefined }>): JSX.Element | null {
+  if (value === undefined) return null;
+  return (
+    <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium tabular-nums text-zinc-400">{value}</span>
+  );
+}
+
 /** Title of a section inside a page, with a count and actions on the right. */
 export function SectionTitle({
   title,
@@ -233,11 +241,7 @@ export function SectionTitle({
       <div>
         <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
           {title}
-          {count === undefined ? null : (
-            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium tabular-nums text-zinc-400">
-              {count}
-            </span>
-          )}
+          <Count value={count} />
         </h2>
         {hint ? <p className="mt-0.5 text-sm text-zinc-400">{hint}</p> : null}
       </div>
@@ -249,9 +253,10 @@ export function SectionTitle({
 /** A card folded to its title: the details most visits do not need, mounted (and read) once it is opened. */
 export function Fold({
   title,
+  count,
   hint,
   children,
-}: Readonly<{ title: string; hint?: ReactNode; children: ReactNode }>): JSX.Element {
+}: Readonly<{ title: string; count?: number | undefined; hint?: ReactNode; children: ReactNode }>): JSX.Element {
   const [opened, setOpened] = useState(false);
   return (
     <details
@@ -262,7 +267,10 @@ export function Fold({
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
-          <span className="block text-base font-semibold text-zinc-100">{title}</span>
+          <span className="flex items-center gap-2 text-base font-semibold text-zinc-100">
+            {title}
+            <Count value={count} />
+          </span>
           {hint ? <span className="mt-0.5 block text-sm text-zinc-400">{hint}</span> : null}
         </span>
         <span aria-hidden className="shrink-0 text-zinc-500 transition group-open:rotate-90">
