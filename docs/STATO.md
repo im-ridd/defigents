@@ -134,7 +134,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   e book veri di Hyperliquid. Ha un job suo ogni ora e usa le tabelle delle prove di funding, senza cambiarle. Avvio e pagina nel
   **Lab** (**Crowded coins**, gruppo *Funding*), solo operatore. Niente fondi, chiavi o signer.
 - **Ichimoku su molte monete (10, [piano](piani/fase-agents-10.md), [ADR 0059](adr/0059-ichimoku-su-molte-monete.md)):** chiesta
-  dall'utente, sviluppata il 2026-12-27, non ancora in produzione. In paper: ogni notte guarda le 30 monete più scambiate su Hyperliquid, apre il
+  dall'utente, in produzione dal 2026-12-27 (13:21 UTC). In paper: ogni notte guarda le 30 monete più scambiate su Hyperliquid, apre il
   primo giorno in cui valgono tutte e cinque le condizioni e chiude oltre la Kijun. Avvio e pagina nel **Lab** (**Ichimoku**, gruppo
   *Trading*), con la lista delle monete del giorno, solo da leggere. Solo operatore; niente fondi, chiavi o signer.
 
@@ -417,8 +417,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    il 2026-12-27: in produzione dalle 09:12 UTC; mancano uno sblocco del signer e la prova con ordini veri. Con lo stesso
    rilascio: la riga di versamenti e prelievi non resta più in attesa a soldi arrivati ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md)). Poi la 9-5, Arch sulla sua rete di prova.
    **Agents 10**, Ichimoku su molte monete ([piano](piani/fase-agents-10.md), confermato il 2026-12-27,
-   [ADR 0059](adr/0059-ichimoku-su-molte-monete.md)): la 10-1, regole e job, e la 10-2, avvio, pagina e lista nel Lab, sono
-   sviluppate e non ancora in produzione. Dopo il rilascio l'utente la avvia, e la prima notte si controlla nel diario.
+   [ADR 0059](adr/0059-ichimoku-su-molte-monete.md)): la 10-1, regole e job, e la 10-2, avvio, pagina e lista nel Lab, sono in
+   produzione dal 2026-12-27. Ora l'utente la avvia, e la prima notte si controlla nel diario.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;

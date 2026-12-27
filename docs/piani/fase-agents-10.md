@@ -1,7 +1,7 @@
 # Agents 10 — Ichimoku su molte monete — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-27. **10-1 e 10-2 sviluppate lo stesso giorno**, non ancora in
-  produzione.
+- **Stato:** confermato dall'utente il 2026-12-27. **10-1 e 10-2 sviluppate e in
+  produzione dallo stesso giorno**, da avviare.
 - **Regole tecniche:** [ADR 0059](../adr/0059-ichimoku-su-molte-monete.md).
 - **Base:** chiesto dall'utente (un trader che conosceva lo usava sulle azioni). Simulazione in
   [`spikes/strategies`](../../spikes/strategies/README.md), sezione "Dopo la ricerca 10". La prova riusa il lavoro di
@@ -104,7 +104,7 @@ Soglie scritte prima di partire. La pagina le segnala; a fermarla è l'utente.
    rete né database. Un job suo nel worker: ogni ora prezzi, funding e stop, ogni notte le condizioni. Conto simulato e tabelle sono
    quelli di Crowded coins, che non cambia: niente migrazioni previste.
    **Finito quando** le regole dell'app, sui dati della simulazione, danno le stesse operazioni.
-2. **10-2 — Pagina e lista nel Lab.** Sviluppata il 2026-12-27, da rilasciare e avviare. Avvio, posizioni, curva, diario, lista del giorno, avvisi. Solo operatore, in inglese, guardata a
+2. **10-2 — Pagina e lista nel Lab.** In produzione dal 2026-12-27, da avviare. Avvio, posizioni, curva, diario, lista del giorno, avvisi. Solo operatore, in inglese, guardata a
    1200 e a 390 pixel. Poi in produzione, e l'utente la avvia.
    **Finito quando** la prima notte vera è stata controllata nel diario.
    Com'è venuta: la pagina e il servizio dell'API hanno in comune con Crowded coins cifre, posizioni e avvio, e quella pagina è
