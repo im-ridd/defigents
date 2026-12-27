@@ -25,7 +25,7 @@ Un wallet creato nell'app con la frase, pagina del wallet → *Perp* → *Arch*.
       però accesa per una ventina di minuti: corretto lo stesso giorno, da rivedere al prossimo prelievo.
 - [ ] Facoltativo, dal giorno dopo: un prelievo verso un indirizzo della rubrica.
 
-## 2c. Arch: i primi ordini (dopo il rilascio della 9-6b)
+## 2c. Arch: i primi ordini
 Il conto è vuoto: serve un nuovo versamento, 20 USDC bastano. Ogni ordine che apre può valere al massimo 20 USDC, e almeno 5.
 - [ ] **Deposit**, poi **Enable** (con la passkey): in alto compare *Trading on*.
 - [ ] **Apri** 15 USDC di BTC a mercato, a 3x, con uno stop loss. Lo stop deve comparire sotto la posizione dopo pochi secondi.
