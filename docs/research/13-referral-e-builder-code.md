@@ -29,6 +29,8 @@ documentazioni ufficiali: **niente è stato provato**.
   ordine da 100 $ paga 5 centesimi all'apertura e 5 alla chiusura.
 
 ## Proposta
+**L'utente, 2026-12-27:** intende il referral puro della piattaforma, senza commissioni nostre. Il builder code resta un'idea da tenere a mente.
+
 Prima i codici invito, quando Agents si apre ad altri utenti; il builder code è una scelta commerciale a parte. Aprire ad altri richiede
 comunque le condizioni degli ADR 0040 e 0042 (parere legale, mandati firmati con la passkey, signer su una macchina a parte).
 
