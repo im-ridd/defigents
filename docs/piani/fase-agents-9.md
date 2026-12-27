@@ -73,7 +73,7 @@ Vale per Hyperliquid, Pacifica e Imperial. Per i bot resta quello del motore.
 - **Aggiunto lo stesso giorno, chiesto dall'utente:** con una posizione già aperta il modulo d'ordine mostra come diventa (quantità, prezzo
   medio, liquidazione, parte senza stop).
 
-### 9-4c — Imperial senza i limiti della prova (chiesto dall'utente il 2026-12-27, codice fatto, da pubblicare)
+### 9-4c — Imperial senza i limiti della prova (chiesto dall'utente, in produzione dal 2026-12-27, da provare)
 - **Tolto il tetto di 20 USDC per ordine:** vale quello della piattaforma, 500. I due scambi segnati come "fatti da altri" erano lo short di SOL
   aperto e chiuso a mano dall'utente sul sito.
 - **Si può chiudere una parte**, mettere stop, take profit e trailing su una parte, e aggiungere a una posizione aperta.
