@@ -47,10 +47,15 @@ function together(steps: readonly PricedOutcome[]): { pnl: number | null; share:
  */
 export function liquidationPrice(long: boolean, entry: number, leverage: number, maxLeverage: number): number | null {
   if (!isPositive(entry) || leverage < 1 || maxLeverage < 1) return null;
+  const price = rawLiquidation(long, entry, leverage, maxLeverage);
+  return isPositive(price) ? price : null;
+}
+
+/** The same before it is a price: at zero or below for a long that is never liquidated. */
+export function rawLiquidation(long: boolean, entry: number, leverage: number, maxLeverage: number): number {
   const side = long ? 1 : -1;
   const maintenance = 1 / (2 * maxLeverage);
-  const price = entry - (side * entry * (1 / leverage - maintenance)) / (1 - maintenance * side);
-  return isPositive(price) ? price : null;
+  return entry - (side * entry * (1 / leverage - maintenance)) / (1 - maintenance * side);
 }
 
 export function ticketOutcome(

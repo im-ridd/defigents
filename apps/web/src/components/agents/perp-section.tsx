@@ -278,6 +278,7 @@ function CardSheets({
         markets={markets.data}
         free={account?.withdrawable ?? null}
         positions={account?.positions ?? []}
+        orders={orders ?? []}
         loadCandles={handlers.candles}
         onClose={onClose}
         onPlace={handlers.place}

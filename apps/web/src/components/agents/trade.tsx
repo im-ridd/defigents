@@ -2,6 +2,7 @@
 
 import type {
   PlaceOrderBody,
+  TradeOrderView,
   VenueCandlesRange,
   VenueCandlesResponse,
   VenueMarketsResponse,
@@ -14,6 +15,7 @@ import { Alert, Button, Field, Toggle } from '@/components/ui.tsx';
 import { EMPTY_EXITS, exitsOf, priceOnVenue, withoutPrices, type ExitDraft, type ExitFrame } from '@/lib/exit-draft.ts';
 import { formatAmount, formatPrice, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { combinedPosition, heldLeverage, startLeverage, type CombinedPosition } from '@/lib/combined-position.ts';
 import {
   coinOf,
   estimateTicket,
@@ -28,6 +30,7 @@ import { withLiveClose, type ChartLevel } from '@/lib/price-chart.ts';
 import { maxTicketValue, shareOfValue, ticketOutcome, type TicketOutcome } from '@/lib/ticket-outcome.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
+import { CombinedBlock } from './combined-position.tsx';
 import { ExitFields } from './exits.tsx';
 import { PriceChart } from './price-chart.tsx';
 import { SELECT } from './parts.tsx';
@@ -54,7 +57,8 @@ interface FormState {
   amount: string;
   price: string;
   postOnly: boolean;
-  leverage: number;
+  /** The one chosen by hand; null: that of the position held on the market, or the usual one. */
+  leverage: number | null;
   exits: ExitDraft;
 }
 
@@ -64,13 +68,13 @@ function sizeOf(form: FormState, market: VenueMarketView): string | null {
   return reference ? sizeFromValue(form.amount, reference, market.lot) : null;
 }
 
-function draftOf(form: FormState, size: string | null): TicketDraft {
+function draftOf(form: FormState, size: string | null, leverage: number): TicketDraft {
   return {
     side: form.side,
     type: form.type,
     size: size ?? '',
     price: form.price,
-    leverage: form.leverage,
+    leverage,
     exits: form.exits,
   };
 }
@@ -85,7 +89,7 @@ function bodyOf(form: FormState, draft: TicketDraft, frame: ExitFrame): PlaceOrd
     size: draft.size,
     type: form.type,
     ...(form.type === 'limit' ? { price: form.price.trim(), postOnly: form.postOnly } : { postOnly: false }),
-    leverage: form.leverage,
+    leverage: draft.leverage,
     ...exits.value,
   };
 }
@@ -127,11 +131,33 @@ function MarketSelect({
   );
 }
 
+/** What the leverage is for: one per market, so with a position open it is that position's too. */
+function LeverageHint({ value, held, coin }: Readonly<{ value: number; held: number; coin: string }>): JSX.Element {
+  return value === held ? (
+    <span className="mt-1 block text-xs text-zinc-500">The same as your open {coin} position.</span>
+  ) : (
+    <span className="mt-1 block text-xs text-amber-300">
+      The leverage is one per market: this changes it for your whole {coin} position, now at {held}x.
+    </span>
+  );
+}
+
 function LeverageField({
   value,
+  min,
   max,
+  held,
+  coin,
   onChange,
-}: Readonly<{ value: number; max: number; onChange: (leverage: number) => void }>): JSX.Element {
+}: Readonly<{
+  value: number;
+  min: number;
+  max: number;
+  /** That of the position open on the market; null without one. */
+  held: number | null;
+  coin: string;
+  onChange: (leverage: number) => void;
+}>): JSX.Element {
   return (
     <label className="block text-sm">
       <span className="flex justify-between font-medium text-zinc-200">
@@ -140,7 +166,7 @@ function LeverageField({
       </span>
       <input
         type="range"
-        min={1}
+        min={min}
         max={max}
         step={1}
         value={value}
@@ -149,7 +175,10 @@ function LeverageField({
         }}
         className="mt-2 block w-full accent-emerald-400"
       />
-      <span className="mt-1 block text-xs text-zinc-500">Isolated margin, up to {max}x on this market.</span>
+      <span className="mt-1 block text-xs text-zinc-500">
+        Isolated margin, {min > 1 ? `from ${String(min)}x ` : ''}up to {max}x on this market.
+      </span>
+      {held === null ? null : <LeverageHint value={value} held={held} coin={coin} />}
     </label>
   );
 }
@@ -162,6 +191,7 @@ function Summary({
   market,
   slippageBps,
   maxValue,
+  alone,
 }: Readonly<{
   estimate: TicketEstimate | null;
   outcome: TicketOutcome | null;
@@ -171,6 +201,8 @@ function Summary({
   market: boolean;
   slippageBps: number;
   maxValue: string;
+  /** No position is open on the market: the order is liquidated on its own. */
+  alone: boolean;
 }>): JSX.Element {
   const liquidation = outcome?.liquidation ?? null;
   const price = (value: number | undefined): string => (value === undefined ? '—' : formatPrice(String(value)));
@@ -181,7 +213,9 @@ function Summary({
     ...(market ? [[`Worst accepted (${String(slippageBps / 100)}%)`, price(estimate?.price)] as [string, string]] : []),
     ['Value ≈', usd(estimate?.expectedValue)],
     ['Margin ≈', usd(estimate?.expectedMargin)],
-    ['Liquidation ≈', liquidation === null ? '—' : formatPrice(String(liquidation))],
+    ...(alone
+      ? [['Liquidation ≈', liquidation === null ? '—' : formatPrice(String(liquidation))] as [string, string]]
+      : []),
   ];
   return (
     <div className="rounded-lg bg-zinc-950/60 px-3 py-2 text-sm">
@@ -202,11 +236,13 @@ function Summary({
 /** The size typed, in USDC or in coins, or a share of what the free margin allows at this leverage. */
 function SizeField({
   form,
+  leverage,
   coin,
   maxValue,
   onChange,
 }: Readonly<{
   form: FormState;
+  leverage: number;
   coin: string;
   /** The largest value the free margin allows; null when unknown or none. */
   maxValue: string | null;
@@ -225,7 +261,7 @@ function SizeField({
         hint={
           maxValue === null
             ? 'Free margin unknown.'
-            : `Up to ${maxValue} USDC with the free margin at ${String(form.leverage)}x.`
+            : `Up to ${maxValue} USDC with the free margin at ${String(leverage)}x.`
         }
       />
       {maxValue === null ? null : (
@@ -304,13 +340,18 @@ function exitLevels(kind: ChartLevel['kind'], name: string, exits: TicketOutcome
   }));
 }
 
-/** The order's lines on the chart: where it starts, its take profits, its stops and its liquidation. */
-function levelsOf(entry: number | null, limit: boolean, outcome: TicketOutcome | null): ChartLevel[] {
+/** The order's lines on the chart: where it starts, its take profits, its stops and the liquidation. */
+function levelsOf(
+  entry: number | null,
+  limit: boolean,
+  outcome: TicketOutcome | null,
+  liquidation: number | null | undefined,
+): ChartLevel[] {
   const levels: ChartLevel[] = [];
   if (entry !== null) levels.push({ kind: 'entry', label: limit ? 'Limit' : 'Entry', price: entry });
   if (!outcome) return levels;
   levels.push(...exitLevels('take-profit', 'TP', outcome.takeProfits), ...exitLevels('stop', 'SL', outcome.stops));
-  if (outcome.liquidation !== null) levels.push({ kind: 'liquidation', label: 'Liq.', price: outcome.liquidation });
+  if (liquidation) levels.push({ kind: 'liquidation', label: 'Liq.', price: liquidation });
   return levels;
 }
 
@@ -362,13 +403,42 @@ function limitFrom(market: VenueMarketView | undefined): string {
 }
 
 /** The ticket on another market: what was a price of the old one goes. */
-function onMarket(form: FormState, market: string, chosen: VenueMarketView | undefined): Partial<FormState> {
+function onMarket(
+  form: FormState,
+  market: string,
+  chosen: VenueMarketView | undefined,
+  position: VenuePositionView | undefined,
+): Partial<FormState> {
   return {
     market,
-    leverage: Math.min(form.leverage, chosen?.maxLeverage ?? 1),
+    leverage: position || form.leverage === null ? null : Math.min(form.leverage, chosen?.maxLeverage ?? 1),
     price: form.type === 'limit' ? limitFrom(chosen) : '',
     exits: withoutPrices(form.exits),
   };
+}
+
+/** The leverages to choose from, and the one chosen: what the position held on the market starts from. */
+function leverageOf(
+  chosen: number | null,
+  position: VenuePositionView | undefined,
+  market: VenueMarketView,
+  onlyUp: boolean,
+): { value: number; min: number; held: number | null } {
+  const held = heldLeverage(position);
+  const min = onlyUp && held !== null ? held : 1;
+  return { value: chosen ?? startLeverage(position, DEFAULT_LEVERAGE, market.maxLeverage), min, held };
+}
+
+/** The position held with the order in it; null without one, or without a size and a price. */
+function withOrder(
+  position: VenuePositionView | undefined,
+  draft: TicketDraft,
+  frame: ExitFrame | null,
+  maxLeverage: number,
+): CombinedPosition | null {
+  if (position === undefined || frame === null) return null;
+  const { long, from, size } = frame;
+  return combinedPosition(position, { long, from, size: size ?? 0, leverage: draft.leverage }, maxLeverage);
 }
 
 /**
@@ -381,6 +451,7 @@ export function TradeSheet({
   markets,
   free,
   positions,
+  orders,
   loadCandles,
   onClose,
   onPlace,
@@ -392,6 +463,8 @@ export function TradeSheet({
   free: string | null;
   /** The open positions: an order against one needs no margin for the part it closes. */
   positions: readonly VenuePositionView[];
+  /** The wallet's orders: the exits of the open positions are among them. */
+  orders: readonly TradeOrderView[];
   onClose: () => void;
   onPlace: (body: PlaceOrderBody) => Promise<void>;
 }>): JSX.Element {
@@ -405,7 +478,7 @@ export function TradeSheet({
     amount: '',
     price: '',
     postOnly: false,
-    leverage: Math.min(DEFAULT_LEVERAGE, first?.maxLeverage ?? 1),
+    leverage: null,
     exits: EMPTY_EXITS,
   });
   const [busy, setBusy] = useState(false);
@@ -423,9 +496,10 @@ export function TradeSheet({
   }
   const coin = coinOf(market.market);
   const size = sizeOf(form, market);
-  const draft = draftOf(form, size);
-  const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
   const position = positions.find((p) => p.market === market.market);
+  const leverage = leverageOf(form.leverage, position, market, venue.leverageOnlyUp);
+  const draft = draftOf(form, size, leverage.value);
+  const estimate = market.mark === null ? null : estimateTicket(draft, market.mark, markets.slippageBps);
   const funds =
     free === null
       ? undefined
@@ -433,6 +507,9 @@ export function TradeSheet({
   const problem = ticketProblem(draft, market, estimate, markets.maxOrderNotional, funds);
   const frame = ticketFrame(draft, market);
   const outcome = frame === null ? null : ticketOutcome(draft, frame, market.maxLeverage);
+  // Where one order opens a position nothing is added to it: the ticket says so instead.
+  const joined = venue.wholePositions ? undefined : position;
+  const combined = withOrder(joined, draft, frame, market.maxLeverage);
   const submit = (): void => {
     const body = frame === null ? null : bodyOf(form, draft, frame);
     if (body === null) return;
@@ -458,14 +535,20 @@ export function TradeSheet({
           value={form.market}
           onChange={(next) => {
             const chosen = openable.find((m) => m.market === next);
-            setForm((previous) => ({ ...previous, ...onMarket(previous, next, chosen) }));
+            const there = positions.find((p) => p.market === next);
+            setForm((previous) => ({ ...previous, ...onMarket(previous, next, chosen, there) }));
           }}
         />
         <LivePrice mark={market.mark} />
         <TicketChart
           market={form.market}
           mark={market.mark}
-          levels={levelsOf(frame?.from ?? null, form.type === 'limit', outcome)}
+          levels={levelsOf(
+            frame?.from ?? null,
+            form.type === 'limit',
+            outcome,
+            combined ? combined.liquidation : outcome?.liquidation,
+          )}
           loadCandles={loadCandles}
         />
         <div className="flex flex-wrap gap-2">
@@ -490,15 +573,17 @@ export function TradeSheet({
         {form.type === 'limit' ? <PriceFields form={form} postOnly={!venue.wholePositions} onChange={patch} /> : null}
         <SizeField
           form={form}
+          leverage={leverage.value}
           coin={coin}
-          maxValue={free === null ? null : maxTicketValue(free, form.leverage, markets.maxOrderNotional, slippage)}
+          maxValue={free === null ? null : maxTicketValue(free, leverage.value, markets.maxOrderNotional, slippage)}
           onChange={patch}
         />
         <LeverageField
-          value={form.leverage}
+          {...leverage}
           max={market.maxLeverage}
-          onChange={(leverage) => {
-            patch({ leverage });
+          coin={coin}
+          onChange={(chosen) => {
+            patch({ leverage: chosen });
           }}
         />
         <ExitFields
@@ -519,7 +604,9 @@ export function TradeSheet({
           market={form.type === 'market'}
           slippageBps={markets.slippageBps}
           maxValue={markets.maxOrderNotional}
+          alone={joined === undefined}
         />
+        <CombinedBlock position={joined} combined={combined} orders={orders} draft={draft} outcome={outcome} />
         {typed && problem ? <Alert tone="warning">{problem}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button
