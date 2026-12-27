@@ -121,7 +121,10 @@ ordini con dollari finti: ho controllato firme e transazioni contro dati pubblic
 - **Niente trailing del DEX:** lo fa il motore, spostando lo stop. Cancellare il vecchio e mettere il nuovo sta in una sola richiesta.
 - **Un prelievo lo firmano in due**, wallet e Arch. Se Arch non risponde c'è un'uscita dalla chain, senza di loro. Sulla rete di prova si
   aspetta un'ora; sulla rete vera l'attesa impostata è zero e non so se voglia dire subito.
-- **Il prelievo costa un po' di ARCH**, la moneta della rete, che un wallet nuovo non ha. L'app di Arch ne regala, ma non a tutti.
+- **Le commissioni della rete le copre Arch:** l'app chiede da sola un po' di ARCH per ogni wallet nuovo. Nei 14 conti guardati c'è sempre, da
+  0,0001 a 0,001 ARCH, abbastanza per 20 o 200 operazioni. Da vedere se lo dà anche a un wallet che non passa dalla loro app.
+- **Prelevare verso un'altra rete sono due passi:** da Trading al wallet su Arch, poi il ponte paga USDC sulla rete scelta e trattiene il suo
+  costo. Il signer deve controllare anche l'indirizzo d'arrivo del secondo.
 
 **Il market maker è più esposto di prima**, al 2026-12-27 ([API](https://perps.arch.network/v2/stats)):
 
@@ -136,7 +139,7 @@ tornano: il denaro in cassa è uguale alla somma dei saldi, 229.675 dollari.
 
 ## Non verificato
 - TxFlow: quanto ci mettono a rispondere alla domanda; se accettano ordini dal VPS; uno stop che scatta ma non riesce a chiudere.
-- Arch: un ordine eseguito, uno stop che scatta, un deposito e un prelievo nostri; come si procura l'ARCH per le commissioni un wallet nuovo;
+- Arch: un ordine eseguito, uno stop che scatta, un deposito e un prelievo nostri; se l'ARCH per le commissioni arriva anche fuori dalla loro app;
   se l'Italia è fra i Paesi bloccati (l'API risponde sia dall'Italia sia dal VPS); quando torna la rete di prova.
 - Imperial: un ordine vero, e quanto spesso resta senza risposta; la durata del codice della seconda chiave; l'accesso dal VPS.
 - Quanto valgono i punti: nessuno dei tre lo dice.
