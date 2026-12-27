@@ -172,3 +172,16 @@ ace05e576e4435ca0bff3130dadd9eddb8bc32bc:packages/core/src/trading/imperial.ts:g
 
 # Public address of the token program on Arch Network, in a prototype (checked 2026-12-27). Not a secret.
 91b3d5f0e67010b693696f5485227bb0ff95af18:spikes/execution/src/perp/arch-client.mjs:generic-api-key:17
+
+# Arch in the app (checked 2026-12-27, one by one): its public token programs, the public key of the well-known test
+# key 11…11, and public mints of Solana tokens. No secrets.
+58ed9375c8b2ea5bc068710412f441373f0ba153:apps/signer/src/venues/arch/network.ts:generic-api-key:16
+58ed9375c8b2ea5bc068710412f441373f0ba153:apps/signer/src/venues/arch/network.ts:generic-api-key:17
+58ed9375c8b2ea5bc068710412f441373f0ba153:apps/signer/src/venues/arch/signer.test.ts:generic-api-key:44
+58ed9375c8b2ea5bc068710412f441373f0ba153:packages/arch/fixtures/arch.json:generic-api-key:370
+58ed9375c8b2ea5bc068710412f441373f0ba153:packages/arch/fixtures/arch.json:generic-api-key:387
+58ed9375c8b2ea5bc068710412f441373f0ba153:packages/arch/fixtures/arch.json:generic-api-key:404
+58ed9375c8b2ea5bc068710412f441373f0ba153:packages/arch/fixtures/arch.json:generic-api-key:421
+58ed9375c8b2ea5bc068710412f441373f0ba153:packages/arch/src/network.ts:generic-api-key:14
+58ed9375c8b2ea5bc068710412f441373f0ba153:packages/arch/src/network.ts:generic-api-key:15
+58ed9375c8b2ea5bc068710412f441373f0ba153:packages/core/src/trading/arch.ts:generic-api-key:40
