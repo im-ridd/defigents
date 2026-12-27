@@ -416,10 +416,12 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    tutto il giro è riuscito. La 9-4b, il trailing tenuto dal DEX ([ADR 0058](adr/0058-trailing-della-piattaforma.md)), è confermata e il codice è fatto
    il 2026-12-27: in produzione dalle 09:12 UTC e provata lo stesso giorno con ordini veri sui tre DEX. Il motore però ha chiuso più del
    dovuto dopo un trailing su una parte della posizione: corretto lo stesso giorno (ADR 0058, punto 5). Con lo stesso
-   rilascio: la riga di versamenti e prelievi non resta più in attesa a soldi arrivati ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md)). Poi la 9-5, Arch sulla sua rete di prova.
+   rilascio: la riga di versamenti e prelievi non resta più in attesa a soldi arrivati ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md)). Poi, da confermare, la 9-4c (togliere
+   il tetto di 20 USDC per ordine su Imperial) e la 9-5, Arch sulla sua rete di prova.
    **Agents 10**, Ichimoku su molte monete ([piano](piani/fase-agents-10.md), confermato il 2026-12-27,
    [ADR 0059](adr/0059-ichimoku-su-molte-monete.md)): la 10-1, regole e job, e la 10-2, avvio, pagina e lista nel Lab, sono in
-   produzione dal 2026-12-27. Ora l'utente la avvia, e la prima notte si controlla nel diario.
+   produzione dal 2026-12-27 e avviata dall'utente alle 13:33 UTC. La prima notte (28 dicembre, 00:08 UTC) si controlla nel diario,
+   insieme ai primi ordini di Agents 7.
    Le Fasi 6 (Signer) e 7 (Strategie) del brief confluiscono qui; anche la delta neutral sul funding (idea
    dell'utente del 2026-12-06, serie del funding già in `market_metrics`, [ADR 0034](adr/0034-contesto-di-mercato.md)).
 4. **Migliorie da aggiungere poco alla volta** (l'utente il 2026-12-11 le ha tolte dai prerequisiti degli invii;
