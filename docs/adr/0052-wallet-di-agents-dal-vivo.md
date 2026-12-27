@@ -54,7 +54,7 @@ accettava, minuti prima che arrivasse.
 - **Come si riconosce:** il primo arrivo dopo la partenza che vale quanto il movimento, o fino a 2 USDC in meno (i DEX trattengono 1 USDC
   sui prelievi). Un arrivo già usato per un altro movimento dello stesso wallet non conta due volte.
 - **Un prelievo senza risposta dal DEX** si segue lo stesso: se i soldi arrivano diventa "Arrived", con la transazione che li ha pagati.
-- **Ogni quanto si guarda:** ogni 20 secondi per 20 minuti, poi ogni 5 minuti fino a circa 4 ore. Funziona anche a pagina chiusa. Su 59
+- **Ogni quanto si guarda:** dopo 2 e 10 secondi, poi ogni 20 secondi per 20 minuti, poi ogni 5 minuti fino a circa 4 ore. Funziona anche a pagina chiusa. Su 59
   prelievi veri da Hyperliquid (settembre-dicembre 2026) metà sono arrivati entro 4 minuti e mezzo, nove su dieci entro 6 e mezzo, il più
   lento in 17. Pacifica non dichiara i suoi tempi e la pagina lo dice.
 - **Quanto consuma:** un versamento su Pacifica costa 10 dei 100 crediti al minuto per ogni controllo; un prelievo circa 9 chiamate a dRPC
@@ -86,3 +86,13 @@ movimenti di prima di questo aggiornamento restano "Confirmed".
 - Se le pagine mostrano spesso "Updated hourly" perché la quota finisce: piano a pagamento di dRPC o avvisi push.
 - Se si vogliono avvisi Telegram sui depositi a pagina chiusa: servono gli avvisi push.
 - Se Agents si apre a molti utenti: il tetto è in comune.
+
+## Aggiornamento 2026-12-27 — la riga che restava in attesa
+Un versamento su Imperial è rimasto "being credited" per ore con il saldo già aggiornato: Imperial dice i tempi in secondi interi e
+l'accredito delle 22:57:09 risultava prima della partenza, le 22:57:09,776. Un prelievo si chiudeva più di un minuto dopo il saldo.
+
+- **Dove i soldi li sposta la transazione del wallet** (Imperial, `accountMoves: 'transaction'`), l'arrivo è la transazione stessa: quando è
+  definitiva non c'è altro da cercare.
+- **Sugli altri DEX** gli accrediti si chiedono da 10 secondi prima della partenza, perché gli orologi non coincidono mai del tutto.
+- **Un prelievo** si riconosce dallo storico del wallet, che si rilegge un minuto dopo un cambio di saldo per dare tempo agli indicizzatori.
+  Se un prelievo è atteso si legge anche subito; la lettura dopo un minuto resta, per quello che la prima non trova ancora.

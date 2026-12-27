@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalOf, type AwaitedMove, type VenueArrival } from './venue-moves.ts';
+import { arrivalOf, arrivalsSince, type AwaitedMove, type VenueArrival } from './venue-moves.ts';
 
 const SENT = Date.UTC(2026, 11, 25, 20);
 const move = (over: Partial<AwaitedMove> = {}): AwaitedMove => ({
@@ -26,6 +26,7 @@ describe('arrivalOf', () => {
     expect(arrivalOf(move(), [arrival('before', -60, 25_000_000n)])).toBeUndefined();
     // A few seconds are only the clocks.
     expect(arrivalOf(move(), [arrival('clocks', -5, 25_000_000n)])?.key).toBe('clocks');
+    expect(arrivalsSince(new Date(SENT))).toEqual(new Date(SENT - 10_000));
   });
 
   it('gives each of two equal moves its own arrival, the earliest first', () => {

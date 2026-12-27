@@ -1,5 +1,6 @@
 import {
   arrivalOf,
+  arrivalsSince,
   parseUnits,
   venueDepositRoute,
   type AssetId,
@@ -12,6 +13,7 @@ import {
 import { trackTransferData, type TrackTransferData } from '@defigents/jobs';
 import { errorText, log } from '../log.ts';
 import type { LiveWallets } from './live-wallets.ts';
+import type { WalletRef } from '../store.ts';
 import type { OperationRef } from './transfer-jobs.ts';
 
 /**
@@ -31,6 +33,11 @@ export interface AwaitedOperation extends AwaitedMove {
   readonly account: string;
   /** The read wallets of that address. */
   readonly readers: readonly string[];
+  /**
+   * Known already: on some venues (Imperial) the wallet's own transaction moves the USDC from one side
+   * to the other, so once it is final there is nothing left to look for.
+   */
+  readonly arrival?: VenueArrival | undefined;
 }
 
 export interface VenueMoveStore {
@@ -49,12 +56,19 @@ export interface VenueArrivalDeps {
   /** One adapter per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
   readonly liveWallets: Pick<LiveWallets, 'look'>;
+  /**
+   * The balances of a chain moved and its history is to be read in a while: reads it now, too. False
+   * when no reading was waiting.
+   */
+  readonly readHistoryNow: (ref: WalletRef, chain: ChainId) => Promise<boolean>;
   /** Schedules the next look. */
   readonly scheduleArrival: (data: TrackTransferData, delayMs: number) => Promise<void>;
 }
 
-/** Venues credit a deposit within a minute or so: the first look comes early. */
-export const FIRST_ARRIVAL_LOOK_MS = 10_000;
+/** Some moves are over with their transaction, and some venues credit in seconds: the first looks come early. */
+export const FIRST_ARRIVAL_LOOK_MS = 2000;
+const SECOND_LOOK_MS = 8000;
+/** On Pacifica a look costs a tenth of what may be asked in a minute. */
 const LOOK_EVERY_MS = 20_000;
 /** The wallet's balance moved: its history, which tells the payment, is read in a few seconds. */
 const LOOK_SOON_MS = 6000;
@@ -65,6 +79,7 @@ const RARE_LOOK_MS = 5 * 60_000;
 const MAX_LOOKS = CLOSE_LOOKS + 45;
 
 export function arrivalDelay(round: number): number {
+  if (round <= 1) return SECOND_LOOK_MS;
   return round < CLOSE_LOOKS ? LOOK_EVERY_MS : RARE_LOOK_MS;
 }
 
@@ -74,7 +89,7 @@ export async function trackArrival(deps: VenueArrivalDeps, data: unknown): Promi
   const ref = { tenantId: request.tenantId, operationId: request.operationId };
   const move = await deps.moves.awaiting(ref);
   if (!move) return undefined;
-  const seen = await lookFor(deps, ref, move);
+  const seen = move.arrival ? { arrival: move.arrival, soon: false } : await lookFor(deps, ref, move);
   if (seen.arrival) {
     await deps.moves.arrived(ref, move, seen.arrival);
     log.info('venue move arrived', { kind: move.kind, chain: move.chain, seconds: secondsOf(move, seen.arrival) });
@@ -109,7 +124,7 @@ async function credited(deps: VenueArrivalDeps, move: AwaitedOperation): Promise
   for (const accounts of deps.venueAccounts) {
     const route = venueDepositRoute(accounts.venue, accounts.network);
     if (accounts.venue !== move.venue || route?.chain !== move.chain) continue;
-    const credits = await accounts.deposits(move.account, move.sentAt);
+    const credits = await accounts.deposits(move.account, arrivalsSince(move.sentAt));
     return {
       arrival: arrivalOf(
         move,
@@ -126,12 +141,18 @@ function creditArrival(credit: VenueCredit, decimals: number): VenueArrival {
   return { key: credit.at.toISOString(), at: credit.at, amount: parseUnits(credit.amount, decimals).raw };
 }
 
-/** The payment may be in the stored history already: the page open on the wallet looks at it, too. */
+/**
+ * The payment may be in the stored history already: the page open on the wallet looks at it, too. The
+ * history follows the balance by a minute: here someone is waiting for it, so it is read at once.
+ */
 async function paid(deps: VenueArrivalDeps, ref: OperationRef, move: AwaitedOperation): Promise<Seen> {
   const arrival = arrivalOf(move, await deps.moves.received(ref, move));
   if (arrival || move.readers.length === 0) return { arrival, soon: false };
   const look = await deps.liveWallets.look({ tenantId: ref.tenantId, walletIds: [...move.readers], full: false });
-  return { soon: look.changed };
+  const reading = await Promise.all(
+    move.readers.map((walletId) => deps.readHistoryNow({ tenantId: ref.tenantId, walletId }, move.chain)),
+  );
+  return { soon: look.changed || reading.includes(true) };
 }
 
 /** The wallet and its account on the venue are read whole: the money is counted once, where it is now. */

@@ -726,7 +726,7 @@ export {
   type VenueSignature,
   type VenueTradingKey,
 } from './trading/venue.ts';
-export { arrivalOf, type AwaitedMove, type VenueArrival } from './trading/venue-moves.ts';
+export { arrivalOf, arrivalsSince, type AwaitedMove, type VenueArrival } from './trading/venue-moves.ts';
 export {
   VENUE_CANDLE_INTERVALS,
   type VenueCandleInterval,

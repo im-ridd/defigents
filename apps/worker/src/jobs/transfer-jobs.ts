@@ -81,6 +81,7 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly liveWallets: Pick<LiveWallets, 'look'>;
   /** USDC on its way to a venue or back (ADR 0052). */
   readonly moves: VenueMoveStore;
+  readonly readHistoryNow: VenueArrivalDeps['readHistoryNow'];
 }
 
 /** Five seconds, doubling, at most two minutes between two looks at a pending transaction. */

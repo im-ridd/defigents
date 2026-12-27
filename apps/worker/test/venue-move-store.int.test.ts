@@ -126,6 +126,19 @@ describe('PostgresVenueMoveStore', () => {
     expect(await store.awaiting({ tenantId, operationId })).toMatchObject({ venue: 'venue:pacifica' });
   });
 
+  it('is over with its transaction where the wallet itself moves the money, once that is final', async () => {
+    const imperial = { venue: 'venue:imperial', txHash: '0xown' };
+    for (const kind of ['venue-deposit', 'venue-withdraw']) {
+      const final = await operation({ ...imperial, kind });
+      const arrival = { key: '0xown', at: SENT, amount: 25_000_000n };
+      expect(await store.awaiting({ tenantId, operationId: final })).toMatchObject({ arrival });
+      const pending = await operation({ ...imperial, kind, status: 'sent', finishedAt: null });
+      expect((await store.awaiting({ tenantId, operationId: pending }))?.arrival).toBeUndefined();
+    }
+    const asked = await operation({ venue: 'venue:pacifica', kind: 'venue-deposit', txHash: '0xother' });
+    expect((await store.awaiting({ tenantId, operationId: asked }))?.arrival).toBeUndefined();
+  });
+
   it('awaits nothing of a transfer, nor of a move that did not leave', async () => {
     const plain = await operation({ kind: 'transfer', txHash: '0x01' });
     const refused = await operation({ status: 'failed', sentAt: null });

@@ -41,7 +41,7 @@ import {
   trackTransferJobId,
 } from '@defigents/jobs';
 import { PostgresHistoryStore } from './history-store.ts';
-import { createHistoryProcessor, planHistoryFor } from './jobs/history-jobs.ts';
+import { createHistoryProcessor, planHistoryFor, readHistoryNow } from './jobs/history-jobs.ts';
 import { oneAtATime } from './jobs/one-at-a-time.ts';
 import { backfillPrices } from './jobs/price-backfill.ts';
 import { refreshCandles } from './jobs/candles.ts';
@@ -269,6 +269,7 @@ async function main(): Promise<void> {
         });
       },
       moves: new PostgresVenueMoveStore(database.db),
+      readHistoryNow: (ref, chain) => readHistoryNow(historyQueue, ref, chain),
       scheduleArrival: async (data, delay) => {
         await agentsQueue.add(AGENTS_JOB.trackArrival, data, {
           ...TRACK_TRANSFER_OPTIONS,

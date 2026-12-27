@@ -147,6 +147,19 @@ export async function planHistoryFor(
 }
 
 /**
+ * A step at once where one waits for the indexers after a balance change: someone is waiting for what
+ * moved. The one that waits stays, for what this one may not find yet. False when none was waiting.
+ */
+export async function readHistoryNow(queue: Queue, ref: WalletRef, chainId: ChainId): Promise<boolean> {
+  const data = { ...ref, chainId };
+  const id = historyJobId(data);
+  const waiting = await queue.getJob(id);
+  if (!waiting || !(await waiting.isDelayed())) return false;
+  await queue.add(HISTORY_JOB.sync, data, { jobId: `${id}-now`, removeOnComplete: true, removeOnFail: true });
+  return true;
+}
+
+/**
  * BullMQ processor of the history queue: validates job data at the boundary. `backfillPrices`
  * fills the past prices of the assets moved (block 4d).
  */

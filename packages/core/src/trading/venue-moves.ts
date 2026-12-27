@@ -22,14 +22,19 @@ export interface AwaitedMove {
 
 /** What a venue may keep on the way: 1 USDC of a withdrawal today, on both venues. */
 const MOST_KEPT = 2_000_000n;
-/** Our clock and the other side's may differ by a few seconds. */
+/** Our clock and the other side's may differ by a few seconds, and some tell their times in whole seconds. */
 const CLOCK_SKEW_MS = 10_000;
+
+/** From when on what comes in may be the move that left at `sentAt`. */
+export function arrivalsSince(sentAt: Date): Date {
+  return new Date(sentAt.getTime() - CLOCK_SKEW_MS);
+}
 
 /** The first arrival after the move left that is worth it, or as much less as a venue keeps. */
 export function arrivalOf(move: AwaitedMove, arrivals: readonly VenueArrival[]): VenueArrival | undefined {
-  const earliest = move.sentAt.getTime() - CLOCK_SKEW_MS;
+  const earliest = arrivalsSince(move.sentAt);
   return arrivals
-    .filter((a) => a.at.getTime() >= earliest && !move.claimed.has(a.key))
+    .filter((a) => a.at >= earliest && !move.claimed.has(a.key))
     .filter((a) => a.amount > 0n && a.amount <= move.amount && move.amount - a.amount <= MOST_KEPT)
     .toSorted((a, b) => a.at.getTime() - b.at.getTime())[0];
 }

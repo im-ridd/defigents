@@ -41,6 +41,9 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
           venue: agentOperations.venue,
           amount: agentOperations.amount,
           sentAt: agentOperations.sentAt,
+          status: agentOperations.status,
+          txHash: agentOperations.txHash,
+          finishedAt: agentOperations.finishedAt,
           evmAddress: managedWallets.evmAddress,
           solanaAddress: managedWallets.solanaAddress,
         })
@@ -70,6 +73,7 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
         account,
         readers: await readersOf(tx, row.walletId, account),
         claimed: await claimedBy(tx, ref.operationId, { ...row, sentAt: row.sentAt }),
+        arrival: venue.accountMoves === 'transaction' ? ownArrival(row) : undefined,
       };
     });
   }
@@ -148,6 +152,18 @@ async function tellMove(
   const alert = facts === undefined ? undefined : moveAlert(facts, stage);
   if (alert === undefined) return;
   await raiseAlert(tx, alert, { dedupKey: `venue-move-${stage}:${operationId}`, cooldownSeconds: ONCE_A_WEEK });
+}
+
+/** On a venue moved by the wallet's own transactions, the final one took the USDC to the other side. */
+function ownArrival(row: {
+  readonly status: string;
+  readonly txHash: string | null;
+  readonly finishedAt: Date | null;
+  readonly amount: string | null;
+}): VenueArrival | undefined {
+  const { status, txHash, finishedAt, amount } = row;
+  if (status !== 'confirmed' || txHash === null || finishedAt === null || amount === null) return undefined;
+  return { key: txHash, at: finishedAt, amount: BigInt(amount) };
 }
 
 /** The read wallets at the managed wallet's address on the chain of the move. */

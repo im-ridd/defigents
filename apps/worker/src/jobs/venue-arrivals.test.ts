@@ -61,12 +61,18 @@ function venue(id: VenueAccounts['venue'], network: VenueNetwork, credits: Venue
 
 function setup(
   awaited: AwaitedOperation | undefined,
-  world: { venues?: readonly VenueAccounts[]; received?: VenueArrival[]; changed?: boolean | Error } = {},
+  world: {
+    venues?: readonly VenueAccounts[];
+    received?: VenueArrival[];
+    changed?: boolean | Error;
+    historyWaits?: boolean;
+  } = {},
 ) {
   const arrived: VenueArrival[] = [];
   const late: string[] = [];
   const looks: LookAtWalletData[] = [];
   const scheduled: { data: TrackTransferData; delay: number }[] = [];
+  const read: { walletId: string; chain: string }[] = [];
   const answer: LookAtWalletResult = { holdings: 'h', pricedAt: null, changed: world.changed === true, read: 1 };
   const deps: VenueArrivalDeps = {
     venueAccounts: world.venues ?? [],
@@ -88,12 +94,16 @@ function setup(
         return world.changed instanceof Error ? Promise.reject(world.changed) : Promise.resolve(answer);
       },
     },
+    readHistoryNow: ({ walletId }, chain) => {
+      read.push({ walletId, chain });
+      return Promise.resolve(world.historyWaits === true);
+    },
     scheduleArrival: (data, delay) => {
       scheduled.push({ data, delay });
       return Promise.resolve();
     },
   };
-  return { deps, arrived, late, looks, scheduled };
+  return { deps, arrived, late, looks, scheduled, read };
 }
 
 describe('a deposit to a venue', () => {
@@ -108,10 +118,35 @@ describe('a deposit to a venue', () => {
     const t = setup(move(), { venues: [testnet.accounts, other.accounts, mainnet.accounts] });
     expect(await trackArrival(t.deps, round(2))).toBe('arrived');
     expect(t.arrived).toEqual([{ key: later(70).toISOString(), at: later(70), amount: 25_000_000n }]);
-    expect(mainnet.asked).toEqual([{ account: ACCOUNT, since: SENT }]);
+    expect(mainnet.asked).toEqual([{ account: ACCOUNT, since: later(-10) }]);
     expect([...testnet.asked, ...other.asked]).toEqual([]);
     expect(t.looks).toEqual([{ tenantId: TENANT, walletIds: [READER], full: true }]);
     expect(t.scheduled).toEqual([]);
+  });
+
+  it('arrives also when the venue tells its moment in whole seconds, just before ours', async () => {
+    // Imperial, 2026-12-26: sent at 22:57:09.776, credited at 22:57:09.
+    const sentAt = new Date(SENT.getTime() + 776);
+    const asked = venue(IMPERIAL, 'mainnet', []);
+    const accounts: VenueAccounts = {
+      ...asked.accounts,
+      deposits: (_account, since) =>
+        Promise.resolve([{ at: SENT, amount: decimal('25') }].filter((c) => c.at >= since)),
+    };
+    const t = setup(move({ venue: IMPERIAL, chain: SOLANA_USDC.chain, sentAt }), { venues: [accounts] });
+    expect(await trackArrival(t.deps, round(0))).toBe('arrived');
+  });
+
+  it('is over with the transaction of the wallet where that one moves the money', async () => {
+    const imperial = venue(IMPERIAL, 'mainnet', new Error('not expected'));
+    const arrival = { key: 'signature', at: later(5), amount: 25_000_000n };
+    for (const kind of ['venue-deposit', 'venue-withdraw'] as const) {
+      const t = setup(move({ kind, venue: IMPERIAL, arrival }), { venues: [imperial.accounts] });
+      expect(await trackArrival(t.deps, round(0))).toBe('arrived');
+      expect(t.arrived).toEqual([arrival]);
+      expect(t.looks).toEqual([{ tenantId: TENANT, walletIds: [READER], full: true }]);
+    }
+    expect(imperial.asked).toEqual([]);
   });
 
   it('is looked for again later while it is not credited, or while the venue does not answer', async () => {
@@ -120,7 +155,7 @@ describe('a deposit to a venue', () => {
     for (const answer of [[], new Error('HTTP 503')]) {
       const t = setup(move(), { venues: [venue(HYPERLIQUID, 'mainnet', answer).accounts] });
       expect(await trackArrival(t.deps, round(0))).toBe('awaited');
-      expect(t.scheduled).toEqual([{ data: round(1), delay: 20_000 }]);
+      expect(t.scheduled).toEqual([{ data: round(1), delay: 8000 }]);
     }
     // The credit of an earlier deposit of the same amount.
     const t = setup(move({ claimed }), { venues: [venue(HYPERLIQUID, 'mainnet', credits).accounts] });
@@ -172,6 +207,11 @@ describe('a withdrawal from a venue', () => {
     const moved = setup(withdrawal, { changed: true });
     await trackArrival(moved.deps, round(3));
     expect(moved.scheduled).toEqual([{ data: round(4), delay: 6000 }]);
+    // The page saw the balance first: its history waits a minute, and is read now instead.
+    const seen = setup(withdrawal, { historyWaits: true });
+    await trackArrival(seen.deps, round(3));
+    expect(seen.read).toEqual([{ walletId: READER, chain: ARBITRUM_USDC.chain }]);
+    expect(seen.scheduled).toEqual([{ data: round(4), delay: 6000 }]);
     const down = setup(withdrawal, { changed: new Error('rpc') });
     expect(await trackArrival(down.deps, round(3))).toBe('awaited');
     expect(down.scheduled).toHaveLength(1);
@@ -186,7 +226,7 @@ describe('a withdrawal from a venue', () => {
 
 describe('the rounds', () => {
   it('come close together for twenty minutes, then rarely, and end after about four hours', async () => {
-    expect([arrivalDelay(1), arrivalDelay(59), arrivalDelay(60)]).toEqual([20_000, 20_000, 300_000]);
+    expect([1, 2, 59, 60].map(arrivalDelay)).toEqual([8000, 20_000, 20_000, 300_000]);
     const last = setup(move({ kind: 'venue-withdraw' }));
     expect(await trackArrival(last.deps, round(104))).toBe('awaited');
     expect(last.scheduled).toEqual([]);

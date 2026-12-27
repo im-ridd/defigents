@@ -168,7 +168,7 @@ describe('trackTransfer', () => {
   it('looks for a deposit on the venue once it is final on chain (ADR 0052)', async () => {
     const landed = setup('confirmed', sentOperation('venue-deposit'));
     await trackTransfer(landed.deps, data(4));
-    expect(landed.arrivals).toEqual([{ data: data(0), delay: 10_000 }]);
+    expect(landed.arrivals).toEqual([{ data: data(0), delay: 2000 }]);
     const lost = setup('failed', sentOperation('venue-deposit'));
     await trackTransfer(lost.deps, data());
     const plain = setup('confirmed');

@@ -4,7 +4,7 @@ import type { Queue } from 'bullmq';
 import { describe, expect, it } from 'vitest';
 import type { HistoryProgress, HistoryStore } from '../history-store.ts';
 import type { WalletRef } from '../store.ts';
-import { planHistory, planHistoryFor, type HistoryDependencies } from './history-jobs.ts';
+import { planHistory, planHistoryFor, readHistoryNow, type HistoryDependencies } from './history-jobs.ts';
 import { isStepDue } from './step-due.ts';
 
 const NOW = Date.UTC(2026, 11, 12, 12);
@@ -28,10 +28,15 @@ const progress = (over: Partial<HistoryProgress> = {}): HistoryProgress => ({
 });
 
 /** A queue that records what is added and already holds the jobs with the ids given. */
-function fakeQueue(holding: readonly string[] = []) {
+function fakeQueue(holding: readonly string[] = [], delayed = false) {
   const added: { id: string; chainId: string; delay: number | undefined }[] = [];
   const queue = {
-    getJob: (id: string) => Promise.resolve(holding.includes(id) ? {} : undefined),
+    getJob: (id: string) =>
+      Promise.resolve(holding.includes(id) ? { isDelayed: () => Promise.resolve(delayed) } : undefined),
+    add: (_name: string, data: { chainId: string }, opts: { jobId: string; delay?: number }) => {
+      added.push({ id: opts.jobId, chainId: data.chainId, delay: opts.delay });
+      return Promise.resolve({});
+    },
     addBulk: (jobs: { name: string; data: { chainId: string }; opts: { jobId: string; delay?: number } }[]) => {
       for (const job of jobs) {
         expect(job.name).toBe(HISTORY_JOB.sync);
@@ -94,5 +99,16 @@ describe('history plans', () => {
     const { queue, added } = fakeQueue([next]);
     expect(await planHistoryFor(queue, deps(new Map(), []), REF, [ETHEREUM, BASE, GNOSIS])).toBe(1);
     expect(added).toEqual([{ id: historyJobId({ ...REF, chainId: ETHEREUM }), chainId: ETHEREUM, delay: 60_000 }]);
+  });
+
+  it('reads at once, too, where a step waits for the indexers and someone waits for it', async () => {
+    const id = historyJobId({ ...REF, chainId: BASE });
+    const waiting = fakeQueue([id], true);
+    expect(await readHistoryNow(waiting.queue, REF, BASE)).toBe(true);
+    expect(waiting.added).toEqual([{ id: `${id}-now`, chainId: BASE, delay: undefined }]);
+    for (const idle of [fakeQueue(), fakeQueue([id])]) {
+      expect(await readHistoryNow(idle.queue, REF, BASE)).toBe(false);
+      expect(idle.added).toEqual([]);
+    }
   });
 });
