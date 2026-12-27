@@ -83,11 +83,16 @@ Vale per Hyperliquid, Pacifica e Imperial. Per i bot resta quello del motore.
 - **Finito quando** l'utente ha chiuso metà di una posizione vera, messo un take profit su una parte e aggiunto a una posizione.
 - **Esito, 2026-12-27:** tutto riuscito con ordini veri. Resta da vedere scattare un'uscita su una parte.
 
-### 9-5 — Arch sulla sua rete di prova
-Lo stesso giro della 9-1, con dollari finti: chiave nuova, chiave per gli ordini da 30 giorni, ordine con stop e take profit, ricerca con
-il numero nostro, deposito e prelievo. Nessuna modifica all'app.
+### 9-5 — Arch senza soldi (fatto il 2026-12-27, per la parte possibile)
+**La rete di prova dei perp di Arch è spenta**, quindi il giro con dollari finti non si può fare. Al suo posto, come per Imperial, controlli
+contro dati pubblici veri: firme, conto, chiave per gli ordini, depositi, prelievi e ricerca degli ordini. **Tutto quello che si poteva
+controllare torna.** Risultati nella [ricerca 12](../research/12-trading-sui-dex-con-airdrop.md). Nessuna modifica all'app.
 
-### 9-6 — Arch nell'app
+**Restano da vedere con soldi veri:** un ordine eseguito, uno stop che scatta, un deposito e un prelievo. Su Imperial proprio lì sono usciti
+tre errori che la documentazione non faceva prevedere.
+
+### 9-6 — Arch nell'app (da confermare)
+Prima un ADR: tipo di indirizzo, che cosa può firmare il signer, come il wallet si procura l'ARCH per le commissioni.
 Un terzo tipo di indirizzo nei wallet, il deposito in USDC dal ponte di Arch, gli ordini. **Nessun limite al denaro sul conto** (l'utente,
 2026-12-26: tiene già circa 100 dollari per DEX). La pagina del deposito dice il rischio qui sotto.
 
@@ -97,9 +102,9 @@ Ogni blocco si chiude con i controlli del progetto verdi, un commit e, con l'ok 
 **Tecnicamente è il migliore dei tre** per la nostra app: ogni ordine è firmato, l'accesso non può prelevare, un ordine perso si ritrova, e
 uno stop che non riesce a chiudere riprova da solo.
 
-**Il problema è chi sta dall'altra parte.** Quasi ogni scambio è contro il market maker di Arch. Il 2026-12-26 ha circa 43.000 dollari, contro
-595.000 di posizioni nette dei clienti, e il fondo di sicurezza ne ha 862. Solo su HYPE i clienti sono al ribasso per circa 230.000 dollari: se
-il market maker non si copre altrove, un calo di HYPE del 19% cancella il suo capitale. Se si copre, non lo pubblica.
+**Il problema è chi sta dall'altra parte.** Quasi ogni scambio è contro il market maker di Arch. Il 2026-12-27 ha circa 44.500 dollari, contro
+704.000 di posizioni nette dei clienti (erano 595.000 il giorno prima), e il fondo di sicurezza ne ha 866. Se non si copre altrove, un rialzo
+di BTC del 15% o un calo di HYPE del 18% cancella il suo capitale. Se si copre, non lo pubblica.
 
 Quindi sì a somme che si possono perdere per intero, no a tenerci capitale. Si riguarda se il suo capitale cresce o se pubblica le coperture.
 

@@ -27,5 +27,10 @@ leggere i contratti e decodificare il calldata degli aggregatori).
 | `node spikes/execution/src/perp/txflow-stream.mjs` | dopo `txflow-orders`: flusso in tempo reale e uno stop che scatta |
 | `node spikes/execution/src/perp/imperial-account.mjs` | Imperial: deposito, prelievo e chiave delegata di conti pubblici, solo simulati; ordini ritrovati dal contatore |
 | `node spikes/execution/src/perp/imperial-session.mjs` | Imperial: durata e revoca dell'accesso, con una chiave usa e getta |
+| `node spikes/execution/src/perp/arch-vectors.mjs` | dalla radice, come i quattro sotto. Arch: le nostre firme contro gli esempi del suo SDK |
+| `node spikes/execution/src/perp/arch-chain.mjs [pagine]` | Arch: depositi e prelievi veri di conti pubblici, riscritti e confrontati |
+| `node spikes/execution/src/perp/arch-orders.mjs [conti]` | Arch: ordini ritrovati con il loro numero, e per quanto tempo restano leggibili |
+| `node spikes/execution/src/perp/arch-testnet.mjs` | chain di prova di Arch: conto perp aperto, uscita chiesta e annullata con una chiave usa e getta |
+| `VPS_SSH=<utente@indirizzo> node spikes/execution/src/perp/arch-preflight.mjs` | mainnet di Arch, senza fondi: le nostre firme sono accettate? Anche dal VPS |
 
 `output/` (chiavi usa e getta della testnet) e `node_modules/` non vanno nel repository.

@@ -17,7 +17,7 @@ Domanda dell'utente: poter fare trading dall'app sui perp DEX che danno un airdr
 | Stop e take profit | Li tiene il DEX | Li tiene il DEX | Li tiene il DEX |
 | Commissione a mercato | 0,045% | 0,01% | 0,02% |
 | Scambi in 24 ore | 64,5 milioni, 26 mercati sopra 250.000 $ | 15,5 milioni, 260 trader | 8,4 milioni, di cui 6,2 su BTC |
-| Rete di prova | Sì, con USDC finti | Non trovata | Sì |
+| Rete di prova | Sì, con USDC finti | Non trovata | Documentata, ma spenta (visto il 2026-12-27) |
 | Bot | Vietati dai termini senza permesso | Ammessi per iscritto | Nessun divieto trovato |
 | Punti | 1.250.000 a settimana, al più tardi fino al primo trimestre 2027 | 15.000 a settimana, nessuna fine annunciata | 250.000 a settimana, nessuna fine annunciata |
 
@@ -98,8 +98,45 @@ Dal VPS le letture funzionano, sulla rete di prova e su quella vera. Gli ordini 
 - **Termini d'uso non pubblicati.** L'app però blocca alcuni Paesi ("restricted jurisdiction"), senza dire quali.
 - **Validatori gestiti da Arch**, e i programmi si possono modificare ([rischi](https://www.arch.network/docs)).
 
+### Provato il 2026-12-27, senza soldi
+**La rete di prova dei perp non risponde:** all'indirizzo della [documentazione](https://www.arch.network/docs/perps-api) ogni richiesta dà
+404, da questo PC. Sulla sua chain l'ultimo movimento del programma dei perp è del 13 dicembre, mentre la chain va avanti. Quindi niente
+ordini con dollari finti: ho controllato firme e transazioni contro dati pubblici veri. Script `spikes/execution/src/perp/arch-*.mjs`.
+
+| Domanda | Risposta |
+|---|---|
+| Sappiamo firmare ordini, stop, leva e cancellazioni? | Sì: byte e firme identici agli [esempi di Arch](https://github.com/Arch-Network/arch-perps-sdk) |
+| Arch accetta la nostra firma? | Sì, sulla rete vera, da PC e VPS: la firma giusta arriva al controllo dopo ("il conto non esiste"), quella alterata no |
+| La chiave per gli ordini, approvata dal wallet? | Come sopra: firma accettata, manca solo il conto. Non è una transazione e non costa nulla |
+| Sappiamo scrivere e firmare le transazioni? | Sì: sulla chain di prova ho aperto un conto perp, chiesto un'uscita e annullata. Confermate in mezzo secondo |
+| Depositi e prelievi? | Riscritte con il nostro codice 37 operazioni vere di altri: stessi dati e stesse firme. Mai inviati da noi |
+| Un ordine si ritrova con il suo numero? | Sì, 64 su 64, aperti e finiti, in meno di 0,7 secondi |
+| Per quanto tempo? | **Circa 12 ore:** Arch ricorda solo gli ultimi 20.000 ordini finiti di tutti |
+
+**Cosa cambia per l'app:**
+- **Il signer deve controllare il destinatario.** Il programma accetta un deposito a favore di un altro e un prelievo verso un altro: succede
+  davvero, fra il market maker e un secondo conto.
+- **Lo storico lo teniamo noi**, letto più volte al giorno.
+- **Gli stop messi insieme all'ordine non hanno un nostro numero:** si riconoscono dall'ordine a cui sono legati.
+- **Niente trailing del DEX:** lo fa il motore, spostando lo stop. Cancellare il vecchio e mettere il nuovo sta in una sola richiesta.
+- **Un prelievo lo firmano in due**, wallet e Arch. Se Arch non risponde c'è un'uscita dalla chain, senza di loro. Sulla rete di prova si
+  aspetta un'ora; sulla rete vera l'attesa impostata è zero e non so se voglia dire subito.
+- **Il prelievo costa un po' di ARCH**, la moneta della rete, che un wallet nuovo non ha. L'app di Arch ne regala, ma non a tutti.
+
+**Il market maker è più esposto di prima**, al 2026-12-27 ([API](https://perps.arch.network/v2/stats)):
+
+| | 24 dicembre | 26 dicembre | 27 dicembre |
+|---|---|---|---|
+| Capitale | 38.000 $ | 43.300 $ | 44.500 $ |
+| Posizioni nette dei clienti | 428.000 $ | 595.000 $ | 704.000 $ |
+
+Se non si copre altrove, bastano un rialzo di BTC del 15% o un calo di HYPE del 18% per cancellare il suo capitale. Un indizio di coperture c'è:
+sposta di continuo denaro dentro e fuori dal conto (312.000 dollari versati, 291.000 prelevati in tutto). Non è una prova. I conti sulla chain
+tornano: il denaro in cassa è uguale alla somma dei saldi, 229.675 dollari.
+
 ## Non verificato
 - TxFlow: quanto ci mettono a rispondere alla domanda; se accettano ordini dal VPS; uno stop che scatta ma non riesce a chiudere.
-- Arch: deposito, ordini e prelievo, anche sulla sua rete di prova; se l'Italia è fra i Paesi bloccati.
+- Arch: un ordine eseguito, uno stop che scatta, un deposito e un prelievo nostri; come si procura l'ARCH per le commissioni un wallet nuovo;
+  se l'Italia è fra i Paesi bloccati (l'API risponde sia dall'Italia sia dal VPS); quando torna la rete di prova.
 - Imperial: un ordine vero, e quanto spesso resta senza risposta; la durata del codice della seconda chiave; l'accesso dal VPS.
 - Quanto valgono i punti: nessuno dei tre lo dice.
