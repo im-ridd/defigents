@@ -27,7 +27,7 @@ import {
 } from '../errors.ts';
 import type { SnapshotTrigger } from '../portfolio/snapshot-trigger.ts';
 import { AGENTS_WRITERS, AgentsAccess } from './agents-access.ts';
-import type { ActivatedWallet, AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
+import type { ActivatedWallet, AgentsRepository, ManagedWalletRow, WalletWithAccounts } from './agents-repository.ts';
 import { SignerRequestError, type Signer, type SignerAddresses, type SignerState } from './signer-client.ts';
 
 /** A created wallet whose phrase is not confirmed within this time is discarded with its key. */
@@ -45,7 +45,7 @@ export interface AgentsServiceDeps {
 }
 
 /** Addresses only once active: nobody should send funds before the phrase is saved. */
-export function managedWalletView(row: ManagedWalletRow): ManagedWalletView {
+export function managedWalletView(row: ManagedWalletRow, archAddress: string | null): ManagedWalletView {
   const active = row.state === 'active';
   return {
     id: row.id,
@@ -55,6 +55,7 @@ export function managedWalletView(row: ManagedWalletRow): ManagedWalletView {
     state: row.state as ManagedWalletView['state'],
     evmAddress: active ? row.evmAddress : null,
     solanaAddress: active ? row.solanaAddress : null,
+    archAddress: active ? archAddress : null,
     createdAt: row.createdAt.toISOString(),
     confirmedAt: row.confirmedAt?.toISOString() ?? null,
     lastExportedAt: row.lastExportedAt?.toISOString() ?? null,
@@ -112,7 +113,7 @@ export class AgentsService {
     return this.#access.manager(session, tenantId, reauth);
   }
 
-  async #existing(ctx: TenantContext, walletId: string): Promise<ManagedWalletRow> {
+  async #existing(ctx: TenantContext, walletId: string): Promise<WalletWithAccounts> {
     const row = await this.#deps.repository.wallet(ctx, walletId);
     if (!row) throw new NotFoundError('Wallet not found');
     return row;
@@ -152,7 +153,7 @@ export class AgentsService {
     const ctx = { tenantId, userId: session.userId };
     const expiredBefore = new Date(this.#now().getTime() - PENDING_TTL_MS);
     const rows = await this.#deps.repository.wallets(ctx, expiredBefore);
-    return { wallets: rows.map(managedWalletView) };
+    return { wallets: rows.map((row) => managedWalletView(row, row.archAddress)) };
   }
 
   async create(
@@ -173,7 +174,7 @@ export class AgentsService {
       { action: 'managed_wallet.created', target: id, data: { name: body.name, goal: body.goal } },
     ]);
     return {
-      wallet: managedWalletView(row),
+      wallet: managedWalletView(row, null),
       phrase: created.phrase,
       confirmPositions: created.confirmPositions,
       expiresAt: new Date(pending.createdAt.getTime() + PENDING_TTL_MS).toISOString(),
@@ -203,7 +204,7 @@ export class AgentsService {
     ]);
     if (!confirmed) throw new WalletStateError('This wallet is not waiting for its phrase to be confirmed');
     await this.#snapshot(tenantId, confirmed.walletIds);
-    return managedWalletView(confirmed.row);
+    return managedWalletView(confirmed.row, null);
   }
 
   /**
@@ -242,7 +243,7 @@ export class AgentsService {
       throw error;
     }
     await this.#snapshot(tenantId, activated.walletIds);
-    return managedWalletView(activated.row);
+    return managedWalletView(activated.row, null);
   }
 
   async export(session: SessionContext, tenantId: string, walletId: string): Promise<ExportedManagedWalletResponse> {
@@ -267,7 +268,7 @@ export class AgentsService {
     const row = await this.#existing(ctx, walletId);
     const name = body.name !== undefined && body.name !== row.name ? body.name : undefined;
     const goal = body.goal !== undefined && body.goal !== row.goal ? body.goal : undefined;
-    if (name === undefined && goal === undefined) return managedWalletView(row);
+    if (name === undefined && goal === undefined) return managedWalletView(row, row.archAddress);
     // A goal decides what the wallet may do once bots run: changing it is a sensitive action.
     if (goal !== undefined) this.#access.reauth(session);
     const events: AuditEvent[] = [
@@ -278,7 +279,7 @@ export class AgentsService {
     ];
     const updated = await this.#deps.repository.update(ctx, walletId, { name, goal }, this.#now(), events);
     if (!updated) throw new NotFoundError('Wallet not found');
-    return managedWalletView(updated);
+    return managedWalletView(updated, row.archAddress);
   }
 
   /**
@@ -293,12 +294,12 @@ export class AgentsService {
   ): Promise<ManagedWalletView> {
     const ctx = await this.#manager(session, tenantId, !paused);
     const row = await this.#existing(ctx, walletId);
-    if ((row.pausedAt !== null) === paused) return managedWalletView(row);
+    if ((row.pausedAt !== null) === paused) return managedWalletView(row, row.archAddress);
     const at = this.#now();
     const event: AuditEvent = { action: paused ? 'managed_wallet.paused' : 'managed_wallet.resumed', target: walletId };
     const updated = await this.#deps.repository.setWalletPaused(ctx, walletId, paused ? at : null, at, [event]);
     if (!updated) throw new NotFoundError('Wallet not found');
-    return managedWalletView(updated);
+    return managedWalletView(updated, row.archAddress);
   }
 
   /** "Pause all" (ADR 0041) and its undo, with the same passkey rule as a single wallet. */

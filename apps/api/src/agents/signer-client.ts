@@ -92,9 +92,15 @@ export interface VenueRef extends WalletRef {
 export interface SignedVenueAction {
   action: Record<string, unknown>;
   nonce: number;
-  /** `r`, `s`, `v` on Hyperliquid; base58 on Pacifica. */
+  /** `r`, `s`, `v` on Hyperliquid; base58 on Pacifica; hex on Arch. */
   signature: VenueSignature;
   expiresAfter: number | null;
+}
+
+/** The trading keys an account has, where each change of them has a number (Arch): the earlier ones made here go. */
+export interface VenueKeysNow {
+  readonly nonce: number;
+  readonly live: readonly string[];
 }
 
 /** A new trading key and what makes the venue accept it, to post in this order. */
@@ -129,7 +135,7 @@ export interface Signer {
   /** The active trading key's address on the venue; null when there is none yet. */
   venueTradingAddress(ref: VenueRef): Promise<string | null>;
   /** Makes a new trading key and signs its approval with the wallet's own key. */
-  approveVenueAgent(ref: VenueRef): Promise<VenueApproval>;
+  approveVenueAgent(ref: VenueRef, keys?: VenueKeysNow): Promise<VenueApproval>;
   /** The venue accepted a pending trading key: from now on it signs orders. */
   confirmVenueAgent(ref: VenueRef, address: string): Promise<void>;
   /** A withdrawal of `amount` USDC (a decimal) to the wallet itself. */
@@ -199,7 +205,7 @@ const signedVenueAction = z.object({
   nonce: z.number().int().positive(),
   signature: z.union([
     z.object({ r: hex64, s: hex64, v: z.number().int().min(27).max(28) }),
-    z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/),
+    z.string().regex(/^(?:[1-9A-HJ-NP-Za-km-z]{64,88}|[0-9a-f]{128})$/),
   ]),
   expiresAfter: z.number().int().positive().nullable(),
 });
@@ -209,7 +215,7 @@ const signedVenueTransaction = z.object({
   amount: z.string().regex(/^\d+$/),
 });
 /** A trading key's address: EVM in lowercase, or Solana's base58. */
-const keyAddress = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/);
+const keyAddress = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44}|[0-9a-f]{64})$/);
 
 const hex32 = z.string().regex(/^[0-9a-f]{64}$/);
 const archSignature = z.string().regex(/^[0-9a-f]{128}$/);
@@ -407,10 +413,10 @@ export class HttpSigner implements Signer {
     return answer.address;
   }
 
-  approveVenueAgent(ref: VenueRef): Promise<VenueApproval> {
+  approveVenueAgent(ref: VenueRef, keys?: VenueKeysNow): Promise<VenueApproval> {
     return this.#call(
       '/venues/agent',
-      ref,
+      { ...ref, ...(keys === undefined ? {} : { keys }) },
       WALLET_TIMEOUT_MS,
       z.object({ agentAddress: keyAddress, pending: z.boolean(), actions: z.array(signedVenueAction).max(30) }),
     );

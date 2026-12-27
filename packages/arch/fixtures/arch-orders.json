@@ -1,0 +1,4204 @@
+{
+  "recordedAt": "2026-12-27T21:22:43.228Z",
+  "stream": [
+    "{\"type\":\"prices\",\"markets\":[{\"funding_rate_ppm_per_hour\":26,\"index_price\":49602,\"lots_per_unit\":1000000,\"mark_at_ms\":1798406568970,\"mark_price\":49602,\"market\":0},{\"funding_rate_ppm_per_hour\":18,\"index_price\":158356,\"lots_per_unit\":10000,\"mark_at_ms\":1798406568970,\"mark_price\":158356,\"market\":1},{\"funding_rate_ppm_per_hour\":7,\"index_price\":60250,\"lots_per_unit\":1000,\"mark_at_ms\":1798406568970,\"mark_price\":60250,\"market\":2},{\"funding_rate_ppm_per_hour\":13,\"index_price\":80149,\"lots_per_unit\":10000,\"mark_at_ms\":1798406568970,\"mark_price\":80149,\"market\":3},{\"funding_rate_ppm_per_hour\":5,\"index_price\":79739,\"lots_per_unit\":10,\"mark_at_ms\":1798406568970,\"mark_price\":79739,\"market\":5}]}",
+    "{\"type\":\"prices\",\"markets\":[{\"market\":0,\"lots_per_unit\":1000000,\"index_price\":49602,\"mark_price\":49602,\"mark_at_ms\":1798406569101,\"funding_rate_ppm_per_hour\":26},{\"market\":1,\"lots_per_unit\":10000,\"index_price\":158356,\"mark_price\":158356,\"mark_at_ms\":1798406569101,\"funding_rate_ppm_per_hour\":18},{\"market\":2,\"lots_per_unit\":1000,\"index_price\":60250,\"mark_price\":60250,\"mark_at_ms\":1798406569101,\"funding_rate_ppm_per_hour\":7},{\"market\":3,\"lots_per_unit\":10000,\"index_price\":80145,\"mark_price\":80145,\"mark_at_ms\":1798406569101,\"funding_rate_ppm_per_hour\":13},{\"market\":5,\"lots_per_unit\":10,\"index_price\":79739,\"mark_price\":79739,\"mark_at_ms\":1798406569101,\"funding_rate_ppm_per_hour\":5}]}"
+  ],
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/markets"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "market": 0,
+            "symbol": "BTC-PERP",
+            "lots_per_unit": 1000000,
+            "index_price": 49614,
+            "mark_price": 49614,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 49610,
+            "ask": 49618,
+            "funding_rate_ppm_per_hour": 26,
+            "long_lots": 8218487,
+            "short_lots": 1221991,
+            "initial_margin_ppm": 25000,
+            "maintenance_margin_ppm": 12500,
+            "max_order_lots": 10000000,
+            "max_position_lots": 100000000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 4772561241928,
+            "open_24h": 49237,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 50379,
+            "low_24h": 48903
+          },
+          {
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "index_price": 158382,
+            "mark_price": 158382,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 158369,
+            "ask": 158395,
+            "funding_rate_ppm_per_hour": 18,
+            "long_lots": 622108,
+            "short_lots": 35908,
+            "initial_margin_ppm": 25000,
+            "maintenance_margin_ppm": 12500,
+            "max_order_lots": 2500000,
+            "max_position_lots": 25000000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 823156359171,
+            "open_24h": 157250,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 161605,
+            "low_24h": 156486
+          },
+          {
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "index_price": 60250,
+            "mark_price": 60250,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 60238,
+            "ask": 60262,
+            "funding_rate_ppm_per_hour": 7,
+            "long_lots": 59113,
+            "short_lots": 43328,
+            "initial_margin_ppm": 40000,
+            "maintenance_margin_ppm": 20000,
+            "max_order_lots": 5000000,
+            "max_position_lots": 50000000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 127631392328,
+            "open_24h": 59913,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 61279,
+            "low_24h": 59353
+          },
+          {
+            "market": 3,
+            "symbol": "ZEC-PERP",
+            "lots_per_unit": 10000,
+            "index_price": 80150,
+            "mark_price": 80150,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 80138,
+            "ask": 80163,
+            "funding_rate_ppm_per_hour": 13,
+            "long_lots": 107392,
+            "short_lots": 61099,
+            "initial_margin_ppm": 50000,
+            "maintenance_margin_ppm": 25000,
+            "max_order_lots": 550000,
+            "max_position_lots": 2750000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 19408093439,
+            "open_24h": 80297,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 83565,
+            "low_24h": 79296
+          },
+          {
+            "market": 7,
+            "symbol": "HYPE-PERP",
+            "lots_per_unit": 1000,
+            "index_price": 69735,
+            "mark_price": 69735,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 69724,
+            "ask": 69747,
+            "funding_rate_ppm_per_hour": -8,
+            "long_lots": 218670,
+            "short_lots": 3776994,
+            "initial_margin_ppm": 50000,
+            "maintenance_margin_ppm": 25000,
+            "max_order_lots": 740000,
+            "max_position_lots": 3700000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 59548380965,
+            "open_24h": 69531,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 70624,
+            "low_24h": 68503
+          },
+          {
+            "market": 12,
+            "symbol": "DOGE-PERP",
+            "lots_per_unit": 1,
+            "index_price": 48337,
+            "mark_price": 48337,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 48321,
+            "ask": 48353,
+            "funding_rate_ppm_per_hour": 9,
+            "long_lots": 510,
+            "short_lots": 10933,
+            "initial_margin_ppm": 50000,
+            "maintenance_margin_ppm": 25000,
+            "max_order_lots": 860000,
+            "max_position_lots": 4300000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 42150155,
+            "open_24h": 48990,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 49257,
+            "low_24h": 47787
+          },
+          {
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "index_price": 128161,
+            "mark_price": 128161,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 128115,
+            "ask": 128208,
+            "funding_rate_ppm_per_hour": 8,
+            "long_lots": 82,
+            "short_lots": 0,
+            "initial_margin_ppm": 100000,
+            "maintenance_margin_ppm": 50000,
+            "max_order_lots": 470000,
+            "max_position_lots": 2350000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 1006758967,
+            "open_24h": 128404,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 133106,
+            "low_24h": 126466
+          },
+          {
+            "market": 24,
+            "symbol": "LINK-PERP",
+            "lots_per_unit": 100,
+            "index_price": 77990,
+            "mark_price": 77990,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 77963,
+            "ask": 78017,
+            "funding_rate_ppm_per_hour": 10,
+            "long_lots": 100,
+            "short_lots": 0,
+            "initial_margin_ppm": 50000,
+            "maintenance_margin_ppm": 25000,
+            "max_order_lots": 560000,
+            "max_position_lots": 2800000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 169985686,
+            "open_24h": 78070,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 79508,
+            "low_24h": 77440
+          },
+          {
+            "market": 40,
+            "symbol": "XAU-PERP",
+            "lots_per_unit": 10000,
+            "index_price": 364662,
+            "mark_price": 364662,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 364637,
+            "ask": 364687,
+            "funding_rate_ppm_per_hour": 1,
+            "long_lots": 54689,
+            "short_lots": 137,
+            "initial_margin_ppm": 50000,
+            "maintenance_margin_ppm": 25000,
+            "max_order_lots": 140000,
+            "max_position_lots": 700000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 340996290641,
+            "open_24h": 364401,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 366265,
+            "low_24h": 364267
+          },
+          {
+            "market": 63,
+            "symbol": "EWY-PERP",
+            "lots_per_unit": 1000,
+            "index_price": 126412,
+            "mark_price": 126412,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 126391,
+            "ask": 126434,
+            "funding_rate_ppm_per_hour": 0,
+            "long_lots": 0,
+            "short_lots": 7254,
+            "initial_margin_ppm": 100000,
+            "maintenance_margin_ppm": 50000,
+            "max_order_lots": 370000,
+            "max_position_lots": 1850000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 916081940,
+            "open_24h": 125826,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 126560,
+            "low_24h": 125651
+          },
+          {
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "index_price": 76661,
+            "mark_price": 76661,
+            "mark_at_ms": 1798406563905,
+            "marked": true,
+            "bid": 76627,
+            "ask": 76694,
+            "funding_rate_ppm_per_hour": 0,
+            "long_lots": 1912,
+            "short_lots": 0,
+            "initial_margin_ppm": 100000,
+            "maintenance_margin_ppm": 50000,
+            "max_order_lots": 720000,
+            "max_position_lots": 3600000,
+            "taker_fee_ppm": 200,
+            "liquidation_fee_ppm": 5000,
+            "volume_24h": 0,
+            "open_24h": 76496,
+            "open_24h_at_ms": 1798320120000,
+            "high_24h": 77188,
+            "low_24h": 76264
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/candles?market=0&interval=1h&limit=1000&before=1798406563228"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "t": 1798192800000,
+            "o": 50336,
+            "h": 50649,
+            "l": 50220,
+            "c": 50373,
+            "v": 283266046305
+          },
+          {
+            "t": 1798196400000,
+            "o": 50373,
+            "h": 50401,
+            "l": 50062,
+            "c": 50294,
+            "v": 150347264545
+          },
+          {
+            "t": 1798200000000,
+            "o": 50294,
+            "h": 50393,
+            "l": 50120,
+            "c": 50225,
+            "v": 172241105174
+          },
+          {
+            "t": 1798203600000,
+            "o": 50225,
+            "h": 50236,
+            "l": 49382,
+            "c": 49725,
+            "v": 271934457190
+          },
+          {
+            "t": 1798207200000,
+            "o": 49725,
+            "h": 49849,
+            "l": 49322,
+            "c": 49442,
+            "v": 107037287432
+          },
+          {
+            "t": 1798210800000,
+            "o": 49442,
+            "h": 49491,
+            "l": 49080,
+            "c": 49416,
+            "v": 125067207008
+          },
+          {
+            "t": 1798214400000,
+            "o": 49416,
+            "h": 49553,
+            "l": 49298,
+            "c": 49492,
+            "v": 533550843878
+          },
+          {
+            "t": 1798218000000,
+            "o": 49492,
+            "h": 49516,
+            "l": 49230,
+            "c": 49357,
+            "v": 172028143025
+          },
+          {
+            "t": 1798221600000,
+            "o": 49357,
+            "h": 49492,
+            "l": 49295,
+            "c": 49439,
+            "v": 185858662208
+          },
+          {
+            "t": 1798225200000,
+            "o": 49439,
+            "h": 49494,
+            "l": 49308,
+            "c": 49403,
+            "v": 83068415688
+          },
+          {
+            "t": 1798228800000,
+            "o": 49403,
+            "h": 49448,
+            "l": 49219,
+            "c": 49347,
+            "v": 95171139031
+          },
+          {
+            "t": 1798232400000,
+            "o": 49347,
+            "h": 50015,
+            "l": 49343,
+            "c": 49766,
+            "v": 178825900452
+          },
+          {
+            "t": 1798236000000,
+            "o": 49766,
+            "h": 50239,
+            "l": 49635,
+            "c": 49885,
+            "v": 138551300726
+          },
+          {
+            "t": 1798239600000,
+            "o": 49885,
+            "h": 50052,
+            "l": 49785,
+            "c": 49849,
+            "v": 89793512925
+          },
+          {
+            "t": 1798243200000,
+            "o": 49849,
+            "h": 49991,
+            "l": 49647,
+            "c": 49858,
+            "v": 20882403094
+          },
+          {
+            "t": 1798246800000,
+            "o": 49858,
+            "h": 50030,
+            "l": 49738,
+            "c": 49956,
+            "v": 58704550550
+          },
+          {
+            "t": 1798250400000,
+            "o": 49956,
+            "h": 50088,
+            "l": 49395,
+            "c": 49472,
+            "v": 942613478960
+          },
+          {
+            "t": 1798254000000,
+            "o": 49472,
+            "h": 49567,
+            "l": 48811,
+            "c": 48970,
+            "v": 930954126879
+          },
+          {
+            "t": 1798257600000,
+            "o": 48970,
+            "h": 49057,
+            "l": 48695,
+            "c": 49032,
+            "v": 521368119797
+          },
+          {
+            "t": 1798261200000,
+            "o": 49032,
+            "h": 49069,
+            "l": 48870,
+            "c": 48944,
+            "v": 564862348272
+          },
+          {
+            "t": 1798264800000,
+            "o": 48944,
+            "h": 49009,
+            "l": 48861,
+            "c": 48917,
+            "v": 120338476896
+          },
+          {
+            "t": 1798268400000,
+            "o": 48917,
+            "h": 49222,
+            "l": 48871,
+            "c": 49162,
+            "v": 90659588632
+          },
+          {
+            "t": 1798272000000,
+            "o": 49162,
+            "h": 49264,
+            "l": 49026,
+            "c": 49078,
+            "v": 161250474259
+          },
+          {
+            "t": 1798275600000,
+            "o": 49078,
+            "h": 49135,
+            "l": 48728,
+            "c": 48782,
+            "v": 382606549015
+          },
+          {
+            "t": 1798279200000,
+            "o": 48782,
+            "h": 49396,
+            "l": 48610,
+            "c": 49317,
+            "v": 174589766637
+          },
+          {
+            "t": 1798282800000,
+            "o": 49317,
+            "h": 49386,
+            "l": 49160,
+            "c": 49218,
+            "v": 94223650317
+          },
+          {
+            "t": 1798286400000,
+            "o": 49218,
+            "h": 49296,
+            "l": 49126,
+            "c": 49195,
+            "v": 81470369415
+          },
+          {
+            "t": 1798290000000,
+            "o": 49195,
+            "h": 49456,
+            "l": 49192,
+            "c": 49392,
+            "v": 133683995194
+          },
+          {
+            "t": 1798293600000,
+            "o": 49392,
+            "h": 49496,
+            "l": 49247,
+            "c": 49276,
+            "v": 444120608227
+          },
+          {
+            "t": 1798297200000,
+            "o": 49276,
+            "h": 49406,
+            "l": 49241,
+            "c": 49320,
+            "v": 334607600873
+          },
+          {
+            "t": 1798300800000,
+            "o": 49320,
+            "h": 49380,
+            "l": 49218,
+            "c": 49302,
+            "v": 346581510196
+          },
+          {
+            "t": 1798304400000,
+            "o": 49302,
+            "h": 49394,
+            "l": 49290,
+            "c": 49329,
+            "v": 245664511151
+          },
+          {
+            "t": 1798308000000,
+            "o": 49329,
+            "h": 49686,
+            "l": 49329,
+            "c": 49569,
+            "v": 238122073488
+          },
+          {
+            "t": 1798311600000,
+            "o": 49569,
+            "h": 49569,
+            "l": 49327,
+            "c": 49441,
+            "v": 359288694460
+          },
+          {
+            "t": 1798315200000,
+            "o": 49441,
+            "h": 49441,
+            "l": 49254,
+            "c": 49392,
+            "v": 53665996279
+          },
+          {
+            "t": 1798318800000,
+            "o": 49392,
+            "h": 49396,
+            "l": 49078,
+            "c": 49169,
+            "v": 86913105692
+          },
+          {
+            "t": 1798322400000,
+            "o": 49169,
+            "h": 49377,
+            "l": 48903,
+            "c": 49205,
+            "v": 49901553588
+          },
+          {
+            "t": 1798326000000,
+            "o": 49205,
+            "h": 49310,
+            "l": 49180,
+            "c": 49290,
+            "v": 30684410663
+          },
+          {
+            "t": 1798329600000,
+            "o": 49290,
+            "h": 49416,
+            "l": 49175,
+            "c": 49185,
+            "v": 61458543315
+          },
+          {
+            "t": 1798333200000,
+            "o": 49185,
+            "h": 49305,
+            "l": 49112,
+            "c": 49225,
+            "v": 87178607302
+          },
+          {
+            "t": 1798336800000,
+            "o": 49225,
+            "h": 49371,
+            "l": 49080,
+            "c": 49160,
+            "v": 260790600581
+          },
+          {
+            "t": 1798340400000,
+            "o": 49160,
+            "h": 49281,
+            "l": 49089,
+            "c": 49241,
+            "v": 146822071204
+          },
+          {
+            "t": 1798344000000,
+            "o": 49241,
+            "h": 49371,
+            "l": 49124,
+            "c": 49141,
+            "v": 567887742399
+          },
+          {
+            "t": 1798347600000,
+            "o": 49141,
+            "h": 49253,
+            "l": 49125,
+            "c": 49194,
+            "v": 142318063544
+          },
+          {
+            "t": 1798351200000,
+            "o": 49194,
+            "h": 49312,
+            "l": 49157,
+            "c": 49274,
+            "v": 118078819524
+          },
+          {
+            "t": 1798354800000,
+            "o": 49274,
+            "h": 49622,
+            "l": 49274,
+            "c": 49546,
+            "v": 141216034496
+          },
+          {
+            "t": 1798358400000,
+            "o": 49548,
+            "h": 49838,
+            "l": 49483,
+            "c": 49709,
+            "v": 177693216296
+          },
+          {
+            "t": 1798362000000,
+            "o": 49709,
+            "h": 49889,
+            "l": 49612,
+            "c": 49622,
+            "v": 105230032047
+          },
+          {
+            "t": 1798365600000,
+            "o": 49622,
+            "h": 49819,
+            "l": 49507,
+            "c": 49733,
+            "v": 69702282258
+          },
+          {
+            "t": 1798369200000,
+            "o": 49733,
+            "h": 50179,
+            "l": 49674,
+            "c": 49959,
+            "v": 225773604343
+          },
+          {
+            "t": 1798372800000,
+            "o": 49959,
+            "h": 49980,
+            "l": 49606,
+            "c": 49740,
+            "v": 118659390488
+          },
+          {
+            "t": 1798376400000,
+            "o": 49740,
+            "h": 49846,
+            "l": 49219,
+            "c": 49541,
+            "v": 776807981348
+          },
+          {
+            "t": 1798380000000,
+            "o": 49541,
+            "h": 50094,
+            "l": 49518,
+            "c": 49792,
+            "v": 249840109112
+          },
+          {
+            "t": 1798383600000,
+            "o": 49792,
+            "h": 49938,
+            "l": 49708,
+            "c": 49889,
+            "v": 892350540058
+          },
+          {
+            "t": 1798387200000,
+            "o": 49889,
+            "h": 49994,
+            "l": 49790,
+            "c": 49842,
+            "v": 69030628661
+          },
+          {
+            "t": 1798390800000,
+            "o": 49842,
+            "h": 50379,
+            "l": 49805,
+            "c": 50128,
+            "v": 102311354141
+          },
+          {
+            "t": 1798394400000,
+            "o": 50128,
+            "h": 50288,
+            "l": 50032,
+            "c": 50145,
+            "v": 164483623171
+          },
+          {
+            "t": 1798398000000,
+            "o": 50145,
+            "h": 50254,
+            "l": 50074,
+            "c": 50145,
+            "v": 68853798093
+          },
+          {
+            "t": 1798401600000,
+            "o": 50145,
+            "h": 50260,
+            "l": 49626,
+            "c": 49712,
+            "v": 68380849298
+          },
+          {
+            "t": 1798405200000,
+            "o": 49712,
+            "h": 49826,
+            "l": 49556,
+            "c": 49614,
+            "v": 24276077721
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/account?account=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "cash_withdrawable": 61361958,
+          "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "settled": 71936569,
+          "pending": 0,
+          "equity": 72186492,
+          "initial_margin": 10824534,
+          "maintenance_margin": 5412267,
+          "free_collateral": 61361958,
+          "locked": 0,
+          "withdraw_seq": 0,
+          "pending_withdraw": 0,
+          "pending_withdraw_ready_at": 0,
+          "positions": [
+            {
+              "market": 99,
+              "symbol": "HOOD-PERP",
+              "size": 1412,
+              "entry_price": 76484,
+              "mark_price": 76661,
+              "unrealized_pnl": 249924,
+              "settled_pnl": 0,
+              "maintenance_margin": 5412267,
+              "isolated": false,
+              "margin": 0,
+              "removable_margin": 0,
+              "liquidation_price": null,
+              "opened_ms": 1798292951374,
+              "opened_fill_id": 103622,
+              "last_fill_id": 103622,
+              "realized_pnl": 0,
+              "fees_paid": 21600,
+              "funding_received": -32
+            }
+          ],
+          "orders": [
+            {
+              "id": 1348792,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 1,
+                "side": "buy",
+                "lots": 3016,
+                "kind": {
+                  "type": "limit"
+                },
+                "limit_price": 151370,
+                "reduce_only": false,
+                "expires_at_ms": 1800883803187,
+                "nonce": 1798291803187797,
+                "isolated_margin": 0
+              },
+              "remaining": 3016,
+              "placed_at_ms": 1798291803076,
+              "triggered": false,
+              "exits": [
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 1,
+                  "side": "sell",
+                  "lots": 3016,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 164615,
+                    "above": true
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800883803187,
+                  "nonce": 1798291803187797,
+                  "isolated_margin": 0
+                },
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 1,
+                  "side": "sell",
+                  "lots": 3016,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 151332,
+                    "above": false
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800883803187,
+                  "nonce": 1798291803187797,
+                  "isolated_margin": 0
+                }
+              ]
+            },
+            {
+              "id": 1348805,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 1,
+                "side": "buy",
+                "lots": 3036,
+                "kind": {
+                  "type": "limit"
+                },
+                "limit_price": 150370,
+                "reduce_only": false,
+                "expires_at_ms": 1800883820291,
+                "nonce": 1798291820291797,
+                "isolated_margin": 0
+              },
+              "remaining": 3036,
+              "placed_at_ms": 1798291820179,
+              "triggered": false,
+              "exits": [
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 1,
+                  "side": "sell",
+                  "lots": 3036,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 180444,
+                    "above": true
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800883820291,
+                  "nonce": 1798291820291797,
+                  "isolated_margin": 0
+                },
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 1,
+                  "side": "sell",
+                  "lots": 3036,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 149731,
+                    "above": false
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800883820291,
+                  "nonce": 1798291820291797,
+                  "isolated_margin": 0
+                }
+              ]
+            },
+            {
+              "id": 1349483,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 99,
+                "side": "sell",
+                "lots": 1412,
+                "kind": {
+                  "type": "trigger",
+                  "trigger_price": 75949,
+                  "above": false
+                },
+                "limit_price": 0,
+                "reduce_only": true,
+                "expires_at_ms": 1800884951457,
+                "nonce": 1798292951457414,
+                "isolated_margin": 0
+              },
+              "remaining": 1412,
+              "placed_at_ms": 1798292951374,
+              "triggered": false
+            },
+            {
+              "id": 1349484,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 99,
+                "side": "sell",
+                "lots": 1412,
+                "kind": {
+                  "type": "trigger",
+                  "trigger_price": 81838,
+                  "above": true
+                },
+                "limit_price": 0,
+                "reduce_only": true,
+                "expires_at_ms": 1800884951458,
+                "nonce": 1798292951458414,
+                "isolated_margin": 0
+              },
+              "remaining": 1412,
+              "placed_at_ms": 1798292951374,
+              "triggered": false
+            },
+            {
+              "id": 1349497,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 99,
+                "side": "buy",
+                "lots": 1213,
+                "kind": {
+                  "type": "limit"
+                },
+                "limit_price": 71466,
+                "reduce_only": false,
+                "expires_at_ms": 1800884965995,
+                "nonce": 1798292965995414,
+                "isolated_margin": 0
+              },
+              "remaining": 1213,
+              "placed_at_ms": 1798292965896,
+              "triggered": false,
+              "exits": [
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 99,
+                  "side": "sell",
+                  "lots": 1213,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 92906,
+                    "above": true
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800884965995,
+                  "nonce": 1798292965995414,
+                  "isolated_margin": 0
+                },
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 99,
+                  "side": "sell",
+                  "lots": 1213,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 71252,
+                    "above": false
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800884965995,
+                  "nonce": 1798292965995414,
+                  "isolated_margin": 0
+                }
+              ]
+            },
+            {
+              "id": 1376760,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 1,
+                "side": "buy",
+                "lots": 1432,
+                "kind": {
+                  "type": "limit"
+                },
+                "limit_price": 155400,
+                "reduce_only": false,
+                "expires_at_ms": 1800945199714,
+                "nonce": 1798353199714611,
+                "isolated_margin": 0
+              },
+              "remaining": 1432,
+              "placed_at_ms": 1798353199747,
+              "triggered": false,
+              "exits": [
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 1,
+                  "side": "sell",
+                  "lots": 1432,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 185586,
+                    "above": true
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800945199714,
+                  "nonce": 1798353199714611,
+                  "isolated_margin": 0
+                },
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 1,
+                  "side": "sell",
+                  "lots": 1432,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 155128,
+                    "above": false
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800945199714,
+                  "nonce": 1798353199714611,
+                  "isolated_margin": 0
+                }
+              ]
+            },
+            {
+              "id": 1376784,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 7,
+                "side": "buy",
+                "lots": 4845,
+                "kind": {
+                  "type": "limit"
+                },
+                "limit_price": 65200,
+                "reduce_only": false,
+                "expires_at_ms": 1800945258592,
+                "nonce": 1798353258592611,
+                "isolated_margin": 0
+              },
+              "remaining": 4845,
+              "placed_at_ms": 1798353258621,
+              "triggered": false,
+              "exits": [
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 7,
+                  "side": "sell",
+                  "lots": 4845,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 88020,
+                    "above": true
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800945258592,
+                  "nonce": 1798353258592611,
+                  "isolated_margin": 0
+                },
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 7,
+                  "side": "sell",
+                  "lots": 4845,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 64972,
+                    "above": false
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800945258592,
+                  "nonce": 1798353258592611,
+                  "isolated_margin": 0
+                }
+              ]
+            },
+            {
+              "id": 1376809,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 7,
+                "side": "buy",
+                "lots": 5136,
+                "kind": {
+                  "type": "limit"
+                },
+                "limit_price": 61500,
+                "reduce_only": false,
+                "expires_at_ms": 1800945280520,
+                "nonce": 1798353280520611,
+                "isolated_margin": 0
+              },
+              "remaining": 5136,
+              "placed_at_ms": 1798353280549,
+              "triggered": false,
+              "exits": [
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 7,
+                  "side": "sell",
+                  "lots": 5136,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 85393,
+                    "above": true
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800945280520,
+                  "nonce": 1798353280520611,
+                  "isolated_margin": 0
+                },
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 7,
+                  "side": "sell",
+                  "lots": 5136,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 61285,
+                    "above": false
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800945280520,
+                  "nonce": 1798353280520611,
+                  "isolated_margin": 0
+                }
+              ]
+            },
+            {
+              "id": 1389153,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 1,
+                "side": "buy",
+                "lots": 3971,
+                "kind": {
+                  "type": "limit"
+                },
+                "limit_price": 156600,
+                "reduce_only": false,
+                "expires_at_ms": 1800978373450,
+                "nonce": 1798386373450253,
+                "isolated_margin": 0
+              },
+              "remaining": 3971,
+              "placed_at_ms": 1798386372881,
+              "triggered": false,
+              "exits": [
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 1,
+                  "side": "sell",
+                  "lots": 3971,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 187020,
+                    "above": true
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800978373450,
+                  "nonce": 1798386373450253,
+                  "isolated_margin": 0
+                },
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 1,
+                  "side": "sell",
+                  "lots": 3971,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 156326,
+                    "above": false
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800978373450,
+                  "nonce": 1798386373450253,
+                  "isolated_margin": 0
+                }
+              ]
+            },
+            {
+              "id": 1389186,
+              "order": {
+                "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                "market": 7,
+                "side": "buy",
+                "lots": 1820,
+                "kind": {
+                  "type": "limit"
+                },
+                "limit_price": 68800,
+                "reduce_only": false,
+                "expires_at_ms": 1800978457400,
+                "nonce": 1798386457400253,
+                "isolated_margin": 0
+              },
+              "remaining": 1820,
+              "placed_at_ms": 1798386456819,
+              "triggered": false,
+              "exits": [
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 7,
+                  "side": "sell",
+                  "lots": 1820,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 123840,
+                    "above": true
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800978457400,
+                  "nonce": 1798386457400253,
+                  "isolated_margin": 0
+                },
+                {
+                  "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "market": 7,
+                  "side": "sell",
+                  "lots": 1820,
+                  "kind": {
+                    "type": "trigger",
+                    "trigger_price": 68731,
+                    "above": false
+                  },
+                  "limit_price": 0,
+                  "reduce_only": true,
+                  "expires_at_ms": 1800978457400,
+                  "nonce": 1798386457400253,
+                  "isolated_margin": 0
+                }
+              ]
+            }
+          ],
+          "leverage": {
+            "7": 1000
+          },
+          "realized_pnl": -3383260,
+          "fees_paid": 5693283,
+          "funding_received": 9539
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/orders/history?account=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "seq": 1488226,
+            "id": 1396150,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 158321,
+              "above": false
+            },
+            "lots": 3930,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798405664737,
+            "closed_at_ms": 1798405665078,
+            "filled": 3930,
+            "value": "621737790",
+            "fees": "124348",
+            "state": "filled"
+          },
+          {
+            "seq": 1488225,
+            "id": 1396149,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 190080,
+              "above": true
+            },
+            "lots": 3930,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798405664737,
+            "closed_at_ms": 1798405665078,
+            "filled": 0,
+            "value": "0",
+            "state": "reduce_only"
+          },
+          {
+            "seq": 1480293,
+            "id": 1389186,
+            "nonce": "1798386457400253",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 7,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 1820,
+            "limit_price": 68800,
+            "reduce_only": false,
+            "placed_at_ms": 1798386456819,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1480262,
+            "id": 1389158,
+            "nonce": "1798386395143253",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 3930,
+            "limit_price": 158400,
+            "reduce_only": false,
+            "placed_at_ms": 1798386394568,
+            "closed_at_ms": 1798405664737,
+            "filled": 3930,
+            "value": "622453050",
+            "fees": "124491",
+            "state": "filled"
+          },
+          {
+            "seq": 1480257,
+            "id": 1389153,
+            "nonce": "1798386373450253",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 3971,
+            "limit_price": 156600,
+            "reduce_only": false,
+            "placed_at_ms": 1798386372881,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1471612,
+            "id": 1382120,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 7,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 68601,
+              "above": false
+            },
+            "lots": 4588,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798365714039,
+            "closed_at_ms": 1798378410908,
+            "filled": 4588,
+            "value": "314695508",
+            "state": "filled"
+          },
+          {
+            "seq": 1471611,
+            "id": 1382119,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 7,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 71251,
+              "above": true
+            },
+            "lots": 4588,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798365714039,
+            "closed_at_ms": 1798378410908,
+            "filled": 0,
+            "value": "0",
+            "state": "reduce_only"
+          },
+          {
+            "seq": 1465047,
+            "id": 1376809,
+            "nonce": "1798353280520611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 7,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 5136,
+            "limit_price": 61500,
+            "reduce_only": false,
+            "placed_at_ms": 1798353280549,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1465016,
+            "id": 1376784,
+            "nonce": "1798353258592611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 7,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 4845,
+            "limit_price": 65200,
+            "reduce_only": false,
+            "placed_at_ms": 1798353258621,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1465009,
+            "id": 1376778,
+            "nonce": "1798353242968611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 7,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 4588,
+            "limit_price": 68842,
+            "reduce_only": false,
+            "placed_at_ms": 1798353242998,
+            "closed_at_ms": 1798365714039,
+            "filled": 4588,
+            "value": "315819568",
+            "state": "filled"
+          },
+          {
+            "seq": 1464987,
+            "id": null,
+            "nonce": "1798353205784611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "market"
+            },
+            "lots": 13119,
+            "limit_price": 156982,
+            "reduce_only": true,
+            "placed_at_ms": 1798353205825,
+            "closed_at_ms": 1798353205825,
+            "filled": 13119,
+            "value": "2069784630",
+            "state": "filled"
+          },
+          {
+            "seq": 1464985,
+            "id": 1376760,
+            "nonce": "1798353199714611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 1432,
+            "limit_price": 155400,
+            "reduce_only": false,
+            "placed_at_ms": 1798353199747,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1464966,
+            "id": 1376743,
+            "nonce": "1798353162204611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 157945,
+              "above": true
+            },
+            "lots": 13119,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798353162246,
+            "closed_at_ms": 1798353205825,
+            "filled": 0,
+            "value": "0",
+            "state": "reduce_only"
+          },
+          {
+            "seq": 1464965,
+            "id": 1376742,
+            "nonce": "1798353162203611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 157734,
+              "above": false
+            },
+            "lots": 13119,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798353162246,
+            "closed_at_ms": 1798353205825,
+            "filled": 0,
+            "value": "0",
+            "state": "reduce_only"
+          },
+          {
+            "seq": 1464964,
+            "id": null,
+            "nonce": "1798353162202611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "market"
+            },
+            "lots": 13119,
+            "limit_price": 158536,
+            "reduce_only": false,
+            "placed_at_ms": 1798353162246,
+            "closed_at_ms": 1798353162246,
+            "filled": 13119,
+            "value": "2069496012",
+            "state": "filled"
+          },
+          {
+            "seq": 1464945,
+            "id": 1376727,
+            "nonce": "1798353135874611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 157977,
+              "above": true
+            },
+            "lots": 13660,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798353135908,
+            "closed_at_ms": 1798353151117,
+            "filled": 0,
+            "value": "0",
+            "state": "reduce_only"
+          },
+          {
+            "seq": 1464944,
+            "id": 1376726,
+            "nonce": "1798353135873612",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 157766,
+              "above": false
+            },
+            "lots": 13660,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798353135908,
+            "closed_at_ms": 1798353151117,
+            "filled": 13660,
+            "value": "2154837680",
+            "state": "filled"
+          },
+          {
+            "seq": 1464943,
+            "id": null,
+            "nonce": "1798353135873611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "market"
+            },
+            "lots": 13660,
+            "limit_price": 158568,
+            "reduce_only": false,
+            "placed_at_ms": 1798353135908,
+            "closed_at_ms": 1798353135908,
+            "filled": 13660,
+            "value": "2155274800",
+            "state": "filled"
+          },
+          {
+            "seq": 1464934,
+            "id": null,
+            "nonce": "1798353122944611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "market"
+            },
+            "lots": 13675,
+            "limit_price": 156935,
+            "reduce_only": true,
+            "placed_at_ms": 1798353122974,
+            "closed_at_ms": 1798353122974,
+            "filled": 13675,
+            "value": "2156862025",
+            "state": "filled"
+          },
+          {
+            "seq": 1464895,
+            "id": 1376686,
+            "nonce": "1798353065852611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 157862,
+              "above": true
+            },
+            "lots": 13675,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798353065894,
+            "closed_at_ms": 1798353122974,
+            "filled": 0,
+            "value": "0",
+            "state": "reduce_only"
+          },
+          {
+            "seq": 1464894,
+            "id": 1376685,
+            "nonce": "1798353065851611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 157651,
+              "above": false
+            },
+            "lots": 13675,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798353065894,
+            "closed_at_ms": 1798353122974,
+            "filled": 0,
+            "value": "0",
+            "state": "reduce_only"
+          },
+          {
+            "seq": 1464893,
+            "id": null,
+            "nonce": "1798353065850611",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "market"
+            },
+            "lots": 13675,
+            "limit_price": 158453,
+            "reduce_only": false,
+            "placed_at_ms": 1798353065894,
+            "closed_at_ms": 1798353065894,
+            "filled": 13675,
+            "value": "2156068875",
+            "state": "filled"
+          },
+          {
+            "seq": 1433200,
+            "id": 1349497,
+            "nonce": "1798292965995414",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 99,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 1213,
+            "limit_price": 71466,
+            "reduce_only": false,
+            "placed_at_ms": 1798292965896,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1433186,
+            "id": 1349484,
+            "nonce": "1798292951458414",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 99,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 81838,
+              "above": true
+            },
+            "lots": 1412,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798292951374,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1433185,
+            "id": 1349483,
+            "nonce": "1798292951457414",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 99,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 75949,
+              "above": false
+            },
+            "lots": 1412,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798292951374,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1432411,
+            "id": 1348805,
+            "nonce": "1798291820291797",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 3036,
+            "limit_price": 150370,
+            "reduce_only": false,
+            "placed_at_ms": 1798291820179,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1432397,
+            "id": 1348792,
+            "nonce": "1798291803187797",
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "limit"
+            },
+            "lots": 3016,
+            "limit_price": 151370,
+            "reduce_only": false,
+            "placed_at_ms": 1798291803076,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/fills?account=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 119057,
+            "time_ms": 1798405665078,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -3930,
+            "price": 158203,
+            "kind": "maker",
+            "order_id": 1396150,
+            "index_price": 158241,
+            "maker_price": 158203,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 3930,
+              "entry_price": 158385,
+              "closed_pnl": -715260,
+              "fee": 124348,
+              "funding": 0,
+              "opened_fill": 119056
+            }
+          },
+          {
+            "id": 119056,
+            "time_ms": 1798405664737,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 3930,
+            "price": 158385,
+            "kind": "maker",
+            "order_id": 1389158,
+            "index_price": 158370,
+            "maker_price": 158385,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 124491,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 115637,
+            "time_ms": 1798378410908,
+            "market": 7,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -4588,
+            "price": 68591,
+            "kind": "maker",
+            "order_id": 1382120,
+            "index_price": 68598,
+            "maker_price": 68591,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 4588,
+              "entry_price": 68836,
+              "closed_pnl": -1124060,
+              "fee": 62940,
+              "funding": 11225,
+              "opened_fill": 113783
+            }
+          },
+          {
+            "id": 113783,
+            "time_ms": 1798365714039,
+            "market": 7,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 4588,
+            "price": 68836,
+            "kind": "maker",
+            "order_id": 1376778,
+            "index_price": 68827,
+            "maker_price": 68836,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 63164,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 111467,
+            "time_ms": 1798353205825,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -13119,
+            "price": 157770,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 157783,
+            "maker_price": 157770,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 13119,
+              "entry_price": 157748,
+              "closed_pnl": 288618,
+              "fee": 413957,
+              "funding": 0,
+              "opened_fill": 111459
+            }
+          },
+          {
+            "id": 111459,
+            "time_ms": 1798353162246,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 13119,
+            "price": 157748,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 157735,
+            "maker_price": 157748,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 413900,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 111455,
+            "time_ms": 1798353151117,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -13660,
+            "price": 157748,
+            "kind": "maker",
+            "order_id": 1376726,
+            "index_price": 157761,
+            "maker_price": 157748,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 13660,
+              "entry_price": 157780,
+              "closed_pnl": -437120,
+              "fee": 430968,
+              "funding": 0,
+              "opened_fill": 111451
+            }
+          },
+          {
+            "id": 111451,
+            "time_ms": 1798353135908,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 13660,
+            "price": 157780,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 157767,
+            "maker_price": 157780,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 431055,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 111448,
+            "time_ms": 1798353122974,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -13675,
+            "price": 157723,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 157736,
+            "maker_price": 157723,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 13675,
+              "entry_price": 157665,
+              "closed_pnl": 793150,
+              "fee": 431373,
+              "funding": 0,
+              "opened_fill": 111436
+            }
+          },
+          {
+            "id": 111436,
+            "time_ms": 1798353065894,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 13675,
+            "price": 157665,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 157652,
+            "maker_price": 157665,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 431214,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 105440,
+            "time_ms": 1798306567355,
+            "market": 24,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -1685,
+            "price": 77860,
+            "kind": "maker",
+            "order_id": 1349529,
+            "index_price": 77874,
+            "maker_price": 77860,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 1685,
+              "entry_price": 78148,
+              "closed_pnl": -485280,
+              "fee": 26239,
+              "funding": -1654,
+              "opened_fill": 103631
+            }
+          },
+          {
+            "id": 103631,
+            "time_ms": 1798293033726,
+            "market": 24,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 1685,
+            "price": 78148,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 78134,
+            "maker_price": 78148,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 26336,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 103622,
+            "time_ms": 1798292951374,
+            "market": 99,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 1412,
+            "price": 76484,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 76466,
+            "maker_price": 76484,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 21600,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 103585,
+            "time_ms": 1798292625489,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -2901,
+            "price": 157285,
+            "kind": "maker",
+            "order_id": 1349313,
+            "index_price": 157296,
+            "maker_price": 157285,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 2901,
+              "entry_price": 157365,
+              "closed_pnl": -232080,
+              "fee": 91257,
+              "funding": 0,
+              "opened_fill": 103579
+            }
+          },
+          {
+            "id": 103579,
+            "time_ms": 1798292607841,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 2901,
+            "price": 157365,
+            "kind": "maker",
+            "order_id": 1348783,
+            "index_price": 157355,
+            "maker_price": 157365,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 91304,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 103450,
+            "time_ms": 1798291781586,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -7414,
+            "price": 157470,
+            "kind": "maker",
+            "order_id": 1348774,
+            "index_price": 157482,
+            "maker_price": 157470,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 7414,
+              "entry_price": 157501,
+              "closed_pnl": -229834,
+              "fee": 233497,
+              "funding": 0,
+              "opened_fill": 103448
+            }
+          },
+          {
+            "id": 103448,
+            "time_ms": 1798291781560,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 7414,
+            "price": 157501,
+            "kind": "maker",
+            "order_id": 1348752,
+            "index_price": 157489,
+            "maker_price": 157501,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 233543,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 103417,
+            "time_ms": 1798291587779,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -11397,
+            "price": 157554,
+            "kind": "maker",
+            "order_id": 1348631,
+            "index_price": 157567,
+            "maker_price": 157554,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 11397,
+              "entry_price": 157590,
+              "closed_pnl": -410292,
+              "fee": 359129,
+              "funding": 0,
+              "opened_fill": 103416
+            }
+          },
+          {
+            "id": 103416,
+            "time_ms": 1798291582952,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 11397,
+            "price": 157590,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 157577,
+            "maker_price": 157590,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 359211,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 103405,
+            "time_ms": 1798291494040,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -11814,
+            "price": 157615,
+            "kind": "maker",
+            "order_id": 1348560,
+            "index_price": 157628,
+            "maker_price": 157615,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 11814,
+              "entry_price": 157641,
+              "closed_pnl": -307164,
+              "fee": 372413,
+              "funding": 0,
+              "opened_fill": 103404
+            }
+          },
+          {
+            "id": 103404,
+            "time_ms": 1798291494014,
+            "market": 1,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 11814,
+            "price": 157641,
+            "kind": "maker",
+            "order_id": 1348537,
+            "index_price": 157628,
+            "maker_price": 157641,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 372475,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 103394,
+            "time_ms": 1798291441956,
+            "market": 7,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -12733,
+            "price": 69529,
+            "kind": "maker",
+            "order_id": 1348517,
+            "index_price": 69540,
+            "maker_price": 69529,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 12733,
+              "entry_price": 69563,
+              "closed_pnl": -432922,
+              "fee": 177063,
+              "funding": 0,
+              "opened_fill": 103393
+            }
+          },
+          {
+            "id": 103393,
+            "time_ms": 1798291439826,
+            "market": 7,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 12733,
+            "price": 69563,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 69553,
+            "maker_price": 69563,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 177150,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 103355,
+            "time_ms": 1798291232793,
+            "market": 0,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": -11377,
+            "price": 49362,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 49366,
+            "maker_price": 49362,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 11377,
+              "entry_price": 49370,
+              "closed_pnl": -91016,
+              "fee": 112319,
+              "funding": 0,
+              "opened_fill": 103353
+            }
+          },
+          {
+            "id": 103353,
+            "time_ms": 1798291228729,
+            "market": 0,
+            "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "lots": 11377,
+            "price": 49370,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 49366,
+            "maker_price": 49370,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 112337,
+              "funding": 0,
+              "opened_fill": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/funding/payments?account=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "at_ms": 1798405200000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798401600000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798398000000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798394400000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798390800000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798387200000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798383600000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798380000000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798376400000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798376400000,
+            "market": 7,
+            "symbol": "HYPE-PERP",
+            "lots_per_unit": 1000,
+            "lots": 4588,
+            "amount": 3768,
+            "rate_ppb": -11905
+          },
+          {
+            "at_ms": 1798372800000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798372800000,
+            "market": 7,
+            "symbol": "HYPE-PERP",
+            "lots_per_unit": 1000,
+            "lots": 4588,
+            "amount": 3742,
+            "rate_ppb": -11810
+          },
+          {
+            "at_ms": 1798369200000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798369200000,
+            "market": 7,
+            "symbol": "HYPE-PERP",
+            "lots_per_unit": 1000,
+            "lots": 4588,
+            "amount": 3715,
+            "rate_ppb": -11725
+          },
+          {
+            "at_ms": 1798365600000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798362000000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798358400000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798354800000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798351200000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798347600000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798344000000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798340400000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798336800000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798333200000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798329600000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798326000000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798322400000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798318800000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 8
+          },
+          {
+            "at_ms": 1798315200000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 6
+          },
+          {
+            "at_ms": 1798311600000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 6
+          },
+          {
+            "at_ms": 1798308000000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 6
+          },
+          {
+            "at_ms": 1798304400000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 6
+          },
+          {
+            "at_ms": 1798304400000,
+            "market": 24,
+            "symbol": "LINK-PERP",
+            "lots_per_unit": 100,
+            "lots": 1685,
+            "amount": -363,
+            "rate_ppb": 2758
+          },
+          {
+            "at_ms": 1798300800000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 5
+          },
+          {
+            "at_ms": 1798300800000,
+            "market": 24,
+            "symbol": "LINK-PERP",
+            "lots_per_unit": 100,
+            "lots": 1685,
+            "amount": -395,
+            "rate_ppb": 2999
+          },
+          {
+            "at_ms": 1798297200000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 3
+          },
+          {
+            "at_ms": 1798297200000,
+            "market": 24,
+            "symbol": "LINK-PERP",
+            "lots_per_unit": 100,
+            "lots": 1685,
+            "amount": -415,
+            "rate_ppb": 3146
+          },
+          {
+            "at_ms": 1798293600000,
+            "market": 99,
+            "symbol": "HOOD-PERP",
+            "lots_per_unit": 1000,
+            "lots": 1412,
+            "amount": -1,
+            "rate_ppb": 0
+          },
+          {
+            "at_ms": 1798293600000,
+            "market": 24,
+            "symbol": "LINK-PERP",
+            "lots_per_unit": 100,
+            "lots": 1685,
+            "amount": -481,
+            "rate_ppb": 3649
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/api-keys?account=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "account": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "keys": [],
+          "browser": {
+            "public_key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "expires_at": "1813843198",
+            "expired": false
+          },
+          "nonce": "0",
+          "max_keys": 8,
+          "checked_at_ms": "1798406565604"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/account?account=b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "cash_withdrawable": 36392101,
+          "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "settled": 40996218,
+          "pending": 0,
+          "equity": 41000718,
+          "initial_margin": 0,
+          "maintenance_margin": 0,
+          "free_collateral": 36392101,
+          "locked": 0,
+          "withdraw_seq": 0,
+          "pending_withdraw": 0,
+          "pending_withdraw_ready_at": 0,
+          "positions": [
+            {
+              "market": 2,
+              "symbol": "SOL-PERP",
+              "size": 267,
+              "entry_price": 61753,
+              "mark_price": 60250,
+              "unrealized_pnl": -401301,
+              "settled_pnl": -395961,
+              "maintenance_margin": 321735,
+              "isolated": true,
+              "margin": 2224025,
+              "removable_margin": 1575168,
+              "liquidation_price": 53001,
+              "opened_ms": 1797977709599,
+              "opened_fill_id": 65109,
+              "last_fill_id": 65109,
+              "realized_pnl": 0,
+              "fees_paid": 3298,
+              "funding_received": -15750
+            },
+            {
+              "market": 13,
+              "symbol": "ENA-PERP",
+              "size": 82,
+              "entry_price": 134026,
+              "mark_price": 128171,
+              "unrealized_pnl": -480110,
+              "settled_pnl": -490032,
+              "maintenance_margin": 525502,
+              "isolated": true,
+              "margin": 2380092,
+              "removable_margin": 1338976,
+              "liquidation_price": 104237,
+              "opened_ms": 1798050609764,
+              "opened_fill_id": 70685,
+              "last_fill_id": 70685,
+              "realized_pnl": 0,
+              "fees_paid": 2199,
+              "funding_received": -9695
+            }
+          ],
+          "orders": [
+            {
+              "id": 1280478,
+              "order": {
+                "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+                "market": 13,
+                "side": "sell",
+                "lots": 82,
+                "kind": {
+                  "type": "trigger",
+                  "trigger_price": 118700,
+                  "above": false
+                },
+                "limit_price": 0,
+                "reduce_only": true,
+                "expires_at_ms": 1808457306288,
+                "nonce": 1798175706288000,
+                "isolated_margin": 0
+              },
+              "remaining": 82,
+              "placed_at_ms": 1798175706456,
+              "triggered": false,
+              "key": "0000000000000000000000000000000000000000000000000000000000000001"
+            },
+            {
+              "id": 1295106,
+              "order": {
+                "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+                "market": 2,
+                "side": "sell",
+                "lots": 267,
+                "kind": {
+                  "type": "trigger",
+                  "trigger_price": 57120,
+                  "above": false
+                },
+                "limit_price": 0,
+                "reduce_only": true,
+                "expires_at_ms": 1808478008377,
+                "nonce": 1798196408377000,
+                "isolated_margin": 0
+              },
+              "remaining": 267,
+              "placed_at_ms": 1798196408554,
+              "triggered": false,
+              "key": "0000000000000000000000000000000000000000000000000000000000000001"
+            }
+          ],
+          "leverage": {},
+          "realized_pnl": -3781064,
+          "fees_paid": 233501,
+          "funding_received": 783
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/orders/history?account=b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "seq": 1485796,
+            "id": null,
+            "nonce": "1798397018449000",
+            "key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "market": 3,
+            "side": "sell",
+            "kind": {
+              "type": "market"
+            },
+            "lots": 801,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798397018635,
+            "closed_at_ms": 1798397018635,
+            "filled": 801,
+            "value": "65798145",
+            "fees": "13160",
+            "state": "filled"
+          },
+          {
+            "seq": 1485162,
+            "id": 1393535,
+            "nonce": "1798395308823000",
+            "key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "market": 3,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 81898,
+              "above": false
+            },
+            "lots": 801,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798395308995,
+            "closed_at_ms": 1798397018635,
+            "filled": 0,
+            "value": "0",
+            "state": "reduce_only"
+          },
+          {
+            "seq": 1484487,
+            "id": 1392954,
+            "nonce": "1798394419923001",
+            "key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "market": 3,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 80709,
+              "above": false
+            },
+            "lots": 801,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798394420135,
+            "closed_at_ms": 1798395309293,
+            "filled": 0,
+            "value": "0",
+            "state": "cancelled"
+          },
+          {
+            "seq": 1484486,
+            "id": null,
+            "nonce": "1798394419923000",
+            "key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "market": 3,
+            "side": "buy",
+            "kind": {
+              "type": "market"
+            },
+            "lots": 801,
+            "limit_price": 82919,
+            "reduce_only": false,
+            "placed_at_ms": 1798394420135,
+            "closed_at_ms": 1798394420135,
+            "filled": 801,
+            "value": "66083301",
+            "fees": "13217",
+            "state": "filled"
+          },
+          {
+            "seq": 1408604,
+            "id": 1328225,
+            "nonce": "1798259407527000",
+            "key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "market": 1,
+            "side": "buy",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 160313,
+              "above": true
+            },
+            "lots": 272,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798259407692,
+            "closed_at_ms": 1798372447227,
+            "filled": 272,
+            "value": "43616560",
+            "state": "filled"
+          },
+          {
+            "seq": 1368295,
+            "id": 1295106,
+            "nonce": "1798196408377000",
+            "key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "market": 2,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 57120,
+              "above": false
+            },
+            "lots": 267,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798196408554,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          },
+          {
+            "seq": 1350874,
+            "id": 1280478,
+            "nonce": "1798175706288000",
+            "key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "market": 13,
+            "side": "sell",
+            "kind": {
+              "type": "trigger",
+              "trigger_price": 118700,
+              "above": false
+            },
+            "lots": 82,
+            "limit_price": 0,
+            "reduce_only": true,
+            "placed_at_ms": 1798175706456,
+            "closed_at_ms": null,
+            "filled": 0,
+            "value": "0",
+            "state": "open"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/fills?account=b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 118339,
+            "time_ms": 1798397018635,
+            "market": 3,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -801,
+            "price": 82145,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 82155,
+            "maker_price": 82145,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 801,
+              "entry_price": 82501,
+              "closed_pnl": -285156,
+              "fee": 13160,
+              "funding": 0,
+              "opened_fill": 117888
+            }
+          },
+          {
+            "id": 117888,
+            "time_ms": 1798394420135,
+            "market": 3,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 801,
+            "price": 82501,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 82490,
+            "maker_price": 82501,
+            "isolated_margin": 4342336,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 13217,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 114783,
+            "time_ms": 1798372447227,
+            "market": 1,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 272,
+            "price": 160355,
+            "kind": "maker",
+            "order_id": 1328225,
+            "index_price": 160354,
+            "maker_price": 160355,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": -272,
+              "entry_price": 155844,
+              "closed_pnl": -1226992,
+              "fee": 8724,
+              "funding": 7105,
+              "opened_fill": 98676
+            }
+          },
+          {
+            "id": 106667,
+            "time_ms": 1798316023143,
+            "market": 63,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 828,
+            "price": 126006,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 125991,
+            "maker_price": 126006,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": -828,
+              "entry_price": 126364,
+              "closed_pnl": 296424,
+              "fee": 20867,
+              "funding": -48,
+              "opened_fill": 80245
+            }
+          },
+          {
+            "id": 98676,
+            "time_ms": 1798258508202,
+            "market": 1,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -272,
+            "price": 155844,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 155853,
+            "maker_price": 155844,
+            "isolated_margin": 3066345,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 8478,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 80245,
+            "time_ms": 1798142413197,
+            "market": 63,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -828,
+            "price": 126364,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 126380,
+            "maker_price": 126364,
+            "isolated_margin": 10506122,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 20926,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 71787,
+            "time_ms": 1798066064923,
+            "market": 63,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -549,
+            "price": 127681,
+            "kind": "maker",
+            "order_id": 1227006,
+            "index_price": 127697,
+            "maker_price": 127681,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 549,
+              "entry_price": 126639,
+              "closed_pnl": 572058,
+              "fee": 14020,
+              "funding": -6545,
+              "opened_fill": 70772
+            }
+          },
+          {
+            "id": 70772,
+            "time_ms": 1798052420591,
+            "market": 63,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 549,
+            "price": 126639,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 126624,
+            "maker_price": 126639,
+            "isolated_margin": 7015733,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 13905,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 70685,
+            "time_ms": 1798050609764,
+            "market": 13,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 82,
+            "price": 134026,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 134003,
+            "maker_price": 134026,
+            "isolated_margin": 2879819,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 2199,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 70609,
+            "time_ms": 1798048280278,
+            "market": 1,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 394,
+            "price": 151477,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 151468,
+            "maker_price": 151477,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": -394,
+              "entry_price": 149997,
+              "closed_pnl": -583120,
+              "fee": 11937,
+              "funding": 1522,
+              "opened_fill": 69756
+            }
+          },
+          {
+            "id": 69756,
+            "time_ms": 1798036215027,
+            "market": 1,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -394,
+            "price": 149997,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 150006,
+            "maker_price": 149997,
+            "isolated_margin": 3453092,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 11820,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 66645,
+            "time_ms": 1797990553685,
+            "market": 13,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -165,
+            "price": 118335,
+            "kind": "maker",
+            "order_id": 1216052,
+            "index_price": 118356,
+            "maker_price": 118335,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 165,
+              "entry_price": 123372,
+              "closed_pnl": -831105,
+              "fee": 3906,
+              "funding": 24,
+              "opened_fill": 65033
+            }
+          },
+          {
+            "id": 65257,
+            "time_ms": 1797978611003,
+            "market": 3,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -53,
+            "price": 80988,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 80996,
+            "maker_price": 80988,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 53,
+              "entry_price": 72468,
+              "closed_pnl": 451560,
+              "fee": 859,
+              "funding": -144,
+              "opened_fill": 64734
+            }
+          },
+          {
+            "id": 65109,
+            "time_ms": 1797977709599,
+            "market": 2,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 267,
+            "price": 61753,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 61743,
+            "maker_price": 61753,
+            "isolated_margin": 2635736,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 3298,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 65033,
+            "time_ms": 1797976815504,
+            "market": 13,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 165,
+            "price": 123372,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 123352,
+            "maker_price": 123372,
+            "isolated_margin": 3416228,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 4072,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 64891,
+            "time_ms": 1797973970974,
+            "market": 3,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -53,
+            "price": 75618,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 75626,
+            "maker_price": 75618,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": 106,
+              "entry_price": 72468,
+              "closed_pnl": 166950,
+              "fee": 802,
+              "funding": -93,
+              "opened_fill": 64734
+            }
+          },
+          {
+            "id": 64814,
+            "time_ms": 1797973233671,
+            "market": 13,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 274,
+            "price": 119829,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 119809,
+            "maker_price": 119829,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": -274,
+              "entry_price": 117917,
+              "closed_pnl": -523888,
+              "fee": 6567,
+              "funding": 6394,
+              "opened_fill": 63328
+            }
+          },
+          {
+            "id": 64734,
+            "time_ms": 1797972307265,
+            "market": 3,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 106,
+            "price": 72468,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 72459,
+            "maker_price": 72468,
+            "isolated_margin": 2478425,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 1537,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 64712,
+            "time_ms": 1797972078404,
+            "market": 1,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 204,
+            "price": 151606,
+            "kind": "maker",
+            "order_id": 1215271,
+            "index_price": 151570,
+            "maker_price": 151606,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": -204,
+              "entry_price": 145158,
+              "closed_pnl": -1315392,
+              "fee": 6186,
+              "funding": 2824,
+              "opened_fill": 63429
+            }
+          },
+          {
+            "id": 63977,
+            "time_ms": 1797948377969,
+            "market": 63,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 560,
+            "price": 123675,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 123659,
+            "maker_price": 123675,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": -560,
+              "entry_price": 125844,
+              "closed_pnl": 1214640,
+              "fee": 13852,
+              "funding": 9296,
+              "opened_fill": 62796
+            }
+          },
+          {
+            "id": 63429,
+            "time_ms": 1797921910043,
+            "market": 1,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -204,
+            "price": 145158,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 145167,
+            "maker_price": 145158,
+            "isolated_margin": 2837366,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 5923,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 63328,
+            "time_ms": 1797917413023,
+            "market": 13,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -274,
+            "price": 117917,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 117935,
+            "maker_price": 117917,
+            "isolated_margin": 4098887,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 6462,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 62796,
+            "time_ms": 1797902108919,
+            "market": 63,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -560,
+            "price": 125844,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 125862,
+            "maker_price": 125844,
+            "isolated_margin": 7077028,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 14095,
+              "funding": 0,
+              "opened_fill": null
+            }
+          },
+          {
+            "id": 62189,
+            "time_ms": 1797892298723,
+            "market": 13,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": 550,
+            "price": 122064,
+            "kind": "maker",
+            "order_id": 1214054,
+            "index_price": 122046,
+            "maker_price": 122064,
+            "isolated_margin": 0,
+            "outcome": {
+              "position_before": -550,
+              "entry_price": 120553,
+              "closed_pnl": -831050,
+              "fee": 13428,
+              "funding": 5800,
+              "opened_fill": 61588
+            }
+          },
+          {
+            "id": 61588,
+            "time_ms": 1797867909997,
+            "market": 13,
+            "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+            "lots": -550,
+            "price": 120553,
+            "kind": "maker",
+            "order_id": null,
+            "index_price": 120594,
+            "maker_price": 120553,
+            "isolated_margin": 6659146,
+            "outcome": {
+              "position_before": 0,
+              "entry_price": null,
+              "closed_pnl": 0,
+              "fee": 13261,
+              "funding": 0,
+              "opened_fill": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/funding/payments?account=b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "at_ms": 1798405200000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -93,
+            "rate_ppb": 8793
+          },
+          {
+            "at_ms": 1798405200000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -129,
+            "rate_ppb": 7945
+          },
+          {
+            "at_ms": 1798401600000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -79,
+            "rate_ppb": 7270
+          },
+          {
+            "at_ms": 1798401600000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -126,
+            "rate_ppb": 7713
+          },
+          {
+            "at_ms": 1798398000000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -87,
+            "rate_ppb": 8045
+          },
+          {
+            "at_ms": 1798398000000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -111,
+            "rate_ppb": 6750
+          },
+          {
+            "at_ms": 1798394400000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -61,
+            "rate_ppb": 5546
+          },
+          {
+            "at_ms": 1798394400000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -79,
+            "rate_ppb": 4826
+          },
+          {
+            "at_ms": 1798390800000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -40,
+            "rate_ppb": 3641
+          },
+          {
+            "at_ms": 1798390800000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -69,
+            "rate_ppb": 4240
+          },
+          {
+            "at_ms": 1798387200000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -55,
+            "rate_ppb": 5177
+          },
+          {
+            "at_ms": 1798387200000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -50,
+            "rate_ppb": 3065
+          },
+          {
+            "at_ms": 1798383600000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -56,
+            "rate_ppb": 5223
+          },
+          {
+            "at_ms": 1798383600000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -33,
+            "rate_ppb": 2020
+          },
+          {
+            "at_ms": 1798380000000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -101,
+            "rate_ppb": 9505
+          },
+          {
+            "at_ms": 1798380000000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -23,
+            "rate_ppb": 1396
+          },
+          {
+            "at_ms": 1798376400000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -119,
+            "rate_ppb": 11110
+          },
+          {
+            "at_ms": 1798376400000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -31,
+            "rate_ppb": 1883
+          },
+          {
+            "at_ms": 1798372800000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -132,
+            "rate_ppb": 12353
+          },
+          {
+            "at_ms": 1798372800000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -35,
+            "rate_ppb": 2108
+          },
+          {
+            "at_ms": 1798369200000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -134,
+            "rate_ppb": 12468
+          },
+          {
+            "at_ms": 1798369200000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -33,
+            "rate_ppb": 2038
+          },
+          {
+            "at_ms": 1798369200000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 403,
+            "rate_ppb": 9334
+          },
+          {
+            "at_ms": 1798365600000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -114,
+            "rate_ppb": 10565
+          },
+          {
+            "at_ms": 1798365600000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -36,
+            "rate_ppb": 2186
+          },
+          {
+            "at_ms": 1798365600000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 239,
+            "rate_ppb": 5533
+          },
+          {
+            "at_ms": 1798362000000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -84,
+            "rate_ppb": 7870
+          },
+          {
+            "at_ms": 1798362000000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -43,
+            "rate_ppb": 2620
+          },
+          {
+            "at_ms": 1798362000000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 187,
+            "rate_ppb": 4325
+          },
+          {
+            "at_ms": 1798358400000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -105,
+            "rate_ppb": 9923
+          },
+          {
+            "at_ms": 1798358400000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -65,
+            "rate_ppb": 4044
+          },
+          {
+            "at_ms": 1798358400000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 88,
+            "rate_ppb": 2046
+          },
+          {
+            "at_ms": 1798354800000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -132,
+            "rate_ppb": 12565
+          },
+          {
+            "at_ms": 1798354800000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -84,
+            "rate_ppb": 5219
+          },
+          {
+            "at_ms": 1798354800000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 57,
+            "rate_ppb": 1345
+          },
+          {
+            "at_ms": 1798351200000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -132,
+            "rate_ppb": 12576
+          },
+          {
+            "at_ms": 1798351200000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -83,
+            "rate_ppb": 5130
+          },
+          {
+            "at_ms": 1798351200000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 85,
+            "rate_ppb": 1987
+          },
+          {
+            "at_ms": 1798347600000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -131,
+            "rate_ppb": 12437
+          },
+          {
+            "at_ms": 1798347600000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -85,
+            "rate_ppb": 5260
+          },
+          {
+            "at_ms": 1798347600000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 73,
+            "rate_ppb": 1710
+          },
+          {
+            "at_ms": 1798344000000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -132,
+            "rate_ppb": 12523
+          },
+          {
+            "at_ms": 1798344000000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -100,
+            "rate_ppb": 6265
+          },
+          {
+            "at_ms": 1798344000000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 129,
+            "rate_ppb": 3024
+          },
+          {
+            "at_ms": 1798340400000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -116,
+            "rate_ppb": 11045
+          },
+          {
+            "at_ms": 1798340400000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -105,
+            "rate_ppb": 6581
+          },
+          {
+            "at_ms": 1798340400000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 192,
+            "rate_ppb": 4503
+          },
+          {
+            "at_ms": 1798336800000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -51,
+            "rate_ppb": 4838
+          },
+          {
+            "at_ms": 1798336800000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -135,
+            "rate_ppb": 8442
+          },
+          {
+            "at_ms": 1798336800000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 285,
+            "rate_ppb": 6641
+          },
+          {
+            "at_ms": 1798333200000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -75,
+            "rate_ppb": 7044
+          },
+          {
+            "at_ms": 1798333200000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -149,
+            "rate_ppb": 9299
+          },
+          {
+            "at_ms": 1798333200000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 326,
+            "rate_ppb": 7623
+          },
+          {
+            "at_ms": 1798329600000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -100,
+            "rate_ppb": 9356
+          },
+          {
+            "at_ms": 1798329600000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -136,
+            "rate_ppb": 8463
+          },
+          {
+            "at_ms": 1798329600000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 416,
+            "rate_ppb": 9703
+          },
+          {
+            "at_ms": 1798326000000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -115,
+            "rate_ppb": 10793
+          },
+          {
+            "at_ms": 1798326000000,
+            "market": 2,
+            "symbol": "SOL-PERP",
+            "lots_per_unit": 1000,
+            "lots": 267,
+            "amount": -111,
+            "rate_ppb": 6888
+          },
+          {
+            "at_ms": 1798326000000,
+            "market": 1,
+            "symbol": "ETH-PERP",
+            "lots_per_unit": 10000,
+            "lots": -272,
+            "amount": 371,
+            "rate_ppb": 8682
+          },
+          {
+            "at_ms": 1798322400000,
+            "market": 13,
+            "symbol": "ENA-PERP",
+            "lots_per_unit": 1,
+            "lots": 82,
+            "amount": -105,
+            "rate_ppb": 9892
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://perps.arch.network/v2/api-keys?account=b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "account": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "keys": [
+            {
+              "public_key": "0000000000000000000000000000000000000000000000000000000000000001",
+              "valid_until_ms": null,
+              "approved_at_ms": "1797856978754",
+              "expired": false
+            }
+          ],
+          "browser": {
+            "public_key": "0000000000000000000000000000000000000000000000000000000000000001",
+            "expires_at": "1813411423",
+            "expired": false
+          },
+          "nonce": "1",
+          "max_keys": 8,
+          "checked_at_ms": "1798406568294"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://perps.arch.network/v2/orders",
+        "body": {
+          "account": "cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115",
+          "market": 0,
+          "side": "buy",
+          "lots": 100,
+          "kind": {
+            "type": "market"
+          },
+          "limit_price": 1,
+          "reduce_only": false,
+          "expires_at_ms": 1798406623228,
+          "nonce": 1798406563228000,
+          "isolated_margin": 0,
+          "signer": "cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115",
+          "signature": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "error": "bad_signature",
+          "message": "the signature does not verify"
+        }
+      }
+    }
+  ]
+}

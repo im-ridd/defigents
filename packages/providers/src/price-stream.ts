@@ -13,8 +13,8 @@ export interface PriceStreamOptions {
   readonly url: string;
   /** The message that asks for the prices. */
   readonly subscribe: unknown;
-  /** The message that keeps the connection, and how often it is sent. */
-  readonly ping: { readonly message: unknown; readonly everyMs: number };
+  /** The message that keeps the connection, and how often it is sent; none where the venue's own pings do. */
+  readonly ping?: { readonly message: unknown; readonly everyMs: number } | undefined;
   /** No message for this long: the connection is dead and is opened again. */
   readonly idleMs: number;
   /** The prices in a message, of the markets wanted only; none in any other message. */
@@ -36,13 +36,14 @@ function parse(text: string): unknown {
 export function followPrices(options: PriceStreamOptions, listener: MarketListener): () => void {
   let wanted: ReadonlySet<string> = new Set();
   let up = false;
+  const { ping } = options;
   const now = (): Date => new Date(options.clock.now());
   const socket = new StreamSocket({
     service: options.service,
     url: options.url,
     connect: options.connect,
     idleMs: options.idleMs,
-    heartbeat: { text: JSON.stringify(options.ping.message), everyMs: options.ping.everyMs },
+    ...(ping ? { heartbeat: { text: JSON.stringify(ping.message), everyMs: ping.everyMs } } : {}),
     onOpen: (send) => {
       wanted = new Set(listener.markets());
       send(JSON.stringify(options.subscribe));

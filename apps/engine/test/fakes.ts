@@ -51,9 +51,11 @@ import type {
   FlattenRequest,
   ForeignActivity,
   GuardView,
+  KeyNotice,
   LiquidationNotice,
   MissedStopNotice,
   ReconcileWrite,
+  SeenIds,
   SendTimes,
   StoredOrder,
   TradeEvent,
@@ -130,7 +132,10 @@ export function orderId(): string {
 
 export class MemoryStore implements EngineStore {
   wallets = new Map<string, EngineWallet>([
-    [REF.walletId, { ...REF, name: 'Trading', evmAddress: ADDRESS, solanaAddress: null, paused: false }],
+    [
+      REF.walletId,
+      { ...REF, name: 'Trading', evmAddress: ADDRESS, solanaAddress: null, archAddress: null, paused: false },
+    ],
   ]);
   readonly orders = new Map<string, StoredOrder>();
   readonly fills: VenueFillRecord[] = [];
@@ -221,21 +226,16 @@ export class MemoryStore implements EngineStore {
     return Promise.resolve(list.flatMap((id) => this.orders.get(id) ?? []));
   }
 
-  knownOrders(
-    _ref: WalletRef,
-    _scope: VenueScope,
-    list: readonly string[],
-    venueIds: readonly string[],
-  ): Promise<OurOrders> {
-    const all = [...this.orders.values()];
-    const found = all.filter(
-      (o) => list.includes(o.order.id) || (o.order.venueOrderId !== null && venueIds.includes(o.order.venueOrderId)),
+  knownOrders(_ref: WalletRef, _scope: VenueScope, seen: SeenIds): Promise<OurOrders> {
+    const namesOf = ({ order }: StoredOrder) => [order.venueOrderId, order.sentAs].filter((id) => id !== null);
+    const found = [...this.orders.values()].filter(
+      (o) => seen.ids.includes(o.order.id) || namesOf(o).some((id) => seen.venueOrderIds.includes(id)),
     );
+    const owners = seen.fillIds.map((id) => [id, this.fillOwners.get(id) ?? null] as const);
     return Promise.resolve({
       ids: new Set(found.map((o) => o.order.id)),
-      byVenueId: new Map(
-        found.flatMap((o) => (o.order.venueOrderId === null ? [] : [[o.order.venueOrderId, o.order.id]])),
-      ),
+      byVenueId: new Map(found.flatMap((o) => namesOf(o).map((id) => [id, o.order.id]))),
+      byFillId: new Map(owners.flatMap(([id, owner]) => (owner === null ? [] : [[id, owner]]))),
     });
   }
 
@@ -382,6 +382,19 @@ export class MemoryStore implements EngineStore {
   async missedStop(ref: WalletRef, scope: VenueScope, order: EngineOrder, notice: MissedStopNotice): Promise<void> {
     await this.addOrders(ref, scope, [order]);
     this.missedStops.push(notice);
+  }
+
+  readonly renewedKeys: string[] = [];
+  readonly keyNotices: KeyNotice[] = [];
+
+  keyRenewed(_ref: WalletRef, _scope: VenueScope, { address }: { readonly address: string }): Promise<void> {
+    this.renewedKeys.push(address);
+    return Promise.resolve();
+  }
+
+  keyNotRenewed(_ref: WalletRef, _scope: VenueScope, notice: KeyNotice): Promise<void> {
+    this.keyNotices.push(notice);
+    return Promise.resolve();
   }
 
   foreignActivity(ref: WalletRef, _scope: VenueScope, activity: ForeignActivity): Promise<void> {

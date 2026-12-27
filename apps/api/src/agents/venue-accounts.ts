@@ -22,12 +22,14 @@ import type { SessionContext } from '../auth/session.ts';
 import { VenueUnavailableError, WalletStateError } from '../errors.ts';
 import type { AgentsAccess } from './agents-access.ts';
 import type { AgentsRepository } from './agents-repository.ts';
+import type { ArchGateway } from './arch-gateway.ts';
 import type { OperationsRepository } from './operations-repository.ts';
 import {
   SignerRequestError,
   type SignedVenueAction,
   type Signer,
   type VenueApproval,
+  type VenueKeysNow,
   type VenueRef,
 } from './signer-client.ts';
 import { servedVenue, venueWallet, type VenueWalletPath } from './trading-venues.ts';
@@ -41,6 +43,7 @@ export interface VenueAccountServiceDeps {
   readonly access: AgentsAccess;
   readonly signer: Signer;
   readonly gateway: VenueGateway;
+  readonly arch: ArchGateway;
   /** For the venues whose accounts move with transactions of the wallet itself (ADR 0057). */
   readonly transfers: Pick<TransferService, 'withdrawFromVenue'>;
   readonly chains: Pick<TransferNetwork, 'prepareVenueMove' | 'broadcast'>;
@@ -159,7 +162,7 @@ export class VenueAccountService {
     const ctx = await this.#deps.access.manager(session, at.tenantId, true);
     const { account } = await venueWallet(this.#deps.agents, ctx, walletId, venue, { unpaused: {} });
     const ref = this.#ref(ctx, walletId, venue);
-    const approval = await this.#deps.signer.approveVenueAgent(ref);
+    const approval = await this.#deps.signer.approveVenueAgent(ref, await this.#keysNow(venue, account));
     if (venue.accountMoves === 'transaction') await this.#registerKey(venue, ref, account, approval.agentAddress);
     else await this.#approveKey(venue, account, approval);
     if (approval.pending) await this.#deps.signer.confirmVenueAgent(ref, approval.agentAddress);
@@ -168,6 +171,13 @@ export class VenueAccountService {
       target: walletId,
       data: { venue: venue.venue, network: this.#deps.network, agentAddress: approval.agentAddress },
     });
+  }
+
+  /** Where the approval of a key has a number, the one the account is at and the keys it has. */
+  async #keysNow(venue: TradingVenue, account: string): Promise<VenueKeysNow | undefined> {
+    if (venue.accountFamily !== 'arch') return undefined;
+    const { nonce, live } = await this.#deps.arch.ask({ step: 'trading-keys', account });
+    return { nonce, live };
   }
 
   async #approveKey(venue: TradingVenue, account: string, approval: VenueApproval): Promise<void> {

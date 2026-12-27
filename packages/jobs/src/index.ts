@@ -436,14 +436,14 @@ const venueTarget = z.object({
 });
 /** A wallet's account on a venue: its EVM address in lowercase, its Solana one, or its key on Arch in hex. */
 const venueAccount = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44}|[0-9a-f]{64})$/);
-/** `r`, `s`, `v` (Hyperliquid) or 64 bytes in base58 (Pacifica). */
+/** `r`, `s`, `v` (Hyperliquid), or 64 bytes in base58 (Pacifica) or in hex (Arch). */
 const venueSignature = z.union([
   z.object({
     r: z.string().regex(/^0x[0-9a-f]{64}$/),
     s: z.string().regex(/^0x[0-9a-f]{64}$/),
     v: z.number().int().min(27).max(28),
   }),
-  z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/),
+  z.string().regex(/^(?:[1-9A-HJ-NP-Za-km-z]{64,88}|[0-9a-f]{128})$/),
 ]);
 
 /** As the signer returned it; the worker posts it unchanged. */
@@ -535,6 +535,7 @@ export const archStepData = z.discriminatedUnion('step', [
   }),
   z.object({ step: z.literal('claim-gas'), account: archKey }),
   z.object({ step: z.literal('facts') }),
+  z.object({ step: z.literal('trading-keys'), account: archKey }),
   z.object({ step: z.literal('send'), transaction: archTransaction, via: z.enum(['chain', 'exchange']) }),
 ]);
 export type ArchStepData = z.infer<typeof archStepData>;
@@ -564,6 +565,12 @@ export const archStepResult = z.discriminatedUnion('step', [
   }),
   z.object({ step: z.literal('claim-gas'), outcome: z.enum(['sent', 'already-given', 'refused']) }),
   z.object({ step: z.literal('facts'), blockhash: archKey, operator: archKey }),
+  /** What the signer needs to write the approval of a new key. */
+  z.object({
+    step: z.literal('trading-keys'),
+    nonce: z.number().int().nonnegative(),
+    live: z.array(archKey).max(20),
+  }),
   z.object({ step: z.literal('send'), outcome: z.enum(['done', 'sent']) }),
   z.object({ step: z.literal('refused'), message: z.string().max(300) }),
 ]);

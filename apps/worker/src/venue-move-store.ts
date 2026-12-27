@@ -79,7 +79,7 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
         // From Arch the USDC can go straight to another wallet (ADR 0060).
         readers: await readersOf(tx, row.kind === 'venue-withdraw' && venue.venue === ARCH ? row.destination : address),
         claimed: await claimedBy(tx, ref.operationId, { ...row, sentAt: row.sentAt }),
-        arrival: venue.accountMoves === 'transaction' && venue.venue !== ARCH ? ownArrival(row) : undefined,
+        arrival: venue.accountMoves === 'transaction' ? ownArrival(row) : undefined,
       };
     });
   }

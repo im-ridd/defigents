@@ -18,6 +18,8 @@ export class FakeArchGateway implements ArchGateway {
   gift: 'sent' | 'refused' | 'down' = 'sent';
   /** The outcomes of the next transactions; `done` after them. */
   outcomes: Outcome[] = [];
+  /** The trading keys the account has there, and the number of their last change. */
+  keys: { nonce: number; live: string[] } = { nonce: 0, live: [] };
   #blocks = 0;
 
   get sent(): Extract<ArchStepData, { step: 'send' }>[] {
@@ -56,6 +58,8 @@ export class FakeArchGateway implements ArchGateway {
         const blockhash = String(this.#blocks).padStart(64, '0');
         return Promise.resolve({ step: 'facts', blockhash, operator: '0e'.repeat(32) });
       }
+      case 'trading-keys':
+        return Promise.resolve({ step: 'trading-keys', ...this.keys });
       case 'send':
         return this.#outcome(this.outcomes.shift() ?? 'done');
     }

@@ -15,12 +15,14 @@ describe('the perp venues of the pages', () => {
   });
 
   it('finds the account of a wallet by the address the venue uses', () => {
-    const evmOnly = { evmAddress: '0x01', solanaAddress: null };
-    const solanaOnly = { evmAddress: null, solanaAddress: 'So1' };
+    const evmOnly = { evmAddress: '0x01', solanaAddress: null, archAddress: null };
+    const solanaOnly = { evmAddress: null, solanaAddress: 'So1', archAddress: null };
     expect(hasAccount(PERP_VENUES.hyperliquid, evmOnly)).toBe(true);
     expect(hasAccount(PERP_VENUES.hyperliquid, solanaOnly)).toBe(false);
     expect(hasAccount(PERP_VENUES.pacifica, evmOnly)).toBe(false);
     expect(hasAccount(PERP_VENUES.pacifica, solanaOnly)).toBe(true);
+    expect(hasAccount(PERP_VENUES.arch, evmOnly)).toBe(false);
+    expect(hasAccount(PERP_VENUES.arch, { ...evmOnly, archAddress: 'ab' })).toBe(true);
   });
 
   it('names the venue of a deposit, from its chain where the deposit does not', () => {
@@ -37,6 +39,5 @@ describe('the perp venues of the pages', () => {
     const venue = (chain: string) => venueOfOperation({ venue: 'venue:arch', chain });
     expect(venue('eip155:8453')).toMatchObject({ name: 'Arch', chainName: 'Base', withdrawalFee: '0.1' });
     expect(venue('eip155:42161')?.chainName).toBe('Arbitrum');
-    expect(existsSync(new URL('../../public/venues/arch.webp', import.meta.url))).toBe(true);
   });
 });

@@ -62,6 +62,7 @@ function managed(name: string, evm: string | null, sol: string | null, state: Ma
     state,
     evmAddress: evm,
     solanaAddress: sol,
+    archAddress: null,
     createdAt: '2026-12-11T10:00:00.000Z',
     confirmedAt: null,
     lastExportedAt: null,

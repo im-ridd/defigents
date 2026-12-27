@@ -118,6 +118,8 @@ ordini con dollari finti: ho controllato firme e transazioni contro dati pubblic
   davvero, fra il market maker e un secondo conto.
 - **Lo storico lo teniamo noi**, letto più volte al giorno.
 - **Gli stop messi insieme all'ordine non hanno un nostro numero:** si riconoscono dall'ordine a cui sono legati.
+- **Un ordine eseguito appena arriva non ha un numero di Arch**, nemmeno nello scambio (`arch-fills.mjs`, letto da conti pubblici). Lo si riconosce
+  solo dal numero nostro.
 - **Niente trailing del DEX:** lo fa il motore, spostando lo stop. Cancellare il vecchio e mettere il nuovo sta in una sola richiesta.
 - **Un prelievo lo firmano in due**, wallet e Arch. Se Arch non risponde c'è un'uscita dalla chain, senza di loro. Sulla rete di prova si
   aspetta un'ora; sulla rete vera l'attesa impostata è zero e non so se voglia dire subito.
@@ -141,7 +143,7 @@ tornano: il denaro in cassa è uguale alla somma dei saldi, 229.675 dollari.
 
 ## Non verificato
 - TxFlow: quanto ci mettono a rispondere alla domanda; se accettano ordini dal VPS; uno stop che scatta ma non riesce a chiudere.
-- Arch: un ordine eseguito, uno stop che scatta, un deposito e un prelievo nostri; se l'ARCH per le commissioni arriva anche fuori dalla loro app;
+- Arch: un ordine nostro eseguito, uno stop che scatta (deposito, prelievo e ARCH per le commissioni: riusciti il 2026-12-27);
   se l'Italia è fra i Paesi bloccati (l'API risponde sia dall'Italia sia dal VPS); quando torna la rete di prova.
 - Imperial: un ordine vero, e quanto spesso resta senza risposta; la durata del codice della seconda chiave; l'accesso dal VPS.
 - Quanto valgono i punti: nessuno dei tre lo dice.

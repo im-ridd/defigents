@@ -53,6 +53,8 @@ export interface VenueAdapterContract {
   readonly marks: FetchFn;
   /** Orders to build: at least one of each kind the venue says it holds. */
   readonly orders: readonly VenueOrderRequest[];
+  /** The venue's ids of those orders, where a cancel needs one it could have given; ours stand for them elsewhere. */
+  readonly venueOrderIds?: readonly string[];
   /** An order the venue cannot hold natively, when there is such a kind. */
   readonly unsupported?: VenueOrderRequest;
   /**
@@ -193,12 +195,12 @@ function describeVenueActions(contract: VenueAdapterContract): void {
     const orderIds = contract.orders.map((o) => o.orderId);
     expectActionsFor(venue, venue.orderActions(contract.orders, now), { purpose: 'venue-order', orderIds }, now);
     const cancels = venue.cancelActions(
-      contract.orders.map((o) => ({
+      contract.orders.map((o, i) => ({
         instrument: o.instrument,
         orderId: o.orderId,
         type: o.intent.type,
         withEntry: o.parentId !== undefined,
-        venueOrderId: o.orderId,
+        venueOrderId: contract.venueOrderIds?.[i] ?? o.orderId,
       })),
       now,
     );

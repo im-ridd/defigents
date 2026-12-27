@@ -127,7 +127,16 @@ describe('the money on Arch', () => {
   it('lets out only what is free and already settled', () => {
     const of = (free: bigint, settled: bigint, pending: bigint) =>
       withdrawableOf({
-        ...{ free_collateral: free, settled, pending, equity: 0n, initial_margin: 0n, withdraw_seq: 0n, positions: [] },
+        ...{
+          free_collateral: free,
+          settled,
+          pending,
+          equity: 0n,
+          initial_margin: 0n,
+          withdraw_seq: 0n,
+          positions: [],
+          orders: [],
+        },
       });
     expect(of(50n, 100n, 0n)).toBe(50n);
     expect(of(120n, 100n, 30n)).toBe(100n);

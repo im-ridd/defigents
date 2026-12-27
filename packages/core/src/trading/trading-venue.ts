@@ -41,12 +41,18 @@ export interface TradingVenue {
    */
   readonly accountMoves: 'signed' | 'transaction';
   /**
-   * An order against an open position takes from it. Elsewhere (Imperial) it would open a second one
-   * next to it: such an order is refused, and only closing makes a position smaller.
+   * An order against an open position takes from it. Elsewhere it would open a second one next to it
+   * (Imperial), or the venue refuses it for bringing margin of its own (Arch): it is refused here, and
+   * only closing makes a position smaller.
    */
   readonly nets: boolean;
-  /** Limit orders may be post-only, and may close a position. Elsewhere (Imperial) they only open one. */
+  /** Limit orders may be post-only, and may close a position. Elsewhere they only open one. */
   readonly bookLimits: boolean;
+  /**
+   * An order at market takes its take profit and stop with it. Elsewhere (Arch) only a limit does, and
+   * the exits of an order at market leave right after it filled.
+   */
+  readonly exitsWithMarket: boolean;
 }
 
 export const HYPERLIQUID_VENUE: TradingVenue = {
@@ -59,6 +65,7 @@ export const HYPERLIQUID_VENUE: TradingVenue = {
   accountMoves: 'signed',
   nets: true,
   bookLimits: true,
+  exitsWithMarket: true,
 };
 
 export const PACIFICA_VENUE: TradingVenue = {
@@ -72,6 +79,7 @@ export const PACIFICA_VENUE: TradingVenue = {
   accountMoves: 'signed',
   nets: true,
   bookLimits: true,
+  exitsWithMarket: true,
 };
 
 export const IMPERIAL_VENUE: TradingVenue = {
@@ -85,19 +93,22 @@ export const IMPERIAL_VENUE: TradingVenue = {
   accountMoves: 'transaction',
   nets: false,
   bookLimits: false,
+  exitsWithMarket: true,
 };
 
-/** Only its money for now (Agents 9-6a, ADR 0060): no service of ours sends an order there yet. */
 export const ARCH_VENUE: TradingVenue = {
   venue: ARCH,
   slug: 'arch',
   name: 'Arch',
   accountFamily: 'arch',
+  // Until every real order sent from here is found again (Agents 9-6b, ADR 0060).
   openingCap: decimal('20'),
   botModes: [],
-  accountMoves: 'transaction',
-  nets: true,
+  // The trading key; its USDC moves through its bridge, with a service of its own.
+  accountMoves: 'signed',
+  nets: false,
   bookLimits: false,
+  exitsWithMarket: false,
 };
 
 export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE, IMPERIAL_VENUE, ARCH_VENUE];

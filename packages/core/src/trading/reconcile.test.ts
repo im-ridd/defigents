@@ -232,4 +232,47 @@ describe('reconciliation', () => {
       expect(read(stop, { fills: [old] }).foreignFills).toHaveLength(1);
     });
   });
+
+  describe('an order known by the id it was signed with (Arch)', () => {
+    const signed: Order = { ...order(A, submitted), sentAs: 'n7' };
+    const known: OurOrders = { ids: new Set(), byVenueId: new Map([['n7', A]]) };
+    const read = (order: Order, over: Partial<ReconcileInput>) =>
+      reconcile({
+        stableIds: false,
+        exactSizes: true,
+        now: at,
+        orders: [order],
+        ours: known,
+        open: [],
+        fills: [],
+        ...over,
+      });
+    const resting = { ...venueOpen('41', undefined), sentAs: 'n7' };
+
+    it('is ours before the venue answered', () => {
+      const result = read(signed, { open: [resting] });
+      expect(result.foreignOrders).toEqual([]);
+      expect(result.events.get(A)).toEqual([{ type: 'accepted', at, venueOrderId: '41' }]);
+    });
+
+    it('takes the id the venue gives it later, and keeps it while it is listed', () => {
+      const waiting = applyOrderEvent(signed, accepted('n7'));
+      expect(read(waiting, { open: [resting] }).events.get(A)).toEqual([
+        { type: 'renumbered', at, venueOrderId: '41' },
+      ]);
+      const placed = applyOrderEvent(signed, accepted('41'));
+      const another = { ...resting, venueOrderId: '40' };
+      expect(read(placed, { open: [another, resting] }).events.size).toBe(0);
+    });
+
+    it('owns its trades by that id, and those stored when the venue has forgotten it', () => {
+      const trade = { ...venueFill('41', undefined), sentAs: 'n7' };
+      expect(read(signed, { fills: [trade] }).fills[0]?.orderId).toBe(A);
+      const forgotten = venueFill('fill:9', undefined);
+      const answered = applyOrderEvent(signed, accepted('41'));
+      expect(read(answered, { fills: [forgotten] }).foreignFills).toHaveLength(1);
+      const stored = { ...known, byFillId: new Map([[forgotten.id, A]]) };
+      expect(read(answered, { fills: [forgotten], ours: stored }).fills[0]?.orderId).toBe(A);
+    });
+  });
 });

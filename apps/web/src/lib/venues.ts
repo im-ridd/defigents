@@ -5,7 +5,7 @@ export interface PerpVenue {
   readonly slug: AccountVenueSlug;
   readonly name: string;
   /** Which of a managed wallet's addresses is its account there. */
-  readonly account: 'evmAddress' | 'solanaAddress';
+  readonly account: 'evmAddress' | 'solanaAddress' | 'archAddress';
   /**
    * How often its account and marks are read again while they show, in milliseconds. A venue that
    * counts the readings strictly is asked less often.
@@ -19,7 +19,7 @@ export interface PerpVenue {
   readonly fundsFirst: boolean;
   /** What the signer's trading key can do, in one sentence. */
   readonly tradingKey: string;
-  /** Where its USDC comes from and goes back to. */
+  /** Where its USDC comes from and goes back to; Arch's bridge serves several chains, and its page has sheets of its own. */
   readonly chain: string;
   readonly chainName: string;
   /** Why a deposit under the minimum must not leave. */
@@ -44,6 +44,8 @@ export interface PerpVenue {
   /** How long it usually takes to credit a deposit the chain confirmed, and to pay a withdrawal it accepted; null: not known. */
   readonly depositTime: string | null;
   readonly withdrawalTime: string | null;
+  /** Past this a move takes longer than usual, in milliseconds; ten minutes unless said. */
+  readonly lateMs?: number;
   /** Where fake USDC comes from on its testnet, when it has a page for that. */
   readonly faucet: string | null;
 }
@@ -119,6 +121,31 @@ export const PERP_VENUES = {
     withdrawalTime: 'a few seconds',
     faucet: null,
   },
+  arch: {
+    slug: 'arch',
+    name: 'Arch',
+    account: 'archAddress',
+    pollMs: 15_000,
+    leverageOnlyUp: false,
+    spotBalance: false,
+    fundsFirst: true,
+    tradingKey: 'It can place orders, never withdraw. The app renews it by itself before it ends.',
+    chain: 'venue:arch',
+    chainName: 'Arch',
+    smallDeposits: 'its bridge takes no smaller deposits',
+    withdrawal: 'request',
+    nets: false,
+    bookLimits: false,
+    leveragePerOrder: true,
+    exitsGrow: false,
+    marketOrders: 'fills against Arch’s own market maker, and its take profit and stop leave right after the fill',
+    withdrawalFee: '0.1',
+    depositTime: null,
+    // A wallet of ours has it in a minute; of another address Arch tells it 15 to 24 minutes later.
+    withdrawalTime: null,
+    lateMs: 30 * 60_000,
+    faucet: null,
+  },
 } as const satisfies Readonly<Record<AccountVenueSlug, PerpVenue>>;
 
 /** The networks Arch's bridge takes USDC from and pays it on. */
@@ -130,27 +157,11 @@ export const ARCH_CHAIN_NAMES: Readonly<Record<ArchChain, string>> = {
   'eip155:1': 'Ethereum',
 };
 
-/** An account a wallet's page shows: Arch's takes and returns money, no orders yet (Agents 9-6a). */
-export type AccountSlug = AccountVenueSlug | 'arch';
-
 /** What the pages say of USDC on its way to a venue or back. */
 export type MoneyVenue = Pick<
   PerpVenue,
-  'name' | 'chainName' | 'withdrawal' | 'withdrawalFee' | 'depositTime' | 'withdrawalTime'
-> & {
-  /** Past this a move takes longer than usual, in milliseconds; ten minutes unless said. */
-  readonly lateMs?: number;
-};
-
-const ARCH_MONEY: Omit<MoneyVenue, 'chainName'> = {
-  name: 'Arch',
-  withdrawal: 'request',
-  withdrawalFee: '0.1',
-  depositTime: null,
-  // A wallet of ours has it in a minute; of another address Arch tells it 15 to 24 minutes later.
-  withdrawalTime: null,
-  lateMs: 30 * 60_000,
-};
+  'name' | 'chainName' | 'withdrawal' | 'withdrawalFee' | 'depositTime' | 'withdrawalTime' | 'lateMs'
+>;
 
 const VENUES: readonly PerpVenue[] = Object.values(PERP_VENUES);
 
@@ -165,7 +176,10 @@ export function venueSlug(text: string | null): AccountVenueSlug | undefined {
 }
 
 /** The wallet has the address the venue's accounts are on. */
-export function hasAccount(venue: PerpVenue, wallet: Pick<ManagedWalletView, PerpVenue['account']>): boolean {
+export function hasAccount(
+  venue: Pick<PerpVenue, 'account'>,
+  wallet: Pick<ManagedWalletView, PerpVenue['account']>,
+): boolean {
   return wallet[venue.account] !== null;
 }
 
@@ -179,7 +193,7 @@ export function venueOfOperation({
 }: Pick<AgentOperationView, 'venue' | 'chain'>): MoneyVenue | undefined {
   if (venue === 'venue:arch') {
     const name = Object.entries(ARCH_CHAIN_NAMES).find(([id]) => id === chain)?.[1];
-    return { ...ARCH_MONEY, chainName: name ?? chain };
+    return { ...PERP_VENUES.arch, chainName: name ?? chain };
   }
   if (venue !== null) return VENUES.find((v) => `venue:${v.slug}` === venue);
   return VENUES.find((v) => v.chain === chain);

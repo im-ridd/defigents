@@ -132,6 +132,21 @@ export interface MissedStopAlert {
 }
 
 /**
+ * The key the app trades with on a venue where keys expire (Arch, ADR 0060) could not be renewed: once
+ * it is over, nothing can be closed or protected there from the app.
+ */
+export interface KeyRenewalAlert {
+  readonly kind: 'agents.trading.key';
+  readonly data: {
+    readonly wallet: string;
+    readonly venue: string;
+    /** `Jan 26, 2027`. */
+    readonly validUntil: string;
+    readonly reason: string;
+  };
+}
+
+/**
  * What happened to a live bot (Agents 4-7): started, stopped (with the kill switch or not), paused
  * (by the user, a flatten, a position it does not know), resumed, an error it cannot get past, a
  * loss limit reached, its mandate to renew (price band left, total used, expiry near).
@@ -248,6 +263,7 @@ export type Alert =
   | TradingFlattenAlert
   | LiquidationAlert
   | MissedStopAlert
+  | KeyRenewalAlert
   | BotAlert
   | TradingSwapAlert
   | PaperAlert
@@ -271,6 +287,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.trading.flatten',
   'agents.trading.liquidation',
   'agents.trading.stop-missed',
+  'agents.trading.key',
   'agents.bot',
   'agents.trading.swap',
   'paper.bot',
@@ -466,6 +483,14 @@ function lines(alert: Alert): readonly string[] {
       return liquidationLines(alert.data);
     case 'agents.trading.stop-missed':
       return missedStopLines(alert.data);
+    case 'agents.trading.key': {
+      const { wallet, venue, validUntil, reason } = alert.data;
+      return [
+        `<b>⚠️ Wallet ${e(wallet)}: its trading key on ${e(venue)} was not renewed</b>`,
+        `${e(reason)}. It is good until ${e(validUntil)}: after that the app can neither close nor protect ` +
+          `positions there. The app tries again; if this comes back, enable trading again from the wallet.`,
+      ];
+    }
     case 'agents.bot':
       return botLines(alert.data);
     case 'agents.trading.swap':

@@ -65,6 +65,7 @@ function withBothAddresses(store: MemoryStore): void {
     name: 'Trading',
     evmAddress: ADDRESS,
     solanaAddress: SOLANA,
+    archAddress: null,
     paused: false,
   });
 }
@@ -112,7 +113,14 @@ describe('VenueDesk', () => {
 
   it('leaves alone a wallet without an account there', async () => {
     const store = new MemoryStore();
-    store.wallets.set(REF.walletId, { ...REF, name: 'Swaps', evmAddress: null, solanaAddress: SOLANA, paused: false });
+    store.wallets.set(REF.walletId, {
+      ...REF,
+      name: 'Swaps',
+      evmAddress: null,
+      solanaAddress: SOLANA,
+      archAddress: null,
+      paused: false,
+    });
     const venue = new FakeVenue();
     const { desk } = deskOf(store, venue);
     await desk.open(() => undefined);

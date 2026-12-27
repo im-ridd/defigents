@@ -2,7 +2,7 @@ import { accountVenue, type AccountVenueSlug } from '@defigents/api-contract';
 import { TRADING_VENUES, venueAccount, venueOfMarket, type AssetId, type TradingVenue } from '@defigents/core';
 import type { TenantContext } from '@defigents/db';
 import { NotFoundError, WalletPausedError, WalletStateError } from '../errors.ts';
-import type { AgentsRepository, ManagedWalletRow } from './agents-repository.ts';
+import type { AgentsRepository, WalletWithAccounts } from './agents-repository.ts';
 
 /**
  * The venues the API serves (ADR 0049): the ones its contract names in the paths, as `core` knows
@@ -38,7 +38,7 @@ export function venueName(venue: string): string {
 }
 
 export interface VenueWallet {
-  readonly row: ManagedWalletRow;
+  readonly row: WalletWithAccounts;
   /** Its account on the venue. */
   readonly account: string;
 }
@@ -48,7 +48,11 @@ export interface VenueWalletOptions {
   readonly unpaused?: { readonly message?: string } | undefined;
 }
 
-const ADDRESS_KIND = { eip155: 'EVM', solana: 'Solana', arch: 'Arch' } as const;
+const NO_ACCOUNT = {
+  eip155: 'This wallet has no EVM address',
+  solana: 'This wallet has no Solana address',
+  arch: 'Open the account of this wallet on Arch first',
+} as const;
 
 /** The active wallet with its account on the venue. */
 export async function venueWallet(
@@ -62,7 +66,7 @@ export async function venueWallet(
   if (!row) throw new NotFoundError('Wallet not found');
   if (row.state !== 'active') throw new WalletStateError('This wallet is not active yet');
   const account = venueAccount(venue, row);
-  if (account === null) throw new WalletStateError(`This wallet has no ${ADDRESS_KIND[venue.accountFamily]} address`);
+  if (account === null) throw new WalletStateError(NO_ACCOUNT[venue.accountFamily]);
   if (options.unpaused) {
     const activation = await agents.activation(ctx);
     if (row.pausedAt || activation?.pausedAt) throw new WalletPausedError(options.unpaused.message);

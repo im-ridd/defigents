@@ -2,6 +2,7 @@ import type { DecimalString } from '../decimal.ts';
 import { assetId, chainId, type AssetId, type ChainId } from '../ids/caip.ts';
 import type { Provider } from '../portfolio/ports.ts';
 import { SOLANA_SWAP_CHAIN } from './swap-tokens.ts';
+import type { VenueKeyBook } from './venue.ts';
 
 /**
  * The money side of Arch (ADR 0060). USDC sent to a deposit address of the wallet's own arrives as aUSD
@@ -148,4 +149,6 @@ export interface ArchMoneyProvider extends Provider {
    */
   send(transaction: ArchTransaction, via: 'chain' | 'exchange'): Promise<ArchSendOutcome>;
   withdrawal(account: string, nonce: bigint): Promise<ArchWithdrawalState>;
+  /** The keys that may trade for the account: a new one is signed with the next number. */
+  tradingKeys(account: string): Promise<VenueKeyBook>;
 }

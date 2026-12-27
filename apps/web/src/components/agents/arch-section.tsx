@@ -5,9 +5,10 @@ import type {
   ArchAccountResponse,
   ManagedWalletView,
   PortfolioResponse,
+  VenueAccountResponse,
 } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, Button, cn } from '@/components/ui.tsx';
+import { Alert, Button, cn } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { useArchApi } from '@/lib/arch-api.ts';
 import { archFree, USDC_DECIMALS, type ArchAccount } from '@/lib/arch.ts';
@@ -16,14 +17,17 @@ import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import type { ApiData } from '@/lib/use-api-data.ts';
 import { useCall } from '@/lib/use-call.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { PERP_VENUES } from '@/lib/venues.ts';
+import { perpValue } from '@/lib/wallet-value.ts';
 import { ArchDepositSheet } from './arch-deposit.tsx';
 import { ArchWithdrawSheet } from './arch-withdraw.tsx';
-import { ActionButton, DepositIcon, GLASS, TradeIcon, WithdrawIcon } from './look.tsx';
+import { ActionButton, GLASS, TradeIcon } from './look.tsx';
 import { AddressLine } from './parts.tsx';
-import { blockOf, Figure } from './perp-account.tsx';
+import { blockOf, type OwnMoney } from './perp-account.tsx';
+import { PerpSection } from './perp-section.tsx';
 
-/** Each reading asks Arch's exchange, chain and bridge. */
-const POLL_MS = 15_000;
+/** What can move is asked of Arch's exchange, chain and bridge; the trading account is read more often. */
+const POLL_MS = 60_000;
 
 type Open = 'deposit' | 'withdraw' | null;
 
@@ -52,63 +56,6 @@ function withdrawBlock(
   return account.withdrawalsOpen ? undefined : 'Arch pays no withdrawals right now';
 }
 
-/** Deposit and Withdraw, or Enable first. */
-function Actions({
-  data,
-  wallet,
-  status,
-  enabling,
-  onEnable,
-  onOpen,
-}: Readonly<{
-  data: ArchAccountResponse;
-  wallet: ManagedWalletView;
-  status: AgentsStatusResponse;
-  enabling: boolean;
-  onEnable: () => void;
-  onOpen: (sheet: Open) => void;
-}>): JSX.Element {
-  const { account } = data;
-  if (account === null) {
-    const blocked = blockOf('trading', wallet, status);
-    return (
-      <ActionButton
-        label={enabling ? 'Enabling…' : 'Enable'}
-        icon={<TradeIcon />}
-        primary
-        disabled={blocked !== undefined || enabling}
-        title={blocked}
-        onClick={onEnable}
-      />
-    );
-  }
-  const noDeposit = depositBlock(account, wallet, status);
-  const noWithdrawal = withdrawBlock(account, wallet, status);
-  return (
-    <>
-      <ActionButton
-        label="Deposit"
-        icon={<DepositIcon />}
-        primary
-        disabled={noDeposit !== undefined}
-        title={noDeposit}
-        onClick={() => {
-          onOpen('deposit');
-        }}
-      />
-      <ActionButton
-        label="Withdraw"
-        icon={<WithdrawIcon />}
-        disabled={noWithdrawal !== undefined}
-        title={noWithdrawal}
-        onClick={() => {
-          onOpen('withdraw');
-        }}
-      />
-    </>
-  );
-}
-
 /** The wallet has none of the coin that pays a withdrawal's network fees: how to get it. */
 function MissingArch({
   address,
@@ -135,22 +82,28 @@ function MissingArch({
   );
 }
 
-function AccountBody({
+/** What the account on Arch needs said under its figures: why money cannot move, or where to begin. */
+function Notes({
   account,
+  empty,
   canAsk,
   asking,
+  error,
   onAsk,
-}: Readonly<{ account: ArchAccount; canAsk: boolean; asking: boolean; onAsk: () => void }>): JSX.Element {
+}: Readonly<{
+  account: ArchAccount;
+  /** Nothing in it yet. */
+  empty: boolean;
+  canAsk: boolean;
+  asking: boolean;
+  error: string | null;
+  onAsk: () => void;
+}>): JSX.Element {
   const outside = fromBaseUnits(account.inWallet, USDC_DECIMALS);
-  const free = fromBaseUnits(archFree(account).toString(), USDC_DECIMALS);
-  const total = Number(account.equity) + Number(outside);
+  const closed = [account.depositsOpen ? '' : 'deposits', account.withdrawalsOpen ? '' : 'withdrawals'];
   return (
     <>
-      <div className="grid grid-cols-3 gap-3">
-        <Figure label="Value" value={formatUsd(String(total))} />
-        <Figure label="Free" value={formatUsd(free)} />
-        <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
-      </div>
+      {error ? <Alert tone="error">{error}</Alert> : null}
       {account.canPayFees ? null : (
         <MissingArch address={account.address} canAsk={canAsk} asking={asking} onAsk={onAsk} />
       )}
@@ -162,16 +115,15 @@ function AccountBody({
       ) : null}
       {account.depositsOpen && account.withdrawalsOpen ? null : (
         <Alert tone="warning">
-          Arch&apos;s bridge is closed right now for{' '}
-          {[account.depositsOpen ? '' : 'deposits', account.withdrawalsOpen ? '' : 'withdrawals']
-            .filter((what) => what !== '')
-            .join(' and ')}
-          .
+          Arch&apos;s bridge is closed right now for {closed.filter((what) => what !== '').join(' and ')}.
         </Alert>
       )}
-      <p className="text-sm text-zinc-400">
-        For now you can bring USDC in and take it out: orders on Arch come with the next step.
-      </p>
+      {empty && account.canPayFees ? (
+        <Alert tone="info">
+          To trade, this account needs USDC: Deposit takes it from five networks, at least 10 USDC at a time. Deposit
+          first, then Enable trading. Trading on Arch costs no gas.
+        </Alert>
+      ) : null}
       {account.canPayFees ? <AddressLine label="On Arch" address={account.address} /> : null}
     </>
   );
@@ -189,15 +141,61 @@ function Intro({ possible }: Readonly<{ possible: boolean }>): JSX.Element {
   }
   return (
     <Alert tone="info">
-      Enable makes a third address of this wallet, for Arch, from the same recovery phrase, and asks Arch for the little
-      ARCH a withdrawal costs. No money moves.
+      Open account makes a third address of this wallet, for Arch, from the same recovery phrase, and asks Arch for the
+      little ARCH a withdrawal costs. No money moves.
     </Alert>
   );
 }
 
+/** The wallet has no account on Arch: what it is, and the button that opens it. */
+function NoAccount({
+  arch,
+  blocked,
+  opening,
+  error,
+  onOpen,
+}: Readonly<{
+  arch: ApiData<ArchAccountResponse>;
+  blocked: string | undefined;
+  opening: boolean;
+  error: string | null;
+  onOpen: () => void;
+}>): JSX.Element {
+  const { data } = arch;
+  return (
+    <div className="space-y-5">
+      {data?.possible ? (
+        <div className="flex justify-center">
+          <ActionButton
+            label={opening ? 'Opening…' : 'Open account'}
+            icon={<TradeIcon />}
+            primary
+            disabled={blocked !== undefined || opening}
+            title={blocked}
+            onClick={onOpen}
+          />
+        </div>
+      ) : null}
+      <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
+        <h2 className="flex min-h-9 items-center text-base font-semibold text-zinc-50">Arch</h2>
+        {arch.error === undefined ? null : <Alert tone="error">{errorMessage(arch.error)}</Alert>}
+        {error ? <Alert tone="error">{error}</Alert> : null}
+        {data === undefined && arch.error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+        {data ? <Intro possible={data.possible} /> : null}
+      </section>
+    </div>
+  );
+}
+
+/** Why a move is off while Arch's side of it is not known. */
+function unread({ error }: ApiData<ArchAccountResponse>): string {
+  return error === undefined ? 'Reading the account…' : 'Arch’s bridge cannot be read right now';
+}
+
 /**
- * The money of a managed wallet on Arch (Agents 9-6a, ADR 0060), where the other exchanges have their
- * account: enable it, bring USDC in from five networks, take it out. No orders yet.
+ * A managed wallet on Arch (Agents 9-6, ADR 0060): opened once from its recovery phrase, then an
+ * account like those of the other exchanges, but for its money, which comes in from five networks and
+ * goes back through Arch's bridge with sheets of its own.
  */
 export function ArchSection({
   tenantId,
@@ -205,20 +203,27 @@ export function ArchSection({
   wallets,
   status,
   arch,
+  trading,
   live,
   holdings,
   onMoved,
+  onOpened,
 }: Readonly<{
   tenantId: string;
   wallet: ManagedWalletView;
   wallets: readonly ManagedWalletView[];
   status: AgentsStatusResponse;
+  /** Its money there: what can move, and through what. */
   arch: ApiData<ArchAccountResponse>;
+  /** The trading account; undefined until the wallet has one. */
+  trading: ApiData<VenueAccountResponse> | undefined;
   /** The section shows: the account is read again every few seconds. */
   live: boolean;
   holdings: PortfolioResponse['assets'] | undefined;
   /** A deposit or a withdrawal was recorded. */
   onMoved: () => void;
+  /** The account was opened: the wallet has one more address. */
+  onOpened: () => Promise<void>;
 }>): JSX.Element {
   const calls = useArchApi(tenantId, wallet.id);
   const [open, setOpen] = useState<Open>(null);
@@ -226,10 +231,11 @@ export function ArchSection({
   const { data, reload } = arch;
   const account = data?.account ?? null;
   usePoll(reload, POLL_MS, live && account !== null);
+  // Asked again it only asks Arch once more for the ARCH of the network fees.
   const enable = (): void => {
     run(async () => {
       await withReauth(calls.enable);
-      await reload();
+      await Promise.all([reload(), onOpened()]);
     });
   };
   const close = (): void => {
@@ -239,34 +245,50 @@ export function ArchSection({
     const done = await call;
     close();
     onMoved();
-    await reload();
+    await Promise.all([reload(), trading?.reload()]);
     return done;
   };
+  if (trading === undefined) {
+    const blocked = blockOf('trading', wallet, status);
+    return <NoAccount arch={arch} blocked={blocked} opening={busy} error={error} onOpen={enable} />;
+  }
+  const own: OwnMoney = {
+    deposit: {
+      blocked: account ? depositBlock(account, wallet, status) : unread(arch),
+      open: () => {
+        setOpen('deposit');
+      },
+    },
+    withdraw: {
+      blocked: account ? withdrawBlock(account, wallet, status) : unread(arch),
+      open: () => {
+        setOpen('withdraw');
+      },
+    },
+    notes: account ? (
+      <Notes
+        account={account}
+        empty={trading.data !== undefined && perpValue(trading.data) <= 0}
+        canAsk={blockOf('trading', wallet, status) === undefined}
+        asking={busy}
+        error={error}
+        onAsk={enable}
+      />
+    ) : null,
+  };
   return (
-    <div className="space-y-5">
-      {data?.possible ? (
-        <div className="flex justify-center gap-4 sm:gap-6">
-          <Actions data={data} wallet={wallet} status={status} enabling={busy} onEnable={enable} onOpen={setOpen} />
-        </div>
-      ) : null}
-      <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
-        <h2 className="flex min-h-9 items-center gap-2 text-base font-semibold text-zinc-50">
-          Arch
-          <Badge>No orders yet</Badge>
-        </h2>
-        {arch.error === undefined ? null : <Alert tone="error">{errorMessage(arch.error)}</Alert>}
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        {data === undefined && arch.error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
-        {data && account === null ? <Intro possible={data.possible} /> : null}
-        {account ? (
-          <AccountBody
-            account={account}
-            canAsk={blockOf('trading', wallet, status) === undefined}
-            asking={busy}
-            onAsk={enable}
-          />
-        ) : null}
-      </section>
+    <>
+      <PerpSection
+        tenantId={tenantId}
+        venue={PERP_VENUES.arch}
+        wallet={wallet}
+        status={status}
+        account={trading}
+        live={live}
+        holdings={holdings}
+        own={own}
+        onMoved={onMoved}
+      />
       {data && account && open === 'deposit' ? (
         <ArchDepositSheet
           tenantId={tenantId}
@@ -291,6 +313,6 @@ export function ArchSection({
           onClose={close}
         />
       ) : null}
-    </div>
+    </>
   );
 }

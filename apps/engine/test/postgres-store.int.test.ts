@@ -80,6 +80,7 @@ describe('PostgresEngineStore', () => {
       name: 'Trading',
       evmAddress: ADDRESS.toLowerCase(),
       solanaAddress: null,
+      archAddress: null,
       paused: false,
     });
     expect(await store.wallet({ ...ref, walletId: randomUUID() })).toBeUndefined();
@@ -157,8 +158,14 @@ describe('PostgresEngineStore', () => {
     expect(again?.order).toMatchObject({ status: 'filled', fillIds: [fill.id] });
     const cursors = await store.cursors(ref, SCOPE);
     expect(cursors).toEqual({ lastFillAt: T0, lastFundingAt: T0, positions: 1 });
-    const known = await store.knownOrders(ref, SCOPE, [], ['1234']);
+    const none = { ids: [], venueOrderIds: [], fillIds: [] };
+    const known = await store.knownOrders(ref, SCOPE, { ...none, venueOrderIds: ['1234'], fillIds: [fill.id, 'x'] });
     expect(known.byVenueId.get('1234')).toBe(id);
+    expect([...(known.byFillId ?? [])]).toEqual([[fill.id, id]]);
+    // Known by the id it was signed with too, before the venue gives it one (Arch).
+    await store.saveOrders(ref, [{ ...stored.order, sentAs: 'n77' }]);
+    const signedAs = await store.knownOrders(ref, SCOPE, { ...none, venueOrderIds: ['n77'] });
+    expect(signedAs.byVenueId.get('n77')).toBe(id);
     const events = await withTenant(handle.db, ref, (tx) =>
       tx.select().from(schema.tradeEvents).where(eq(schema.tradeEvents.walletId, ref.walletId)),
     );

@@ -188,6 +188,10 @@ const AlertSchema = z.discriminatedUnion('kind', [
     }),
   }),
   z.object({
+    kind: z.literal('agents.trading.key'),
+    data: z.object({ wallet: Text, venue: Text, validUntil: Text, reason: Text }),
+  }),
+  z.object({
     kind: z.literal('agents.trading.swap'),
     data: z.object({
       stage: z.enum(['placed', 'triggered', 'missed', 'confirmed', 'cancelled', 'failed', 'expired']),

@@ -24,6 +24,7 @@ import {
   checkGuard,
   checkVenueClose,
   checkVenueTicket,
+  exitsOnVenue,
   closedPositions,
   closeTicket,
   compareDecimals,
@@ -393,7 +394,7 @@ export class TradingService {
         execution: 'native',
         inMandate: true,
       },
-      ...exitOrders(ticket.exits, entryId),
+      ...exitOrders(exitsOnVenue(venue, ticket), entryId),
     ];
     const rows = await this.#deps.repository.place(ctx, {
       walletId,

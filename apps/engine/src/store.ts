@@ -37,6 +37,8 @@ export interface EngineWallet extends WalletRef {
   readonly evmAddress: string | null;
   /** Base58, as it is; null when it has none. */
   readonly solanaAddress: string | null;
+  /** Its account on Arch (hex); null until it is enabled there. */
+  readonly archAddress: string | null;
   readonly paused: boolean;
 }
 
@@ -173,8 +175,25 @@ export interface GuardView {
 export type LiquidationNotice = Omit<LiquidationAlert['data'], 'wallet'>;
 
 /** A stop that closed nothing, without the wallet's name; told once per stop, and once more when a close fails too. */
+/** A trading key that could not be renewed. */
+export interface KeyNotice {
+  readonly venueName: string;
+  readonly validUntil: Date;
+  readonly reason: string;
+}
+
 export interface MissedStopNotice extends Omit<MissedStopAlert['data'], 'wallet'> {
   readonly stopId: string;
+}
+
+/** What the venue's orders and trades are told by. */
+export interface SeenIds {
+  /** Ours. */
+  readonly ids: readonly string[];
+  /** The venue's, and those the orders were signed with (`Order.sentAs`). */
+  readonly venueOrderIds: readonly string[];
+  /** Trades that carry neither: the ones stored already have their order. */
+  readonly fillIds: readonly string[];
 }
 
 export interface EngineStore {
@@ -183,13 +202,8 @@ export interface EngineStore {
   /** Orders not final yet, oldest first. */
   liveOrders(ref: WalletRef, scope: VenueScope): Promise<StoredOrder[]>;
   ordersByIds(ref: WalletRef, ids: readonly string[]): Promise<StoredOrder[]>;
-  /** Which of these ids and venue order ids are of our orders. */
-  knownOrders(
-    ref: WalletRef,
-    scope: VenueScope,
-    ids: readonly string[],
-    venueOrderIds: readonly string[],
-  ): Promise<OurOrders>;
+  /** Which of these are of our orders. */
+  knownOrders(ref: WalletRef, scope: VenueScope, seen: SeenIds): Promise<OurOrders>;
   cursors(ref: WalletRef, scope: VenueScope): Promise<Cursors>;
   /** Orders sent since then, on any venue: the platform's rate is the wallet's, as the signer counts it. */
   sentSince(ref: WalletRef, since: Date): Promise<number>;
@@ -216,6 +230,10 @@ export interface EngineStore {
    * members, in one transaction and once per order.
    */
   unansweredOrder(ref: WalletRef, scope: VenueScope, unanswered: UnansweredOrder): Promise<void>;
+  /** Records the longer life of a trading key. */
+  keyRenewed(ref: WalletRef, scope: VenueScope, key: { readonly address: string }): Promise<void>;
+  /** Tells the members that a trading key could not be renewed, once a day at most. */
+  keyNotRenewed(ref: WalletRef, scope: VenueScope, notice: KeyNotice): Promise<void>;
   /** The open flatten of the wallet on this venue, if any. */
   openFlatten(ref: WalletRef, scope: VenueScope): Promise<FlattenRequest | undefined>;
   saveFlattenProgress(

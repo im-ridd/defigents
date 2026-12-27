@@ -111,6 +111,10 @@ describe('parseAlert', () => {
           again: false,
         },
       },
+      'agents.trading.key': {
+        kind: 'agents.trading.key',
+        data: { wallet: 'Trading', venue: 'Arch', validUntil: 'Jan 26, 2027', reason: 'the signer is locked' },
+      },
       'agents.bot': {
         kind: 'agents.bot',
         data: {

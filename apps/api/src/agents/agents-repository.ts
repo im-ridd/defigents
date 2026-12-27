@@ -14,7 +14,7 @@ import { WalletExistsError } from '../errors.ts';
 import { refuseWalletWithBots } from './live-bot-rules.ts';
 import type { SignerAddresses } from './signer-client.ts';
 
-const { agentsActivations, managedWallets, tenants, wallets } = schema;
+const { agentsActivations, archAccounts, managedWallets, tenants, wallets } = schema;
 const UNIQUE_VIOLATION = '23505';
 
 /** Repeated clicks within this time are told once. */
@@ -43,6 +43,8 @@ async function pauseAlert(
 }
 
 export type ManagedWalletRow = typeof managedWallets.$inferSelect;
+/** With its account on Arch, which is not one of its addresses (ADR 0060); null until enabled there. */
+export type WalletWithAccounts = ManagedWalletRow & { readonly archAddress: string | null };
 export type ActivationRow = typeof agentsActivations.$inferSelect;
 
 export interface NewManagedWallet {
@@ -104,6 +106,17 @@ async function linkReadWallets(tx: Transaction, ctx: TenantContext, row: Managed
   return ids;
 }
 
+const withAccounts = (tx: Transaction) =>
+  tx
+    .select({ row: managedWallets, archAddress: archAccounts.address })
+    .from(managedWallets)
+    .leftJoin(archAccounts, eq(archAccounts.walletId, managedWallets.id));
+
+const joined = (found: { row: ManagedWalletRow; archAddress: string | null }): WalletWithAccounts => ({
+  ...found.row,
+  archAddress: found.archAddress,
+});
+
 /**
  * Managed wallets and the Agents activation (ADR 0039, 0040): public data only, always through
  * `withTenant`. The keys live in `managed_keys`, out of this role's reach; deleting a wallet deletes
@@ -138,7 +151,7 @@ export class AgentsRepository {
   }
 
   /** Lists the wallets, first discarding the pending ones created before `expiredBefore`. */
-  wallets(ctx: TenantContext, expiredBefore: Date): Promise<ManagedWalletRow[]> {
+  wallets(ctx: TenantContext, expiredBefore: Date): Promise<WalletWithAccounts[]> {
     return withTenant(this.#db, ctx, async (tx) => {
       const expired = await tx
         .delete(managedWallets)
@@ -149,15 +162,14 @@ export class AgentsRepository {
         ctx,
         expired.map((w) => ({ action: 'managed_wallet.discarded', target: w.id, data: { reason: 'expired' } })),
       );
-      return tx.select().from(managedWallets).orderBy(asc(managedWallets.createdAt));
+      const found = await withAccounts(tx).orderBy(asc(managedWallets.createdAt));
+      return found.map(joined);
     });
   }
 
-  async wallet(ctx: TenantContext, walletId: string): Promise<ManagedWalletRow | undefined> {
-    const [row] = await withTenant(this.#db, ctx, (tx) =>
-      tx.select().from(managedWallets).where(eq(managedWallets.id, walletId)),
-    );
-    return row;
+  async wallet(ctx: TenantContext, walletId: string): Promise<WalletWithAccounts | undefined> {
+    const [found] = await withTenant(this.#db, ctx, (tx) => withAccounts(tx).where(eq(managedWallets.id, walletId)));
+    return found && joined(found);
   }
 
   /** The row the signer's key hangs on: it must exist (committed) before the signer stores the key. */

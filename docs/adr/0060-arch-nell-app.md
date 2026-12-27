@@ -47,7 +47,8 @@ cancellazioni, ordini che riducono e prelievi verso sé stessi, mai verso altri 
 
 ### 3. La chiave per gli ordini si rinnova da sola
 Dura al massimo 30 giorni. Se scadesse con una posizione aperta, il motore non potrebbe più spostare lo stop né chiudere. Quindi la rinnova
-dopo 20 giorni, senza chiedere niente all'utente; se non ci riesce riprova ogni giorno e avvisa su Telegram.
+dopo 20 giorni, senza chiedere niente all'utente. Se non ci riesce riprova ogni ora, e se dopo un giorno non è ancora riuscito avvisa su Telegram.
+In quel momento la chiave vale ancora 9 giorni. Tocca solo le chiavi fatte dall'app: quelle della loro app, sullo stesso conto, restano.
 
 ### 4. Deposito
 - L'app chiede al ponte l'indirizzo di deposito, con destinazione *Trading*, e lo mostra. Reti: Arbitrum, Base, Ethereum, Solana, HyperEVM.
@@ -89,11 +90,16 @@ può restare fino a mezz'ora.
 
 ### 7. Ordini
 - Margine isolato, mercati da un elenco scritto a mano, come su Pacifica e Imperial.
-- **Ordine senza risposta:** il motore scrive il numero dell'ordine nel database prima di mandarlo, e con quello lo ricerca.
+- **Ordine senza risposta:** il motore scrive il numero dell'ordine nel database prima di mandarlo, e con quello lo ricerca. Vale anche quando la
+  risposta è 503: può arrivare da chi sta davanti ad Arch, quindi non si dà mai per certo che l'ordine non sia partito.
+- **Una sola posizione per mercato:** un ordine contro quella aperta è rifiutato; per ridurla si chiude, tutta o in parte.
 - **Lo storico lo teniamo noi**, perché Arch ricorda un ordine finito solo per circa 12 ore. Se il motore resta fermo più a lungo,
   ricostruisce dagli scambi del conto; se non torna, mette in pausa il wallet e avvisa.
-- **Stop e take profit messi con l'ordine** non hanno un nostro numero: si riconoscono dall'ordine a cui sono legati.
-- **Trailing del motore**, perché Arch non ne ha uno. Il vecchio stop si toglie e il nuovo si mette nella stessa richiesta.
+- **Stop e take profit di un ordine a limite** partono con lui e non hanno un nostro numero: si riconoscono dall'ordine a cui sono legati. Finché
+  aspettano, da soli non si possono togliere: spariscono annullando l'ordine, oppure si tolgono appena è stato eseguito.
+- **Quelli di un ordine a mercato** Arch non li accetta insieme: il motore li manda appena l'ordine è eseguito. Per quel momento la posizione è
+  senza stop, e la pagina dell'ordine lo dice.
+- **Trailing del motore**, perché Arch non ne ha uno. Prima si mette lo stop nuovo, poi si toglie il vecchio: la posizione non resta mai senza.
 - *Flatten*, *Flatten all*, guardia della liquidazione e avvisi Telegram valgono anche qui.
 - **All'inizio 20 USDC al massimo per ogni ordine che apre**, come sugli altri DEX. Il tetto si toglie quando i primi ordini veri sono stati
   ritrovati tutti.
@@ -138,6 +144,12 @@ Signer (`apps/signer/src/venues/arch`), adapter (`packages/arch`), tabella `arch
 modifica), job del worker, API (`/agents/wallets/:id/arch`) e la voce *Arch* fra gli exchange nella pagina del wallet. Il saldo entra nel valore del wallet, e versamenti e
 prelievi arrivano anche su Telegram.
 
+## Che cosa c'è nella 9-6b
+Mercati, candele, prezzi e ordini in `packages/arch`; il motore li serve con `apps/engine/src/arch.ts` e rinnova la chiave con
+`apps/engine/src/trading-key.ts`. In `trade_orders` la colonna `sent_as` tiene il numero con cui l'ordine è partito (migrazioni 0161-0162).
+Nella pagina del wallet Arch è ora un exchange come gli altri, e le sue posizioni sono anche nella panoramica di Agents. Il primo passo si chiama
+*Open account* (nella 9-6a era *Enable*), perché *Enable* è il pulsante che attiva il trading, come sugli altri. Il signer non cambia.
+
 ## Verifica
 Script in `spikes/execution/src/perp/arch-*.mjs`, senza soldi:
 - Ordini, stop, leva, cancellazioni e chiave per gli ordini: byte e firme uguali agli esempi di Arch. La sua API vera accetta le nostre firme, da PC e
@@ -149,8 +161,9 @@ Script in `spikes/execution/src/perp/arch-*.mjs`, senza soldi:
 - **Primo versamento di un conto pubblico:** ha aperto lui il conto di trading, e ha pagato il ponte.
 - Dalla frase di prova dello standard BIP-86 esce la chiave attesa.
 - **In produzione, 2026-12-27:** il ponte risponde al VPS, e il distributore ha dato 0,001 ARCH al primo wallet dell'app (ne bastano 0,00003).
+- **Con soldi veri, 2026-12-27:** 11 USDC versati e 11 prelevati, 10,90 arrivati in mezzo minuto.
 
-**Non verificato:** un ordine eseguito e uno stop che scatta; un deposito e un prelievo nostri; che un wallet Bitcoin ritrovi davvero il conto nell'app di Arch; se l'Italia è
+**Non verificato:** un ordine nostro eseguito, uno stop che scatta, il rinnovo della chiave; che un wallet Bitcoin ritrovi davvero il conto nell'app di Arch; se l'Italia è
 fra i Paesi esclusi, perché le condizioni d'uso non sono pubblicate.
 
 ## Quando rivederla

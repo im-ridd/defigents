@@ -349,7 +349,7 @@ export class ArchAccountService {
 
   async #enabled(ctx: TenantContext, walletId: string): Promise<ArchAccountRow> {
     const row = await this.#deps.repository.find(ctx, walletId);
-    if (!row) throw new WalletStateError('Enable Arch for this wallet first');
+    if (!row) throw new WalletStateError('Open the account of this wallet on Arch first');
     return row;
   }
 

@@ -24,10 +24,12 @@ import type {
   FlattenRequest,
   ForeignActivity,
   GuardView,
+  KeyNotice,
   LiquidationNotice,
   MissedStopNotice,
   OrderOrigin,
   ReconcileWrite,
+  SeenIds,
   SendTimes,
   StoredOrder,
   TradeEvent,
@@ -59,6 +61,8 @@ const NEAR_ALERT_COOLDOWN_S = 1800;
 /** A close that fails again and again is told every ten minutes. */
 const MISSED_STOP_COOLDOWN_S = 600;
 const REDUCE_ALERT_COOLDOWN_S = 60;
+/** A trading key that is not renewed is told once a day. */
+const KEY_ALERT_COOLDOWN_S = 86_400;
 const ORIGINS: ReadonlySet<string> = new Set<OrderOrigin>(['user', 'flatten', 'guard', 'bot']);
 
 type OrderRow = typeof orders.$inferSelect & { fillIds: string[] | null };
@@ -90,6 +94,7 @@ function storedOf(row: OrderRow): StoredOrder {
     filled: decimal(row.filled),
     fillIds: row.fillIds ?? [],
     venueOrderId: row.venueOrderId,
+    sentAs: row.sentAs,
     reason: row.reason,
     sendBy: row.sendBy,
     updatedAt: row.updatedAt,
@@ -165,6 +170,7 @@ async function updateOrders(tx: Transaction, ref: WalletRef, list: readonly Orde
         status: order.status,
         filled: order.filled,
         venueOrderId: order.venueOrderId,
+        sentAs: order.sentAs,
         reason: order.reason,
         sendBy: order.sendBy,
         updatedAt: order.updatedAt,
@@ -242,6 +248,28 @@ async function insertEngineOrders(
   );
 }
 
+/** The order of each of these trades, for those stored with one. */
+async function storedOwners(
+  tx: Transaction,
+  ref: WalletRef,
+  scope: VenueScope,
+  fillIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (fillIds.length === 0) return new Map();
+  const rows = await tx
+    .select({ fillId: fills.fillId, orderId: fills.orderId })
+    .from(fills)
+    .where(
+      and(
+        eq(fills.walletId, ref.walletId),
+        eq(fills.venue, scope.venue),
+        eq(fills.network, scope.network),
+        inArray(fills.fillId, [...fillIds]),
+      ),
+    );
+  return new Map(rows.flatMap((r) => (r.orderId === null ? [] : [[r.fillId, r.orderId] as const])));
+}
+
 /** Pauses the wallet; false when it was paused already. */
 async function pauseWallet(tx: Transaction, ref: WalletRef): Promise<boolean> {
   const { managedWallets } = schema;
@@ -282,25 +310,27 @@ export class PostgresEngineStore implements EngineStore {
   }
 
   async wallet(ref: WalletRef): Promise<EngineWallet | undefined> {
-    const { managedWallets, agentsActivations } = schema;
+    const { managedWallets, agentsActivations, archAccounts } = schema;
     const [row] = await withTenant(this.#db, ref, (tx) =>
       tx
         .select({
           name: managedWallets.name,
           evmAddress: managedWallets.evmAddress,
           solanaAddress: managedWallets.solanaAddress,
+          archAddress: archAccounts.address,
           state: managedWallets.state,
           walletPausedAt: managedWallets.pausedAt,
           allPausedAt: agentsActivations.pausedAt,
         })
         .from(managedWallets)
         .leftJoin(agentsActivations, eq(agentsActivations.tenantId, managedWallets.tenantId))
+        .leftJoin(archAccounts, eq(archAccounts.walletId, managedWallets.id))
         .where(eq(managedWallets.id, ref.walletId)),
     );
     if (row?.state !== 'active' || (row.evmAddress === null && row.solanaAddress === null)) return undefined;
     const paused = row.walletPausedAt !== null || (row.allPausedAt ?? null) !== null;
-    const { name, solanaAddress } = row;
-    return { ...ref, name, evmAddress: row.evmAddress?.toLowerCase() ?? null, solanaAddress, paused };
+    const { name, solanaAddress, archAddress } = row;
+    return { ...ref, name, evmAddress: row.evmAddress?.toLowerCase() ?? null, solanaAddress, archAddress, paused };
   }
 
   async liveOrders(ref: WalletRef, scope: VenueScope): Promise<StoredOrder[]> {
@@ -325,27 +355,31 @@ export class PostgresEngineStore implements EngineStore {
     return rows.map((r) => storedOf({ ...r.row, fillIds: r.fillIds }));
   }
 
-  async knownOrders(
-    ref: WalletRef,
-    scope: VenueScope,
-    ids: readonly string[],
-    venueOrderIds: readonly string[],
-  ): Promise<OurOrders> {
+  async knownOrders(ref: WalletRef, scope: VenueScope, { ids, venueOrderIds, fillIds }: SeenIds): Promise<OurOrders> {
     const matches = [
       ...(ids.length > 0 ? [inArray(orders.id, [...ids])] : []),
-      ...(venueOrderIds.length > 0 ? [inArray(orders.venueOrderId, [...venueOrderIds])] : []),
+      ...(venueOrderIds.length > 0
+        ? [inArray(orders.venueOrderId, [...venueOrderIds]), inArray(orders.sentAs, [...venueOrderIds])]
+        : []),
     ];
-    if (matches.length === 0) return { ids: new Set(), byVenueId: new Map() };
-    const rows = await withTenant(this.#db, ref, (tx) =>
-      tx
-        .select({ id: orders.id, venueOrderId: orders.venueOrderId })
-        .from(orders)
-        .where(and(inScope(ref, scope), or(...matches))),
-    );
-    return {
-      ids: new Set(rows.map((r) => r.id)),
-      byVenueId: new Map(rows.flatMap((r) => (r.venueOrderId === null ? [] : [[r.venueOrderId, r.id] as const]))),
-    };
+    return withTenant(this.#db, ref, async (tx) => {
+      const rows =
+        matches.length === 0
+          ? []
+          : await tx
+              .select({ id: orders.id, venueOrderId: orders.venueOrderId, sentAs: orders.sentAs })
+              .from(orders)
+              .where(and(inScope(ref, scope), or(...matches)));
+      return {
+        ids: new Set(rows.map((r) => r.id)),
+        byVenueId: new Map(
+          rows.flatMap(({ id, venueOrderId, sentAs }) =>
+            [venueOrderId, sentAs].flatMap((known) => (known === null ? [] : [[known, id] as const])),
+          ),
+        ),
+        byFillId: await storedOwners(tx, ref, scope, fillIds),
+      };
+    });
   }
 
   async cursors(ref: WalletRef, scope: VenueScope): Promise<Cursors> {
@@ -543,6 +577,33 @@ export class PostgresEngineStore implements EngineStore {
           data: { wallet: await walletName(tx, ref), venue: venueName, market: symbol, side, size },
         },
         { dedupKey: `unanswered-order:${order.id}`, cooldownSeconds: FOREIGN_ALERT_COOLDOWN_S },
+      );
+    });
+  }
+
+  async keyRenewed(ref: WalletRef, scope: VenueScope, { address }: { readonly address: string }): Promise<void> {
+    await withTenant(this.#db, ref, (tx) =>
+      recordAudit(tx, ref, {
+        action: 'agents.venue.trading-key-renewed',
+        target: ref.walletId,
+        data: { ...scope, agentAddress: address },
+      }),
+    );
+  }
+
+  async keyNotRenewed(ref: WalletRef, scope: VenueScope, notice: KeyNotice): Promise<void> {
+    const { venueName, validUntil, reason } = notice;
+    await withTenant(this.#db, ref, async (tx) => {
+      const data = {
+        wallet: await walletName(tx, ref),
+        venue: venueName,
+        validUntil: validUntil.toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: 'UTC' }),
+        reason,
+      };
+      await raiseAlert(
+        tx,
+        { kind: 'agents.trading.key', data },
+        { dedupKey: `trading-key:${ref.walletId}:${scope.venue}`, cooldownSeconds: KEY_ALERT_COOLDOWN_S },
       );
     });
   }

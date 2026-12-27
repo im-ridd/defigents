@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@defigents/arch": "workspace:*",
     "@defigents/core": "workspace:*",
     "@defigents/db": "workspace:*",
     "@defigents/hyperliquid": "workspace:*",

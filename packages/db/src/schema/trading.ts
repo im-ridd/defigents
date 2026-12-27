@@ -236,6 +236,8 @@ export const tradeOrders = pgTable(
     status: text('status').notNull().default('pending'),
     filled: numeric('filled', { precision: 38, scale: 18 }).notNull().default('0'),
     venueOrderId: text('venue_order_id'),
+    /** The id it was signed with, where the signer picks one (Arch): written before it is sent. */
+    sentAs: text('sent_as'),
     reason: text('reason'),
     /** The venue refuses the signed action after this. */
     sendBy: timestamp('send_by', { withTimezone: true }),

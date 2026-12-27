@@ -1,7 +1,7 @@
+import type { AccountVenueSlug } from '@defigents/api-contract';
 import type { JSX, ReactNode } from 'react';
 import { cn } from '@/components/ui.tsx';
 import { avatarColors, chainInitials, chainLogo } from '@/lib/agents-view.ts';
-import type { AccountSlug } from '@/lib/venues.ts';
 
 /** A glass card of Agents: dark, translucent, a faint light border. */
 export const GLASS =
@@ -29,7 +29,7 @@ export function AgentAvatar({
 }
 
 /** An exchange's logo, as round as a wallet's avatar. */
-export function VenueLogo({ slug }: Readonly<{ slug: AccountSlug }>): JSX.Element {
+export function VenueLogo({ slug }: Readonly<{ slug: AccountVenueSlug }>): JSX.Element {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a small file of ours, nothing to optimise
     <img

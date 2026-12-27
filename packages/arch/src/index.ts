@@ -1,6 +1,13 @@
+export { ARCH_FEATURES } from './actions.ts';
 export { ARCH_BRIDGE_ANSWERED_STATUSES, ArchBridge } from './bridge.ts';
+export { ArchCandles } from './candles.ts';
 export { ArchChain, type ArchChainOptions } from './chain.ts';
 export { ARCH_ANSWERED_STATUSES, ArchExchange } from './exchange.ts';
 export { ArchExplorer } from './explorer.ts';
+export { ArchMarkets } from './markets.ts';
 export { ArchMoneyService, type ArchMoneyOptions } from './money.ts';
+export { ArchOrders } from './sending.ts';
+export { ArchMarketStream, type ArchMarketStreamOptions } from './stream.ts';
+export { changeKeys, keyBookOf } from './trading-keys.ts';
 export { ArchVenueAccounts, type ArchVenueAccountsOptions } from './venue-accounts.ts';
+export { ArchVenue, type ArchVenueOptions } from './venue.ts';

@@ -12,8 +12,10 @@ import type { OpenVenueOrder, VenueFillRecord } from './venue.ts';
 
 /** Our orders as the engine knows them, to tell ours from someone else's. */
 export interface OurOrders {
-  /** Our order id for each venue order id the venue gave us. */
+  /** Our order id for each venue order id the venue gave us, and for each id an order was signed with. */
   readonly byVenueId: ReadonlyMap<string, string>;
+  /** Our order id for each trade already stored: a venue may forget whose an old one was (Arch). */
+  readonly byFillId?: ReadonlyMap<string, string> | undefined;
   /** Every id of our orders on this account, final ones too. */
   readonly ids: ReadonlySet<string>;
 }
@@ -71,9 +73,17 @@ export const UNIDENTIFIED_MS = 150_000;
 const ON_THE_VENUE: ReadonlySet<OrderStatus> = new Set(['submitted', 'open', 'partially_filled', 'unknown']);
 const WAITING_FOR_ANSWER: ReadonlySet<OrderStatus> = new Set(['pending', 'submitted', 'unknown']);
 
-function ownerOf(ours: OurOrders, orderId: string | undefined, venueOrderId: string): string | null {
+type Named = Pick<OpenVenueOrder, 'orderId' | 'venueOrderId' | 'sentAs'>;
+
+/** Whose an open order or a trade is, by any id it carries; null when it is none of ours. */
+export function ownerOf(ours: OurOrders, { orderId, venueOrderId, sentAs }: Named, fillId?: string): string | null {
   if (orderId !== undefined && ours.ids.has(orderId)) return orderId;
-  return ours.byVenueId.get(venueOrderId) ?? null;
+  return (
+    ours.byVenueId.get(venueOrderId) ??
+    (sentAs === undefined ? undefined : ours.byVenueId.get(sentAs)) ??
+    (fillId === undefined ? undefined : ours.byFillId?.get(fillId)) ??
+    null
+  );
 }
 
 /** For how long an unknown order or trade may still turn out to be this order's. */
@@ -120,18 +130,26 @@ function push(events: Map<string, OrderEvent[]>, orderId: string, event: OrderEv
 
 /** Open orders: ours are accepted if they were waiting for an answer, the others are someone else's. */
 function readOpen(input: ReconcileInput, byId: ReadonlyMap<string, Order>, events: Map<string, OrderEvent[]>) {
-  const listed = new Set<string>();
+  const listed = new Map<string, Set<string>>();
   const unknown: { readonly open: OpenVenueOrder; readonly owners: readonly string[] }[] = [];
   for (const open of input.open) {
-    const owner = ownerOf(input.ours, open.orderId, open.venueOrderId);
+    const owner = ownerOf(input.ours, open);
     if (owner === null) {
       unknown.push({ open, owners: possibleOwners(input, open, open.placedAt) });
       continue;
     }
-    listed.add(owner);
+    listed.set(owner, (listed.get(owner) ?? new Set()).add(open.venueOrderId));
     const order = byId.get(owner);
     if (order && (order.venueOrderId === null || WAITING_FOR_ANSWER.has(order.status))) {
       push(events, owner, { type: 'accepted', at: input.now, venueOrderId: open.venueOrderId });
+    }
+  }
+  for (const [owner, ids] of listed) {
+    const known = byId.get(owner)?.venueOrderId ?? null;
+    const [now] = ids;
+    // It was known by the id it was signed with until the venue gave it one (Arch).
+    if (known !== null && now !== undefined && !ids.has(known)) {
+      push(events, owner, { type: 'renumbered', at: input.now, venueOrderId: now });
     }
   }
   return {
@@ -144,7 +162,7 @@ function readOpen(input: ReconcileInput, byId: ReadonlyMap<string, Order>, event
 /** Whose each fill is; a trade of no order may be of a stop that has just triggered, or of an order without an id. */
 function ownedFills(input: ReconcileInput) {
   const read = input.fills.map((fill) => {
-    const orderId = ownerOf(input.ours, fill.orderId, fill.venueOrderId);
+    const orderId = ownerOf(input.ours, fill, fill.id);
     const owners = orderId === null && fill.kind === 'trade' ? possibleOwners(input, fill, fill.at) : [];
     return { fill, orderId, owners };
   });

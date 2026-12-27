@@ -1,7 +1,4 @@
 import {
-  ARCH_USD_DECIMALS,
-  decimal,
-  formatUnits,
   type ArchBridgeState,
   type ArchChallenge,
   type ArchDepositAddresses,
@@ -12,15 +9,15 @@ import {
   type ArchSendOutcome,
   type ArchTransaction,
   type ArchWithdrawalState,
-  type DecimalString,
+  type VenueKeyBook,
 } from '@defigents/core';
 import { ProviderError } from '@defigents/providers';
 import type { ArchBridge } from './bridge.ts';
 import type { ArchChain, ChainAccount } from './chain.ts';
 import type { ArchExchange, ExchangeAccount } from './exchange.ts';
 import { AUSD, ausdAccountOf, BRIDGE_PROGRAM, TOKEN_PROGRAM, withdrawalOf } from './network.ts';
-
-export const usd = (raw: bigint): DecimalString => decimal(formatUnits({ raw, decimals: ARCH_USD_DECIMALS }));
+import { keyBookOf } from './trading-keys.ts';
+import { usd } from './units.ts';
 
 /** Where a token account keeps its amount, after the token and its owner. */
 const TOKEN_AMOUNT_AT = 64;
@@ -115,6 +112,10 @@ export class ArchMoneyService implements ArchMoneyProvider {
 
   async withdrawal(account: string, nonce: bigint): Promise<ArchWithdrawalState> {
     return this.#stateOf(await this.#chain.account(withdrawalOf(account, nonce)));
+  }
+
+  tradingKeys(account: string): Promise<VenueKeyBook> {
+    return keyBookOf(this.#exchange, account);
   }
 
   #stateOf(request: ChainAccount | null): ArchWithdrawalState {

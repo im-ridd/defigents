@@ -1,45 +1,23 @@
-import type {
-  ArchAccountResponse,
-  ArchChain,
-  VenueAccountResponse,
-  WithdrawalAddressView,
-} from '@defigents/api-contract';
+import type { ArchAccountResponse, ArchChain, WithdrawalAddressView } from '@defigents/api-contract';
 import { fromBaseUnits } from './agents-send.ts';
 import { formatUsd } from './format.ts';
 import { ARCH_CHAIN_NAMES } from './venues.ts';
-import { perpSummary, type PerpSummary } from './wallet-value.ts';
+import type { PerpSummary } from './wallet-value.ts';
 
-/** A managed wallet's money on Arch as its page says it (Agents 9-6a, ADR 0060). Pure: the components draw it. */
+/** A managed wallet's money on Arch as its page says it (ADR 0060). Pure: the components draw it. */
 
 export const USDC_DECIMALS = 6;
 
 export type ArchAccount = NonNullable<ArchAccountResponse['account']>;
 
-/** An answer of the API as its hook keeps it. */
-interface Read<T> {
-  readonly data: T | undefined;
-  readonly error: unknown;
-}
-
-/** The account in the figures of the other venues; empty until it is enabled. */
-type Figures = Pick<VenueAccountResponse, 'equity' | 'spotUsdc' | 'positions' | 'trading'>;
-
-const EMPTY: Figures = { equity: '0', spotUsdc: '0', positions: [], trading: 'not-enabled' };
-
-/** What the wallet's total counts: the trading account, and the USDC that waits outside it on Arch. */
-export function archFigures({ data, error }: Read<ArchAccountResponse>): Read<Figures> {
-  if (data === undefined) return { data: undefined, error };
-  const { account } = data;
-  if (account === null) return { data: EMPTY, error };
-  const spotUsdc = fromBaseUnits(account.inWallet, USDC_DECIMALS);
-  return { data: { ...EMPTY, equity: account.equity, spotUsdc }, error };
-}
-
-/** Arch in one figure and one line, for the choice of the exchange. */
-export function archSummary(read: Read<ArchAccountResponse>): PerpSummary {
-  if (read.data?.possible === false) return { value: 0, text: 'Needs a recovery phrase', pnl: null };
-  if (read.data?.account === null) return { value: 0, text: 'Not enabled yet', pnl: null };
-  return perpSummary([{ venue: 'Arch', account: archFigures(read) }]);
+/** Arch in the choice of the exchange while the wallet has no account there. */
+export function archSummary({ data, error }: { data: ArchAccountResponse | undefined; error: unknown }): PerpSummary {
+  if (data !== undefined) {
+    return { value: 0, text: data.possible ? 'No account yet' : 'Needs a recovery phrase', pnl: null };
+  }
+  return error === undefined
+    ? { value: undefined, text: 'Reading…', pnl: null }
+    : { value: null, text: 'Not read', pnl: null };
 }
 
 /** What can leave Arch now, in base units: free in the trading account, or already outside it. */

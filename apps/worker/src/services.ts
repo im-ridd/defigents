@@ -113,10 +113,14 @@ import {
   ARCH_ANSWERED_STATUSES,
   ARCH_BRIDGE_ANSWERED_STATUSES,
   ArchBridge,
+  ArchCandles,
   ArchChain,
   ArchExchange,
   ArchExplorer,
+  ArchMarkets,
   ArchMoneyService,
+  ArchOrders,
+  ArchVenue,
   ArchVenueAccounts,
 } from '@defigents/arch';
 import {
@@ -1151,8 +1155,11 @@ function imperialAdapters(
   };
 }
 
-/** Arch for the managed wallets (Agents 9-6a, ADR 0060): their money there. It has no testnet of its own to use. */
-function archAdapters(ctx: BuildContext): { readonly arch: ArchMoneyProvider; readonly accounts: VenueAccounts } {
+/**
+ * Arch for the managed wallets (Agents 9-6, ADR 0060): their money, their account, the markets and the
+ * candles. It has no testnet of its own to use. The orders are the engine's to send.
+ */
+function archAdapters(ctx: BuildContext) {
   const { clock } = ctx;
   const exchange = new ArchExchange(ctx.http('arch-accounts', { answered: ARCH_ANSWERED_STATUSES, precise: true }));
   const money = new ArchMoneyService({
@@ -1162,7 +1169,14 @@ function archAdapters(ctx: BuildContext): { readonly arch: ArchMoneyProvider; re
     bridge: new ArchBridge(ctx.http('arch-bridge', { answered: ARCH_BRIDGE_ANSWERED_STATUSES })),
   });
   const explorer = new ArchExplorer(ctx.http('arch-explorer'));
-  return { arch: money, accounts: new ArchVenueAccounts({ id: 'arch-accounts', exchange, money, explorer }) };
+  const markets = new ArchMarkets(exchange, clock);
+  const orders = new ArchOrders(ctx.http('arch-accounts', { answered: ARCH_ANSWERED_STATUSES, precise: true }));
+  return {
+    arch: money,
+    venueAccounts: [new ArchVenueAccounts({ id: 'arch-accounts', exchange, markets, money, explorer })],
+    venues: [new ArchVenue({ id: 'arch-venue', exchange, markets, orders })],
+    venueCandles: [new ArchCandles({ id: 'arch-candles', exchange, markets })],
+  };
 }
 
 /**
@@ -1630,10 +1644,20 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquid,
-    venueAccounts: [...hyperliquid.venueAccounts, ...pacifica.venueAccounts, ...imperial.venueAccounts, arch.accounts],
+    venueAccounts: [
+      ...hyperliquid.venueAccounts,
+      ...pacifica.venueAccounts,
+      ...imperial.venueAccounts,
+      ...arch.venueAccounts,
+    ],
     arch: arch.arch,
-    venues: [...hyperliquid.venues, ...pacifica.venues, ...imperial.venues],
-    venueCandles: [...hyperliquid.venueCandles, ...pacifica.venueCandles, ...imperial.venueCandles],
+    venues: [...hyperliquid.venues, ...pacifica.venues, ...imperial.venues, ...arch.venues],
+    venueCandles: [
+      ...hyperliquid.venueCandles,
+      ...pacifica.venueCandles,
+      ...imperial.venueCandles,
+      ...arch.venueCandles,
+    ],
     venueCalls: [new PacificaDeposits(), ...imperial.venueCalls],
     market: {
       fast: [hyperliquidMarket],

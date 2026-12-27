@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { InvalidOrderError } from './exit-plan.ts';
 import { buildTicket } from './ticket.ts';
 import { BTC_PERP, d } from './trading-fixtures.test-support.ts';
-import { HYPERLIQUID_VENUE, IMPERIAL_VENUE } from './trading-venue.ts';
-import { checkVenueClose, checkVenueTicket, opensAgainst } from './venue-rules.ts';
+import { ARCH_VENUE, HYPERLIQUID_VENUE, IMPERIAL_VENUE } from './trading-venue.ts';
+import { checkVenueClose, checkVenueTicket, exitsOnVenue, opensAgainst } from './venue-rules.ts';
 
 const MARK = d('100000');
 const limit = (postOnly: boolean) =>
@@ -45,5 +45,22 @@ describe('what a venue does not take', () => {
     expect(opensAgainst(IMPERIAL_VENUE, 'buy', ['buy', 'buy'])).toBe(false);
     expect(opensAgainst(IMPERIAL_VENUE, 'buy', [])).toBe(false);
     expect(opensAgainst(HYPERLIQUID_VENUE, 'sell', ['buy'])).toBe(false);
+  });
+
+  it('sends the exits after an order at market where only a limit takes them with it', () => {
+    const withStop = (kind: 'market' | 'limit') =>
+      buildTicket(BTC_PERP, MARK, {
+        side: 'buy',
+        size: d('0.002'),
+        kind,
+        limitPrice: d('99000'),
+        reduceOnly: false,
+        stopLosses: [{ price: d('90000'), percent: 100 }],
+      });
+    const together = (kind: 'market' | 'limit', venue = ARCH_VENUE) =>
+      exitsOnVenue(venue, withStop(kind)).map((exit) => exit.withEntry);
+    expect(together('market')).toEqual([false]);
+    expect(together('limit')).toEqual([true]);
+    expect(together('market', HYPERLIQUID_VENUE)).toEqual([true]);
   });
 });

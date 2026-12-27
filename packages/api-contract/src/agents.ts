@@ -49,6 +49,8 @@ export const managedWalletView = z.object({
   state: z.enum(['pending', 'active']),
   evmAddress: z.string().nullable(),
   solanaAddress: z.string().nullable(),
+  /** Its account on Arch, a third address of the phrase (ADR 0060); null until it is opened there. */
+  archAddress: z.string().nullable(),
   createdAt: isoDate,
   confirmedAt: isoDate.nullable(),
   lastExportedAt: isoDate.nullable(),
@@ -81,8 +83,8 @@ export const walletLookResponse = z.object({
 });
 export type WalletLookResponse = z.infer<typeof walletLookResponse>;
 
-/** The perp venues a managed wallet has an account on, as the paths name them (ADR 0049, 0050, 0057). */
-export const accountVenue = z.enum(['hyperliquid', 'pacifica', 'imperial']);
+/** The perp venues a managed wallet has an account on, as the paths name them (ADR 0049, 0050, 0057, 0060). */
+export const accountVenue = z.enum(['hyperliquid', 'pacifica', 'imperial', 'arch']);
 export type AccountVenueSlug = z.infer<typeof accountVenue>;
 
 /** A managed wallet's account on a venue. */

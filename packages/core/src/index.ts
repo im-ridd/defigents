@@ -412,6 +412,7 @@ export {
   type TradingFlattenAlert,
   type LiquidationAlert,
   type MissedStopAlert,
+  type KeyRenewalAlert,
   type PauseChangedAlert,
   type PauseChannel,
   type ProviderQuotaAlert,
@@ -592,7 +593,7 @@ export {
   type TicketExit,
   type TicketOptions,
 } from './trading/exit-plan.ts';
-export { checkVenueClose, checkVenueTicket, opensAgainst } from './trading/venue-rules.ts';
+export { checkVenueClose, checkVenueTicket, exitsOnVenue, opensAgainst } from './trading/venue-rules.ts';
 export { goesOnFirst, movedEntry, movedExit, replacementStep, stopsToTakeOff } from './trading/move.ts';
 export {
   BREAKEVEN_OFFSET_BPS,
@@ -707,6 +708,7 @@ export {
   type SwapCall,
 } from './trading/swap.ts';
 export {
+  ownerOf,
   reconcile,
   type OurOrders,
   type OwnedFill,
@@ -722,6 +724,7 @@ export {
   type OpenVenueOrder,
   type TrailView,
   type SignedAccountAction,
+  type VenueKeyBook,
   type SignedVenueAction,
   type SubmitOutcome,
   type UnsignedVenueAction,

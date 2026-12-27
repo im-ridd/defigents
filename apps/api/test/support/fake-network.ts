@@ -161,6 +161,17 @@ export class FakeVenueGateway implements VenueGateway {
       maxLeverage: 49,
       mark: '800',
     },
+    {
+      asset: 'venue:arch/perp:BTC',
+      symbol: 'BTC',
+      venueRef: '0:1000000',
+      kind: 'perp',
+      lot: '0.000001',
+      price: { kind: 'tick', tick: '1' },
+      minNotional: '1',
+      maxLeverage: 40,
+      mark: '50000',
+    },
   ];
 
   markets(data: ReadVenueMarketsData): Promise<ReadVenueMarketsResult> {

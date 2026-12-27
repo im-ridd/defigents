@@ -1,11 +1,8 @@
 import {
   ARCH,
-  decimal,
-  multiplyDecimals,
-  perpAssetId,
-  divideDecimals,
-  VenueRefusedError,
+  negateDecimal,
   type ChainId,
+  type SignedAccountAction,
   type VenueAccountOverview,
   type VenueAccounts,
   type VenueCredit,
@@ -13,16 +10,18 @@ import {
   type VenuePositionView,
   type VenueValuePoint,
 } from '@defigents/core';
-import { ProviderError } from '@defigents/providers';
 import type { ArchExchange, ExchangeAccount } from './exchange.ts';
+import type { ArchMarkets } from './markets.ts';
 import type { ArchExplorer } from './explorer.ts';
-import { usd, withdrawableOf, type ArchMoneyService } from './money.ts';
-
-const SIZE_PLACES = 12;
+import { withdrawableOf, type ArchMoneyService } from './money.ts';
+import { positionOf } from './positions.ts';
+import { changeKeys } from './trading-keys.ts';
+import { usd } from './units.ts';
 
 export interface ArchVenueAccountsOptions {
   readonly id: string;
   readonly exchange: ArchExchange;
+  readonly markets: ArchMarkets;
   readonly money: ArchMoneyService;
   readonly explorer: ArchExplorer;
 }
@@ -33,25 +32,33 @@ export class ArchVenueAccounts implements VenueAccounts {
   readonly venue: ChainId = ARCH;
   readonly network: VenueNetwork = 'mainnet';
   readonly #exchange: ArchExchange;
+  readonly #markets: ArchMarkets;
   readonly #money: ArchMoneyService;
   readonly #explorer: ArchExplorer;
 
   constructor(options: ArchVenueAccountsOptions) {
     this.id = options.id;
     this.#exchange = options.exchange;
+    this.#markets = options.markets;
     this.#money = options.money;
     this.#explorer = options.explorer;
   }
 
   async overview(account: string): Promise<VenueAccountOverview> {
-    const [trading, inWallet] = await Promise.all([this.#exchange.account(account), this.#money.ausd(account)]);
+    const [trading, inWallet, { keys }] = await Promise.all([
+      this.#exchange.account(account),
+      this.#money.ausd(account),
+      this.#exchange.keys(account),
+    ]);
     return {
       equity: usd(trading?.equity ?? 0n),
       withdrawable: usd(trading === null ? 0n : withdrawableOf(trading)),
       marginUsed: usd(trading?.initial_margin ?? 0n),
       spotQuote: usd(inWallet ?? 0n),
       positions: await this.#positions(trading?.positions ?? []),
-      tradingKeys: [],
+      tradingKeys: keys
+        .filter((k) => !k.expired)
+        .map((k) => ({ name: 'trading key', address: k.public_key, validUntil: new Date(Number(k.valid_until_ms)) })),
     };
   }
 
@@ -64,31 +71,26 @@ export class ArchVenueAccounts implements VenueAccounts {
     return this.#explorer.credits(account, since);
   }
 
-  submitAccountAction(): Promise<void> {
-    return Promise.reject(
-      new VenueRefusedError('unsupported', 'On Arch the wallet moves its account with its own transactions'),
-    );
+  /** The approval of a trading key, or its revocation; the money moves with transactions of the wallet. */
+  submitAccountAction(signed: SignedAccountAction): Promise<void> {
+    return changeKeys(this.#exchange, signed);
   }
 
   async #positions(positions: ExchangeAccount['positions']): Promise<VenuePositionView[]> {
     const open = positions.filter((p) => p.size !== 0n);
     if (open.length === 0) return [];
-    const lots = await this.#exchange.lots();
-    return open.map((p) => {
-      const perCoin = lots.get(p.market);
-      const units = p.size < 0n ? -p.size : p.size;
-      const coin = decimal(String(perCoin ?? 0n));
-      const size = divideDecimals(decimal(String(units)), coin, SIZE_PLACES);
-      if (size === undefined) throw new ProviderError(this.id, 'invalid-response', 'a position in no market');
+    const book = await this.#markets.book();
+    return open.map((raw) => {
+      const { size, ...position } = positionOf(raw, book);
       return {
-        market: perpAssetId(ARCH, p.symbol.replace(/-PERP$/, '')),
-        side: p.size < 0n ? 'short' : 'long',
-        size,
-        entryPrice: multiplyDecimals(usd(p.entry_price), coin),
-        value: usd(units * p.mark_price),
-        unrealizedPnl: usd(p.unrealized_pnl),
-        leverage: null,
-        liquidationPrice: p.liquidation_price === null ? null : multiplyDecimals(usd(p.liquidation_price), coin),
+        market: position.market,
+        side: raw.size < 0n ? 'short' : 'long',
+        size: raw.size < 0n ? negateDecimal(size) : size,
+        entryPrice: position.entryPrice,
+        value: position.value,
+        unrealizedPnl: usd(raw.unrealized_pnl),
+        leverage: raw.isolated ? position.leverage : null,
+        liquidationPrice: position.liquidationPrice,
       };
     });
   }

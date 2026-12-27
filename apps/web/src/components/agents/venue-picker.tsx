@@ -1,17 +1,17 @@
 'use client';
 
+import type { AccountVenueSlug } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { cn } from '@/components/ui.tsx';
 import { signedUsd } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
-import type { AccountSlug } from '@/lib/venues.ts';
 import { fundedFirst, type PerpSummary } from '@/lib/wallet-value.ts';
 import { GLASS, VenueLogo } from './look.tsx';
 
 /** An exchange the wallet has an account on, with that account in one figure and one line. */
 export interface PickableVenue {
-  readonly slug: AccountSlug;
+  readonly slug: AccountVenueSlug;
   readonly name: string;
   readonly summary: PerpSummary;
 }
@@ -52,9 +52,9 @@ export function VenuePicker({
   onChange,
 }: Readonly<{
   venues: readonly PickableVenue[];
-  value: AccountSlug;
+  value: AccountVenueSlug;
   money: Money;
-  onChange: (venue: AccountSlug) => void;
+  onChange: (venue: AccountVenueSlug) => void;
 }>): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const current = venues.find((v) => v.slug === value);

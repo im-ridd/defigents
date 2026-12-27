@@ -119,6 +119,9 @@ importers:
 
   apps/engine:
     dependencies:
+      '@defigents/arch':
+        specifier: workspace:*
+        version: link:../../packages/arch
       '@defigents/core':
         specifier: workspace:*
         version: link:../../packages/core

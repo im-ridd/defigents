@@ -26,6 +26,7 @@ const provider = (over: Partial<ArchMoneyProvider>): ArchMoneyProvider => ({
   signingFacts: unexpected,
   send: unexpected,
   withdrawal: unexpected,
+  tradingKeys: unexpected,
   ...over,
 });
 
@@ -45,6 +46,16 @@ describe('runArchStep', () => {
       sequence: '8',
       maker: { capital: '1', exposure: '2' },
       bridge: { deposits: true, withdrawals: false },
+    });
+  });
+
+  it('tells the trading keys with the number of their last change', async () => {
+    const keys = [{ address: KEY, validUntil: new Date() }];
+    const arch = provider({ tradingKeys: () => Promise.resolve({ nonce: 3, keys }) });
+    await expect(runArchStep(arch, { step: 'trading-keys', account: KEY })).resolves.toEqual({
+      step: 'trading-keys',
+      nonce: 3,
+      live: [KEY],
     });
   });
 

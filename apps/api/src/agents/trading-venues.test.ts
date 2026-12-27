@@ -1,7 +1,7 @@
 import { accountVenue } from '@defigents/api-contract';
-import { HYPERLIQUID_VENUE, IMPERIAL_VENUE, PACIFICA_VENUE } from '@defigents/core';
+import { ARCH_VENUE, HYPERLIQUID_VENUE, IMPERIAL_VENUE, PACIFICA_VENUE } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
-import type { ManagedWalletRow } from './agents-repository.ts';
+import type { WalletWithAccounts } from './agents-repository.ts';
 import { SERVED_VENUES, servedVenue, venueName, venueWallet } from './trading-venues.ts';
 
 const ctx = { tenantId: 'tenant', userId: 'user' };
@@ -12,10 +12,11 @@ const WALLET = {
   state: 'active',
   evmAddress: '0xAbCd000000000000000000000000000000000001',
   solanaAddress: null,
+  archAddress: null,
   pausedAt: null,
-} as unknown as ManagedWalletRow;
+} as unknown as WalletWithAccounts;
 
-function agents(row: ManagedWalletRow | undefined, pausedAt: Date | null = null) {
+function agents(row: WalletWithAccounts | undefined, pausedAt: Date | null = null) {
   return {
     wallet: () => Promise.resolve(row),
     activation: () => Promise.resolve({ pausedAt } as never),
@@ -28,10 +29,11 @@ describe('the venues the API serves', () => {
     expect(servedVenue('hyperliquid')).toBe(HYPERLIQUID_VENUE);
     expect(servedVenue('pacifica')).toBe(PACIFICA_VENUE);
     expect(servedVenue('imperial')).toBe(IMPERIAL_VENUE);
+    expect(servedVenue('arch')).toBe(ARCH_VENUE);
   });
 
   it('closes everything on all of them', () => {
-    expect(SERVED_VENUES).toEqual([HYPERLIQUID_VENUE, PACIFICA_VENUE, IMPERIAL_VENUE]);
+    expect(SERVED_VENUES).toEqual([HYPERLIQUID_VENUE, PACIFICA_VENUE, IMPERIAL_VENUE, ARCH_VENUE]);
   });
 
   it('names a venue from its id', () => {
@@ -41,11 +43,13 @@ describe('the venues the API serves', () => {
 });
 
 describe('a managed wallet on a venue', () => {
-  it('is its EVM address, in lowercase, or its Solana one', async () => {
+  it('is its EVM address, in lowercase, or its Solana one, or its account on Arch', async () => {
     const onHyperliquid = await venueWallet(agents(WALLET), ctx, 'wallet', HYPERLIQUID_VENUE);
     expect(onHyperliquid.account).toBe('0xabcd000000000000000000000000000000000001');
     const solana = { ...WALLET, solanaAddress: 'So1anaAddress' };
     expect((await venueWallet(agents(solana), ctx, 'wallet', PACIFICA_VENUE)).account).toBe('So1anaAddress');
+    const onArch = { ...WALLET, archAddress: 'ab'.repeat(32) };
+    expect((await venueWallet(agents(onArch), ctx, 'wallet', ARCH_VENUE)).account).toBe('ab'.repeat(32));
   });
 
   it('is refused without an address of the kind the venue uses', async () => {
@@ -56,6 +60,7 @@ describe('a managed wallet on a venue', () => {
     await expect(
       venueWallet(agents({ ...WALLET, evmAddress: null }), ctx, 'wallet', HYPERLIQUID_VENUE),
     ).rejects.toThrow('This wallet has no EVM address');
+    await expect(venueWallet(agents(WALLET), ctx, 'wallet', ARCH_VENUE)).rejects.toThrow('Open the account');
   });
 
   it('is refused when unknown, not active, or paused where that counts', async () => {

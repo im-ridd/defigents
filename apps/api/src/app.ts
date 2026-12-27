@@ -443,6 +443,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     access: agentsAccess,
     signer,
     gateway: deps.venueGateway ?? noVenueGateway,
+    arch: deps.archGateway ?? noArchGateway,
     transfers,
     chains: deps.transferNetwork ?? noTransferNetwork,
     network: config.venueNetwork,

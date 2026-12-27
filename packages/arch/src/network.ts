@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 /** Arch's mainnet (ADR 0060): its services, its programs and the addresses derived from them. */
 
 export const ARCH_API_URL = 'https://perps.arch.network/v2';
+export const ARCH_WS_URL = 'wss://perps.arch.network/v2/ws';
 export const ARCH_RPC_URL = 'https://rpc.mainnet.arch.network';
 export const ARCH_BRIDGE_URL = 'https://app.arch.network/api/ausd-bridge';
 export const ARCH_FAUCET_URL = 'https://app.arch.network/api/faucet/v1';

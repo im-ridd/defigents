@@ -1,4 +1,4 @@
-import { HYPERLIQUID, PACIFICA, type UnsignedVenueAction } from '@defigents/core';
+import { ARCH, HYPERLIQUID, PACIFICA, type UnsignedVenueAction } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { HttpEngineSigner, SignerRefusedError, SignerUnavailableError } from '../src/signer-client.ts';
 import { REF } from './fakes.ts';
@@ -56,6 +56,21 @@ describe('HttpEngineSigner orders', () => {
       expiresAfter: EXPIRES.getTime(),
     });
     expect(await sign(PACIFICA, solana)).toMatchObject({ signature: solana.signature, signer: solana.signer });
+  });
+
+  it('reads the hex signatures of Arch, whose orders have their expiry inside', async () => {
+    const arch = { ...evm, signature: 'ab'.repeat(64), signer: 'c3'.repeat(32), expiresAfter: null };
+    const seen: { url?: string; body?: unknown } = {};
+    const signer = signerAnswering(200, arch, seen);
+    const wallet = { ...REF, venue: ARCH, network: 'mainnet' } as const;
+    const order = { ...venueAction(ARCH), expiresAt: null };
+    expect(await signer.signOrder(wallet, null, order)).toMatchObject({
+      signature: arch.signature,
+      signer: arch.signer,
+      expiresAfter: null,
+    });
+    expect(await signer.signRenewal(wallet, 4)).toEqual(arch);
+    expect(seen).toEqual({ url: 'http://signer.test/venues/agent-renew', body: { ...wallet, nonce: 4 } });
   });
 
   it('takes an expiry a little later on Pacifica only, never earlier', async () => {

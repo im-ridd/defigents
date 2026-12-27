@@ -42,6 +42,7 @@ function setup(): Harness & { readonly sender: OrderSender; readonly reconciler:
     name: 'Trading',
     evmAddress: null,
     solanaAddress: SOLANA,
+    archAddress: null,
     paused: false,
   });
   return { ...h, sender: new OrderSender(h.deps, REF), reconciler: new Reconciler(h.deps, REF) };

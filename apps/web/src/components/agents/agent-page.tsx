@@ -848,6 +848,7 @@ export function AgentWallet({
               setTab('sends');
               venueMoves.reload().catch(() => undefined);
             }}
+            onOpened={onChanged}
           />
         </KeptSection>
       )}

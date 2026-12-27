@@ -91,6 +91,7 @@ describe('OrderSender', () => {
       name: 'Trading',
       evmAddress: ADDRESS,
       solanaAddress: null,
+      archAddress: null,
       paused: true,
     });
     h.venue.state = {

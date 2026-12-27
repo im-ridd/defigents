@@ -31,6 +31,10 @@ async function stepOf(arch: ArchMoneyProvider, request: ArchStepData): Promise<A
       return { step: 'claim-gas', outcome: await arch.claimGas(request.account) };
     case 'facts':
       return { step: 'facts', ...(await arch.signingFacts()) };
+    case 'trading-keys': {
+      const { nonce, keys } = await arch.tradingKeys(request.account);
+      return { step: 'trading-keys', nonce, live: keys.map((k) => k.address) };
+    }
     case 'send':
       return { step: 'send', outcome: await arch.send(request.transaction, request.via) };
   }

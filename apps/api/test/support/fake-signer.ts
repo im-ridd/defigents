@@ -13,6 +13,7 @@ import type {
   SignerState,
   SignTransferRequest,
   VenueApproval,
+  VenueKeysNow,
   VenueRef,
   WalletRef,
 } from '../../src/agents/signer-client.ts';
@@ -190,7 +191,23 @@ export class FakeSigner implements Signer {
     return ref.venue === 'venue:hyperliquid' ? this.#key(ref) : `${this.#key(ref)}/${ref.venue}`;
   }
 
-  approveVenueAgent(ref: VenueRef): Promise<VenueApproval> {
+  /** On Arch: the earlier keys made here are taken away, then the new one is approved. */
+  #approveOnArch(earlier: readonly string[], agentAddress: string, keys: VenueKeysNow): VenueApproval {
+    const steps = [
+      ...earlier.filter((key) => keys.live.includes(key)).map((agent) => ({ type: 'revoke-key', agent })),
+      { type: 'approve-key', agent: agentAddress },
+    ];
+    this.pendingKeys.add(agentAddress);
+    const actions = steps.map(({ type, agent }, i) => ({
+      action: { type, body: { agent } },
+      nonce: keys.nonce + i + 1,
+      signature: 'ab'.repeat(64),
+      expiresAfter: Date.now() + 300_000,
+    }));
+    return { agentAddress, pending: true, actions };
+  }
+
+  approveVenueAgent(ref: VenueRef, now?: VenueKeysNow): Promise<VenueApproval> {
     this.#check('approveVenueAgent', true);
     if (this.paused.has(this.#key(ref))) throw new WalletPausedError();
     const id = this.#venueKey(ref);
@@ -198,6 +215,10 @@ export class FakeSigner implements Signer {
     const digest = createHash('sha256')
       .update(`${id}/${String(keys.length)}`)
       .digest('hex');
+    if (now !== undefined) {
+      this.tradingKeys.set(id, [...keys, digest]);
+      return Promise.resolve(this.#approveOnArch(keys, digest, now));
+    }
     const pending = ref.venue !== 'venue:hyperliquid';
     const agentAddress = pending ? digest.replaceAll('0', 'a').slice(0, 44) : `0x${digest.slice(0, 40)}`;
     this.tradingKeys.set(id, [...keys, agentAddress]);

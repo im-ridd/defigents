@@ -3,7 +3,12 @@ import type {
   AgentOperationView,
   ArchAccountResponse,
   CreatedManagedWalletResponse,
+  ManagedWalletsResponse,
   ManagedWalletView,
+  TradeOrdersResponse,
+  PlacedOrderResponse,
+  VenueAccountResponse,
+  VenueMarketsResponse,
 } from '@defigents/api-contract';
 import { archWithdrawalNonce } from '@defigents/core';
 import { queryAsOwner } from '@defigents/db/testing';
@@ -262,5 +267,88 @@ describe('a withdrawal from Arch', () => {
     expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/pause`, {}), 200);
     expect(errorCode(await withdraw({ destination: FRIEND }))).toBe('WALLET_PAUSED');
     expectStatus(await withdraw(), 201);
+  });
+});
+
+describe('manual trading on Arch (Agents 9-6b)', () => {
+  const BTC = 'venue:arch/perp:BTC';
+  const order = { market: BTC, side: 'buy', size: '0.0003', type: 'market', leverage: 5 };
+  const exits = { takeProfits: [{ price: '55000', percent: 100 }], stopLosses: [{ price: '45000', percent: 100 }] };
+  const path = (rest = ''): string => `${agents()}/wallets/${wallet.id}/venues/arch${rest}`;
+  const post = (rest: string, body: object): Promise<ApiResponse> => alice.client.post(path(rest), body);
+  const reasonOf = (response: ApiResponse): string => (response.body as { error: { message: string } }).error.message;
+  const placed = (response: ApiResponse) => {
+    expectStatus(response, 201);
+    return (response.body as PlacedOrderResponse).orders;
+  };
+  const cancel = async (id: string | undefined): Promise<void> => {
+    expectStatus(await post(`/orders/${id ?? ''}/cancel`, {}), 200);
+  };
+
+  beforeAll(async () => {
+    expectStatus(await alice.client.post(`${agents()}/wallets/${wallet.id}/resume`, {}), 200);
+  });
+
+  it('enables trading with the number of the last key the account has, and replaces only our own', async () => {
+    const theirs = '0d'.repeat(32);
+    gateway.keys = { nonce: 4, live: [theirs] };
+    expect(errorCode(await post('/orders', order))).toBe('TRADING_NOT_ENABLED');
+    expectStatus(await post('/trading', {}), 200);
+    const approved = () => venue.submitted.filter((s) => s.venue === 'venue:arch').map((s) => [s.action, s.nonce]);
+    const [[approval] = []] = approved();
+    const first = (approval as { body: { agent: string } }).body.agent;
+    expect(approved()).toEqual([[{ type: 'approve-key', body: { agent: first } }, 5]]);
+    const account = fakeArchAddress(wallet.id);
+    expect(venue.submitted.at(-1)).toMatchObject({ account, signature: 'ab'.repeat(64) });
+
+    gateway.keys = { nonce: 5, live: [theirs, first] };
+    expectStatus(await post('/trading', {}), 200);
+    expect(approved().slice(1)).toMatchObject([
+      [{ type: 'revoke-key', body: { agent: first } }, 6],
+      [{ type: 'approve-key' }, 7],
+    ]);
+    const key = signer.tradingKeys.get(`${tenant}/${wallet.id}/venue:arch`)?.at(-1) ?? '';
+    venue.approve(account, key, Date.UTC(2099, 0, 1));
+    const read = await alice.client.get(path());
+    expectStatus(read, 200);
+    expect(read.body as VenueAccountResponse).toMatchObject({
+      venue: 'venue:arch',
+      account,
+      trading: 'enabled',
+      tradingKeyExpiresAt: '2099-01-01T00:00:00.000Z',
+      deposit: null,
+    });
+    const { wallets } = (await alice.client.get(`${agents()}/wallets`)).body as ManagedWalletsResponse;
+    expect(wallets.find((w) => w.id === wallet.id)?.archAddress).toBe(account);
+  });
+
+  it('takes orders up to 20 USDC for now, and none post-only', async () => {
+    const markets = (await alice.client.get(path('/markets'))).body as VenueMarketsResponse;
+    expect(markets).toMatchObject({ venue: 'venue:arch', maxOrderNotional: '20' });
+    expect(errorCode(await post('/orders', { ...order, size: '0.0005' }))).toBe('PLATFORM_LIMIT');
+    const postOnly = { ...order, type: 'limit', price: '49000', postOnly: true };
+    expect(reasonOf(await post('/orders', postOnly))).toContain('no post-only');
+  });
+
+  it('sends the exits with a limit order, and after the fill of one at market', async () => {
+    const atMarket = placed(await post('/orders', { ...order, ...exits }));
+    const [entry] = atMarket;
+    expect(atMarket.map((o) => [o.parentId, o.managedBy])).toEqual([
+      [null, null],
+      [null, entry?.id],
+      [null, entry?.id],
+    ]);
+    await cancel(entry?.id);
+    const limit = placed(await post('/orders', { ...order, ...exits, type: 'limit', price: '49000' }));
+    const [parent] = limit;
+    expect(limit.map((o) => o.parentId)).toEqual([null, parent?.id, parent?.id]);
+    await cancel(parent?.id);
+  });
+
+  it('is part of Flatten all, and does not withdraw as the other venues do', async () => {
+    expect(errorCode(await post('/withdrawals', { amount: '10000000' }))).toBe('TRANSFER_REFUSED');
+    expectStatus(await post('/flatten', {}), 201);
+    const listed = (await alice.client.get(path('/orders'))).body as TradeOrdersResponse;
+    expect(listed.flatten?.status).toBe('open');
   });
 });

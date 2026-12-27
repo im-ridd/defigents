@@ -29,7 +29,7 @@ import { GLASS } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ExitsSheet, type ExitActions } from './exits-sheet.tsx';
 import { OrdersList, type OrderActions } from './orders-list.tsx';
-import { AccountFigures, blockOf, PerpActions, VenueTitle, type Move } from './perp-account.tsx';
+import { AccountFigures, blockOf, PerpActions, VenueTitle, type Move, type OwnMoney } from './perp-account.tsx';
 import { PerpHistory } from './perp-history.tsx';
 import { PositionCard, type PositionActions } from './position-card.tsx';
 import { TradeSheet, type LoadCandles } from './trade.tsx';
@@ -294,6 +294,7 @@ function PerpCard({
   calls,
   account,
   walletName,
+  own,
   error,
   markets,
   orders,
@@ -306,6 +307,7 @@ function PerpCard({
   calls: VenueApi;
   account: ApiData<VenueAccountResponse>;
   walletName: string;
+  own: OwnMoney | undefined;
   error: string | null;
   markets: Markets;
   orders: readonly TradeOrderView[] | undefined;
@@ -328,7 +330,8 @@ function PerpCard({
       <FlattenNotice flatten={emergency.flatten} />
       {data ? <AccountFigures venue={venue} account={data} /> : null}
       {trading ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
-      {data ? <FundsGuide venue={venue} account={data} walletName={walletName} /> : null}
+      {data && own === undefined ? <FundsGuide venue={venue} account={data} walletName={walletName} /> : null}
+      {own?.notes}
       <PerpTabs
         calls={calls}
         account={data}
@@ -360,6 +363,7 @@ export function PerpSection({
   account,
   live,
   holdings,
+  own,
   onMoved,
 }: Readonly<{
   tenantId: string;
@@ -371,6 +375,8 @@ export function PerpSection({
   live: boolean;
   /** What the wallet holds on chain (its portfolio): a deposit is checked against it. */
   holdings: PortfolioResponse['assets'] | undefined;
+  /** Where money goes in and out with sheets of the caller's. */
+  own?: OwnMoney;
   /** A deposit or a withdrawal was recorded. */
   onMoved: () => void;
 }>): JSX.Element {
@@ -474,6 +480,7 @@ export function PerpSection({
         account={data}
         wallet={wallet}
         status={status}
+        own={own}
         actions={{ busy: enabling, onEnable: enable, onTrade: openTrade, onOpen: setOpen }}
       />
       <PerpCard
@@ -481,6 +488,7 @@ export function PerpSection({
         calls={calls}
         account={account}
         walletName={wallet.name}
+        own={own}
         error={error}
         markets={byId(markets.data?.markets)}
         orders={orders.orders}

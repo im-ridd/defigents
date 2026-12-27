@@ -15,9 +15,11 @@ import { InstrumentBook, PriceBoard } from './market.ts';
 import { Reconciler } from './reconciler.ts';
 import { eachOf, type WalletWork } from './runner.ts';
 import { OrderSender } from './sender.ts';
+import type { KeySigner } from './signer-client.ts';
 import { StopWatch } from './stop-watch.ts';
 import type { WalletRef } from './store.ts';
 import { TrailBoard } from './trail-board.ts';
+import { KeyKeeper, type KeyKeeperDeps, type VenueKeys } from './trading-key.ts';
 
 /**
  * One venue as the engine serves it (ADR 0049): its adapter, its markets, its price stream and the
@@ -28,11 +30,17 @@ import { TrailBoard } from './trail-board.ts';
 /** A venue that cannot be read at start is tried again this often; the others work meanwhile. */
 const RETRY_MS = 30_000;
 
-export interface VenueDeskOptions extends Pick<TraderDeps, 'store' | 'signer' | 'limits' | 'now'> {
+/** What every desk has in common. */
+export type DeskShared = Pick<TraderDeps, 'store' | 'signer' | 'limits' | 'now'>;
+
+export interface VenueDeskOptions extends DeskShared {
   readonly info: TradingVenue;
   readonly venue: VenueAdapter;
   readonly stream: MarketStream;
   readonly retryMs?: number;
+  /** Where the trading keys expire: who tells and changes them, and who signs a longer life. */
+  readonly keys?: VenueKeys;
+  readonly keySigner?: KeySigner;
 }
 
 /** A trailing stop is the venue's own where it has one; stops the engine moves go no faster than it takes. */
@@ -58,6 +66,7 @@ export class VenueDesk {
   readonly deps: TraderDeps;
   readonly #stream: MarketStream;
   readonly #retryMs: number;
+  readonly #keyWork: Pick<KeyKeeperDeps, 'keys' | 'keySigner'> | undefined;
   #onBack: () => void = () => undefined;
   #stopStream: (() => void) | undefined;
   #retry: NodeJS.Timeout | undefined;
@@ -76,6 +85,8 @@ export class VenueDesk {
     this.deps = { store, venue, info, signer, instruments, prices, limits: own, now };
     this.#stream = stream;
     this.#retryMs = options.retryMs ?? RETRY_MS;
+    const { keys, keySigner } = options;
+    this.#keyWork = keys && keySigner ? { keys, keySigner } : undefined;
   }
 
   /** Its markets are known and its prices are followed: until then nothing is done there. */
@@ -128,11 +139,13 @@ export class VenueDesk {
     const sending = [() => flattener.run(), () => sender.sendCancels(), () => sender.sendPending()];
     const { sureStops, trailing } = deps.venue.features;
     const stops = sureStops && trailing === null ? undefined : new StopWatch(deps, ref, trails);
+    const keeper = this.#keyWork && new KeyKeeper({ ...deps, ...this.#keyWork }, ref);
     const managing = [
       () => guard.run(),
       ...(stops ? [() => stops.run()] : []),
       () => exits.run(),
       ...(bots ? [() => bots.run()] : []),
+      ...(keeper ? [() => keeper.run().then(() => false)] : []),
     ];
     const whenReady = (work: () => Promise<boolean>) => (): Promise<boolean> =>
       this.ready ? work() : Promise.resolve(false);

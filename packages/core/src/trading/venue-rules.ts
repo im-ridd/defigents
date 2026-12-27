@@ -1,4 +1,4 @@
-import { InvalidOrderError } from './exit-plan.ts';
+import { InvalidOrderError, type TicketExit } from './exit-plan.ts';
 import type { OrderSide } from './instrument.ts';
 import type { CloseInput, Ticket } from './ticket.ts';
 import type { TradingVenue } from './trading-venue.ts';
@@ -37,4 +37,13 @@ export function opensAgainst(
   others: readonly OrderSide[],
 ): boolean {
   return !nets && others.some((other) => other !== side);
+}
+
+/** An entry's exits as they leave there: with it, or right after it filled (`TradingVenue.exitsWithMarket`). */
+export function exitsOnVenue(
+  { exitsWithMarket }: Pick<TradingVenue, 'exitsWithMarket'>,
+  { entry, exits }: Pick<Ticket, 'entry' | 'exits'>,
+): readonly TicketExit[] {
+  if (exitsWithMarket || entry.type.kind !== 'market') return exits;
+  return exits.map((exit) => ({ ...exit, withEntry: false }));
 }

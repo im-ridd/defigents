@@ -39,6 +39,14 @@ export interface EngineSigner {
   signCancel(wallet: VenueWallet, unsigned: UnsignedVenueAction): Promise<SignedVenueAction>;
 }
 
+/** The approval of a trading key, as the wallet's own key signed it. */
+export type SignedApproval = Omit<SignedVenueAction, 'unsigned'>;
+
+export interface KeySigner {
+  /** The wallet's trading key again, for longer; `nonce`: the number of the account's last change of its keys. */
+  signRenewal(wallet: VenueWallet, nonce: number): Promise<SignedApproval>;
+}
+
 /** A chain transaction of a swap (Agents 3-8b), as the worker built it. */
 export interface SwapTransaction {
   readonly tenantId: string;
@@ -86,7 +94,13 @@ const ed25519Schema = z.object({
   signature: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/),
   signer: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/),
 });
-const signedSchema = z.union([evmSchema, ed25519Schema]);
+/** Arch (BIP-322 for a key's approval, Schnorr or ed25519 for orders): plain hex for both. */
+const archSchema = z.object({
+  ...signedFields,
+  signature: z.string().regex(/^[0-9a-f]{128}$/),
+  signer: z.string().regex(/^[0-9a-f]{64}$/),
+});
+const signedSchema = z.union([evmSchema, archSchema, ed25519Schema]);
 /**
  * Pacifica's expiry counts from the nonce, which moves on by a little when several actions are
  * signed in the same instant: it may be this much later than asked, never earlier.
@@ -105,7 +119,7 @@ export interface HttpEngineSignerOptions {
   readonly fetch?: typeof fetch;
 }
 
-export class HttpEngineSigner implements EngineSigner, SwapSigner {
+export class HttpEngineSigner implements EngineSigner, KeySigner, SwapSigner {
   readonly #base: URL;
   readonly #token: string;
   readonly #fetch: typeof fetch;
@@ -122,6 +136,13 @@ export class HttpEngineSigner implements EngineSigner, SwapSigner {
 
   signCancel(wallet: VenueWallet, unsigned: UnsignedVenueAction): Promise<SignedVenueAction> {
     return this.#sign('/sign/venue-cancel', { ...wallet }, unsigned);
+  }
+
+  async signRenewal(wallet: VenueWallet, nonce: number): Promise<SignedApproval> {
+    const path = '/venues/agent-renew';
+    const parsed = signedSchema.safeParse(await this.#post(path, { ...wallet, nonce }));
+    if (!parsed.success) throw new SignerUnavailableError(`unexpected answer from the signer on ${path}`);
+    return parsed.data;
   }
 
   signSwap(request: SwapTransaction): Promise<SignedChainTransaction> {

@@ -14,7 +14,11 @@ import {
   ArchChain,
   ArchExchange,
   ArchExplorer,
+  ArchCandles,
+  ArchMarkets,
   ArchMoneyService,
+  ArchOrders,
+  ArchVenue,
   ArchVenueAccounts,
 } from './index.ts';
 
@@ -22,7 +26,12 @@ import {
 export function archOf(
   fetch: FetchFn,
   clock: Clock = systemClock,
-): { readonly money: ArchMoneyService; readonly accounts: ArchVenueAccounts } {
+): {
+  readonly money: ArchMoneyService;
+  readonly accounts: ArchVenueAccounts;
+  readonly venue: ArchVenue;
+  readonly candles: ArchCandles;
+} {
   const http = (name: string, answeredStatuses: readonly number[] = []): HttpClient =>
     new HttpClient(new ProviderGate(name, { ...DEFAULT_GATE_POLICY, maxAttempts: 1 }, { clock }), {
       fetch,
@@ -35,5 +44,12 @@ export function archOf(
   const bridge = new ArchBridge(http('arch-bridge', ARCH_BRIDGE_ANSWERED_STATUSES));
   const money = new ArchMoneyService({ id: 'arch-money', exchange, chain, bridge });
   const explorer = new ArchExplorer(http('arch-explorer'));
-  return { money, accounts: new ArchVenueAccounts({ id: 'arch-accounts', exchange, money, explorer }) };
+  const markets = new ArchMarkets(exchange, clock);
+  const orders = new ArchOrders(http('arch-orders', ARCH_ANSWERED_STATUSES));
+  return {
+    money,
+    accounts: new ArchVenueAccounts({ id: 'arch-accounts', exchange, markets, money, explorer }),
+    venue: new ArchVenue({ id: 'arch-venue', exchange, markets, orders }),
+    candles: new ArchCandles({ id: 'arch-candles', exchange, markets }),
+  };
 }

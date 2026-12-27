@@ -1,7 +1,6 @@
 import type { ArchAccountResponse, WithdrawalAddressView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
-  archFigures,
   archFree,
   archNetworks,
   archSummary,
@@ -40,13 +39,11 @@ const read = (data: ArchAccountResponse | undefined, error?: unknown) => ({ data
 
 describe('the money of a wallet on Arch', () => {
   it('counts what waits outside the trading account too', () => {
-    expect(archFigures(read(response())).data).toMatchObject({ equity: '20.5', spotUsdc: '5' });
-    expect(archSummary(read(response()))).toMatchObject({ value: 25.5, pnl: null });
     expect(archFree(account)).toBe(25_000_000n);
   });
 
   it('says why there is nothing', () => {
-    expect(archSummary(read(response({ account: null })))).toMatchObject({ value: 0, text: 'Not enabled yet' });
+    expect(archSummary(read(response({ account: null })))).toMatchObject({ value: 0, text: 'No account yet' });
     expect(archSummary(read(response({ possible: false, account: null }))).text).toBe('Needs a recovery phrase');
     expect(archSummary(read(undefined)).text).toBe('Reading…');
     expect(archSummary(read(undefined, new Error('down'))).value).toBeNull();

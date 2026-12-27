@@ -30,6 +30,8 @@ export interface UnsignedVenueAction {
   readonly orderIds: readonly string[];
   /** The venue refuses it after this; null when it has no such field. */
   readonly expiresAt: Date | null;
+  /** Without an expiry: an action the venue does not know after this never arrived. */
+  readonly arrivesBy?: Date | undefined;
 }
 
 /**
@@ -64,6 +66,8 @@ export interface VenueOrderRequest {
   readonly leverage?: number | null | undefined;
   /** The venue's id of the position the order closes, where it has one (Pacifica): it ends with it. */
   readonly positionId?: string | undefined;
+  /** The engine keeps it for an exit of its own, and puts it back if it ends: it may be signed for days only. */
+  readonly renewable?: boolean | undefined;
 }
 
 export interface VenueCancelRequest {
@@ -79,6 +83,7 @@ export interface VenueCancelRequest {
 
 /** One of our orders as far as we know it, to find it on the venue. */
 export type OrderToFind = Pick<Order, 'id' | 'intent' | 'venueOrderId' | 'sendBy'> & {
+  readonly sentAs?: string | null | undefined;
   /** Ids of the venue known to be of other orders of ours: where an order is told by what it is, never its own. */
   readonly taken?: ReadonlySet<string> | undefined;
 };
@@ -107,6 +112,8 @@ export interface OpenVenueOrder extends VenueOrderView {
   readonly side: OrderSide;
   /** Our order id, read from its client id; undefined when it has none of that shape (not placed by us). */
   readonly orderId: string | undefined;
+  /** The id it was signed with (`Order.sentAs`), where the venue tells it. */
+  readonly sentAs?: string | undefined;
   readonly size: DecimalString;
   readonly remaining: DecimalString;
   readonly price: DecimalString;
@@ -122,6 +129,8 @@ export type FillKind = 'trade' | 'liquidation' | 'adl';
 
 export interface VenueFillRecord extends TradeFill {
   readonly orderId: string | undefined;
+  /** As on an open order. */
+  readonly sentAs?: string | undefined;
   readonly venueOrderId: string;
   readonly kind: FillKind;
   /** Profit or loss the venue booked on the part of the position this fill closed. */
@@ -181,6 +190,11 @@ export interface VenueAdapter extends Provider {
     now: Date,
   ): Promise<readonly UnsignedVenueAction[]>;
   /**
+   * The ids its orders are known by from their signature on, in the order of `orderIds`: only where the
+   * signer picks them (Arch). Written before the action is sent, they tell what became of it.
+   */
+  sentAs?(signed: SignedVenueAction): readonly string[];
+  /**
    * Sends an action signed for the account. A refusal of the whole action is a `VenueRefusedError`;
    * an outage or a timeout is any other error, and then the outcome is unknown: look the orders up
    * by client id.
@@ -226,6 +240,14 @@ export interface SignedAccountAction {
   readonly signature: VenueSignature;
   /** Milliseconds; null when the action has no expiry. */
   readonly expiresAfter: number | null;
+}
+
+/** The trading keys of an account where they all expire and each change of them has a number (Arch). */
+export interface VenueKeyBook {
+  /** The number of the last change. */
+  readonly nonce: number;
+  /** The expired ones too, while the venue lists them. */
+  readonly keys: readonly { readonly address: string; readonly validUntil: Date }[];
 }
 
 /** A key the venue lets trade for the account (Hyperliquid: an API wallet). */

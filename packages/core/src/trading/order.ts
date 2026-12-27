@@ -176,6 +176,8 @@ export interface Order {
   readonly filled: DecimalString;
   readonly fillIds: readonly string[];
   readonly venueOrderId: string | null;
+  /** The id it was signed with, where the signer picks one (`VenueAdapter.sentAs`); null elsewhere. */
+  readonly sentAs: string | null;
   /** Why it was rejected or expired. */
   readonly reason: string | null;
   /** The venue refuses the signed action after this (Hyperliquid `expiresAfter`). */
@@ -212,6 +214,7 @@ export function newOrder(id: string, intent: OrderIntent, execution: Execution, 
     filled: ZERO,
     fillIds: [],
     venueOrderId: null,
+    sentAs: null,
     reason: null,
     sendBy: null,
     updatedAt: now,

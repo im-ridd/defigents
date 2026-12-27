@@ -35,14 +35,14 @@ export interface Unserved {
 /** The ids their trades carry: ours, or the venue's, or that of the order a stop goes on under. */
 function idsOf(orders: readonly StoredOrder[], views: readonly (VenueOrderView | null)[]): ReadonlySet<string> {
   const venueIds = [
-    ...orders.map((o) => o.order.venueOrderId),
+    ...orders.flatMap((o) => [o.order.venueOrderId, o.order.sentAs]),
     ...views.flatMap((v) => (v === null ? [] : [v.venueOrderId, v.successorId])),
   ];
   return new Set([...orders.map((o) => o.order.id), ...venueIds.filter((id) => typeof id === 'string')]);
 }
 
 const isOf = (fill: VenueFillRecord, ids: ReadonlySet<string>): boolean =>
-  ids.has(fill.venueOrderId) || (fill.orderId !== undefined && ids.has(fill.orderId));
+  [fill.venueOrderId, fill.sentAs, fill.orderId].some((id) => id !== undefined && ids.has(id));
 
 const sum = (values: readonly DecimalString[]): DecimalString => values.reduce(addDecimals, ZERO);
 

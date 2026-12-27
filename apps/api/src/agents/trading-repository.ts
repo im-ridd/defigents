@@ -19,12 +19,20 @@ import {
   type TenantContext,
   type Transaction,
 } from '@defigents/db';
-import { and, desc, eq, gte, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, gte, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 import { OrderMoveError } from '../errors.ts';
 import { pauseLiveBots, refuseLiveBot } from './live-bot-rules.ts';
 
-const { tradeMandates, tradeOrders, tradeFlattens, tradeFills, tradeFunding, liquidationGuards, managedWallets } =
-  schema;
+const {
+  archAccounts,
+  tradeMandates,
+  tradeOrders,
+  tradeFlattens,
+  tradeFills,
+  tradeFunding,
+  liquidationGuards,
+  managedWallets,
+} = schema;
 
 /**
  * Orders of managed wallets as the API writes them (Agents 3-6b): the intent, once; the engine
@@ -457,15 +465,20 @@ export class TradingRepository {
    */
   async flatten(ctx: TenantContext, ask: FlattenAsk): Promise<FlattenRow[]> {
     const { venue, accountFamily } = ask.venue;
-    const address = accountFamily === 'solana' ? managedWallets.solanaAddress : managedWallets.evmAddress;
     return withTenant(this.#db, ctx, async (tx) => {
+      const onArch = tx.select({ id: archAccounts.walletId }).from(archAccounts);
+      const hasAccount = {
+        eip155: isNotNull(managedWallets.evmAddress),
+        solana: isNotNull(managedWallets.solanaAddress),
+        arch: exists(onArch.where(eq(archAccounts.walletId, managedWallets.id))),
+      }[accountFamily];
       const wallets = await tx
         .select({ id: managedWallets.id })
         .from(managedWallets)
         .where(
           and(
             eq(managedWallets.state, 'active'),
-            isNotNull(address),
+            hasAccount,
             ...(ask.walletId === null ? [] : [eq(managedWallets.id, ask.walletId)]),
           ),
         );

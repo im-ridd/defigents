@@ -1,11 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
-import { HYPERLIQUID_VENUE, IMPERIAL_VENUE, PACIFICA_VENUE, venueOfMarket, type AssetId } from '@defigents/core';
+import {
+  ARCH_VENUE,
+  HYPERLIQUID_VENUE,
+  IMPERIAL_VENUE,
+  PACIFICA_VENUE,
+  venueOfMarket,
+  type AssetId,
+} from '@defigents/core';
 import { claimEngineLeases, createDatabase, releaseEngineLeases } from '@defigents/db';
 import { AGENTS_QUEUE, ENGINE_ORDERS_CHANNEL, engineWakeSchema } from '@defigents/jobs';
 import { venueCosts } from '@defigents/strategies';
 import { Queue, QueueEvents } from 'bullmq';
 import { Redis } from 'ioredis';
+import { archParts } from './arch.ts';
 import type { BotMarketData } from './bots/market-data.ts';
 import { PostgresBotStore } from './bots/postgres-bot-store.ts';
 import { WalletBots, type BotDeps } from './bots/wallet-bots.ts';
@@ -17,12 +25,12 @@ import { pacificaParts } from './pacifica.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
 import { PostgresSwapStore } from './postgres-swap-store.ts';
 import { WalletRunner, type WalletWork } from './runner.ts';
-import { HttpEngineSigner } from './signer-client.ts';
+import { HttpEngineSigner, type KeySigner } from './signer-client.ts';
 import { Supervisor } from './supervisor.ts';
 import { QueueSwapNetwork } from './swap-network.ts';
 import { SwapPrices, type SwapPriceDeps } from './swap-prices.ts';
 import { SwapExecutor, type SwapDeps } from './swaps.ts';
-import { VenueDesk } from './venue-desk.ts';
+import { VenueDesk, type DeskShared } from './venue-desk.ts';
 
 /**
  * The execution engine (ADR 0042): sends the orders of the managed wallets it holds a lease on,
@@ -125,6 +133,22 @@ function botDepsOf(desk: VenueDesk, shared: Pick<BotDeps, 'store' | 'data' | 'ma
   };
 }
 
+/** Every venue the engine serves, each with its desk. */
+function venuesOf(config: EngineConfig, shared: DeskShared, keySigner: KeySigner) {
+  const { venue, stream, api } = hyperliquidParts(config);
+  const hyperliquid = new VenueDesk({ ...shared, info: HYPERLIQUID_VENUE, venue, stream });
+  const { funding, ...pacifica } = pacificaParts(config.network);
+  const desks = [hyperliquid, new VenueDesk({ ...shared, info: PACIFICA_VENUE, ...pacifica })];
+  // Imperial and Arch are traded on mainnet only.
+  if (config.network !== 'mainnet') return { hyperliquid, desks, api, funding, imperial: undefined };
+  const imperial = imperialParts(config.heliusKey);
+  desks.push(
+    new VenueDesk({ ...shared, info: IMPERIAL_VENUE, ...imperial }),
+    new VenueDesk({ ...shared, info: ARCH_VENUE, ...archParts(), keySigner }),
+  );
+  return { hyperliquid, desks, api, funding, imperial };
+}
+
 async function main(): Promise<void> {
   let config: EngineConfig;
   try {
@@ -142,22 +166,11 @@ async function main(): Promise<void> {
   const holder = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
   const store = new PostgresEngineStore(database.db);
   const signer = new HttpEngineSigner(config.signer);
-  const { venue, stream, api } = hyperliquidParts(config);
   const shared = { store, signer, limits: config.manualLimits, now: () => new Date() };
-  const hyperliquid = new VenueDesk({ ...shared, info: HYPERLIQUID_VENUE, venue, stream });
-  const { funding: pacificaFunding, ...pacificaDesk } = pacificaParts(config.network);
-  const pacifica = new VenueDesk({ ...shared, info: PACIFICA_VENUE, ...pacificaDesk });
-  // Imperial has no testnet.
-  const imperial = config.network === 'mainnet' ? imperialParts(config.heliusKey) : undefined;
-  /** Every venue the engine serves. */
-  const desks: readonly VenueDesk[] = [
-    hyperliquid,
-    pacifica,
-    ...(imperial ? [new VenueDesk({ ...shared, info: IMPERIAL_VENUE, ...imperial })] : []),
-  ];
+  const { hyperliquid, desks, api, funding, imperial } = venuesOf(config, shared, signer);
   const markOf = (market: AssetId) =>
     desks.find((desk) => desk.deps.info === venueOfMarket(market))?.deps.prices.mark(market) ?? null;
-  const botData = botMarketData(config, api, database.db, [pacificaFunding]);
+  const botData = botMarketData(config, api, database.db, [funding]);
   const botShared = { store: new PostgresBotStore(database.db), data: botData, mark: markOf };
   const botDeps = new Map(desks.map((desk) => [desk, botDepsOf(desk, botShared)]));
   const swapBase = { store: new PostgresSwapStore(database.db), wallets: store, signer, now: () => new Date() };

@@ -95,6 +95,13 @@ describe('renderAlert', () => {
     expect(again).toContain('is still open past its stop');
   });
 
+  it('tells that a trading key is about to run out', () => {
+    const data = { wallet: 'Perp', venue: 'Arch', validUntil: 'Jan 26, 2027', reason: 'the signer is <locked>' };
+    const text = renderAlert({ kind: 'agents.trading.key', data });
+    expect(text).toContain('<b>⚠️ Wallet Perp: its trading key on Arch was not renewed</b>');
+    expect(text).toContain('the signer is &lt;locked&gt;. It is good until Jan 26, 2027');
+  });
+
   it('tells what happened to a live bot, with the reason when there is one', () => {
     const data = { stage: 'mandate', wallet: 'Bot', strategy: 'Trend following v1', market: 'BTC' } as const;
     expect(renderAlert({ kind: 'agents.bot', data: { ...data, reason: 'It expires in 6 days.' } })).toBe(

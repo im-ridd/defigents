@@ -160,9 +160,11 @@ export class OrderSender {
       ...dropped,
     ]);
     let sent = false;
+    /** The exits the engine manages itself: it puts their stops back if one ends. */
+    const managers = new Set(live.filter((o) => o.order.execution === 'synthetic').map((o) => o.order.id));
     const exits = readyGroups(stopsFirst(ready, (o) => o));
     for (const group of stopsFirst([...groups, ...exits], ([first]) => first))
-      sent = (await this.#send(trader, group)) || sent;
+      sent = (await this.#send(trader, group, managers)) || sent;
     return sent;
   }
 
@@ -223,7 +225,7 @@ export class OrderSender {
     return { ready, gone };
   }
 
-  async #send(trader: TradingAccount, group: readonly StoredOrder[]): Promise<boolean> {
+  async #send(trader: TradingAccount, group: readonly StoredOrder[], managers: ReadonlySet<string>): Promise<boolean> {
     const { store } = this.#deps;
     const now = this.#deps.now();
     const orders = group.map((o) => o.order);
@@ -242,6 +244,7 @@ export class OrderSender {
           parentId: o.parentId ?? undefined,
           leverage: o.leverage,
           positionId: check.positionId,
+          renewable: o.managedBy !== null && managers.has(o.managedBy),
         })),
         now,
       );
@@ -269,14 +272,27 @@ export class OrderSender {
   ): Promise<boolean> {
     const at = this.#deps.now();
     // Written as sent before the signer sees it: from here on the order may exist on the venue.
-    const submitted = orders.map((o) => applyOrderEvent(o, { type: 'submitted', at, sendBy: unsigned.expiresAt }));
+    const sendBy = unsigned.expiresAt ?? unsigned.arrivesBy ?? null;
+    const submitted = orders.map((o) => applyOrderEvent(o, { type: 'submitted', at, sendBy }));
     await this.#deps.store.saveOrders(this.#ref, submitted, { submittedAt: at });
     const action = await this.#sign(submitted, () =>
       this.#deps.signer.signOrder(venueWallet(this.#deps, this.#ref), mandateId, unsigned),
     );
     if (!action) return false;
-    await this.#submit(trader, submitted, action);
+    await this.#submit(trader, await this.#named(submitted, action), action);
     return true;
+  }
+
+  /**
+   * Where the signer picks the ids (`VenueAdapter.sentAs`), they are written before the action leaves:
+   * without an answer, they are all there is to find the orders again.
+   */
+  async #named(orders: readonly Order[], action: SignedVenueAction): Promise<readonly Order[]> {
+    const ids = this.#deps.venue.sentAs?.(action);
+    if (ids === undefined) return orders;
+    const named = orders.map((order, i) => ({ ...order, sentAs: ids[i] ?? null }));
+    await this.#deps.store.saveOrders(this.#ref, named);
+    return named;
   }
 
   /** Market, execution, pause and the risk engine; a refusal is recorded, not thrown. */

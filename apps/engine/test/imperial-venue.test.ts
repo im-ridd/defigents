@@ -62,7 +62,7 @@ class ImperialLike extends FakeVenue {
 function setup() {
   const venue = new ImperialLike();
   const h = harness(venue, IMPERIAL_VENUE);
-  const wallet = { ...REF, name: 'Trading', evmAddress: null, solanaAddress: SOLANA, paused: false };
+  const wallet = { ...REF, name: 'Trading', evmAddress: null, solanaAddress: SOLANA, archAddress: null, paused: false };
   h.store.wallets.set(REF.walletId, wallet);
   return {
     ...h,
@@ -236,6 +236,7 @@ describe('StopWatch with a trailing stop the venue moves (ADR 0058)', () => {
       name: 'Trading',
       evmAddress: SOLANA,
       solanaAddress: SOLANA,
+      archAddress: null,
       paused: false,
     });
     h.store.held = [{ ...HELD, market }];
@@ -280,7 +281,14 @@ describe('StopWatch with a trailing stop for a part of the position (2026-12-27,
     const h = harness(venue, HYPERLIQUID_VENUE);
     const trails = new TrailBoard();
     const watch = new StopWatch(h.deps, REF, trails);
-    h.store.wallets.set(REF.walletId, { ...REF, name: 'T', evmAddress: SOLANA, solanaAddress: null, paused: false });
+    h.store.wallets.set(REF.walletId, {
+      ...REF,
+      name: 'T',
+      evmAddress: SOLANA,
+      solanaAddress: null,
+      archAddress: null,
+      paused: false,
+    });
     const position = { ...HELD, market: MARKET_HERE, size: d('0.00175') };
     const holdSize = (size: string): void => {
       h.venue.state = { ...h.venue.state, positions: [{ ...position, size: d(size) }] };

@@ -7,10 +7,12 @@ import {
   NEVER_ARRIVED,
   OrderStateError,
   orphanedExits,
+  ownerOf,
   reconcile,
   stopsToTakeOff,
   type ArmedExit,
   type FundingPayment,
+  type OpenVenueOrder,
   type Order,
   type OrderEvent,
   type OurOrders,
@@ -20,7 +22,7 @@ import {
   type VenueFillRecord,
 } from '@defigents/core';
 import { scopeOf, tradingAccount, type TraderDeps } from './deps.ts';
-import type { StoredOrder, TradeEvent, WalletRef } from './store.ts';
+import type { SeenIds, StoredOrder, TradeEvent, WalletRef } from './store.ts';
 import { TrailBoard } from './trail-board.ts';
 
 /**
@@ -121,8 +123,21 @@ function foreignEvents(orders: readonly { venueOrderId: string; market: string }
 /** Our orders with the venue ids just learned. */
 function withIdsOf(ours: OurOrders, orders: Iterable<Order>): OurOrders {
   const byVenueId = new Map(ours.byVenueId);
-  for (const { id, venueOrderId } of orders) if (venueOrderId !== null) byVenueId.set(venueOrderId, id);
-  return { ids: ours.ids, byVenueId };
+  for (const { id, venueOrderId, sentAs } of orders) {
+    for (const known of [venueOrderId, sentAs]) if (known !== null) byVenueId.set(known, id);
+  }
+  return { ...ours, byVenueId };
+}
+
+const present = (ids: readonly (string | undefined)[]): string[] => ids.filter((id) => id !== undefined);
+
+function seenIn(open: readonly OpenVenueOrder[], fills: readonly VenueFillRecord[]): SeenIds {
+  const all = [...open, ...fills];
+  return {
+    ids: present(all.map((x) => x.orderId)),
+    venueOrderIds: present(all.flatMap((x) => [x.venueOrderId, x.sentAs])),
+    fillIds: fills.filter((f) => f.orderId === undefined && f.sentAs === undefined).map((f) => f.id),
+  };
 }
 
 /** The venue ids known to be of any order of ours but this one. */
@@ -172,18 +187,11 @@ export class Reconciler {
     const open = await venue.openOrders(trader.account);
     this.#trails.read(open);
     const fills = await venue.fills(trader.account, new Date(from.getTime() - FILLS_OVERLAP_MS));
-    const ours = await store.knownOrders(
-      this.#ref,
-      scope,
-      [...open, ...fills].flatMap((x) => (x.orderId === undefined ? [] : [x.orderId])),
-      [...open, ...fills].map((x) => x.venueOrderId),
-    );
+    const ours = await store.knownOrders(this.#ref, scope, seenIn(open, fills));
     const liveIds = new Set(live.map((o) => o.order.id));
     const named = fills.flatMap((f) => {
-      const id =
-        (f.orderId !== undefined && ours.ids.has(f.orderId) ? f.orderId : undefined) ??
-        ours.byVenueId.get(f.venueOrderId);
-      return id === undefined || liveIds.has(id) ? [] : [id];
+      const id = ownerOf(ours, f, f.id);
+      return id === null || liveIds.has(id) ? [] : [id];
     });
     const earlier = await store.ordersByIds(this.#ref, [...new Set(named)]);
     const { stableIds, exactSizes } = venue.features;
