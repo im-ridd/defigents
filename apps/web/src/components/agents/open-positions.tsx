@@ -1,50 +1,14 @@
 'use client';
 
-import Link from 'next/link';
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 import { Badge, Card, cn } from '@/components/ui.tsx';
-import { agentHref } from '@/lib/agents-view.ts';
 import { formatAmount, formatPrice, formatUsd } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
-import type { ExitMark, OpenRow, OpenTotals, WaitingRow } from '@/lib/open-perps.ts';
-import { useShowVenue } from '@/lib/perp-choice.ts';
+import type { ExitMark, OpenRow, OpenTotals, PerpPlace, WaitingRow } from '@/lib/open-perps.ts';
 import { signed, signedPercent, tone } from '@/lib/pnl.ts';
-import { VenueLogo } from './look.tsx';
+import { PerpRow } from './perp-row.tsx';
 
-/** A row that opens the wallet's page on its account there: the exchange, two lines, a figure on the right. */
-function PerpRow({
-  row,
-  title,
-  figure,
-  children,
-}: Readonly<{
-  row: Pick<OpenRow, 'wallet' | 'venue'>;
-  title: ReactNode;
-  figure: ReactNode;
-  children: ReactNode;
-}>): JSX.Element {
-  const show = useShowVenue();
-  return (
-    <li>
-      <Link
-        href={agentHref(row.wallet.id)}
-        onClick={() => {
-          show(row.venue.slug);
-        }}
-        className="flex items-center gap-3 py-3 hover:opacity-80"
-      >
-        <VenueLogo slug={row.venue.slug} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 font-medium text-zinc-100">{title}</span>
-          <span className="mt-0.5 block text-xs text-zinc-400 tabular-nums">{children}</span>
-        </span>
-        <span className="shrink-0 text-right tabular-nums">{figure}</span>
-      </Link>
-    </li>
-  );
-}
-
-const whereText = ({ wallet, venue }: Pick<OpenRow, 'wallet' | 'venue'>): string => `${wallet.name} · ${venue.name}`;
+const whereText = ({ wallet, venue }: PerpPlace): string => `${wallet.name} · ${venue.name}`;
 
 function exitText(label: string, exit: Exclude<ExitMark, 'none'>): string {
   return `${label} ${exit.price === null ? 'on' : formatPrice(exit.price)}`;

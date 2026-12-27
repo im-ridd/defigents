@@ -6,8 +6,8 @@ import type {
   PortfolioResponse,
   WithdrawalAddressView,
 } from '@defigents/api-contract';
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { Alert, Badge, Fold, SectionTitle, ShowMore } from '@/components/ui.tsx';
+import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { Alert, Badge, Fold, SectionTitle, ShowMore, Toggle } from '@/components/ui.tsx';
 import { destinationLabel, feeCoin, fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
@@ -124,8 +124,24 @@ function OperationList({
   );
 }
 
+const MOVEMENTS = [
+  { value: 'transfers', label: 'Transfers' },
+  { value: 'closed', label: 'Closed positions' },
+] as const;
+
+/** The latest movements of every wallet, folded: the transfers or the positions closed, one list at a time. */
+function Movements({ transfers, closed }: Readonly<{ transfers: ReactNode; closed: ReactNode }>): JSX.Element {
+  const [shown, setShown] = useState<(typeof MOVEMENTS)[number]['value']>('transfers');
+  return (
+    <Fold title="Latest movements" hint="What the managed wallets sent, and the positions they closed.">
+      <Toggle label="Movements" options={MOVEMENTS} value={shown} onChange={setShown} className="w-fit" />
+      <div>{shown === 'transfers' ? transfers : closed}</div>
+    </Fold>
+  );
+}
+
 /**
- * What the managed wallets sent, folded, or what one of them did, on its page: newest first, with its
+ * What the managed wallets sent, folded with the positions they closed, or what one of them did, on its page: newest first, with its
  * outcome and its transaction. Reads again while one is on its way.
  */
 export function AgentsLog({
@@ -133,6 +149,7 @@ export function AgentsLog({
   wallets,
   portfolio,
   walletId,
+  closed,
   onSettled,
 }: Readonly<{
   tenantId: string;
@@ -140,6 +157,8 @@ export function AgentsLog({
   portfolio: PortfolioResponse | undefined;
   /** Only the sends of this managed wallet. */
   walletId?: string | undefined;
+  /** The positions closed, beside the sends of every wallet: read once they are shown. */
+  closed?: ReactNode;
   /** An operation finished: balances changed. */
   onSettled: () => Promise<void>;
 }>): JSX.Element {
@@ -182,17 +201,7 @@ export function AgentsLog({
       ) : null}
     </>
   );
-  if (walletId === undefined) {
-    return (
-      <Fold
-        title="Latest movements"
-        count={operations?.length}
-        hint="What the managed wallets sent, with its transaction."
-      >
-        <div>{list}</div>
-      </Fold>
-    );
-  }
+  if (walletId === undefined) return <Movements transfers={list} closed={closed} />;
   // On a wallet's page the log sits in that page's card, in a tab of its own.
   return (
     <div>

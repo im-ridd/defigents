@@ -11,10 +11,14 @@ import { perpValue } from './wallet-value.ts';
  * to read: the exact ones are on each wallet's page.
  */
 
-/** An account of a wallet on an exchange, as last read. */
-export interface PerpRead {
+/** A wallet on an exchange. */
+export interface PerpPlace {
   readonly wallet: { readonly id: string; readonly name: string };
   readonly venue: PerpVenue;
+}
+
+/** An account of a wallet on an exchange, as last read. */
+export interface PerpRead extends PerpPlace {
   readonly account: VenueAccountResponse | undefined;
   /** Its last reading failed. */
   readonly failed: boolean;
@@ -22,9 +26,7 @@ export interface PerpRead {
   readonly orders: readonly TradeOrderView[] | undefined;
 }
 
-type Place = Pick<PerpRead, 'wallet' | 'venue'>;
-
-export interface OpenRow extends Place {
+export interface OpenRow extends PerpPlace {
   readonly key: string;
   readonly coin: string;
   readonly position: VenuePositionView;
@@ -40,7 +42,7 @@ export interface OpenRow extends Place {
 export type ExitMark = 'none' | { readonly price: string | null };
 
 /** An entry that waits for its price. */
-export interface WaitingRow extends Place {
+export interface WaitingRow extends PerpPlace {
   readonly key: string;
   readonly coin: string;
   readonly order: TradeOrderView;

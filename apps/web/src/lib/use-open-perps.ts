@@ -4,19 +4,11 @@ import type { ManagedWalletView, TradeOrdersResponse, VenueAccountResponse } fro
 import { useCallback, useMemo } from 'react';
 import { isFunded, type PerpRead } from './open-perps.ts';
 import { useApiDataList, type ApiRequest } from './use-api-data.ts';
+import { usePerpPlaces } from './use-perp-places.ts';
 import { usePoll } from './use-poll.ts';
-import { venueApi, type VenueApi } from './venue-api.ts';
-import { hasAccount, PERP_VENUES, type PerpVenue } from './venues.ts';
 
 /** As often as the pages of the exchanges that count the readings strictly. */
 const POLL_MS = 15_000;
-const VENUES: readonly PerpVenue[] = Object.values(PERP_VENUES);
-
-interface Place {
-  readonly wallet: ManagedWalletView;
-  readonly venue: PerpVenue;
-  readonly calls: VenueApi;
-}
 
 /**
  * The accounts of these wallets on every exchange, with their orders where there are funds. Those
@@ -27,19 +19,7 @@ export function useOpenPerps(
   wallets: readonly ManagedWalletView[],
   live: boolean,
 ): readonly PerpRead[] {
-  const places = useMemo(
-    () =>
-      wallets
-        .filter((w) => w.state === 'active')
-        .flatMap((wallet) =>
-          VENUES.filter((venue) => hasAccount(venue, wallet)).map((venue): Place => ({
-            wallet,
-            venue,
-            calls: venueApi(tenantId, wallet.id, venue.slug),
-          })),
-        ),
-    [tenantId, wallets],
-  );
+  const places = usePerpPlaces(tenantId, wallets);
   const accountRequests = useMemo(
     () =>
       places.map(({ calls }): ApiRequest<VenueAccountResponse> => ({

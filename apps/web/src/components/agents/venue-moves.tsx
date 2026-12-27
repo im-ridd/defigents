@@ -27,7 +27,7 @@ export function useAccountMoves({
   onError,
   onMoved,
 }: Readonly<{
-  calls: Pick<VenueApi, 'enableTrading' | 'disableTrading' | 'deposit' | 'withdraw'>;
+  calls: Pick<VenueApi, 'enableTrading' | 'deposit' | 'withdraw'>;
   reload: () => Promise<void>;
   onError: (message: string | null) => void;
   /** A deposit or a withdrawal was recorded. */
@@ -35,7 +35,6 @@ export function useAccountMoves({
 }>): {
   enabling: boolean;
   enable: () => void;
-  disable: () => Promise<void>;
   move: (kind: FundsMove, units: string) => Promise<void>;
 } {
   const [enabling, setEnabling] = useState(false);
@@ -51,21 +50,12 @@ export function useAccountMoves({
         setEnabling(false);
       });
   };
-  const disable = async (): Promise<void> => {
-    onError(null);
-    try {
-      await calls.disableTrading();
-      await reload();
-    } catch (failure) {
-      onError(errorMessage(failure));
-    }
-  };
   const move = async (kind: FundsMove, units: string): Promise<void> => {
     await withReauth(() => (kind === 'deposit' ? calls.deposit(units) : calls.withdraw(units)));
     onMoved();
     await reload();
   };
-  return { enabling, enable, disable, move };
+  return { enabling, enable, move };
 }
 
 /** Why the wallet or the account cannot pay this move (3-10g), or null. */

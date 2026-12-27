@@ -1,4 +1,5 @@
 import type { ClosedPositionCause, ClosedPositionView } from '@defigents/api-contract';
+import type { PerpPlace } from './open-perps.ts';
 
 /** How a closed position ended, in words (3-10e). */
 export const CAUSE_LABELS: Readonly<Record<ClosedPositionCause, string>> = {
@@ -45,4 +46,49 @@ export function heldFor(openedAt: string, closedAt: string): string {
   if (ms < HOUR_MS) return `${String(Math.floor(ms / MINUTE_MS))}m`;
   if (ms < DAY_MS) return twoUnits(Math.floor(ms / HOUR_MS), 'h', Math.floor((ms % HOUR_MS) / MINUTE_MS), 'm');
   return twoUnits(Math.floor(ms / DAY_MS), 'd', Math.floor((ms % DAY_MS) / HOUR_MS), 'h');
+}
+
+/** The positions a wallet closed on an exchange, as last read. */
+export interface ClosesRead extends PerpPlace {
+  /** The latest first; undefined until they are read. */
+  readonly positions: readonly ClosedPositionView[] | undefined;
+  /** The last reading failed. */
+  readonly failed: boolean;
+}
+
+export interface ClosedRow extends PerpPlace {
+  readonly key: string;
+  readonly position: ClosedPositionView;
+}
+
+export interface RecentCloses {
+  readonly rows: readonly ClosedRow[];
+  /** Some exchanges have not answered yet. */
+  readonly loading: boolean;
+  /** The exchanges that could not be read, by name. */
+  readonly missing: readonly string[];
+}
+
+/** How many still count as recent: the older ones are in the wallet's own history. */
+const RECENT = 20;
+
+/** What every wallet closed on every exchange, together, the latest first. */
+export function recentCloses(reads: readonly ClosesRead[]): RecentCloses {
+  const rows = reads
+    .flatMap(({ wallet, venue, positions = [] }) =>
+      positions.map((position): ClosedRow => ({
+        key: `${wallet.id}|${venue.slug}|${position.market}|${position.closedAt}`,
+        wallet,
+        venue,
+        position,
+      })),
+    )
+    .toSorted((a, b) => Date.parse(b.position.closedAt) - Date.parse(a.position.closedAt))
+    .slice(0, RECENT);
+  const unread = reads.filter((r) => r.positions === undefined);
+  return {
+    rows,
+    loading: unread.some((r) => !r.failed),
+    missing: [...new Set(unread.filter((r) => r.failed).map((r) => r.venue.name))],
+  };
 }

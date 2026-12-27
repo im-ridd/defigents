@@ -82,6 +82,8 @@ Vale per Hyperliquid, Pacifica e Imperial. Per i bot resta quello del motore.
 - **Rilascio:** il signer non cambia, non va sbloccato.
 - **Finito quando** l'utente ha chiuso metà di una posizione vera, messo un take profit su una parte e aggiunto a una posizione.
 - **Esito, 2026-12-27:** tutto riuscito con ordini veri. Resta da vedere scattare un'uscita su una parte.
+- **Dopo la prova, chiesto dall'utente:** tolto il pulsante *Trading key / Disable* da Imperial, come sugli altri DEX; nella Overview di Agents
+  *Latest movements* mostra anche le ultime venti posizioni chiuse di tutti i wallet e DEX.
 
 ### 9-5 — Arch senza soldi (fatto il 2026-12-27, per la parte possibile)
 **La rete di prova dei perp di Arch è spenta**, quindi il giro con dollari finti non si può fare. Al suo posto, come per Imperial, controlli

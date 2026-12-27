@@ -19,6 +19,7 @@ import { AgentAvatar } from './look.tsx';
 import { OpenPositions } from './open-positions.tsx';
 import { SignerNotice } from './parts.tsx';
 import { PausedNotice } from './pause-all.tsx';
+import { RecentCloses } from './recent-closes.tsx';
 import { DayChange } from './values.tsx';
 
 /** The day of the bots that trade real funds; the paper ones are only counted. Opens the Bots tab. */
@@ -149,7 +150,7 @@ function LiveBots({ bots }: Readonly<{ bots: readonly BotView[] }>): JSX.Element
 /**
  * The Overview tab of Agents, where the real money is: the value of the managed wallets (outside
  * the total of the home), what is open on the exchanges, the live bots, each wallet and the latest
- * movements. Pausing or closing everything is on the Wallets tab.
+ * movements, the positions closed among them. Pausing or closing everything is on the Wallets tab.
  */
 export function AgentsOverview({
   tenantId,
@@ -207,7 +208,15 @@ export function AgentsOverview({
         canManage={status.canManage}
         onWallets={onWallets}
       />
-      <AgentsLog tenantId={tenantId} wallets={wallets} portfolio={portfolio} onSettled={onChanged} />
+      <AgentsLog
+        tenantId={tenantId}
+        wallets={wallets}
+        portfolio={portfolio}
+        closed={
+          <RecentCloses tenantId={tenantId} wallets={wallets} money={money} openPositions={totals.known?.positions} />
+        }
+        onSettled={onChanged}
+      />
     </div>
   );
 }

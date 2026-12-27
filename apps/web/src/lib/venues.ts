@@ -39,8 +39,6 @@ export interface PerpVenue {
   readonly exitsGrow: boolean;
   /** How an order at market is filled there, in half a sentence. */
   readonly marketOrders: string;
-  /** Its trading key can be taken away again. */
-  readonly keyRemovable: boolean;
   /** What it keeps of a withdrawal, in USDC. */
   readonly withdrawalFee: string;
   /** How long it usually takes to credit a deposit the chain confirmed, and to pay a withdrawal it accepted; null: not known. */
@@ -69,7 +67,6 @@ export const PERP_VENUES = {
     leveragePerOrder: false,
     exitsGrow: false,
     marketOrders: "fills at the book's best prices, near the mark",
-    keyRemovable: false,
     withdrawalFee: '1',
     depositTime: 'about a minute',
     // 59 withdrawals of 2026, measured on Arbitrum: half within 4 minutes and a half, nine in ten within 6 and a half.
@@ -94,7 +91,6 @@ export const PERP_VENUES = {
     leveragePerOrder: false,
     exitsGrow: false,
     marketOrders: "fills at the book's best prices, near the mark",
-    keyRemovable: false,
     withdrawalFee: '1',
     depositTime: null,
     withdrawalTime: null,
@@ -118,7 +114,6 @@ export const PERP_VENUES = {
     leveragePerOrder: true,
     exitsGrow: true,
     marketOrders: 'goes to the best of the exchanges behind Imperial and may take up to a minute',
-    keyRemovable: true,
     withdrawalFee: '0',
     depositTime: 'a few seconds',
     withdrawalTime: 'a few seconds',

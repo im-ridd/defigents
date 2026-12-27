@@ -29,7 +29,7 @@ import { GLASS } from './look.tsx';
 import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ExitsSheet, type ExitActions } from './exits-sheet.tsx';
 import { OrdersList, type OrderActions } from './orders-list.tsx';
-import { AccountFigures, blockOf, PerpActions, TradingKeyLine, VenueTitle, type Move } from './perp-account.tsx';
+import { AccountFigures, blockOf, PerpActions, VenueTitle, type Move } from './perp-account.tsx';
 import { PerpHistory } from './perp-history.tsx';
 import { PositionCard, type PositionActions } from './position-card.tsx';
 import { TradeSheet, type LoadCandles } from './trade.tsx';
@@ -299,7 +299,6 @@ function PerpCard({
   orders,
   emergency,
   canReduce,
-  onDisable,
   positionActions,
   orderActions,
 }: Readonly<{
@@ -313,8 +312,6 @@ function PerpCard({
   emergency: Emergency;
   /** Closing, setting exits, moving and cancelling orders are allowed (also while paused). */
   canReduce: boolean;
-  /** Takes the trading key away. */
-  onDisable: () => Promise<void>;
   positionActions: PositionActions;
   orderActions: OrderActions;
 }>): JSX.Element {
@@ -332,9 +329,6 @@ function PerpCard({
       {data ? <AccountFigures venue={venue} account={data} /> : null}
       {trading ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
       {data ? <FundsGuide venue={venue} account={data} walletName={walletName} /> : null}
-      {data && trading && canReduce && venue.keyRemovable ? (
-        <TradingKeyLine account={data} onDisable={onDisable} />
-      ) : null}
       <PerpTabs
         calls={calls}
         account={data}
@@ -392,7 +386,7 @@ export function PerpSection({
   /** The market of the position whose take profits and stops are shown. */
   const [exitsMarket, setExitsMarket] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { enabling, enable, disable, move } = useAccountMoves({
+  const { enabling, enable, move } = useAccountMoves({
     calls,
     reload,
     onError: setError,
@@ -492,7 +486,6 @@ export function PerpSection({
         orders={orders.orders}
         emergency={emergency}
         canReduce={canReduce}
-        onDisable={disable}
         positionActions={{ close: closePosition, exits: openExits, limits: venue.bookLimits }}
         orderActions={orderActions}
       />

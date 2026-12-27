@@ -29,7 +29,8 @@ Le prove del 2026-12-26 hanno cambiato due cose che credevamo:
 - Mai nel database, nei log, in Valkey o nelle risposte dell'API. Le pagine usano le letture pubbliche di Imperial e della rete.
 - Si chiede quando parte un ordine: il permesso del signer per quell'ordine contiene la firma d'accesso. Si revoca dopo 15 minuti senza
   ordini, anche con posizioni aperte, dopo 12 ore al massimo e allo spegnimento del motore. L'ordine seguente ne chiede uno nuovo.
-- *Disable* cancella la chiave delegata con una transazione del wallet. Si può fare solo senza posizioni né ordini aperti.
+- *Disable* cancella la chiave delegata con una transazione del wallet. Si può fare solo senza posizioni né ordini aperti. Dal 2026-12-27 il
+  pulsante non c'è più nell'app (l'utente: come sugli altri DEX); resta la chiamata dell'API, per le emergenze.
 
 ### 3. Il signer dà il permesso, ma non può imporlo
 Prima di ogni ordine il motore chiede il permesso al signer, che applica mandati, tetti e pausa e lo registra, come sugli altri DEX. Questo

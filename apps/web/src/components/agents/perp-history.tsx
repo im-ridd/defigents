@@ -1,13 +1,14 @@
 'use client';
 
 import type { ClosedPositionView, TradeHistoryResponse } from '@defigents/api-contract';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { Alert, Badge, cn, ShowMore } from '@/components/ui.tsx';
 import { formatAmount, formatDateTime, formatPrice, formatUsd, formatUsdFine } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { CAUSE_LABELS, closedRoe, heldFor } from '@/lib/perp-history.ts';
 import { coinOf } from '@/lib/trade.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
+import { useReloadOnChange } from '@/lib/use-reload-on-change.ts';
 import type { VenueApi } from '@/lib/venue-api.ts';
 
 /** Closed positions shown before "Show more". */
@@ -99,13 +100,7 @@ export function PerpHistory({
 }: Readonly<{ calls: VenueApi; openPositions: number | undefined }>): JSX.Element {
   const history = useApiData(calls.history, calls.key('history'));
   const [all, setAll] = useState(false);
-  const reload = history.reload;
-  const seen = useRef(openPositions);
-  useEffect(() => {
-    if (openPositions === seen.current) return;
-    seen.current = openPositions;
-    void reload();
-  }, [openPositions, reload]);
+  useReloadOnChange(openPositions, history.reload);
   if (history.error !== undefined && !history.data) return <Alert tone="error">{errorMessage(history.error)}</Alert>;
   if (!history.data) return <p className="text-sm text-zinc-500">Loading…</p>;
   const { positions, totals } = history.data;
