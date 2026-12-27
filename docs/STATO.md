@@ -314,7 +314,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ## Cosa resta da fare
 
 **Le prove che toccano all'utente stanno tutte in [prove-da-fare.md](prove-da-fare.md)**, con le voci da spuntare. **Prossimo lavoro:** Arch
-nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, conto e denaro, è scritto e va messo in produzione e provato; poi gli ordini, 9-6b. Referral e commissioni nostre sui DEX: [ricerca 13](research/13-referral-e-builder-code.md).
+nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, conto e denaro, è in produzione dal 2026-12-27 (20:40 UTC); *Enable* riuscito, manca il giro con 20 USDC; poi gli ordini, 9-6b. Referral e commissioni nostre sui DEX: [ricerca 13](research/13-referral-e-builder-code.md).
 
 ### Scadenze
 - **SM-3 — test in avanti:** prima misura fatta il 2026-12-23: i trader scelti per risultati recenti e la lista di
@@ -423,8 +423,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    il tetto di 20 USDC e con chiusure in parte e aggiunte, è in produzione dal 2026-12-27 (16:57 UTC) e provata lo stesso giorno con ordini veri. La 9-5 è fatta
    il 2026-12-27 per la parte possibile: la rete di prova dei perp di Arch è spenta, quindi firme, transazioni e ricerca degli ordini sono
    state controllate su dati pubblici veri, e tornano. La 9-6, Arch nell'app, ha il suo [ADR 0060](adr/0060-arch-nell-app.md), accettato
-   il 2026-12-27: il codice della 9-6a, conto e denaro senza ordini, è fatto lo stesso giorno (migrazioni 0159-0160, signer da sbloccare dopo il
-   deploy). Restano la prova dell'utente con 20 USDC e la 9-6b, gli ordini.
+   il 2026-12-27: la 9-6a, conto e denaro senza ordini, è in produzione dallo stesso giorno (20:40 UTC, migrazioni 0159-0160). *Enable*
+   è riuscito al primo colpo e Arch ha dato l'ARCH. Restano la prova dell'utente con 20 USDC e la 9-6b, gli ordini.
    **Agents 10**, Ichimoku su molte monete ([piano](piani/fase-agents-10.md), confermato il 2026-12-27,
    [ADR 0059](adr/0059-ichimoku-su-molte-monete.md)): la 10-1, regole e job, e la 10-2, avvio, pagina e lista nel Lab, sono in
    produzione dal 2026-12-27 e avviata dall'utente alle 13:33 UTC. La prima notte (28 dicembre, 00:08 UTC) si controlla nel diario,

@@ -144,9 +144,9 @@ Script in `spikes/execution/src/perp/arch-*.mjs`, senza soldi:
 - **Uscita dal ponte:** i 2 prelievi trovati fra le ultime 200 transazioni, riscritti dal nostro codice, sono uguali.
 - **Primo versamento di un conto pubblico:** ha aperto lui il conto di trading, e ha pagato il ponte.
 - Dalla frase di prova dello standard BIP-86 esce la chiave attesa.
+- **In produzione, 2026-12-27:** il ponte risponde al VPS, e il distributore ha dato 0,001 ARCH al primo wallet dell'app (ne bastano 0,00003).
 
-**Non verificato:** un ordine eseguito e uno stop che scatta; un deposito e un prelievo nostri; se il distributore dà l'ARCH a un
-wallet che non passa dalla loro app; il ponte interrogato dal VPS; che un wallet Bitcoin ritrovi davvero il conto nell'app di Arch; se l'Italia è
+**Non verificato:** un ordine eseguito e uno stop che scatta; un deposito e un prelievo nostri; che un wallet Bitcoin ritrovi davvero il conto nell'app di Arch; se l'Italia è
 fra i Paesi esclusi, perché le condizioni d'uso non sono pubblicate.
 
 ## Quando rivederla

@@ -17,9 +17,9 @@ lo si dice in chat, senza riprovare più volte.
 - [ ] **Pacifica: un prelievo** verso il wallet. Non è mai stato fatto.
 - [ ] Facoltativo: *stop a pareggio* e *chiusura a un'ora*, finora mai arrivati a scattare.
 
-## 2b. Arch: entrare e uscire (dopo il deploy della 9-6a e lo sblocco del signer)
+## 2b. Arch: entrare e uscire
 Un wallet creato nell'app con la frase, pagina del wallet → *Perp* → *Arch*.
-- [ ] **Enable.** Se dopo un minuto manca ancora l'ARCH, premere una volta *Ask Arch again*; se non arriva, fermarsi e dirlo.
+- [x] **Enable:** fatto il 2026-12-27. Conto salvato, e Arch ha mandato 0,001 ARCH da solo, più di quanto serve per prelevare.
 - [ ] **Versare 20 USDC** su Base o Arbitrum all'indirizzo mostrato, da un'app esterna: da un wallet dell'app servono 24 ore di attesa.
 - [ ] **Prelevare 10 USDC** verso il wallet stesso: ne devono arrivare 9,90. I 10 che restano servono per la prova degli ordini.
 - [ ] Facoltativo, dal giorno dopo: un prelievo verso un indirizzo della rubrica.
