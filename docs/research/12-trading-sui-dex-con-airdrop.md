@@ -121,6 +121,8 @@ ordini con dollari finti: ho controllato firme e transazioni contro dati pubblic
 - **Niente trailing del DEX:** lo fa il motore, spostando lo stop. Cancellare il vecchio e mettere il nuovo sta in una sola richiesta.
 - **Un prelievo lo firmano in due**, wallet e Arch. Se Arch non risponde c'è un'uscita dalla chain, senza di loro. Sulla rete di prova si
   aspetta un'ora; sulla rete vera l'attesa impostata è zero e non so se voglia dire subito.
+- **Depositare e fare trading non costa ARCH:** il primo versamento dal ponte apre anche il conto di trading, e paga il ponte. Serve solo per
+  prelevare (`arch-bridge.mjs`).
 - **Le commissioni della rete le copre Arch:** l'app chiede da sola un po' di ARCH per ogni wallet nuovo. Nei 14 conti guardati c'è sempre, da
   0,0001 a 0,001 ARCH, abbastanza per 20 o 200 operazioni. Da vedere se lo dà anche a un wallet che non passa dalla loro app.
 - **Prelevare verso un'altra rete sono due passi:** da Trading al wallet su Arch, poi il ponte paga USDC sulla rete scelta e trattiene il suo

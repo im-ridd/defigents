@@ -313,8 +313,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 
 ## Cosa resta da fare
 
-**Le prove che toccano all'utente stanno tutte in [prove-da-fare.md](prove-da-fare.md)**, con le voci da spuntare. **Prossimo lavoro:** decidere
-se portare Arch nell'app, la 9-6 ([piano](piani/fase-agents-9.md)). Referral e commissioni nostre sui DEX: [ricerca 13](research/13-referral-e-builder-code.md).
+**Le prove che toccano all'utente stanno tutte in [prove-da-fare.md](prove-da-fare.md)**, con le voci da spuntare. **Prossimo lavoro:** Arch
+nell'app, la 9-6: l'[ADR 0060](adr/0060-arch-nell-app.md) aspetta il via dell'utente. Referral e commissioni nostre sui DEX: [ricerca 13](research/13-referral-e-builder-code.md).
 
 ### Scadenze
 - **SM-3 — test in avanti:** prima misura fatta il 2026-12-23: i trader scelti per risultati recenti e la lista di
@@ -422,7 +422,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    rilascio: la riga di versamenti e prelievi non resta più in attesa a soldi arrivati ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md)). La 9-4c, Imperial senza
    il tetto di 20 USDC e con chiusure in parte e aggiunte, è in produzione dal 2026-12-27 (16:57 UTC) e provata lo stesso giorno con ordini veri. La 9-5 è fatta
    il 2026-12-27 per la parte possibile: la rete di prova dei perp di Arch è spenta, quindi firme, transazioni e ricerca degli ordini sono
-   state controllate su dati pubblici veri, e tornano. La 9-6, Arch nell'app, aspetta la conferma dell'utente.
+   state controllate su dati pubblici veri, e tornano. La 9-6, Arch nell'app, ha il suo [ADR 0060](adr/0060-arch-nell-app.md), che
+   aspetta il via dell'utente.
    **Agents 10**, Ichimoku su molte monete ([piano](piani/fase-agents-10.md), confermato il 2026-12-27,
    [ADR 0059](adr/0059-ichimoku-su-molte-monete.md)): la 10-1, regole e job, e la 10-2, avvio, pagina e lista nel Lab, sono in
    produzione dal 2026-12-27 e avviata dall'utente alle 13:33 UTC. La prima notte (28 dicembre, 00:08 UTC) si controlla nel diario,

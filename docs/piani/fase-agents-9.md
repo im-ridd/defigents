@@ -94,7 +94,8 @@ controllare torna.** Risultati nella [ricerca 12](../research/12-trading-sui-dex
 tre errori che la documentazione non faceva prevedere.
 
 ### 9-6 — Arch nell'app (da confermare)
-Prima un ADR: tipo di indirizzo, che cosa può firmare il signer, come il wallet si procura l'ARCH per le commissioni.
+**L'ADR è scritto e aspetta il via dell'utente:** [0060](../adr/0060-arch-nell-app.md), con i tre blocchi: conto e denaro, ordini, correzioni dopo i
+primi ordini veri.
 Un terzo tipo di indirizzo nei wallet, il deposito in USDC dal ponte di Arch, gli ordini. **Nessun limite al denaro sul conto** (l'utente,
 2026-12-26: tiene già circa 100 dollari per DEX). La pagina del deposito dice il rischio qui sotto.
 
