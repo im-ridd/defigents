@@ -4,6 +4,7 @@ import { telegramMember, type TelegramMember } from '@defigents/db/testing/teleg
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PostgresVenueMoveStore } from '../src/venue-move-store.ts';
+import { PostgresVenueValueStore } from '../src/venue-value-store.ts';
 
 const ARBITRUM = 'eip155:42161';
 const USDC = `${ARBITRUM}/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831`;
@@ -185,6 +186,40 @@ describe('PostgresVenueMoveStore', () => {
     expect(await row(operationId)).toMatchObject({ txHash: '0xdeposit', finishedAt: SENT, arrivedAt: later(70) });
     const claimed = (await store.awaiting({ tenantId, operationId: other }))?.claimed;
     expect(claimed).toEqual(new Set([later(70).toISOString()]));
+  });
+
+  it('gives a move with Arch the account the wallet has there, and ends it without a transaction', async () => {
+    const venue = { venue: 'venue:arch', destination: account };
+    const early = await operation(venue);
+    // Not enabled there: there is no account to look at.
+    expect(await store.awaiting({ tenantId, operationId: early })).toBeUndefined();
+    const address = 'ab'.repeat(32);
+    await withTenant(handle.db, { tenantId }, (tx) =>
+      tx.insert(schema.archAccounts).values({
+        tenantId,
+        walletId,
+        address,
+        evmDepositAddress: `0x${'1'.repeat(40)}`,
+        solanaDepositAddress: 'So11111111111111111111111111111111111111112',
+      }),
+    );
+    expect(await new PostgresVenueValueStore(handle.db).archAddress({ tenantId, managedWalletId: walletId })).toBe(
+      address,
+    );
+    const ref = { tenantId, operationId: early };
+    const move = await store.awaiting(ref);
+    expect(move).toMatchObject({ venue: 'venue:arch', account: address, readers: [readerId], arrival: undefined });
+    if (!move) throw new Error('not awaited');
+    await store.arrived(ref, move, { key: early, at: later(90), amount: 24_900_000n });
+    expect(await row(early)).toMatchObject({ status: 'confirmed', txHash: null, arrivedAt: later(90) });
+
+    const given = { tenantId, operationId: await operation(venue) };
+    await member.told();
+    await store.returned(given, 'The bridge gave it back');
+    await store.returned(given, 'again');
+    expect(await row(given.operationId)).toMatchObject({ status: 'failed', error: 'The bridge gave it back' });
+    expect(await store.awaiting(given)).toBeUndefined();
+    expect((await member.told()).map((t) => t.data)).toMatchObject([{ stage: 'returned', venue: 'Arch' }]);
   });
 
   it('tells the members when a move arrives, with what arrived, and once when it is late', async () => {

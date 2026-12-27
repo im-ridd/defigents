@@ -49,7 +49,7 @@ export function depositable(
  */
 export function depositProblem(
   units: bigint,
-  deposit: NonNullable<VenueAccountResponse['deposit']>,
+  deposit: Pick<NonNullable<VenueAccountResponse['deposit']>, 'chain' | 'asset' | 'decimals'>,
   chainName: string,
   holdings: Holdings | undefined,
 ): string | null {

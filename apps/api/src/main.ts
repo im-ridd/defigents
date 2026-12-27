@@ -24,6 +24,7 @@ import { startPeriodic } from './periodic.ts';
 import { QueueTransferNetwork } from './agents/transfer-network.ts';
 import { QueueWalletLooker } from './agents/live-wallets.ts';
 import { QueueSwapQuoter } from './agents/swap-quoter.ts';
+import { QueueArchGateway } from './agents/arch-gateway.ts';
 import { QueueVenueGateway } from './agents/venue-gateway.ts';
 import { buildApp } from './app.ts';
 import { MemoryFlowStore, type FlowStore } from './auth/flows.ts';
@@ -102,6 +103,7 @@ function openQueues(redis: Redis) {
   const agentsEvents = new QueueEvents(AGENTS_QUEUE, { connection: redis.duplicate({ maxRetriesPerRequest: null }) });
   const transferNetwork = new QueueTransferNetwork(agentsQueue, agentsEvents);
   const venueGateway = new QueueVenueGateway(agentsQueue, agentsEvents);
+  const archGateway = new QueueArchGateway(agentsQueue, agentsEvents);
   const swapQuoter = new QueueSwapQuoter(agentsQueue, agentsEvents);
   const walletLooker = new QueueWalletLooker(agentsQueue, agentsEvents);
   const close = async (): Promise<void> => {
@@ -130,6 +132,7 @@ function openQueues(redis: Redis) {
     airdropPointsKickoff,
     transferNetwork,
     venueGateway,
+    archGateway,
     swapQuoter,
     walletLooker,
     close,
@@ -172,6 +175,7 @@ async function main(): Promise<void> {
           airdropPointsKickoff: queues.airdropPointsKickoff,
           transferNetwork: queues.transferNetwork,
           venueGateway: queues.venueGateway,
+          archGateway: queues.archGateway,
           swapQuoter: queues.swapQuoter,
           walletLooker: queues.walletLooker,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),

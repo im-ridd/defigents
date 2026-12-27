@@ -1,4 +1,4 @@
-import { TransferRefusedError, type VenueSignature } from '@defigents/core';
+import { TransferRefusedError, type ArchTransaction, type VenueSignature } from '@defigents/core';
 import { z } from 'zod';
 import {
   DestinationNotAllowedError,
@@ -33,6 +33,20 @@ export interface WalletRef {
 export interface SignerAddresses {
   evm?: string | undefined;
   solana?: string | undefined;
+}
+
+/** What a transaction of the wallet on Arch's chain does (ADR 0060); amounts and counters in whole numbers. */
+export type ArchTransactionTerms =
+  | { kind: 'open-ausd-account' }
+  /** From the trading account to the wallet on Arch; the exchange signs it, too. */
+  | { kind: 'from-trading'; amount: string; sequence: string; operator: string }
+  /** From the wallet on Arch to another network; null pays the wallet itself there. */
+  | { kind: 'bridge-out'; amount: string; routeId: number; destination: string | null; nonce: string };
+
+export interface SignedArchTransaction {
+  transaction: ArchTransaction;
+  /** Who is paid on the other network, as the signer wrote it; null for a step inside Arch. */
+  recipient: string | null;
 }
 
 export interface SignerCreatedWallet {
@@ -129,6 +143,12 @@ export interface Signer {
    * to the wallet, or the key that may trade for it. Built by the worker, read again by the signer.
    */
   signVenueCall(ref: VenueRef, kind: 'withdraw' | 'trading-key', transaction: string): Promise<SignedVenueTransaction>;
+  /** The wallet's account on Arch; undefined for a wallet without a recovery phrase. */
+  archAddress(ref: WalletRef): Promise<string | undefined>;
+  /** The sign-in of Arch's bridge, whose text the signer writes itself. */
+  signArchAccess(ref: WalletRef, nonce: string, issuedAt: number): Promise<{ address: string; signature: string }>;
+  /** A transaction on Arch's chain, written and signed by the signer; the block is good for a few seconds. */
+  signArchTransaction(ref: WalletRef, blockhash: string, terms: ArchTransactionTerms): Promise<SignedArchTransaction>;
 }
 
 /** The signer answered something this client does not expect: a bug or a wrong token, never the user's fault. */
@@ -153,6 +173,9 @@ export const noSigner: Signer = {
   signVenueClassTransfer: () => Promise.reject(notConfigured()),
   signVenueDeposit: () => Promise.reject(notConfigured()),
   signVenueCall: () => Promise.reject(notConfigured()),
+  archAddress: () => Promise.reject(notConfigured()),
+  signArchAccess: () => Promise.reject(notConfigured()),
+  signArchTransaction: () => Promise.reject(notConfigured()),
 };
 
 function notConfigured(): SignerUnavailableError {
@@ -187,6 +210,28 @@ const signedVenueTransaction = z.object({
 });
 /** A trading key's address: EVM in lowercase, or Solana's base58. */
 const keyAddress = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/);
+
+const hex32 = z.string().regex(/^[0-9a-f]{64}$/);
+const archSignature = z.string().regex(/^[0-9a-f]{128}$/);
+const signedArchTransaction = z.object({
+  transaction: z.object({
+    version: z.literal(0),
+    signatures: z.array(archSignature).length(1),
+    message: z.object({
+      header: z.object({
+        num_required_signatures: z.number().int(),
+        num_readonly_signed_accounts: z.number().int(),
+        num_readonly_unsigned_accounts: z.number().int(),
+      }),
+      account_keys: z.array(hex32),
+      recent_blockhash: hex32,
+      instructions: z.array(
+        z.object({ program_id_index: z.number().int(), accounts: z.array(z.number().int()), data: z.string() }),
+      ),
+    }),
+  }),
+  recipient: z.string().nullable(),
+});
 
 /** Platform operations derive Argon2id keys (about a second each) and may re-seal every wallet key. */
 const PLATFORM_TIMEOUT_MS = 60_000;
@@ -389,6 +434,34 @@ export class HttpSigner implements Signer {
 
   signVenueCall(ref: VenueRef, kind: 'withdraw' | 'trading-key', transaction: string): Promise<SignedVenueTransaction> {
     return this.#call('/sign/venue-call', { ...ref, kind, transaction }, WALLET_TIMEOUT_MS, signedVenueTransaction);
+  }
+
+  async archAddress(ref: WalletRef): Promise<string | undefined> {
+    const answer = await this.#call(
+      '/wallets/addresses',
+      ref,
+      WALLET_TIMEOUT_MS,
+      z.object({ addresses: z.object({ arch: hex32.optional() }) }),
+    );
+    return answer.addresses.arch;
+  }
+
+  signArchAccess(ref: WalletRef, nonce: string, issuedAt: number): Promise<{ address: string; signature: string }> {
+    return this.#call(
+      '/sign/arch-access',
+      { ...ref, nonce, issuedAt },
+      WALLET_TIMEOUT_MS,
+      z.object({ address: hex32, signature: archSignature }),
+    );
+  }
+
+  signArchTransaction(ref: WalletRef, blockhash: string, terms: ArchTransactionTerms): Promise<SignedArchTransaction> {
+    return this.#call(
+      '/sign/arch-transaction',
+      { ...ref, blockhash, ...terms },
+      WALLET_TIMEOUT_MS,
+      signedArchTransaction,
+    );
   }
 
   async #call<S extends z.ZodType>(

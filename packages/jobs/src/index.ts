@@ -357,6 +357,8 @@ export const AGENTS_JOB = {
   chainTransactionStatus: 'chain-transaction-status',
   /** Agents 3-10i: a swap of the workspace changed its balances: its wallets are read again now. */
   balancesChanged: 'balances-changed',
+  /** Agents 9-6a: the money of a managed wallet on Arch, one step at a time (`archStepData`). */
+  archStep: 'arch-step',
   /** A managed wallet in view: what it holds on chain now, and prices of a minute ago (ADR 0052). */
   lookAtWallet: 'look-at-wallet',
 } as const;
@@ -432,8 +434,8 @@ const venueTarget = z.object({
   venue: z.string().min(3).max(64),
   network: z.enum(['mainnet', 'testnet']),
 });
-/** A wallet's account on a venue: its EVM address in lowercase, or its Solana one. */
-const venueAccount = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/);
+/** A wallet's account on a venue: its EVM address in lowercase, its Solana one, or its key on Arch in hex. */
+const venueAccount = z.string().regex(/^(?:0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44}|[0-9a-f]{64})$/);
 /** `r`, `s`, `v` (Hyperliquid) or 64 bytes in base58 (Pacifica). */
 const venueSignature = z.union([
   z.object({
@@ -490,6 +492,82 @@ export const prepareVenueMoveData = venueTarget.extend({
   ]),
 });
 export type PrepareVenueMoveData = z.infer<typeof prepareVenueMoveData>;
+
+const archKey = z.string().regex(/^[0-9a-f]{64}$/);
+const byteIndex = z.number().int().min(0).max(255);
+
+/** As the signer returned it; the worker sends it unchanged. */
+const archTransaction = z.object({
+  version: z.literal(0),
+  signatures: z
+    .array(z.string().regex(/^[0-9a-f]{128}$/))
+    .max(4)
+    .readonly(),
+  message: z.object({
+    header: z.object({
+      num_required_signatures: byteIndex,
+      num_readonly_signed_accounts: byteIndex,
+      num_readonly_unsigned_accounts: byteIndex,
+    }),
+    account_keys: z.array(archKey).max(64).readonly(),
+    recent_blockhash: archKey,
+    instructions: z
+      .array(
+        z.object({
+          program_id_index: byteIndex,
+          accounts: z.array(byteIndex).max(64).readonly(),
+          data: z.string().regex(/^(?:[0-9a-f]{2}){0,1024}$/),
+        }),
+      )
+      .max(4)
+      .readonly(),
+  }),
+});
+
+/** A step with Arch's exchange, chain or bridge (Agents 9-6a, ADR 0060), while the user waits. */
+export const archStepData = z.discriminatedUnion('step', [
+  z.object({ step: z.literal('read'), account: archKey }),
+  z.object({ step: z.literal('challenge'), account: archKey }),
+  z.object({
+    step: z.literal('deposit-addresses'),
+    token: z.string().min(1).max(4096),
+    signature: z.string().regex(/^[0-9a-f]{128}$/),
+  }),
+  z.object({ step: z.literal('claim-gas'), account: archKey }),
+  z.object({ step: z.literal('facts') }),
+  z.object({ step: z.literal('send'), transaction: archTransaction, via: z.enum(['chain', 'exchange']) }),
+]);
+export type ArchStepData = z.infer<typeof archStepData>;
+
+/** `refused`: Arch said no, with its reason; an outage fails the job instead. */
+export const archStepResult = z.discriminatedUnion('step', [
+  z.object({
+    step: z.literal('read'),
+    withdrawable: baseUnits,
+    inWallet: baseUnits,
+    gas: baseUnits,
+    holdsAusd: z.boolean(),
+    sequence: baseUnits,
+    maker: z.object({ capital: exactDecimal, exposure: exactDecimal }),
+    bridge: z.object({ deposits: z.boolean(), withdrawals: z.boolean() }),
+  }),
+  z.object({
+    step: z.literal('challenge'),
+    token: z.string(),
+    nonce: archKey,
+    issuedAt: z.number().int().positive(),
+  }),
+  z.object({
+    step: z.literal('deposit-addresses'),
+    eip155: z.string().regex(/^0x[0-9a-f]{40}$/),
+    solana: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/),
+  }),
+  z.object({ step: z.literal('claim-gas'), outcome: z.enum(['sent', 'already-given', 'refused']) }),
+  z.object({ step: z.literal('facts'), blockhash: archKey, operator: archKey }),
+  z.object({ step: z.literal('send'), outcome: z.enum(['done', 'sent']) }),
+  z.object({ step: z.literal('refused'), message: z.string().max(300) }),
+]);
+export type ArchStepResult = z.infer<typeof archStepResult>;
 
 export const readVenueMarketsData = venueTarget;
 export type ReadVenueMarketsData = z.infer<typeof readVenueMarketsData>;

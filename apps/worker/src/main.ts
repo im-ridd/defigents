@@ -140,7 +140,15 @@ function venueValuesOf(
   const served = accounts.filter((a) => a.network === network);
   if (served.length === 0) throw new Error(`no venue account adapter on ${network}`);
   const deps = { store, clock: systemClock };
-  return { record: (wallet) => recordVenueValues(wallet, served, deps) };
+  return {
+    record: async (wallet) => {
+      await recordVenueValues(wallet, served, deps);
+      // Its key on Arch is not an address of a chain we read: its account follows the EVM one (ADR 0060).
+      if (wallet.namespace !== 'eip155') return;
+      const address = await store.archAddress(wallet);
+      if (address !== undefined) await recordVenueValues({ ...wallet, namespace: 'arch', address }, served, deps);
+    },
+  };
 }
 
 /** The strategies' market history in the database (Agents 4-4): candles and the `funding` series. */
@@ -269,6 +277,7 @@ async function main(): Promise<void> {
       venues: services.venues,
       venueCandles: services.venueCandles,
       venueCalls: services.venueCalls,
+      arch: services.arch,
       swaps: { routes: services.swapRoutes, calls: services.calls, now: () => new Date() },
       liveWallets,
       store: new PostgresOperationStore(database.db),

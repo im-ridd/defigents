@@ -50,6 +50,9 @@ import { AgentsService } from './agents/agents-service.ts';
 import { noSigner, type Signer } from './agents/signer-client.ts';
 import { SignerOperatorService } from './agents/signer-operator.ts';
 import { OperationsRepository } from './agents/operations-repository.ts';
+import { ArchAccountService } from './agents/arch-accounts.ts';
+import { noArchGateway, type ArchGateway } from './agents/arch-gateway.ts';
+import { ArchRepository } from './agents/arch-repository.ts';
 import { noTransferNetwork, type TransferNetwork } from './agents/transfer-network.ts';
 import { TransferService } from './agents/transfers.ts';
 import { BotService } from './agents/bots.ts';
@@ -172,6 +175,8 @@ export interface AppDeps {
   transferNetwork?: TransferNetwork;
   /** Venues for managed wallets' accounts, through the worker (Agents 3-5); absent = unavailable. */
   venueGateway?: VenueGateway;
+  /** The money of managed wallets on Arch (Agents 9-6a), through the worker. */
+  archGateway?: ArchGateway;
   /** Tells the engine of new orders (Agents 3-6b); absent = Valkey when there is one, else nobody (it polls). */
   engineWaker?: EngineWaker;
   /** Quotes of swaps through the worker (Agents 3-8b); absent = swaps are unavailable. */
@@ -444,6 +449,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...clock,
     ...(deps.sleep ? { sleep: deps.sleep } : {}),
   });
+  const arch = new ArchAccountService({
+    repository: new ArchRepository(deps.db),
+    operations: new OperationsRepository(deps.db),
+    agents: agentsRepository,
+    access: agentsAccess,
+    signer,
+    arch: deps.archGateway ?? noArchGateway,
+    venues: deps.venueGateway ?? noVenueGateway,
+    transfers,
+  });
   const engineWaker = deps.engineWaker ?? (deps.redis ? new ValkeyEngineWaker(deps.redis) : quietWaker);
   const trading = new TradingService({
     repository: new TradingRepository(deps.db),
@@ -619,6 +634,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       operator: signerOperator,
       transfers,
       venueAccounts,
+      arch,
       trading,
       swaps,
       bots,

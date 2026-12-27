@@ -1,6 +1,7 @@
 import {
   assetId,
   parseAssetId,
+  type ArchMoneyProvider,
   type ChainId,
   type TransferProvider,
   type TransferStatus,
@@ -20,6 +21,7 @@ import {
   type TrackTransferData,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
+import { runArchStep } from './arch-jobs.ts';
 import { firstAnswer } from './chain-answer.ts';
 import type { LiveWallets } from './live-wallets.ts';
 import { chainTransactionStatus, prepareSwap, quoteSwap, type SwapJobDeps } from './swap-jobs.ts';
@@ -75,6 +77,8 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly venueCandles: readonly VenueCandles[];
   /** Venues reached through their own program (Agents 8-3, 9-4). */
   readonly venueCalls: readonly VenueCalls[];
+  /** The money of a wallet on Arch (Agents 9-6a). */
+  readonly arch: ArchMoneyProvider;
   /** Swap routes and the chains' calls (Agents 3-8). */
   readonly swaps: Omit<SwapJobDeps, 'transfers'>;
   /** The managed wallets whose page is open (ADR 0052). */
@@ -186,6 +190,8 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return chainTransactionStatus({ ...deps.swaps, transfers: deps.providers }, job.data);
       case AGENTS_JOB.balancesChanged:
         return deps.refresh(balancesChangedData.parse(job.data).tenantId);
+      case AGENTS_JOB.archStep:
+        return runArchStep(deps.arch, job.data);
       case AGENTS_JOB.lookAtWallet:
         return deps.liveWallets.look(job.data);
       default:

@@ -32,4 +32,11 @@ describe('the perp venues of the pages', () => {
     expect(name(null, 'eip155:42161')).toBe('Hyperliquid');
     expect(name(null, 'eip155:1')).toBeUndefined();
   });
+
+  it('knows Arch moves money on several networks', () => {
+    const venue = (chain: string) => venueOfOperation({ venue: 'venue:arch', chain });
+    expect(venue('eip155:8453')).toMatchObject({ name: 'Arch', chainName: 'Base', withdrawalFee: '0.1' });
+    expect(venue('eip155:42161')?.chainName).toBe('Arbitrum');
+    expect(existsSync(new URL('../../public/venues/arch.webp', import.meta.url))).toBe(true);
+  });
 });

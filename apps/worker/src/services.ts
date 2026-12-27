@@ -32,6 +32,7 @@ import type {
   AirdropPointsProvider,
   RewardClaimsProvider,
   VenueActivityProvider,
+  ArchMoneyProvider,
   AssetId,
   BalanceProvider,
   CandleProvider,
@@ -108,6 +109,16 @@ import {
   EvmTransfers,
   type RpcUrlResolver,
 } from '@defigents/evm';
+import {
+  ARCH_ANSWERED_STATUSES,
+  ARCH_BRIDGE_ANSWERED_STATUSES,
+  ArchBridge,
+  ArchChain,
+  ArchExchange,
+  ArchExplorer,
+  ArchMoneyService,
+  ArchVenueAccounts,
+} from '@defigents/arch';
 import {
   BITCOIN_MAINNET,
   bip122ChainsOf,
@@ -462,6 +473,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues reached through their own program: deposits, and on some all the account's moves (Agents 8-3, 9-4). */
   readonly venueCalls: readonly VenueCalls[];
+  /** The money of managed wallets on Arch, whose account is not at one of their addresses (Agents 9-6a). */
+  readonly arch: ArchMoneyProvider;
   /** Venues' markets for manual orders (Agents 3-6b); orders themselves go through the engine. */
   readonly venues: readonly VenueAdapter[];
   /** The live look at the managed wallets in view (ADR 0052), in order of preference for each chain. */
@@ -642,6 +655,12 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     extended: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Arch states no limit for its public prices (ADR 0047).
     arch: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // The managed wallets' accounts there (Agents 9-6a), apart from the prices so they never wait for them;
+    // its chain's public node and its bridge state no limit, its explorer answers slowly.
+    'arch-accounts': { ...DEFAULT_GATE_POLICY, minIntervalMs: 100 },
+    'arch-rpc': { ...DEFAULT_GATE_POLICY, minIntervalMs: 50 },
+    'arch-bridge': { ...DEFAULT_GATE_POLICY, minIntervalMs: 200 },
+    'arch-explorer': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Imperial's public prices: 600 calls a minute per IP.
     'imperial-perps': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // The Coinbase premium: four public calls an hour (Coinbase's tickers and Binance's spot prices).
@@ -1132,6 +1151,20 @@ function imperialAdapters(
   };
 }
 
+/** Arch for the managed wallets (Agents 9-6a, ADR 0060): their money there. It has no testnet of its own to use. */
+function archAdapters(ctx: BuildContext): { readonly arch: ArchMoneyProvider; readonly accounts: VenueAccounts } {
+  const { clock } = ctx;
+  const exchange = new ArchExchange(ctx.http('arch-accounts', { answered: ARCH_ANSWERED_STATUSES, precise: true }));
+  const money = new ArchMoneyService({
+    id: 'arch-money',
+    exchange,
+    chain: new ArchChain({ http: ctx.http('arch-rpc', { rpc: true, precise: true }), clock }),
+    bridge: new ArchBridge(ctx.http('arch-bridge', { answered: ARCH_BRIDGE_ANSWERED_STATUSES })),
+  });
+  const explorer = new ArchExplorer(ctx.http('arch-explorer'));
+  return { arch: money, accounts: new ArchVenueAccounts({ id: 'arch-accounts', exchange, money, explorer }) };
+}
+
 /**
  * Public market context without a key (ADR 0034), read every hour; the venue-wide lists (SM-2h) kept
  * to the coins Hyperliquid describes.
@@ -1586,6 +1619,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   } = hyperliquidAdapters(ctx);
   const pacifica = pacificaAdapters(ctx);
   const imperial = imperialAdapters(ctx, hyperliquid.venueCandles);
+  const arch = archAdapters(ctx);
   const perps = perpVenues(ctx);
   const binanceFunding = new BinanceFundingHistory({ http: ctx.http('binance-futures') });
   const transfers = transferProviders(ctx);
@@ -1596,7 +1630,8 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   return {
     providerStatus: () => gates.statuses(),
     ...hyperliquid,
-    venueAccounts: [...hyperliquid.venueAccounts, ...pacifica.venueAccounts, ...imperial.venueAccounts],
+    venueAccounts: [...hyperliquid.venueAccounts, ...pacifica.venueAccounts, ...imperial.venueAccounts, arch.accounts],
+    arch: arch.arch,
     venues: [...hyperliquid.venues, ...pacifica.venues, ...imperial.venues],
     venueCandles: [...hyperliquid.venueCandles, ...pacifica.venueCandles, ...imperial.venueCandles],
     venueCalls: [new PacificaDeposits(), ...imperial.venueCalls],

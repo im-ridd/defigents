@@ -163,6 +163,36 @@ export const withdrawalAddresses = pgTable(
 );
 
 /**
+ * The managed wallets enabled on Arch (Agents 9-6a, ADR 0060): their account there, a key of the same
+ * phrase, and the two addresses its bridge gave to deposit USDC. Arch's server chooses those, so a row
+ * is written once and never changed: an address that comes back different stops the deposits.
+ */
+export const archAccounts = pgTable(
+  'arch_accounts',
+  {
+    walletId: uuid('managed_wallet_id').notNull(),
+    tenantId: uuid('tenant_id').notNull(),
+    /** The Taproot key, 64 hex characters. */
+    address: text('address').notNull(),
+    /** Lowercase, the same on every EVM network. */
+    evmDepositAddress: text('evm_deposit_address').notNull(),
+    solanaDepositAddress: text('solana_deposit_address').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'arch_accounts_pkey', columns: [t.tenantId, t.walletId] }),
+    foreignKey({
+      name: 'arch_accounts_wallet_fk',
+      columns: [t.tenantId, t.walletId],
+      foreignColumns: [managedWallets.tenantId, managedWallets.id],
+    }).onDelete('cascade'),
+    check('arch_accounts_address', sql`${t.address} ~ '^[0-9a-f]{64}$'`),
+    check('arch_accounts_evm', sql`${t.evmDepositAddress} ~ '^0x[0-9a-f]{40}$'`),
+    check('arch_accounts_solana', sql`${t.solanaDepositAddress} ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$'`),
+  ],
+);
+
+/**
  * What the managed wallets did (Agents 2, the Log tab): one row per transfer, from the moment the API
  * starts preparing it. `preparing` holds the wallet (one at a time, so two sends never share a nonce)
  * until the transaction is sent or refused; the worker then follows it to `confirmed`, `failed` or

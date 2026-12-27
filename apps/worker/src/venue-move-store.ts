@@ -1,4 +1,5 @@
 import {
+  ARCH,
   parseChainId,
   venueOfMove,
   type AssetId,
@@ -12,7 +13,7 @@ import type { OperationRef } from './jobs/transfer-jobs.ts';
 import type { AwaitedOperation, VenueMoveStore } from './jobs/venue-arrivals.ts';
 import { operationFacts, type OperationFacts } from './operation-facts.ts';
 
-const { agentOperations, managedWallets, walletMovements, wallets, walletTransactions } = schema;
+const { agentOperations, archAccounts, managedWallets, walletMovements, wallets, walletTransactions } = schema;
 
 /** The clock of a chain or a venue may be some seconds behind ours. */
 const SKEW_MS = 60_000;
@@ -46,9 +47,11 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
           finishedAt: agentOperations.finishedAt,
           evmAddress: managedWallets.evmAddress,
           solanaAddress: managedWallets.solanaAddress,
+          archAddress: archAccounts.address,
         })
         .from(agentOperations)
         .innerJoin(managedWallets, eq(managedWallets.id, agentOperations.walletId))
+        .leftJoin(archAccounts, eq(archAccounts.walletId, agentOperations.walletId))
         .where(
           and(
             eq(agentOperations.id, ref.operationId),
@@ -61,8 +64,9 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
       if (!venue || !row.sentAt || row.amount === null) return undefined;
       const chain = row.chainId as ChainId;
       const evm = parseChainId(chain).namespace === 'eip155';
-      const account = evm ? row.evmAddress?.toLowerCase() : row.solanaAddress;
-      if (!account) return undefined;
+      const address = evm ? row.evmAddress?.toLowerCase() : row.solanaAddress;
+      const account = venue.venue === ARCH ? row.archAddress : address;
+      if (!address || !account) return undefined;
       return {
         kind: row.kind as AwaitedOperation['kind'],
         venue: venue.venue,
@@ -71,9 +75,9 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
         amount: BigInt(row.amount),
         sentAt: row.sentAt,
         account,
-        readers: await readersOf(tx, row.walletId, account),
+        readers: await readersOf(tx, row.walletId, address),
         claimed: await claimedBy(tx, ref.operationId, { ...row, sentAt: row.sentAt }),
-        arrival: venue.accountMoves === 'transaction' ? ownArrival(row) : undefined,
+        arrival: venue.accountMoves === 'transaction' && venue.venue !== ARCH ? ownArrival(row) : undefined,
       };
     });
   }
@@ -107,9 +111,9 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
 
   /**
    * A withdrawal ends here: also one the venue never answered about, and the transaction that paid it
-   * is now known. A deposit keeps its own transaction. The members are told in the same transaction.
+   * is now known, but from Arch, whose bridge does not tell it. A deposit keeps its own transaction. The members are told in the same transaction.
    */
-  async arrived(ref: OperationRef, { kind }: AwaitedOperation, arrival: VenueArrival): Promise<void> {
+  async arrived(ref: OperationRef, { kind, venue }: AwaitedOperation, arrival: VenueArrival): Promise<void> {
     const now = new Date();
     await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
       const ended = await tx
@@ -117,13 +121,31 @@ export class PostgresVenueMoveStore implements VenueMoveStore {
         .set({
           arrivedAt: arrival.at,
           status: 'confirmed',
-          ...(kind === 'venue-withdraw' ? { txHash: arrival.key } : {}),
+          ...(kind === 'venue-withdraw' && venue !== ARCH ? { txHash: arrival.key } : {}),
           finishedAt: sql`COALESCE(${agentOperations.finishedAt}, ${now.toISOString()}::timestamptz)`,
           updatedAt: now,
         })
         .where(and(eq(agentOperations.id, ref.operationId), isNull(agentOperations.arrivedAt)))
         .returning({ id: agentOperations.id });
       if (ended.length > 0) await tellMove(tx, ref, 'arrived', arrival.amount);
+    });
+  }
+
+  async returned(ref: OperationRef, reason: string): Promise<void> {
+    const now = new Date();
+    await withTenant(this.#db, { tenantId: ref.tenantId }, async (tx) => {
+      const ended = await tx
+        .update(agentOperations)
+        .set({ status: 'failed', error: reason, finishedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(agentOperations.id, ref.operationId),
+            isNull(agentOperations.arrivedAt),
+            inArray(agentOperations.status, ['sent', 'confirmed']),
+          ),
+        )
+        .returning({ id: agentOperations.id });
+      if (ended.length > 0) await tellMove(tx, ref, 'returned');
     });
   }
 

@@ -193,13 +193,20 @@ describe('USDC between a wallet and a venue', () => {
   it('is told when it arrives, on either side', () => {
     expect(move({})).toBe('<b>✅ 5 USDC credited on Pacifica</b>\nDeposit from wallet Perp, through Solana.');
     expect(move({ direction: 'withdraw' })).toBe(
-      '<b>✅ 5 USDC arrived from Pacifica</b>\nWithdrawal to wallet Perp, on Solana.',
+      '<b>✅ 5 USDC arrived from Pacifica</b>\nWithdrawal of wallet Perp, on Solana.',
     );
   });
 
   it('is told once when it is late', () => {
     expect(move({ stage: 'late' }).split('\n')[0]).toBe('<b>⏳ 5 USDC to Pacifica not arrived yet</b>');
     expect(move({ stage: 'late', direction: 'withdraw' })).toContain('5 USDC from Pacifica not arrived yet');
+  });
+
+  it('is told when the bridge gave it back', () => {
+    expect(move({ stage: 'returned', direction: 'withdraw', venue: 'Arch' })).toBe(
+      '<b>↩️ 5 USDC from Arch came back</b>\n' +
+        'Wallet Perp: the withdrawal to Solana was not paid, and the money is still on Arch.',
+    );
   });
 });
 

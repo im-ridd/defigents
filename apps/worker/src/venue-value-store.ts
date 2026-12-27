@@ -23,6 +23,18 @@ export class PostgresVenueValueStore implements VenueValueStore {
     return rows.length > 0;
   }
 
+  /** The wallet's account on Arch, once enabled there. */
+  async archAddress(wallet: Pick<VenueValueTarget, 'tenantId' | 'managedWalletId'>): Promise<string | undefined> {
+    const { archAccounts } = schema;
+    const [row] = await withTenant(this.#db, { tenantId: wallet.tenantId }, (tx) =>
+      tx
+        .select({ address: archAccounts.address })
+        .from(archAccounts)
+        .where(eq(archAccounts.walletId, wallet.managedWalletId)),
+    );
+    return row?.address;
+  }
+
   async saveVenueValues(
     target: VenueValueTarget,
     past: readonly VenueValuePoint[],

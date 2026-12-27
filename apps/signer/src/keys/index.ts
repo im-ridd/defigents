@@ -1,5 +1,5 @@
 export { equalBytes, wipe } from './bytes.ts';
-export { EVM_PATH, SOLANA_PATH } from './derivation.ts';
+export { EVM_PATH, SOLANA_PATH, TAPROOT_PATH } from './derivation.ts';
 export {
   assertPassphraseStrength,
   createPlatformKey,

@@ -1,6 +1,8 @@
 import { base58 } from '@scure/base';
 import { equalBytes, toHex, wipe } from './bytes.ts';
 import {
+  archAddressFromPrivateKey,
+  archPrivateKeyFromSeed,
   evmAddressFromPrivateKey,
   evmPrivateKeyFromSeed,
   isValidEvmPrivateKey,
@@ -11,7 +13,7 @@ import {
 import { InvalidSecretError } from './errors.ts';
 import { mnemonicSeed, normalizeMnemonic } from './mnemonic.ts';
 
-export type Family = 'evm' | 'solana';
+export type Family = 'evm' | 'solana' | 'arch';
 
 /**
  * What a managed wallet's key is (ADR 0039): a BIP-39 phrase (every family, standard paths) or a
@@ -28,6 +30,8 @@ export type WalletAddresses = Partial<Record<Family, string>>;
 export interface SigningKeys {
   evm?: { privateKey: Uint8Array; address: string };
   solana?: { seed: Uint8Array; address: string };
+  /** Only from a phrase (ADR 0060): a single imported key has no account on Arch. */
+  arch?: { privateKey: Uint8Array; address: string };
 }
 
 /** The signing keys of a secret, copied: wiping the secret afterwards leaves them intact. */
@@ -38,9 +42,11 @@ export function signingKeysOf(secret: ManagedSecret): SigningKeys {
       try {
         const privateKey = evmPrivateKeyFromSeed(seed);
         const solanaSeed = solanaSeedFromSeed(seed);
+        const archKey = archPrivateKeyFromSeed(seed);
         return {
           evm: { privateKey, address: evmAddressFromPrivateKey(privateKey) },
           solana: { seed: solanaSeed, address: solanaAddressFromSeed(solanaSeed) },
+          arch: { privateKey: archKey, address: archAddressFromPrivateKey(archKey) },
         };
       } finally {
         wipe(seed);
@@ -56,27 +62,18 @@ export function signingKeysOf(secret: ManagedSecret): SigningKeys {
 }
 
 export function wipeSigningKeys(keys: SigningKeys): void {
-  wipe(keys.evm?.privateKey, keys.solana?.seed);
+  wipe(keys.evm?.privateKey, keys.solana?.seed, keys.arch?.privateKey);
 }
 
 /** Public addresses of a secret: what the app stores and shows. */
 export function addressesOf(secret: ManagedSecret): WalletAddresses {
-  switch (secret.kind) {
-    case 'mnemonic': {
-      const seed = mnemonicSeed(secret.phrase);
-      const evmKey = evmPrivateKeyFromSeed(seed);
-      const solanaSeed = solanaSeedFromSeed(seed);
-      try {
-        return { evm: evmAddressFromPrivateKey(evmKey), solana: solanaAddressFromSeed(solanaSeed) };
-      } finally {
-        wipe(seed, evmKey, solanaSeed);
-      }
-    }
-    case 'evm-key':
-      return { evm: evmAddressFromPrivateKey(secret.privateKey) };
-    case 'solana-key':
-      return { solana: solanaAddressFromSeed(secret.seed) };
-  }
+  const keys = signingKeysOf(secret);
+  wipeSigningKeys(keys);
+  return {
+    ...(keys.evm && { evm: keys.evm.address }),
+    ...(keys.solana && { solana: keys.solana.address }),
+    ...(keys.arch && { arch: keys.arch.address }),
+  };
 }
 
 const EVM_KEY = /^(?:0x)?[0-9a-f]{64}$/iu;

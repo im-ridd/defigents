@@ -43,15 +43,16 @@ function checkWallet(context: SigningContext): void {
 }
 
 /** Where this wallet may send: the usable book entries and the other managed wallets of the workspace. */
-async function allowedDestinations(
-  deps: TransferDeps,
-  request: TransferRequest,
+export async function allowedDestinations(
+  deps: Pick<TransferDeps, 'signingKeys'>,
+  { tenantId }: WalletRef,
+  family: SigningFamily,
   context: SigningContext,
 ): Promise<Set<string>> {
   const allowed = new Set(context.book);
   for (const walletId of context.otherWallets) {
-    const keys = await deps.signingKeys({ tenantId: request.tenantId, walletId });
-    const address = request.family === 'eip155' ? keys.evm?.address.toLowerCase() : keys.solana?.address;
+    const keys = await deps.signingKeys({ tenantId, walletId });
+    const address = family === 'eip155' ? keys.evm?.address.toLowerCase() : keys.solana?.address;
     if (address) allowed.add(address);
   }
   return allowed;
@@ -122,7 +123,7 @@ export async function signTransfer(deps: TransferDeps, request: TransferRequest)
   checkWallet(context);
   const keys = await deps.signingKeys(ref);
   const prepared = request.family === 'eip155' ? prepareEvm(request, keys) : prepareSolana(request, keys);
-  const allowed = await allowedDestinations(deps, request, context);
+  const allowed = await allowedDestinations(deps, ref, request.family, context);
   if (!allowed.has(prepared.recipient)) {
     throw new DestinationNotAllowedError('the destination is not in the address book of this workspace');
   }

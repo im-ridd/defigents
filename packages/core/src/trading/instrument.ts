@@ -21,6 +21,7 @@ const ZERO = decimal('0');
 
 export const PACIFICA: ChainId = chainId(VENUE_NAMESPACE, 'pacifica');
 export const IMPERIAL: ChainId = chainId(VENUE_NAMESPACE, 'imperial');
+export const ARCH: ChainId = chainId(VENUE_NAMESPACE, 'arch');
 
 export type InstrumentKind = 'perp' | 'spot';
 

@@ -458,6 +458,7 @@ export {
   isValidSize,
   lotOfDecimals,
   notionalOf,
+  ARCH,
   IMPERIAL,
   PACIFICA,
   roundPrice,
@@ -516,6 +517,28 @@ export { HYPERLIQUID_DEPOSITS } from './trading/hyperliquid.ts';
 export { PACIFICA_DEPOSITS } from './trading/pacifica.ts';
 export { IMPERIAL_DEPOSITS } from './trading/imperial.ts';
 export {
+  ARCH_GAS_NEEDED,
+  ARCH_MINIMUM,
+  ARCH_ROUTES,
+  ARCH_USD_DECIMALS,
+  archDepositDecimals,
+  ARCH_WITHDRAWAL_FEE,
+  archRoute,
+  archWithdrawalNonce,
+  type ArchBridgeState,
+  type ArchChallenge,
+  type ArchDepositAddresses,
+  type ArchGasOutcome,
+  type ArchMaker,
+  type ArchMoney,
+  type ArchMoneyProvider,
+  type ArchRoute,
+  type ArchSendOutcome,
+  type ArchTransaction,
+  type ArchWithdrawalState,
+} from './trading/arch.ts';
+export {
+  ARCH_VENUE,
   HYPERLIQUID_VENUE,
   openingLimit,
   IMPERIAL_VENUE,

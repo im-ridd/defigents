@@ -6,7 +6,7 @@ import {
   NotInitializedError,
   SignerLockedError,
 } from '../errors.ts';
-import { evmAddressFromPrivateKey, solanaAddressFromSeed } from '../keys/derivation.ts';
+import { archAddressFromPrivateKey, evmAddressFromPrivateKey, solanaAddressFromSeed } from '../keys/derivation.ts';
 import {
   addressesOf,
   confirmationMatches,
@@ -39,8 +39,11 @@ import {
 } from '../keys/index.ts';
 import { signTransfer, type SignedTransfer, type TransferRequest } from '../signing/transfer.ts';
 import { createSwapSigner, type SwapSigner } from '../swaps/swap-signer.ts';
+import { createArchAccountSigner, type ArchAccountSigner } from '../venues/arch/account.ts';
+import { ARCH } from '../venues/arch/network.ts';
 import { DEFAULT_CAPS } from '../venues/caps.ts';
-import type { TradingKey, TradingSecret, VenueSettings, VenueSigner } from '../venues/types.ts';
+import { createVenueContext } from '../venues/context.ts';
+import type { TradingKey, TradingSecret, VenueDeps, VenueSettings, VenueSigner } from '../venues/types.ts';
 import { createVenueSigner } from '../venues/venue-signer.ts';
 import { createAttemptLimiter, type AttemptLimiter } from './attempts.ts';
 import type { KeyStore, PlatformRecord, SealedPlace, VenueKeyState, VenueRef, WalletRef } from './key-store.ts';
@@ -73,6 +76,8 @@ export interface Vault {
   confirmWallet(ref: WalletRef, answers: readonly ConfirmationAnswer[]): Promise<boolean>;
   importWallet(ref: WalletRef, text: string): Promise<ImportedWallet>;
   exportWallet(ref: WalletRef): Promise<string>;
+  /** The wallet's public addresses, for a family the app did not know when it was made (Arch). */
+  addresses(ref: WalletRef): Promise<WalletAddresses>;
   /**
    * The wallet's keys ready to sign (Agents 2), derived on first use and kept in memory until the
    * signer is locked. The caller must not keep or wipe them.
@@ -82,6 +87,8 @@ export interface Vault {
   signTransfer(request: TransferRequest): Promise<SignedTransfer>;
   /** Signing on venues (Agents 3): trading keys, orders, cancels, deposits and withdrawals. */
   venues: VenueSigner;
+  /** The wallet's money on Arch: its bridge and its own transactions there (ADR 0060). */
+  arch: ArchAccountSigner;
   /** Swaps and their approvals (Agents 3-8), under the same caps and per-wallet order as venues. */
   swaps: SwapSigner;
 }
@@ -108,11 +115,14 @@ const placeOf = (place: SealedPlace): string =>
 const venueKeyId = (ref: VenueRef): string => `${ref.tenantId}:${ref.walletId}:${ref.venue}:${ref.network}`;
 
 /** A trading key's address and private bytes, as its venue writes them; undefined for a phrase. */
-function tradingKeyOf(secret: ManagedSecret): TradingKey | undefined {
+function tradingKeyOf(secret: ManagedSecret, venue: string): TradingKey | undefined {
   switch (secret.kind) {
     case 'evm-key':
       return {
-        address: evmAddressFromPrivateKey(secret.privateKey).toLowerCase(),
+        address:
+          venue === ARCH
+            ? archAddressFromPrivateKey(secret.privateKey)
+            : evmAddressFromPrivateKey(secret.privateKey).toLowerCase(),
         privateKey: Uint8Array.from(secret.privateKey),
       };
     case 'solana-key':
@@ -231,7 +241,7 @@ export function createVault(options: VaultOptions): Vault {
     let secret: ManagedSecret | undefined;
     try {
       secret = decodeSecret(bytes);
-      const opened = tradingKeyOf(secret);
+      const opened = tradingKeyOf(secret, ref.venue);
       if (!opened) throw new NoTradingKeyError('the stored trading key is not readable');
       if (opened.address !== stored.address) {
         wipe(opened.privateKey);
@@ -267,6 +277,16 @@ export function createVault(options: VaultOptions): Vault {
     const old = trading.get(venueKeyId(ref));
     if (old) wipe(old.privateKey);
     trading.delete(venueKeyId(ref));
+  };
+
+  const venueDeps: VenueDeps = {
+    store,
+    settings: venueSettings,
+    now,
+    signingKeys,
+    tradingKey,
+    storeTradingKey,
+    perWallet,
   };
 
   return {
@@ -352,19 +372,13 @@ export function createVault(options: VaultOptions): Vault {
       }),
 
     exportWallet: (ref) => withSecret(ref, exportText),
+    addresses: (ref) => withSecret(ref, addressesOf),
 
     signingKeys,
     signTransfer: (request) =>
       signTransfer({ signingKeys, signingContext: (ref, family) => store.signingContext(ref, family) }, request),
-    venues: createVenueSigner({
-      store,
-      settings: venueSettings,
-      now,
-      signingKeys,
-      tradingKey,
-      storeTradingKey,
-      perWallet,
-    }),
+    venues: createVenueSigner(venueDeps),
+    arch: createArchAccountSigner(createVenueContext(venueDeps)),
     swaps: createSwapSigner({ store, caps: venueSettings.caps, now, signingKeys, perWallet }),
   };
 }

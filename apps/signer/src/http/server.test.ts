@@ -171,6 +171,9 @@ describe('signer HTTP API', () => {
       '/sign/venue-withdraw',
       '/sign/venue-class-transfer',
       '/sign/transfer',
+      '/sign/arch-access',
+      '/sign/arch-transaction',
+      '/wallets/addresses',
       '/status',
     ];
     for (const path of walletOnly) {
@@ -229,6 +232,22 @@ describe('signer HTTP API', () => {
     expect(errorCode((await call('/sign/venue-order', transfer, ENGINE)).json)).toBe('INVALID_REQUEST');
     // The server's address is nobody's business, the logs' included.
     expect(logs.some((line) => line.includes('203.0.113.7'))).toBe(false);
+  });
+
+  it('opens the money of a wallet on Arch to the API, and to the engine only the renewal of its key', async () => {
+    await call('/platform/initialize', { passphrase: PASSPHRASE });
+    await call('/wallets/import', { ...REF, secret: ABANDON });
+    store.signing.states.set(`${TENANT_A}:${WALLET_1}`, 'ready');
+    const { addresses } = (await call('/wallets/addresses', REF)).json as { addresses: { arch: string } };
+    const access = { ...REF, nonce: 'ab'.repeat(32), issuedAt: Math.floor(Date.now() / 1000) };
+    expect((await call('/sign/arch-access', access)).json).toMatchObject({ address: addresses.arch });
+    const open = { ...REF, kind: 'open-ausd-account', blockhash: '77'.repeat(32) };
+    expect((await call('/sign/arch-transaction', open)).json).toMatchObject({ recipient: null });
+    const unknown = await call('/sign/arch-transaction', { ...open, kind: 'deposit' });
+    expect(errorCode(unknown.json)).toBe('INVALID_REQUEST');
+    const renewal = { ...REF, venue: 'venue:arch', network: 'mainnet', nonce: 1 };
+    const noKey = await call('/venues/agent-renew', renewal, ENGINE);
+    expect([noKey.status, errorCode(noKey.json)]).toEqual([409, 'NO_TRADING_KEY']);
   });
 
   it('lets the engine ask for swaps and approvals, and reads them before any mandate', async () => {

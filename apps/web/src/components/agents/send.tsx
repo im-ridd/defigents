@@ -189,7 +189,7 @@ function DestinationOption({
  * Where to send: the other managed wallets and the addresses of the book, in a list that opens on
  * demand; once one is picked, only it shows, with a way to change it.
  */
-function DestinationList({
+export function DestinationList({
   destinations,
   value,
   onChange,

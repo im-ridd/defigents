@@ -118,7 +118,7 @@ function tokenOf(chain: string, asset: string): string | undefined {
   }
 }
 
-function destinationOf(family: 'eip155' | 'solana', address: string): string {
+export function destinationOf(family: 'eip155' | 'solana', address: string): string {
   try {
     return walletAddress(family, address).address;
   } catch (error) {
@@ -208,6 +208,35 @@ export class TransferService {
   }
 
   /**
+   * A deposit to a venue that credits an address of the wallet's own, on any of several networks (Arch,
+   * ADR 0060). The address comes from the venue's server, so it is paid like any other: only from the
+   * address book, a day after it was added there.
+   */
+  async depositToAddress(
+    ctx: TenantContext,
+    walletId: string,
+    venue: TradingVenue,
+    body: TransferBody,
+  ): Promise<AgentOperationView> {
+    const target = await this.#target(ctx, walletId, body);
+    const flow: Flow = {
+      kind: 'venue-deposit',
+      venue: venue.venue,
+      audit: 'agents.venue.deposit',
+      sign: (signCtx, signTarget, transaction) =>
+        this.#deps.signer.signTransfer(this.#signRequest(signCtx, signTarget, transaction)),
+    };
+    return this.#run(ctx, target, body.amount, flow);
+  }
+
+  /** Ends what an interrupted request of the wallet left half done: whatever may have gone out is followed. */
+  async releaseStale(ctx: TenantContext, walletId: string): Promise<void> {
+    const { operations, network } = this.#deps;
+    const stale = await operations.recoverStale(ctx, walletId, new Date(this.#now().getTime() - STALE_AFTER_MS));
+    for (const row of stale) await network.track(ctx.tenantId, row.id);
+  }
+
+  /**
    * A deposit to a venue (Agents 3-5, 8-3): USDC to the venue's bridge (Hyperliquid's is on Arbitrum)
    * or through its program (Pacifica's is on Solana), which credits the wallet's account there. Neither
    * is a destination of the book: the signer checks the transaction against its own copy of the
@@ -291,8 +320,7 @@ export class TransferService {
     flow: Flow,
   ): Promise<AgentOperationView> {
     const { operations } = this.#deps;
-    const stale = await operations.recoverStale(ctx, target.walletId, new Date(this.#now().getTime() - STALE_AFTER_MS));
-    for (const row of stale) await this.#deps.network.track(ctx.tenantId, row.id);
+    await this.releaseStale(ctx, target.walletId);
     const row = await operations.start(ctx, {
       walletId: target.walletId,
       kind: flow.kind,

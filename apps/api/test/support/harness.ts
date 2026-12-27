@@ -55,6 +55,7 @@ export async function startApp(
     | 'signer'
     | 'transferNetwork'
     | 'venueGateway'
+    | 'archGateway'
     | 'engineWaker'
     | 'swapQuoter'
     | 'walletLooker'

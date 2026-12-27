@@ -103,7 +103,8 @@ export interface VenueMoveAlert {
   readonly kind: 'agents.venue.move';
   readonly data: {
     readonly direction: 'deposit' | 'withdraw';
-    readonly stage: 'arrived' | 'late';
+    /** `returned`: a withdrawal the venue's bridge did not pay; the money is on the venue's side. */
+    readonly stage: 'arrived' | 'late' | 'returned';
     readonly wallet: string;
     readonly venue: string;
     readonly amount: string;
@@ -279,6 +280,12 @@ function moveLines(data: VenueMoveAlert['data']): readonly string[] {
       escapeHtml(`Wallet ${wallet}, on ${network}: it is taking longer than usual. The app keeps looking for it.`),
     ];
   }
+  if (stage === 'returned') {
+    return [
+      headline('↩️', `${what} from ${venue} came back`),
+      escapeHtml(`Wallet ${wallet}: the withdrawal to ${network} was not paid, and the money is still on ${venue}.`),
+    ];
+  }
   if (direction === 'deposit') {
     return [
       headline('✅', `${what} credited on ${venue}`),
@@ -287,7 +294,7 @@ function moveLines(data: VenueMoveAlert['data']): readonly string[] {
   }
   return [
     headline('✅', `${what} arrived from ${venue}`),
-    escapeHtml(`Withdrawal to wallet ${wallet}, on ${network}.`),
+    escapeHtml(`Withdrawal of wallet ${wallet}, on ${network}.`),
   ];
 }
 

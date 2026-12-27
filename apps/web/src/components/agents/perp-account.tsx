@@ -55,7 +55,7 @@ export function VenueTitle({
   );
 }
 
-function Figure({ label, value }: Readonly<{ label: string; value: string }>): JSX.Element {
+export function Figure({ label, value }: Readonly<{ label: string; value: string }>): JSX.Element {
   return (
     <div className="min-w-0">
       <p className="text-xs text-zinc-400">{label}</p>

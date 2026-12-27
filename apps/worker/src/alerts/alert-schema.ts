@@ -126,7 +126,7 @@ const AlertSchema = z.discriminatedUnion('kind', [
     kind: z.literal('agents.venue.move'),
     data: z.object({
       direction: z.enum(['deposit', 'withdraw']),
-      stage: z.enum(['arrived', 'late']),
+      stage: z.enum(['arrived', 'late', 'returned']),
       wallet: Text,
       venue: Text,
       amount: Text,

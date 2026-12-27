@@ -1,10 +1,13 @@
 import {
+  ARCH,
+  ARCH_ROUTES,
   HYPERLIQUID,
   HYPERLIQUID_DEPOSITS,
   IMPERIAL,
   PACIFICA,
   PACIFICA_DEPOSITS,
   decimal,
+  type ArchWithdrawalState,
   type VenueAccounts,
   type VenueArrival,
   type VenueCredit,
@@ -66,21 +69,34 @@ function setup(
     received?: VenueArrival[];
     changed?: boolean | Error;
     historyWaits?: boolean;
+    bridge?: ArchWithdrawalState;
   } = {},
 ) {
   const arrived: VenueArrival[] = [];
   const late: string[] = [];
+  const returned: string[] = [];
+  const asked: { account: string; nonce: bigint }[] = [];
   const looks: LookAtWalletData[] = [];
   const scheduled: { data: TrackTransferData; delay: number }[] = [];
   const read: { walletId: string; chain: string }[] = [];
   const answer: LookAtWalletResult = { holdings: 'h', pricedAt: null, changed: world.changed === true, read: 1 };
   const deps: VenueArrivalDeps = {
     venueAccounts: world.venues ?? [],
+    arch: {
+      withdrawal: (account, nonce) => {
+        asked.push({ account, nonce });
+        return world.bridge === undefined ? Promise.reject(new Error('not expected')) : Promise.resolve(world.bridge);
+      },
+    },
     moves: {
       awaiting: () => Promise.resolve(awaited),
       received: () => Promise.resolve(world.received ?? []),
       arrived: (_ref, _move, arrival) => {
         arrived.push(arrival);
+        return Promise.resolve();
+      },
+      returned: (_ref, reason) => {
+        returned.push(reason);
         return Promise.resolve();
       },
       late: ({ operationId }) => {
@@ -103,7 +119,7 @@ function setup(
       return Promise.resolve();
     },
   };
-  return { deps, arrived, late, looks, scheduled, read };
+  return { deps, arrived, late, returned, asked, looks, scheduled, read };
 }
 
 describe('a deposit to a venue', () => {
@@ -221,6 +237,46 @@ describe('a withdrawal from a venue', () => {
     const t = setup(move({ kind: 'venue-withdraw', readers: [] }));
     expect(await trackArrival(t.deps, round(0))).toBe('awaited');
     expect(t.looks).toEqual([]);
+  });
+});
+
+describe('a move with Arch', () => {
+  const KEY = 'ab'.repeat(32);
+  const base = ARCH_ROUTES[1];
+  if (!base) throw new Error('no route');
+  const there = (over: Partial<AwaitedOperation> = {}): AwaitedOperation =>
+    move({ venue: ARCH, chain: base.chain, asset: base.asset, account: KEY, ...over });
+  const leaving = (sentAt: Date) => there({ kind: 'venue-withdraw', sentAt });
+
+  it('is credited from any of its networks', async () => {
+    const arch = venue(ARCH, 'mainnet', [{ at: later(70), amount: decimal('25') }]);
+    const t = setup(there(), { venues: [venue(HYPERLIQUID, 'mainnet', []).accounts, arch.accounts] });
+    expect(await trackArrival(t.deps, round(1))).toBe('arrived');
+    expect(arch.asked).toEqual([{ account: KEY, since: later(-10) }]);
+  });
+
+  it('is paid when the bridge says so, less its fee, and the wallet is read again', async () => {
+    const t = setup(leaving(new Date()), { bridge: 'paid' });
+    expect(await trackArrival(t.deps, round(0))).toBe('arrived');
+    expect(t.arrived.map((a) => a.amount)).toEqual([24_900_000n]);
+    // The number of the withdrawal is made from the id of the operation.
+    expect(t.asked).toEqual([{ account: KEY, nonce: 2n }]);
+    expect(t.looks).toHaveLength(1);
+  });
+
+  it('is waited for while pending, and ends when it was given back or never got there', async () => {
+    for (const bridge of ['pending', 'missing'] as const) {
+      const t = setup(leaving(new Date()), { bridge });
+      expect(await trackArrival(t.deps, round(0))).toBe('awaited');
+      expect(t.scheduled).toHaveLength(1);
+    }
+    for (const bridge of ['returned', 'missing'] as const) {
+      const t = setup(leaving(SENT), { bridge });
+      // Sent two days ago for the clock of the test.
+      expect(await trackArrival(t.deps, round(0))).toBe('returned');
+      expect(t.returned).toHaveLength(1);
+      expect([...t.scheduled, ...t.arrived]).toEqual([]);
+    }
   });
 });
 

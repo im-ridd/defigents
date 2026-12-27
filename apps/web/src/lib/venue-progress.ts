@@ -1,7 +1,7 @@
 import type { AgentOperationView } from '@defigents/api-contract';
 import { fromBaseUnits, operationStatus, type OperationStatusView } from './agents-send.ts';
 import { formatAmount } from './format.ts';
-import { venueOfOperation, type PerpVenue } from './venues.ts';
+import { venueOfOperation, type MoneyVenue } from './venues.ts';
 
 /**
  * USDC between a managed wallet and a venue (ADR 0052): the chain or the venue takes it at once, and it
@@ -73,7 +73,7 @@ export function moveStatus(o: AgentOperationView, now: number = Date.now()): Ope
 }
 
 /** A move that has not arrived yet, in the words of where it is. */
-function awaited(o: AgentOperationView, venue: PerpVenue, amount: string): string {
+function awaited(o: AgentOperationView, venue: MoneyVenue, amount: string): string {
   const deposit = o.kind === 'venue-deposit';
   const what = deposit ? `${amount} to ${venue.name}` : `${amount} from ${venue.name}`;
   if (o.status === 'sent') return `${what}: being confirmed on ${venue.chainName}`;
@@ -82,7 +82,7 @@ function awaited(o: AgentOperationView, venue: PerpVenue, amount: string): strin
   return `${what}: ${deposit ? 'being credited' : 'on its way'}${time}`;
 }
 
-function lineOf(o: AgentOperationView, venue: PerpVenue, now: number): Omit<StatusLine, 'id'> {
+function lineOf(o: AgentOperationView, venue: MoneyVenue, now: number): Omit<StatusLine, 'id'> {
   const deposit = o.kind === 'venue-deposit';
   const amount = `${formatAmount(fromBaseUnits(o.amount ?? '0', USDC_DECIMALS))} USDC`;
   if (o.status === 'failed' || o.status === 'dropped') {

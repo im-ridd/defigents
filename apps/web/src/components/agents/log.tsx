@@ -46,8 +46,10 @@ function endsOf(
   const wallet = wallets.find((w) => w.id === operation.walletId)?.name ?? 'Deleted wallet';
   const venue = venueOfOperation(operation)?.name ?? 'Venue';
   if (operation.kind === 'venue-deposit') return { from: wallet, to: venue };
-  if (operation.kind === 'venue-withdraw') return { from: venue, to: wallet };
-  return { from: wallet, to: destinationLabel(operation.destination, wallets, book) };
+  const receiver = destinationLabel(operation.destination, wallets, book);
+  // A withdrawal goes back to its wallet; Arch can also pay another address (ADR 0060).
+  if (operation.kind === 'venue-withdraw') return { from: venue, to: receiver ?? wallet };
+  return { from: wallet, to: receiver };
 }
 
 function OperationRow({

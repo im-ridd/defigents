@@ -2,6 +2,7 @@
 
 import type {
   AgentsStatusResponse,
+  ArchAccountResponse,
   ManagedWalletView,
   PortfolioResponse,
   TradeHistoryResponse,
@@ -9,12 +10,15 @@ import type {
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useRef, type JSX } from 'react';
 import { KeptSection, useVisited } from '@/components/swipe-sections.tsx';
+import { useArchApi } from '@/lib/arch-api.ts';
+import { archFigures, archSummary } from '@/lib/arch.ts';
 import type { Money } from '@/lib/money.tsx';
 import { usePerpVenueChoice, VENUE_KEYS } from '@/lib/perp-choice.ts';
 import { useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { useVenueApi } from '@/lib/venue-api.ts';
 import { hasAccount, PERP_VENUES, type PerpVenue } from '@/lib/venues.ts';
 import { perpProfits, perpProfitUsd, perpSummary, type PerpSummary } from '@/lib/wallet-value.ts';
+import { ArchSection } from './arch-section.tsx';
 import { PerpSection } from './perp-section.tsx';
 import { VenuePicker } from './venue-picker.tsx';
 
@@ -30,6 +34,8 @@ interface PerpAccount {
 export interface WalletPerps {
   /** Never empty. */
   readonly accounts: readonly PerpAccount[];
+  /** Its money on Arch, where it places no orders yet (Agents 9-6a). */
+  readonly arch: ApiData<ArchAccountResponse>;
   readonly summary: PerpSummary;
   readonly profit: number | null | undefined;
   /** Reads the accounts again; stable. */
@@ -78,17 +84,24 @@ export function useWalletPerps(tenantId: string, wallet: ManagedWalletView): Wal
   const hyperliquid = usePerpAccount(tenantId, wallet, PERP_VENUES.hyperliquid);
   const pacifica = usePerpAccount(tenantId, wallet, PERP_VENUES.pacifica);
   const imperial = usePerpAccount(tenantId, wallet, PERP_VENUES.imperial);
+  const archCalls = useArchApi(tenantId, wallet.id);
+  const arch = useApiData(archCalls.account, archCalls.key);
+  const reloadArch = arch.reload;
   const reloadHyperliquid = hyperliquid?.account.reload;
   const reloadPacifica = pacifica?.account.reload;
   const reloadImperial = imperial?.account.reload;
   const reload = useCallback(async (): Promise<void> => {
-    await Promise.all([reloadHyperliquid?.(), reloadPacifica?.(), reloadImperial?.()]);
-  }, [reloadHyperliquid, reloadPacifica, reloadImperial]);
+    await Promise.all([reloadHyperliquid?.(), reloadPacifica?.(), reloadImperial?.(), reloadArch()]);
+  }, [reloadHyperliquid, reloadPacifica, reloadImperial, reloadArch]);
   const accounts = [hyperliquid, pacifica, imperial].filter((a) => a !== null);
   if (accounts.length === 0) return null;
   return {
     accounts,
-    summary: perpSummary(accounts.map((a) => ({ venue: a.venue.name, account: a.account }))),
+    arch,
+    summary: perpSummary([
+      ...accounts.map((a) => ({ venue: a.venue.name, account: a.account })),
+      { venue: 'Arch', account: archFigures(arch) },
+    ]),
     profit: perpProfits(accounts.map((a) => a.profit)),
     reload,
   };
@@ -102,8 +115,9 @@ export function useWalletPerps(tenantId: string, wallet: ManagedWalletView): Wal
 export function PerpAccounts({
   tenantId,
   wallet,
+  wallets,
   status,
-  accounts,
+  perps: { accounts, arch },
   money,
   live,
   holdings,
@@ -111,8 +125,9 @@ export function PerpAccounts({
 }: Readonly<{
   tenantId: string;
   wallet: ManagedWalletView;
+  wallets: readonly ManagedWalletView[];
   status: AgentsStatusResponse;
-  accounts: readonly PerpAccount[];
+  perps: Pick<WalletPerps, 'accounts' | 'arch'>;
   money: Money;
   /** The perp section shows. */
   live: boolean;
@@ -122,16 +137,20 @@ export function PerpAccounts({
   onMoved: () => void;
 }>): JSX.Element {
   const [chosen, setChosen] = usePerpVenueChoice();
-  const shown = (accounts.find((a) => a.venue.slug === chosen) ?? accounts[0])?.venue.slug ?? chosen;
+  const known = chosen === 'arch' || accounts.some((a) => a.venue.slug === chosen);
+  const shown = known ? chosen : (accounts[0]?.venue.slug ?? 'arch');
   const visited = useVisited(shown, VENUE_KEYS);
   return (
     <div className="space-y-5">
       <VenuePicker
-        venues={accounts.map(({ venue: { slug, name }, account }) => ({
-          slug,
-          name,
-          summary: perpSummary([{ venue: name, account }]),
-        }))}
+        venues={[
+          ...accounts.map(({ venue: { slug, name }, account }) => ({
+            slug,
+            name,
+            summary: perpSummary([{ venue: name, account }]),
+          })),
+          { slug: 'arch', name: 'Arch', summary: archSummary(arch) },
+        ]}
         value={shown}
         money={money}
         onChange={setChosen}
@@ -150,6 +169,18 @@ export function PerpAccounts({
           />
         </KeptSection>
       ))}
+      <KeptSection shown={shown === 'arch'} visited={visited.has('arch')}>
+        <ArchSection
+          tenantId={tenantId}
+          wallet={wallet}
+          wallets={wallets}
+          status={status}
+          arch={arch}
+          live={live && shown === 'arch'}
+          holdings={holdings}
+          onMoved={onMoved}
+        />
+      </KeptSection>
     </div>
   );
 }

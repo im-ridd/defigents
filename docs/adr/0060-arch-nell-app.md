@@ -1,6 +1,7 @@
-# 0060 — Arch: un terzo indirizzo dalla stessa frase, denaro che torna solo al proprio wallet
+# 0060 — Arch: un terzo indirizzo dalla stessa frase, denaro che esce solo verso il proprio wallet o la rubrica
 
-- **Stato:** Proposto il 2026-12-27. Nessun codice prima del via dell'utente.
+- **Stato:** Accettato il 2026-12-27. **Modificato lo stesso giorno al punto 5:** l'utente ha fatto notare che il sito di Arch accetta anche un
+  indirizzo di prelievo scritto a mano. Il prelievo può quindi andare anche agli indirizzi della rubrica, con le regole di *Send*.
 - **Data:** 2026-12-27
 - **Base:** [ADR 0039](0039-wallet-gestiti-e-custodia-delle-chiavi.md) (chiavi e rubrica dei prelievi) ·
   [ADR 0042](0042-esecuzione-di-agents.md) (mandati e tetti) · [ADR 0049](0049-motore-e-api-per-piu-dex.md) (più DEX) ·
@@ -37,12 +38,12 @@ Il signer riscrive ogni messaggio dai dati che ha controllato. Non firma mai un 
 | Wallet | approvazione o revoca della chiave per gli ordini | la chiave l'ha creata lui, per 30 giorni al massimo |
 | Wallet | accesso al ponte | il testo ha esattamente la forma attesa, con il proprio indirizzo |
 | Wallet | prelievo da Trading al wallet su Arch | il destinatario è **lo stesso wallet** |
-| Wallet | uscita dal ponte | paga USDC all'indirizzo EVM o Solana **dello stesso wallet**, che il signer ricalcola dalla frase |
+| Wallet | uscita dal ponte | paga USDC all'indirizzo EVM o Solana **dello stesso wallet**, che il signer ricalcola dalla frase, oppure a un indirizzo della rubrica attivo da 24 ore o a un altro wallet di Agents: lo controlla il signer nel database |
 
 **Tutto il resto è rifiutato**: depositi o prelievi per altri conti (il programma di Arch li permette), commissioni a terzi, altri programmi.
 
 Tetti e pausa sono quelli di sempre: 500 USDC per ordine, 2.000 al giorno, 20 ordini che aprono al minuto, sommati fra i DEX. In pausa passano solo
-cancellazioni, ordini che riducono e prelievi verso sé stessi.
+cancellazioni, ordini che riducono e prelievi verso sé stessi, mai verso altri indirizzi.
 
 ### 3. La chiave per gli ordini si rinnova da sola
 Dura al massimo 30 giorni. Se scadesse con una posizione aperta, il motore non potrebbe più spostare lo stop né chiudere. Quindi la rinnova
@@ -57,6 +58,8 @@ dopo 20 giorni, senza chiedere niente all'utente; se non ci riesce riprova ogni 
     volta sola. Da un wallet esterno si può mandare subito;
   - il primo versamento è di 10-20 USDC.
 - **Niente deposito senza via d'uscita:** l'indirizzo compare solo quando il wallet ha l'ARCH per prelevare (punto 6).
+- **L'arrivo si legge sulla chain di Arch**, dall'istruzione con cui il ponte accredita il conto (`0x18`): la loro API non ha un elenco dei
+  versamenti. Controllato su una ventina di accrediti veri.
 - La pagina dice il rischio in una riga, con i numeri del giorno: quanto capitale ha il market maker e quante posizioni ha contro.
 - Nessun limite al denaro sul conto (scelta dell'utente, che tiene circa 100 dollari per DEX).
 
@@ -64,7 +67,15 @@ dopo 20 giorni, senza chiedere niente all'utente; se non ci riesce riprova ogni 
 1. Da Trading al wallet su Arch. Firmano in due, il wallet e Arch.
 2. Dal wallet su Arch alla rete scelta. La transazione la scriviamo noi, e a che punto è si legge sulla chain, senza il loro server.
 
-L'app mostra i due passi, come già fa per gli altri DEX. Se il secondo fallisce, i dollari restano nel wallet su Arch e l'app propone di riprovare.
+**A chi:** di norma al wallet stesso; a scelta un indirizzo della rubrica già attivo o un altro wallet di Agents. Un indirizzo scritto al momento
+no: va prima salvato, con passkey e 24 ore di attesa.
+
+**Una transazione vale circa 4 secondi**, perché Arch rifiuta quelle basate su un blocco vecchio di 150 blocchi e ne fa circa 37 al secondo. Il blocco si
+legge quindi per ultimo, si firma e si manda subito; se è già vecchio si rifà, tre volte al massimo. Se all'ultimo passo Arch non
+risponde, l'esito si cerca sulla chain con il numero del prelievo: non si paga due volte. Chiesto e mai arrivato sulla chain per 10 minuti,
+risulta fallito e i dollari sono ancora su Arch.
+
+Il primo prelievo apre anche il conto aUSD del wallet: una transazione in più, una volta sola. Se il secondo fallisce, i dollari restano nel wallet su Arch e l'app propone di riprovare.
 **Minimo 10 USDC, costo 0,10.** Esempio: con 100 USDC ne arrivano 99,90; con 8 USDC non si può uscire finché non se ne aggiungono.
 
 ### 6. ARCH per prelevare
@@ -90,7 +101,8 @@ chain prevede un'uscita senza la loro firma. Il signer non la firma in questa ve
 
 ## Che cosa può fare chi entra nel server
 - **Con la chiave per gli ordini:** aprire e chiudere in perdita dentro mandati e tetti. Non può prelevare.
-- **Chiedendo firme al signer:** far tornare i dollari al wallet dell'utente, da nessun'altra parte.
+- **Chiedendo firme al signer:** far uscire i dollari verso il wallet dell'utente o verso un indirizzo che è in rubrica da 24 ore, come già con
+  *Send*. Da nessun'altra parte.
 - **Cambiando l'indirizzo di deposito mostrato:** rubare un versamento. Lo limitano le 24 ore della rubrica, il confronto con l'indirizzo salvato e
   il primo versamento piccolo. **Per chi manda da un wallet esterno le 24 ore non valgono**, e resta solo la prova piccola.
 
@@ -99,7 +111,8 @@ chain prevede un'uscita senza la loro firma. Il signer non la firma in questa ve
 - **Usare la chiave EVM del wallet come chiave Arch.** La matematica è la stessa e non servirebbe un terzo indirizzo.
   Però la stessa chiave firmerebbe per due reti diverse, e la frase esportata non ritroverebbe il conto.
 - **Usare l'SDK di Arch nel signer.** Una dipendenza in più nel servizio che tiene le chiavi, per circa duecento righe già provate.
-- **Far scegliere un indirizzo qualsiasi per il prelievo.** Comodo, ma il signer dovrebbe fidarsi. Dal proprio wallet si manda poi ovunque con *Send*.
+- **Far scrivere un indirizzo qualsiasi al momento del prelievo**, come sul sito di Arch. Chi entrasse nel server potrebbe mandare i dollari dove
+  vuole. La rubrica dà la stessa libertà, con un giorno di attesa la prima volta.
 - **Firmare ogni ordine con la chiave del wallet**, senza chiave per gli ordini. La chiave che muove il denaro firmerebbe
   centinaia di volte al giorno.
 - **Aspettare che torni la rete di prova.** Non c'è una data, e intanto l'airdrop va avanti.
@@ -115,6 +128,11 @@ chain prevede un'uscita senza la loro firma. Il signer non la firma in questa ve
    ne ha ripresi una parte. **Prima di qualsiasi ordine**, così si sa che dall'app si esce.
 2. **9-6b, ordini.** Tutto il punto 7. *Finito quando* l'utente ha aperto, protetto con uno stop, spostato e chiuso una posizione piccola.
 3. **9-6c, dopo i primi ordini veri.** Correzioni e tetto di 20 USDC tolto. Su Imperial proprio qui sono usciti tre errori.
+
+## Che cosa c'è nella 9-6a
+Signer (`apps/signer/src/venues/arch`), adapter (`packages/arch`), tabella `arch_accounts` (migrazioni 0159-0160: si legge e si aggiunge, non si
+modifica), job del worker, API (`/agents/wallets/:id/arch`) e la voce *Arch* fra gli exchange nella pagina del wallet. Il saldo entra nel valore del wallet, e versamenti e
+prelievi arrivano anche su Telegram.
 
 ## Verifica
 Script in `spikes/execution/src/perp/arch-*.mjs`, senza soldi:

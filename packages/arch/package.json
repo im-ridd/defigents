@@ -1,0 +1,28 @@
+{
+  "name": "@defigents/arch",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Arch, a perp exchange on its own chain: the money of managed wallets there, through its bridge and its chain (Agents 9, ADR 0060).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "record-fixtures": "node scripts/record-fixtures.ts"
+  },
+  "dependencies": {
+    "@defigents/core": "workspace:*",
+    "@defigents/providers": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@defigents/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

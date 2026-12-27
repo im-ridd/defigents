@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { ed25519 } from '@noble/curves/ed25519';
-import { secp256k1 } from '@noble/curves/secp256k1';
+import { schnorr, secp256k1 } from '@noble/curves/secp256k1';
 import { keccak_256 } from '@noble/hashes/sha3';
 import { base58 } from '@scure/base';
 import { HDKey } from '@scure/bip32';
@@ -8,10 +8,12 @@ import { toHex, wipe } from './bytes.ts';
 
 /**
  * Standard derivation paths (ADR 0039), so an exported phrase finds the same addresses in other
- * wallets: MetaMask's first EVM account and Phantom's first Solana account.
+ * wallets: MetaMask's first EVM account, Phantom's first Solana account and the first Taproot account
+ * of a Bitcoin wallet (BIP-86), which is the wallet's account on Arch (ADR 0060).
  */
 export const EVM_PATH = "m/44'/60'/0'/0/0";
 export const SOLANA_PATH = "m/44'/501'/0'/0'";
+export const TAPROOT_PATH = "m/86'/0'/0'/0/0";
 
 const HARDENED = 0x80000000;
 const ED25519_CURVE = Buffer.from('ed25519 seed');
@@ -38,10 +40,9 @@ export function evmAddressFromPrivateKey(privateKey: Uint8Array): string {
   return toChecksumAddress(toHex(keccak_256(publicKey.subarray(1)).subarray(12)));
 }
 
-/** The private key of the first MetaMask account of a BIP-39 seed. */
-export function evmPrivateKeyFromSeed(seed: Uint8Array): Uint8Array {
+function secp256k1KeyFromSeed(seed: Uint8Array, path: string): Uint8Array {
   const root = HDKey.fromMasterSeed(seed);
-  const node = root.derive(EVM_PATH);
+  const node = root.derive(path);
   try {
     if (!node.privateKey) throw new Error('derivation produced no private key');
     return Uint8Array.from(node.privateKey);
@@ -50,6 +51,15 @@ export function evmPrivateKeyFromSeed(seed: Uint8Array): Uint8Array {
     root.wipePrivateData();
   }
 }
+
+/** The private key of the first MetaMask account of a BIP-39 seed. */
+export const evmPrivateKeyFromSeed = (seed: Uint8Array): Uint8Array => secp256k1KeyFromSeed(seed, EVM_PATH);
+
+/** The private key of the first Taproot account of a BIP-39 seed. */
+export const archPrivateKeyFromSeed = (seed: Uint8Array): Uint8Array => secp256k1KeyFromSeed(seed, TAPROOT_PATH);
+
+/** An account on Arch is a Taproot internal key: the x coordinate of the public key, 64 hex characters. */
+export const archAddressFromPrivateKey = (privateKey: Uint8Array): string => toHex(schnorr.getPublicKey(privateKey));
 
 function hmacSha512(key: Uint8Array, data: Uint8Array): Buffer {
   return createHmac('sha512', key).update(data).digest();

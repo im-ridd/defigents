@@ -6,6 +6,7 @@ import { withTenant } from '../src/context.ts';
 import {
   agentOperations,
   agentsActivations,
+  archAccounts,
   managedKeys,
   managedWallets,
   signerPlatform,
@@ -683,6 +684,35 @@ describe('mandates and the trading tables (Agents 3)', () => {
     await expectDbRefusal(
       withTenant(app.db, alice, (tx) => tx.insert(swapOrders).values({ ...order, kind: 'trailing' })),
       /swap_orders_kind/,
+    );
+  });
+});
+
+describe('accounts on Arch', () => {
+  const account = {
+    address: 'ab'.repeat(32),
+    evmDepositAddress: `0x${'1'.repeat(40)}`,
+    solanaDepositAddress: 'So11111111111111111111111111111111111111112',
+  };
+
+  it('are seen by their workspace only, and never change once written', async () => {
+    const walletId = await addManagedWallet(alice, 'active');
+    await withTenant(app.db, alice, (tx) =>
+      tx.insert(archAccounts).values({ ...account, tenantId: alice.tenantId, walletId }),
+    );
+    const seen = (ws: Workspace) => withTenant(app.db, ws, (tx) => tx.select().from(archAccounts));
+    expect(await seen(alice)).toMatchObject([{ walletId, address: account.address }]);
+    expect(await seen(bob)).toEqual([]);
+    const other = { evmDepositAddress: `0x${'2'.repeat(40)}` };
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.update(archAccounts).set(other)),
+      /permission denied/,
+    );
+    await expectDbRefusal(
+      withTenant(app.db, bob, (tx) =>
+        tx.insert(archAccounts).values({ ...account, tenantId: alice.tenantId, walletId }),
+      ),
+      /row-level security/,
     );
   });
 });

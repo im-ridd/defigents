@@ -1,5 +1,7 @@
 import { ActionRefusedError } from '../errors.ts';
 import type { VenueRef } from '../vault/key-store.ts';
+import { ARCH } from './arch/network.ts';
+import { createArchSigner } from './arch/signer.ts';
 import { createVenueContext } from './context.ts';
 import { HYPERLIQUID } from './hyperliquid/network.ts';
 import { createHyperliquidSigner } from './hyperliquid/signer.ts';
@@ -10,7 +12,7 @@ import { createPacificaSigner } from './pacifica/signer.ts';
 import type { VenueDeps, VenueRequest, VenueScheme, VenueSigner } from './types.ts';
 
 /**
- * Signing on venues (ADR 0042, 0050, 0057): Hyperliquid, Pacifica, Imperial. The signer receives the action as
+ * Signing on venues (ADR 0042, 0050, 0057, 0060): Hyperliquid, Pacifica, Imperial, Arch. The signer receives the action as
  * data, checks it against the purpose, the pause, the mandate and the platform's caps, writes it
  * again, picks the nonce, records the signature and only then signs. It never reaches the venue.
  */
@@ -21,6 +23,7 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
     [HYPERLIQUID, createHyperliquidSigner(context)],
     [PACIFICA, createPacificaSigner(context)],
     [IMPERIAL, createImperialSigner(context)],
+    [ARCH, createArchSigner(context)],
   ]);
 
   const at = (request: VenueRequest): { ref: VenueRef; scheme: VenueScheme } => {
@@ -45,7 +48,12 @@ export function createVenueSigner(deps: VenueDeps): VenueSigner {
     },
     async approveAgent(request) {
       const { ref, scheme } = at(request);
-      return scheme.approveAgent(ref);
+      return scheme.approveAgent(ref, request.keys);
+    },
+    async renewAgent(request) {
+      const { ref, scheme } = at(request);
+      if (!scheme.renewAgent) throw new ActionRefusedError('trading keys are not renewed on this venue');
+      return scheme.renewAgent(ref, request.nonce);
     },
     async confirmAgent(request) {
       const { ref } = at(request);

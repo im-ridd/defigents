@@ -21,6 +21,7 @@
     "@defigents/adapters-prices": "workspace:*",
     "@defigents/adapters-smart-money": "workspace:*",
     "@defigents/adapters-swaps": "workspace:*",
+    "@defigents/arch": "workspace:*",
     "@defigents/bitcoin": "workspace:*",
     "@defigents/core": "workspace:*",
     "@defigents/cosmos": "workspace:*",

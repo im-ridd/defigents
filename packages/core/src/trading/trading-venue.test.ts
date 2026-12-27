@@ -9,6 +9,7 @@ import {
   marketSymbol,
   openingLimit,
   PACIFICA_VENUE,
+  ARCH_VENUE,
   TRADING_VENUES,
   venueAccount,
   venueDepositRoute,
@@ -29,7 +30,7 @@ describe('trading venues', () => {
 
   it('caps the orders that open at the platform, or lower on a venue still on trial', () => {
     const platform = decimal('500');
-    expect(TRADING_VENUES.map((v) => openingLimit(v, platform))).toEqual(['500', '500', '500']);
+    expect(TRADING_VENUES.map((v) => openingLimit(v, platform))).toEqual(['500', '500', '500', '20']);
     expect(openingLimit({ ...PACIFICA_VENUE, openingCap: decimal('20') }, platform)).toBe('20');
     expect(openingLimit({ ...PACIFICA_VENUE, openingCap: decimal('900') }, platform)).toBe('500');
   });
@@ -39,10 +40,12 @@ describe('trading venues', () => {
     expect(venueAccount(HYPERLIQUID_VENUE, both)).toBe(EVM.toLowerCase());
     // Base58: another case is another address.
     expect(venueAccount(PACIFICA_VENUE, both)).toBe(SOLANA);
+    expect(venueAccount(ARCH_VENUE, { ...both, archAddress: 'ab'.repeat(32) })).toBe('ab'.repeat(32));
   });
 
   it('has no account for a wallet without that address', () => {
     expect(venueAccount(HYPERLIQUID_VENUE, { evmAddress: null, solanaAddress: SOLANA })).toBeNull();
+    expect(venueAccount(ARCH_VENUE, { evmAddress: EVM, solanaAddress: SOLANA })).toBeNull();
     expect(venueAccount(PACIFICA_VENUE, { evmAddress: EVM, solanaAddress: null })).toBeNull();
   });
 

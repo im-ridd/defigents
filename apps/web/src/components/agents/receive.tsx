@@ -30,7 +30,11 @@ function CopyAddress({ address }: Readonly<{ address: string }>): JSX.Element {
   );
 }
 
-function AddressPanel({ entry, name }: Readonly<{ entry: ReceiveAddress; name: string }>): JSX.Element {
+/** An address as a QR code and as text to copy, with the networks it works on. */
+export function AddressPanel({
+  entry,
+  name,
+}: Readonly<{ entry: Omit<ReceiveAddress, 'family'>; name: string }>): JSX.Element {
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="rounded-2xl bg-linear-to-br from-emerald-400/40 via-teal-400/20 to-violet-500/40 p-1.5">

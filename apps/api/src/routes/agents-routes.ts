@@ -36,6 +36,7 @@ import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AddressBookService } from '../agents/address-book.ts';
 import type { AgentsService } from '../agents/agents-service.ts';
+import type { ArchAccountService } from '../agents/arch-accounts.ts';
 import type { BotService } from '../agents/bots.ts';
 import type { LiveWalletService } from '../agents/live-wallets.ts';
 import type { SignerOperatorService } from '../agents/signer-operator.ts';
@@ -44,6 +45,7 @@ import type { TradingService } from '../agents/trading.ts';
 import type { TransferService } from '../agents/transfers.ts';
 import type { VenueAccountService } from '../agents/venue-accounts.ts';
 import { requireSession } from '../http/session.ts';
+import { registerArchRoutes } from './arch-routes.ts';
 import { registerBotRoutes } from './bot-routes.ts';
 import { registerSwapRoutes } from './swap-routes.ts';
 import { registerTradingRoutes } from './trading-routes.ts';
@@ -62,6 +64,7 @@ export interface AgentsRouteServices {
   readonly operator: SignerOperatorService;
   readonly transfers: TransferService;
   readonly venueAccounts: VenueAccountService;
+  readonly arch: ArchAccountService;
   readonly trading: TradingService;
   readonly swaps: SwapService;
   readonly bots: BotService;
@@ -69,7 +72,7 @@ export interface AgentsRouteServices {
 }
 
 export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallbackZod {
-  const { agents, addressBook, operator, transfers, venueAccounts, trading, swaps, bots, liveWallets } = services;
+  const { agents, addressBook, operator, transfers, venueAccounts, arch, trading, swaps, bots, liveWallets } = services;
   return (app, _options, done) => {
     app.addHook('onSend', (_request, reply, payload, next) => {
       reply.header('cache-control', 'no-store');
@@ -278,6 +281,7 @@ export function agentsRoutes(services: AgentsRouteServices): FastifyPluginCallba
         return reply.code(201).send(operation);
       },
     );
+    registerArchRoutes(app, arch, wallet, tags);
     registerTradingRoutes(app, trading, venue, tags);
     registerBotRoutes(app, bots, base, tags);
     registerSwapRoutes(app, swaps, { base, wallet }, tags);

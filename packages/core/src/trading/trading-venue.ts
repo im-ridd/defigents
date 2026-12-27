@@ -1,21 +1,21 @@
-import type { DecimalString } from '../decimal.ts';
+import { decimal, type DecimalString } from '../decimal.ts';
 import { compareDecimals } from '../decimal-math.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import { HYPERLIQUID } from '../smart-money/model.ts';
 import { HYPERLIQUID_DEPOSITS } from './hyperliquid.ts';
 import { IMPERIAL_DEPOSITS } from './imperial.ts';
-import { IMPERIAL, PACIFICA } from './instrument.ts';
+import { ARCH, IMPERIAL, PACIFICA } from './instrument.ts';
 import { PACIFICA_DEPOSITS } from './pacifica.ts';
 import type { VenueDepositRoute, VenueNetwork } from './venue.ts';
 
 /**
  * The perp venues managed wallets trade on (ADR 0049): what tells one from another outside its
- * adapter. A wallet has one account per venue, at its EVM or at its Solana address. Which of these
+ * adapter. A wallet has one account per venue, at its EVM, its Solana or its Arch address. Which of these
  * a service serves is that service's own choice (the engine's desks, the API's contract).
  */
 
-/** The two addresses a managed wallet may have. */
-export type AccountFamily = 'eip155' | 'solana';
+/** The addresses a managed wallet may have; the one on Arch is a key of its own (ADR 0060). */
+export type AccountFamily = 'eip155' | 'solana' | 'arch';
 
 export interface TradingVenue {
   readonly venue: ChainId;
@@ -87,7 +87,20 @@ export const IMPERIAL_VENUE: TradingVenue = {
   bookLimits: false,
 };
 
-export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE, IMPERIAL_VENUE];
+/** Only its money for now (Agents 9-6a, ADR 0060): no service of ours sends an order there yet. */
+export const ARCH_VENUE: TradingVenue = {
+  venue: ARCH,
+  slug: 'arch',
+  name: 'Arch',
+  accountFamily: 'arch',
+  openingCap: decimal('20'),
+  botModes: [],
+  accountMoves: 'transaction',
+  nets: true,
+  bookLimits: false,
+};
+
+export const TRADING_VENUES: readonly TradingVenue[] = [HYPERLIQUID_VENUE, PACIFICA_VENUE, IMPERIAL_VENUE, ARCH_VENUE];
 
 /** The venue a perp is traded on, from its id; undefined for any other asset. */
 export function venueOfMarket(market: AssetId): TradingVenue | undefined {
@@ -107,6 +120,8 @@ export function openingLimit({ openingCap }: TradingVenue, platform: DecimalStri
 export interface WalletAddresses {
   readonly evmAddress: string | null;
   readonly solanaAddress: string | null;
+  /** Its account on Arch, once enabled there. */
+  readonly archAddress?: string | null | undefined;
 }
 
 /**
@@ -114,8 +129,14 @@ export interface WalletAddresses {
  * compared in lowercase; Solana's are base58, where the case counts, and stay as they are.
  */
 export function venueAccount(venue: TradingVenue, wallet: WalletAddresses): string | null {
-  if (venue.accountFamily === 'solana') return wallet.solanaAddress;
-  return wallet.evmAddress?.toLowerCase() ?? null;
+  switch (venue.accountFamily) {
+    case 'eip155':
+      return wallet.evmAddress?.toLowerCase() ?? null;
+    case 'solana':
+      return wallet.solanaAddress;
+    case 'arch':
+      return wallet.archAddress ?? null;
+  }
 }
 
 const DEPOSITS: ReadonlyMap<ChainId, Readonly<Partial<Record<VenueNetwork, VenueDepositRoute>>>> = new Map([
@@ -124,7 +145,10 @@ const DEPOSITS: ReadonlyMap<ChainId, Readonly<Partial<Record<VenueNetwork, Venue
   [IMPERIAL, IMPERIAL_DEPOSITS],
 ]);
 
-/** How USDC reaches an account on the venue; undefined where the app has no way to deposit yet. */
+/**
+ * How USDC reaches an account on the venue; undefined where the app has no way to deposit yet, or has
+ * several, each at an address of the wallet's own (`ARCH_ROUTES`).
+ */
 export function venueDepositRoute(venue: ChainId, network: VenueNetwork): VenueDepositRoute | undefined {
   return DEPOSITS.get(venue)?.[network];
 }

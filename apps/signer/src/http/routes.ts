@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { archCancelSchema, archOrderSchema } from '../venues/arch/actions.ts';
 import { cancelActionSchema, orderActionSchema } from '../venues/hyperliquid/actions.ts';
 import { imperialCancelSchema, imperialOrderSchema } from '../venues/imperial/actions.ts';
 import { pacificaCancelSchema, pacificaOrderSchema } from '../venues/pacifica/actions.ts';
@@ -70,13 +71,45 @@ const venueRef = walletRef.extend({
 });
 const expiresAfter = z.number().int().positive().nullable();
 /** One of the venues' own actions; the venue's signer then checks it is that venue's. */
-const venueOrder = z.union([orderActionSchema, pacificaOrderSchema, imperialOrderSchema]);
-const venueCancel = z.union([cancelActionSchema, pacificaCancelSchema, imperialCancelSchema]);
+const venueOrder = z.union([orderActionSchema, pacificaOrderSchema, imperialOrderSchema, archOrderSchema]);
+const venueCancel = z.union([cancelActionSchema, pacificaCancelSchema, imperialCancelSchema, archCancelSchema]);
 /** Hex on Arbitrum, base64 on Solana: the venue's signer reads its own. */
 const venueTransaction = z
   .string()
   .regex(/^[0-9a-zA-Z+/]+={0,2}$/u)
   .max(4096);
+
+/** Arch writes keys and hashes as 32 bytes in hex, and counts in whole numbers of 64 bits. */
+const hex32 = z.string().regex(/^[0-9a-f]{64}$/u);
+const wholeNumber = z
+  .string()
+  .regex(/^\d{1,20}$/u)
+  .refine((text) => BigInt(text) < 1n << 64n, 'a 64-bit number');
+const keyNonce = z
+  .number()
+  .int()
+  .nonnegative()
+  .max(Number.MAX_SAFE_INTEGER - 100);
+const archStep = walletRef.extend({ blockhash: hex32 });
+const archTransactionRequest = z.discriminatedUnion('kind', [
+  archStep.extend({ kind: z.literal('open-ausd-account') }),
+  archStep.extend({
+    kind: z.literal('from-trading'),
+    amount: wholeNumber,
+    sequence: wholeNumber,
+    operator: hex32,
+  }),
+  archStep.extend({
+    kind: z.literal('bridge-out'),
+    amount: wholeNumber,
+    routeId: z.number().int().nonnegative(),
+    destination: z
+      .string()
+      .regex(/^(?:0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/u)
+      .nullable(),
+    nonce: wholeNumber,
+  }),
+]);
 
 export const ROUTES: readonly Route[] = [
   route('GET', '/status', z.undefined(), async (vault) => ({ state: await vault.state() })),
@@ -113,6 +146,7 @@ export const ROUTES: readonly Route[] = [
     vault.importWallet({ tenantId: body.tenantId, walletId: body.walletId }, body.secret),
   ),
   route('POST', '/wallets/export', walletRef, async (vault, body) => ({ secret: await vault.exportWallet(body) })),
+  route('POST', '/wallets/addresses', walletRef, async (vault, body) => ({ addresses: await vault.addresses(body) })),
   route('POST', '/sign/transfer', transferRequest, (vault, body) => vault.signTransfer(body)),
   route(
     'POST',
@@ -128,7 +162,27 @@ export const ROUTES: readonly Route[] = [
     (vault, body) => vault.swaps.approve(body),
     TRADING,
   ),
-  route('POST', '/venues/agent', venueRef, (vault, body) => vault.venues.approveAgent(body)),
+  route(
+    'POST',
+    '/venues/agent',
+    venueRef.extend({ keys: z.object({ nonce: keyNonce, live: z.array(hex32).max(20) }).optional() }),
+    (vault, body) => vault.venues.approveAgent(body),
+  ),
+  // The engine renews a key that is about to expire: the same key, for the same wallet.
+  route(
+    'POST',
+    '/venues/agent-renew',
+    venueRef.extend({ nonce: keyNonce }),
+    (vault, body) => vault.venues.renewAgent(body),
+    TRADING,
+  ),
+  route(
+    'POST',
+    '/sign/arch-access',
+    walletRef.extend({ nonce: hex32, issuedAt: z.number().int().positive() }),
+    (vault, body) => vault.arch.access(body),
+  ),
+  route('POST', '/sign/arch-transaction', archTransactionRequest, (vault, body) => vault.arch.transaction(body)),
   route(
     'POST',
     '/venues/agent-confirm',

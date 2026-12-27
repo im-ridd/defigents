@@ -134,3 +134,19 @@ describe('the list of the sends', () => {
     expect(onItsWay(operation({ kind: 'transfer' }), START)).toBe(false);
   });
 });
+
+describe('the line of money on its way to Arch or back', () => {
+  const base = 'eip155:8453';
+
+  it('names the network it moves on, and the fee kept', () => {
+    const deposit = operation({ venue: 'venue:arch', chain: base });
+    expect(line(deposit, 5 * SECOND)).toBe('busy: 25 USDC to Arch: being confirmed on Base');
+    const paid = withdrawal({ venue: 'venue:arch', chain: base, arrivedAt: iso(MINUTE) });
+    expect(line(paid, MINUTE + SECOND)).toBe('done: 25 USDC from Arch arrived, less its fee of 0.1 USDC');
+  });
+
+  it('says that a withdrawal without an answer is still open', () => {
+    const silent = withdrawal({ venue: 'venue:arch', chain: base, status: 'sent' });
+    expect(line(silent, SECOND)).toMatch(/^warn: Arch did not answer about the 25 USDC to withdraw/);
+  });
+});

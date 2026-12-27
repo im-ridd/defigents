@@ -838,8 +838,9 @@ export function AgentWallet({
           <PerpAccounts
             tenantId={tenantId}
             wallet={wallet}
+            wallets={wallets}
             status={status}
-            accounts={perps.accounts}
+            perps={perps}
             money={money}
             live={section === 'perp'}
             holdings={portfolio.data?.assets}

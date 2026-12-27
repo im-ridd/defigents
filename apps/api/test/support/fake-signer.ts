@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import type {
+  ArchTransactionTerms,
   ConfirmationAnswer,
+  SignedArchTransaction,
   SignedTransfer,
   SignedVenueAction,
   SignedVenueTransaction,
@@ -32,6 +34,19 @@ export function fakeAddresses(seed: string, families: 'both' | 'evm'): SignerAdd
   const hex = createHash('sha256').update(seed).digest('hex');
   return { evm: `0x${hex.slice(0, 40)}`, ...(families === 'both' ? { solana: `So1${hex.slice(0, 40)}` } : {}) };
 }
+
+export const fakeArchAddress = (seed: string): string => createHash('sha256').update(`arch ${seed}`).digest('hex');
+
+const fakeArchTransaction = (seed: string, blockhash: string): SignedArchTransaction['transaction'] => ({
+  version: 0,
+  signatures: ['ab'.repeat(64)],
+  message: {
+    header: { num_required_signatures: 1, num_readonly_signed_accounts: 0, num_readonly_unsigned_accounts: 0 },
+    account_keys: [fakeArchAddress(seed)],
+    recent_blockhash: blockhash,
+    instructions: [],
+  },
+});
 
 /**
  * The signer's behaviour as the API relies on it, in memory: states, a phrase per created wallet,
@@ -239,5 +254,27 @@ export class FakeSigner implements Signer {
     this.venueActions.push({ kind, ref, detail: to });
     const hash = `0x${String(this.venueActions.length).padStart(64, 'c')}`;
     return Promise.resolve({ signed: transaction, hash, amount });
+  }
+
+  /** The transactions signed for Arch's chain, over which block. */
+  readonly archSigned: { blockhash: string; terms: ArchTransactionTerms }[] = [];
+
+  /** Only a phrase has a third address, as for the real one. */
+  archAddress(ref: WalletRef): Promise<string | undefined> {
+    this.#check('archAddress', true);
+    const secret = this.secrets.get(this.#key(ref));
+    return Promise.resolve(secret?.includes(' ') === true ? fakeArchAddress(ref.walletId) : undefined);
+  }
+
+  signArchAccess(ref: WalletRef, nonce: string): Promise<{ address: string; signature: string }> {
+    this.#check('signArchAccess', true);
+    return Promise.resolve({ address: fakeArchAddress(ref.walletId), signature: `${nonce}${nonce}` });
+  }
+
+  signArchTransaction(ref: WalletRef, blockhash: string, terms: ArchTransactionTerms): Promise<SignedArchTransaction> {
+    this.#check('signArchTransaction', true);
+    this.archSigned.push({ blockhash, terms });
+    const recipient = terms.kind === 'bridge-out' ? terms.destination : null;
+    return Promise.resolve({ transaction: fakeArchTransaction(ref.walletId, blockhash), recipient });
   }
 }

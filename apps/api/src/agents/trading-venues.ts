@@ -48,7 +48,7 @@ export interface VenueWalletOptions {
   readonly unpaused?: { readonly message?: string } | undefined;
 }
 
-const ADDRESS_KIND = { eip155: 'EVM', solana: 'Solana' } as const;
+const ADDRESS_KIND = { eip155: 'EVM', solana: 'Solana', arch: 'Arch' } as const;
 
 /** The active wallet with its account on the venue. */
 export async function venueWallet(

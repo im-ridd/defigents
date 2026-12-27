@@ -58,6 +58,7 @@ export {
 } from './airdrops.ts';
 export {
   agentOperations,
+  archAccounts,
   agentsActivations,
   managedKeys,
   managedWallets,

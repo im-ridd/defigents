@@ -1,4 +1,4 @@
-import type { AccountVenueSlug, AgentOperationView, ManagedWalletView } from '@defigents/api-contract';
+import type { AccountVenueSlug, AgentOperationView, ArchChain, ManagedWalletView } from '@defigents/api-contract';
 
 /** What the pages say of a perp venue (ADR 0049), beyond what its account tells. */
 export interface PerpVenue {
@@ -121,6 +121,32 @@ export const PERP_VENUES = {
   },
 } as const satisfies Readonly<Record<AccountVenueSlug, PerpVenue>>;
 
+/** The networks Arch's bridge takes USDC from and pays it on. */
+export const ARCH_CHAIN_NAMES: Readonly<Record<ArchChain, string>> = {
+  'eip155:42161': 'Arbitrum',
+  'eip155:8453': 'Base',
+  'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': 'Solana',
+  'eip155:999': 'HyperEVM',
+  'eip155:1': 'Ethereum',
+};
+
+/** An account a wallet's page shows: Arch's takes and returns money, no orders yet (Agents 9-6a). */
+export type AccountSlug = AccountVenueSlug | 'arch';
+
+/** What the pages say of USDC on its way to a venue or back. */
+export type MoneyVenue = Pick<
+  PerpVenue,
+  'name' | 'chainName' | 'withdrawal' | 'withdrawalFee' | 'depositTime' | 'withdrawalTime'
+>;
+
+const ARCH_MONEY: Omit<MoneyVenue, 'chainName'> = {
+  name: 'Arch',
+  withdrawal: 'request',
+  withdrawalFee: '0.1',
+  depositTime: null,
+  withdrawalTime: null,
+};
+
 const VENUES: readonly PerpVenue[] = Object.values(PERP_VENUES);
 
 /** The venue a perp is traded on, from the market's id (`venue:imperial/perp:BTC`); undefined for any other asset. */
@@ -142,7 +168,14 @@ export function hasAccount(venue: PerpVenue, wallet: Pick<ManagedWalletView, Per
  * The venue a deposit went to or a withdrawal comes from. Those of when each chain had one venue do not
  * name it: it is the first of their chain.
  */
-export function venueOfOperation({ venue, chain }: Pick<AgentOperationView, 'venue' | 'chain'>): PerpVenue | undefined {
+export function venueOfOperation({
+  venue,
+  chain,
+}: Pick<AgentOperationView, 'venue' | 'chain'>): MoneyVenue | undefined {
+  if (venue === 'venue:arch') {
+    const name = Object.entries(ARCH_CHAIN_NAMES).find(([id]) => id === chain)?.[1];
+    return { ...ARCH_MONEY, chainName: name ?? chain };
+  }
   if (venue !== null) return VENUES.find((v) => `venue:${v.slug}` === venue);
   return VENUES.find((v) => v.chain === chain);
 }

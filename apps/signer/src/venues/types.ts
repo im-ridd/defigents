@@ -1,6 +1,7 @@
 import type { ManagedSecret, SigningKeys } from '../keys/index.ts';
 import type { KeyStore, VenueKeyState, VenueRef, WalletRef } from '../vault/key-store.ts';
 import type { KeyedQueue } from '../vault/serial.ts';
+import type { ArchCancel, ArchOrder } from './arch/actions.ts';
 import type { CancelAction, OrderAction } from './hyperliquid/actions.ts';
 import type { Packable } from './hyperliquid/msgpack.ts';
 import type { HyperliquidSignature } from './hyperliquid/signing.ts';
@@ -18,8 +19,8 @@ export interface VenueRequest extends WalletRef {
 }
 
 /** An order action as its venue writes it; each venue's signer checks it is one of its own. */
-export type VenueOrderAction = OrderAction | PacificaOrder | ImperialOrder;
-export type VenueCancelAction = CancelAction | PacificaCancel | ImperialCancel;
+export type VenueOrderAction = OrderAction | PacificaOrder | ImperialOrder | ArchOrder;
+export type VenueCancelAction = CancelAction | PacificaCancel | ImperialCancel | ArchCancel;
 
 export interface OrderTerms {
   /** The mandate that covers the orders opening risk; null when every order only reduces. */
@@ -69,11 +70,26 @@ export interface AgentConfirmation extends VenueRequest {
   address: string;
 }
 
+/** What the exchange says of the account's keys, where a new one has to know it (Arch). */
+export interface AgentTerms {
+  /** The number of the last change to the keys. */
+  nonce: number;
+  /** The keys it lists now. */
+  live: readonly string[];
+}
+
+export type AgentRequest = VenueRequest & { keys?: AgentTerms | undefined };
+
+export interface RenewRequest extends VenueRequest {
+  /** The number of the last change to the account's keys. */
+  nonce: number;
+}
+
 /** A signed action, ready to be posted to the venue by who asked for it. */
 export interface SignedVenueAction {
   action: Packable;
   nonce: number;
-  /** `r`, `s`, `v` on Hyperliquid; base58 on Pacifica. */
+  /** `r`, `s`, `v` on Hyperliquid; base58 on Pacifica and Imperial; hex on Arch. */
   signature: HyperliquidSignature | string;
   expiresAfter: number | null;
   /** The address that signed: the trading key, or the wallet itself. */
@@ -97,7 +113,7 @@ export interface SignedDeposit {
 
 export interface TradingKey {
   address: string;
-  /** The key's 32 private bytes: secp256k1 on Hyperliquid, an ed25519 seed on Pacifica. */
+  /** The key's 32 private bytes: secp256k1 on Hyperliquid and Arch, an ed25519 seed on Pacifica. */
   privateKey: Uint8Array;
 }
 
@@ -129,7 +145,9 @@ export interface VenueDeps {
 export interface VenueScheme {
   order(ref: VenueRef, terms: OrderTerms): Promise<SignedVenueAction>;
   cancel(ref: VenueRef, terms: CancelTerms): Promise<SignedVenueAction>;
-  approveAgent(ref: VenueRef): Promise<TradingApproval>;
+  approveAgent(ref: VenueRef, keys?: AgentTerms): Promise<TradingApproval>;
+  /** Only where trading keys expire and the same one can be approved again. */
+  renewAgent?(ref: VenueRef, nonce: number): Promise<SignedVenueAction>;
   withdraw(ref: VenueRef, amount: string): Promise<SignedVenueAction>;
   classTransfer(ref: VenueRef, amount: string, toPerp: boolean): Promise<SignedVenueAction>;
   deposit(ref: VenueRef, transaction: string): Promise<SignedDeposit>;
@@ -141,7 +159,9 @@ export interface VenueSigner {
   order(request: OrderRequest): Promise<SignedVenueAction>;
   cancel(request: CancelRequest): Promise<SignedVenueAction>;
   /** Makes a new trading key and signs what the venue needs to accept it, with the wallet's own key. */
-  approveAgent(request: VenueRequest): Promise<TradingApproval>;
+  approveAgent(request: AgentRequest): Promise<TradingApproval>;
+  /** Approves the active trading key again, before it expires. */
+  renewAgent(request: RenewRequest): Promise<SignedVenueAction>;
   /** The venue accepted a pending trading key: from now on it signs orders. */
   confirmAgent(request: AgentConfirmation): Promise<void>;
   /** The active trading key's address (null: none yet). An address is public: read while locked too. */

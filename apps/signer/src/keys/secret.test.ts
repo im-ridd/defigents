@@ -19,12 +19,13 @@ function solanaPair(): Uint8Array {
 }
 
 describe('imported secrets', () => {
-  it('reads a phrase and derives both families', () => {
+  it('reads a phrase and derives every family', () => {
     const secret = parseImportedSecret(` ${ABANDON} `);
     expect(secret).toEqual({ kind: 'mnemonic', phrase: ABANDON });
     expect(addressesOf(secret)).toEqual({
       evm: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
       solana: 'HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk',
+      arch: 'cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115',
     });
   });
 
