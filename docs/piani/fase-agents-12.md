@@ -32,3 +32,11 @@ basta il bot non entra. I numeri sono congelati: sono quelli della ricerca, non 
 - **Il filtro è bocciato** se nella versione 1 le operazioni aperte a mercato agitato non vanno peggio di quelle a mercato calmo.
 - **La strategia è bocciata** se la versione 2 è in perdita dopo i costi.
 - Finché BTC resta agitato le versioni 2 non aprono niente: è quello che devono fare.
+
+## Aggiunta proposta: un bot per il mercato agitato
+Chiesta dall'utente, da confermare. **È un'eccezione:** la strategia non ha superato la [ricerca 20](../research/20-strategie-per-mercato-agitato.md) (6 condizioni su 7), quindi si prova solo con soldi finti.
+- **Regola, congelata:** BTC agitato e oscillazione a 7 giorni almeno 0,8 volte quella a 30; alla chiusura di un'ora oltre il massimo o il minimo di 72 ore si entra al contrario. Obiettivo a 2 ATR con ordine limite, stop
+  a 6 ATR, uscita dopo 48 ore, rischio 1%.
+- **Tre bot in più** su BTC, ETH e SOL: 15 in tutto, il limite è 20.
+- **Cosa serve:** la seconda misura di BTC nel filtro del blocco 12-1 e una strategia nuova nel catalogo, solo in paper.
+- **Verdetto:** dopo circa 140 operazioni, da uno a due anni. **Bocciata** se è in perdita dopo i costi.

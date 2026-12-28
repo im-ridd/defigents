@@ -152,6 +152,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   non funzionano.
 - **Ricerca 19, ingressi e gestione (2026-12-28):** chiesta dall'utente, [risultati](research/19-ingressi-e-gestione.md). Due tempi, ingresso a 5 minuti, incasso
   parziale e trailing stop: nessuno passa. Si può vincere più spesso, ma guadagnando meno. Unico indizio: trailing più largo quando si è in guadagno.
+- **Ricerca 20, mercato agitato (2026-12-28):** chiesta dall'utente, [risultati](research/20-strategie-per-mercato-agitato.md) su 180 blocchi moneta-anno mai guardati. Comprare
+  il panico è bocciato. Andare contro la rottura supera 6 condizioni su 7: non passa, perché sulle monete nuove dal 2024 rende zero. Provarlo in paper su BTC, ETH e SOL
+  sarebbe un'eccezione, da decidere.
 - **Prova dell'occhio (Eye test, [ADR 0061](adr/0061-prova-dell-occhio.md), 2026-12-28):** nel Lab, solo per l'operatore, anche dal telefono. Grafici del
   passato senza moneta né data, per sapere se le scelte a occhio dell'utente battono il caso. 200 domande sui rimbalzi e 200 sulle rotture; il
   verdetto si legge alla fine. Le prove si preparano con [tools/eye-test](../tools/eye-test/README.md). Pubblicato, tocca all'utente.
