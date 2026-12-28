@@ -18,7 +18,8 @@ def table(coins, kind):
     """All rows of the coins, sorted by coin; the book columns only in the version that has them."""
     parts = [np.load(OUT / 'table' / f'{c}.npz') for c in coins]
     names = parts[0]['names']
-    use = np.array([kind == 'book' or not str(n).startswith('book') for n in names])
+    skip = kind[3:].split('+') if kind.startswith('no-') else []           # 'no-others+perp': the same without those families
+    use = np.array([(kind == 'book' or not str(n).startswith('book')) and str(n).split(':')[0] not in skip for n in names])
     pick = lambda d: d['X'][:, [list(d['names']).index(n) for n in names[use]]]
     return [str(n) for n in names[use]], np.concatenate([p['t'] for p in parts]), np.concatenate([np.full(len(p['t']), i) for i, p in enumerate(parts)]), np.concatenate([pick(p) for p in parts]), np.concatenate([p['y'] for p in parts]), np.concatenate([p['sd'] for p in parts])
 
