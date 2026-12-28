@@ -58,6 +58,8 @@ export const LOOKUP_JOB = {
   accountsExist: 'accounts-exist',
   /** A trader's Hyperliquid account read now (positions and curves), for a page of someone not followed. */
   traderAccount: 'trader-account',
+  /** What each service would deliver for a swap with a deposit address, asked by the Swap page (ADR 0056). */
+  quoteDepositSwap: 'quote-deposit-swap',
 } as const;
 
 export const resolveNameData = z.object({ name: z.string().trim().min(1).max(200) });
@@ -679,6 +681,41 @@ export const quoteSwapResult = z.discriminatedUnion('status', [
   refusedSwap,
 ]);
 export type QuoteSwapResult = z.infer<typeof quoteSwapResult>;
+
+/**
+ * A swap with a deposit address (ADR 0056), quotes only: no address of the user's is in it, the worker asks
+ * with public ones, and nothing is ever opened.
+ */
+export const quoteDepositSwapData = z.object({
+  sell: z.string().min(3).max(200),
+  buy: z.string().min(3).max(200),
+  amount: baseUnits,
+  appFeeBps: z.number().int().min(0).max(100),
+});
+export type QuoteDepositSwapData = z.infer<typeof quoteDepositSwapData>;
+
+export const quoteDepositSwapResult = z.object({
+  /** The best for the user first. */
+  quotes: z.array(
+    z.object({
+      provider: z.string().max(64),
+      expectedBuy: baseUnits,
+      minBuy: baseUnits,
+      seconds: z.number().nonnegative().nullable(),
+    }),
+  ),
+  /** The services without a usable quote; `unavailable` when they did not answer. */
+  missing: z.array(
+    z.object({
+      provider: z.string().max(64),
+      reason: z.enum(['unsupported', 'too-small', 'too-large', 'no-route', 'blocked', 'rejected', 'unavailable']),
+    }),
+  ),
+  /** Dollars of one coin on the market at the same moment; null when it was not read. */
+  sellPrice: exactDecimal.nullable(),
+  buyPrice: exactDecimal.nullable(),
+});
+export type QuoteDepositSwapResult = z.infer<typeof quoteDepositSwapResult>;
 
 /** `minimum`: the least the swap must give, from its mandate. */
 export const prepareSwapData = swapRequest.extend({ minimum: baseUnits });

@@ -23,6 +23,7 @@ import { BACKUP_WATCH_MS, BackupWatch, DiskBackupFolder } from './operator/backu
 import { startPeriodic } from './periodic.ts';
 import { QueueTransferNetwork } from './agents/transfer-network.ts';
 import { QueueWalletLooker } from './agents/live-wallets.ts';
+import { QueueDepositSwapAsker } from './deposit-swaps/deposit-swap-quoter.ts';
 import { QueueSwapQuoter } from './agents/swap-quoter.ts';
 import { QueueArchGateway } from './agents/arch-gateway.ts';
 import { QueueVenueGateway } from './agents/venue-gateway.ts';
@@ -105,6 +106,7 @@ function openQueues(redis: Redis) {
   const venueGateway = new QueueVenueGateway(agentsQueue, agentsEvents);
   const archGateway = new QueueArchGateway(agentsQueue, agentsEvents);
   const swapQuoter = new QueueSwapQuoter(agentsQueue, agentsEvents);
+  const depositSwapAsker = new QueueDepositSwapAsker(lookupQueue, lookupEvents);
   const walletLooker = new QueueWalletLooker(agentsQueue, agentsEvents);
   const close = async (): Promise<void> => {
     await agentsEvents.close();
@@ -134,6 +136,7 @@ function openQueues(redis: Redis) {
     venueGateway,
     archGateway,
     swapQuoter,
+    depositSwapAsker,
     walletLooker,
     close,
   };
@@ -177,6 +180,7 @@ async function main(): Promise<void> {
           venueGateway: queues.venueGateway,
           archGateway: queues.archGateway,
           swapQuoter: queues.swapQuoter,
+          depositSwapAsker: queues.depositSwapAsker,
           walletLooker: queues.walletLooker,
           snapshotTrigger: new QueueSnapshotTrigger(queues.queue),
           walletLookups: new QueueWalletLookups(queues.lookupQueue, queues.lookupEvents, (error) =>

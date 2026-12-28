@@ -44,6 +44,7 @@ describe('the address of Earn', () => {
   it('reads the tab and what Positions shows', () => {
     expect(at('')).toEqual({ tab: 'overview', filter: 'all' });
     expect(at('tab=positions&type=lending')).toEqual({ tab: 'positions', filter: 'lending' });
+    expect(at('tab=airdrops')).toEqual({ tab: 'airdrops', filter: 'all' });
     expect(at('tab=nope&type=nope')).toEqual({ tab: 'overview', filter: 'all' });
   });
 

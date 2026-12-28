@@ -34,6 +34,8 @@
    - **Overview** come prima; un tipo di guadagno apre Positions già filtrata.
    - **Positions** (`/earn?tab=positions&type=lending`): posizioni, deleghe e incassi di tutti i tipi, con un filtro. Sostituisce
      le quattro schede per meccanismo scelte il 2026-12-02.
+   - **Airdrops**, dal 2026-12-28: esce dal menu, che con Swap sarebbe arrivato a sei voci. `/airdrops` porta a questa scheda; le pagine
+     delle singole schede degli airdrop non cambiano indirizzo.
    - **Ideas:** le idee per le coin tenute (le prime tre coin, le altre a richiesta) e sotto la ricerca dei pool, prima in Explore.
 
 ## Il Lab, seconda versione

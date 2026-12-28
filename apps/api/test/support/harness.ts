@@ -58,6 +58,7 @@ export async function startApp(
     | 'archGateway'
     | 'engineWaker'
     | 'swapQuoter'
+    | 'depositSwapAsker'
     | 'walletLooker'
     | 'fundingStepper'
     | 'basketStepper'

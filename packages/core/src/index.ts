@@ -668,7 +668,12 @@ export {
   type SwapTriggerKind,
   type TriggerPricesProblem,
 } from './trading/swap-trigger.ts';
-export { DEPOSIT_SWAP_COINS, depositSwapCoin, type DepositSwapCoin } from './deposit-swaps/coins.ts';
+export {
+  DEPOSIT_SWAP_COINS,
+  depositSwapCoin,
+  OFFERED_SWAP_COINS,
+  type DepositSwapCoin,
+} from './deposit-swaps/coins.ts';
 export { swapCostPercent, type PricedAmount } from './deposit-swaps/cost.ts';
 export {
   compareSwapWays,

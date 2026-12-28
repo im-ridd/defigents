@@ -11,7 +11,7 @@ import { AddFromText } from '@/components/airdrops/add-from-text.tsx';
 import { CandidateRow } from '@/components/airdrops/candidate-row.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { Alert, Card, Page, ShowMore } from '@/components/ui.tsx';
-import { POST_KIND_LABELS, reviewHref, STATUS_LABELS } from '@/lib/airdrops.ts';
+import { AIRDROPS_HREF, POST_KIND_LABELS, reviewHref, STATUS_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -143,7 +143,7 @@ function Radar(): JSX.Element {
       title="Radar"
       description="Projects the channel names as opportunities, without a card yet. Mark the ones worth a card to analyze: we research them and write the card together."
       actions={
-        <Link href="/airdrops" className="text-sm text-zinc-400 hover:text-zinc-200">
+        <Link href={AIRDROPS_HREF} className="text-sm text-zinc-400 hover:text-zinc-200">
           Back to airdrops
         </Link>
       }

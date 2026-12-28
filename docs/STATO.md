@@ -149,7 +149,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 
 - **Riordino dell'app** ([piano](piani/riordino-app.md), confermato e finito il 2026-12-23): i soldi veri stanno in Overview,
   Wallets e Bots, le prove nel Lab. Gli indirizzi di prelievo stanno in Wallets e i bot si vedono anche sulla pagina del loro
-  wallet; nel menu dell'account il registro è dentro Security e Telegram ha una pagina sua; Earn ha tre schede. **Lab più chiaro** (2026-12-25): riassunto in alto, tre gruppi per scopo, nomi e
+  wallet; nel menu dell'account il registro è dentro Security e Telegram ha una pagina sua; Earn ha quattro schede (Airdrops dal 2026-12-28). **Lab più chiaro** (2026-12-25): riassunto in alto, tre gruppi per scopo, nomi e
   spiegazioni semplici, giorno previsto di ogni risposta, un solo **New trial**. Dal 2026-12-28 ogni scheda dice se è in
   guadagno, in perdita, un costo per i punti o solo un confronto, con la durata delle candele; in alto il totale dei soldi finti.
 
@@ -198,7 +198,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   all'altra scorrendo col dito a destra e a sinistra.
 - Tre schede dal [riordino](piani/riordino-app.md) del 2026-12-23: **Overview**, **Positions** (tutto ciò che è al lavoro, con
   un filtro per meccanismo: staking, deleghe, prestiti, liquidità e farming; gruppi per ecosistema,
-  [ADR 0018](adr/0018-earn-e-posizioni.md)) e **Ideas**. I vecchi indirizzi delle schede continuano a funzionare.
+  [ADR 0018](adr/0018-earn-e-posizioni.md)) e **Ideas**. Dal 2026-12-28 la quarta è **Airdrops**, uscita dal menu. I vecchi indirizzi delle schede continuano a funzionare.
 - **Find a pool** (la vecchia scheda Explore, in Ideas sotto le idee): i pool migliori per le coin che si hanno (un pulsante per ciascuna) o per qualsiasi coin
   cercata per simbolo (BTC, CAKE…), filtrabili per rete, meccanismo, rischio accettato e dimensione del pool,
   ordinati per tasso o per dimensione; dei pool di liquidità si leggono entrambi i token da depositare;
@@ -252,7 +252,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Pagina del trader**: curva del PnL o del conto, posizioni aperte, analisi, etichette, token, gestione.
 
 ### Airdrops ([Fase 2](piani/fase-2.md), [ADR 0037](adr/0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md))
-- Sezione **Airdrops** (anche nella barra in basso su telefono): catalogo uguale per tutti i workspace, diviso in
+- Scheda **Airdrops** di Earn (fino al 2026-12-28 era una sezione del menu): catalogo uguale per tutti i workspace, diviso in
   "My airdrops" (le schede seguite), "Opportunities" (per stato: claim aperto, snapshot vicino, farming) e "Ended or
   skipped", con un riquadro che spiega cosa l'app fa e non fa.
 - Pagina della scheda: perché vale, scadenze, task (una volta, ogni giorno, ogni settimana; si spuntano e si salvano
@@ -276,7 +276,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   workspace segue la scheda, il worker legge dall'API pubblica di Pacifica i fill e l'equity dei wallet Solana usati;
   la card "My trading on Pacifica" mostra volume (totale e 7 giorni), trade, commissioni, PnL realizzato, equity e PnL
   dell'account. I punti si scrivono a mano nel seguito; la card "Cost" mostra speso totale e costo per punto.
-- **Avvisi e claim** (A6): in cima alla pagina Airdrops la card "Alerts" (claim aperto, snapshot annunciato, scadenze
+- **Avvisi e claim** (A6): in cima alla scheda Airdrops la card "Alerts" (claim aperto, snapshot annunciato, scadenze
   dei prossimi 7 giorni sulle schede seguite; "Dismiss" per chiuderli) e la card "Rewards to claim" con le ricompense
   Merkl dei wallet EVM, lette ogni 6 ore; sulla home una riga che porta alla pagina quando c'è qualcosa da fare.
 - **Riordino** (A7): una scheda nasce solo da un'opportunità (farmare o riscuotere); le notizie vanno nella cronologia
@@ -467,7 +467,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    confermato lo stesso giorno. S-1a (preventivi da cinque servizi) e S-1b (un giro ogni ora per sette
    giorni, tabella `swap_quote_samples`, si accende con `SWAP_QUOTES=on`) in produzione dal 2026-12-26; l'ultimo giro è il 2 gennaio 2027 alle
    15:20 UTC, poi S-1c, il risultato. Nel Lab c'è la pagina che mette a confronto tutte le strade, anche quelle dai nostri wallet, con quanto
-   paga l'utente e quanto resta a noi. Apertura ad altri e commissione solo dopo un parere legale.
+   paga l'utente e quanto resta a noi. **S-2a** ([piano](piani/fase-swap-2.md)) sviluppata il 2026-12-28 e non ancora in produzione: pagina
+   **Swap** nel menu, solo per l'operatore, con preventivi veri e senza indirizzo di deposito. S-2b, l'indirizzo, dopo S-1c. Chiesto anche un
+   **referral** sugli swap: la proposta è nel piano, si fa insieme alla commissione. Apertura ad altri e commissione solo dopo un parere legale.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

@@ -114,6 +114,14 @@ import {
   operatorCoinBasketsResponse,
   operatorStrategiesResponse,
   operatorSwapComparisonResponse,
+  depositSwapAddressResponse,
+  depositSwapCoinsResponse,
+  depositSwapQuoteResponse,
+  type DepositSwapAddressBody,
+  type DepositSwapAddressResponse,
+  type DepositSwapCoinsResponse,
+  type DepositSwapQuoteBody,
+  type DepositSwapQuoteResponse,
   strategyCatalogResponse,
   operatorStrategy,
   type OperatorStrategiesResponse,
@@ -448,6 +456,13 @@ export const api = {
   /** The ways to do a swap with a deposit address (ADR 0056): quotes only. */
   swapComparison: (): Promise<OperatorSwapComparisonResponse> =>
     request('GET', '/operator/swap-comparison', operatorSwapComparisonResponse),
+  /** The Swap page (ADR 0056): the coins, what each service would deliver, whether an address fits a coin. */
+  depositSwapCoins: (): Promise<DepositSwapCoinsResponse> =>
+    request('GET', '/deposit-swaps/coins', depositSwapCoinsResponse),
+  depositSwapQuote: (body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> =>
+    request('POST', '/deposit-swaps/quote', depositSwapQuoteResponse, body),
+  depositSwapAddress: (body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> =>
+    request('POST', '/deposit-swaps/address', depositSwapAddressResponse, body),
   operatorStrategies: (): Promise<OperatorStrategiesResponse> =>
     request('GET', '/operator/strategies', operatorStrategiesResponse),
   /** Moves a version to its next stage; publishing needs a fresh passkey check (`withReauth`). */

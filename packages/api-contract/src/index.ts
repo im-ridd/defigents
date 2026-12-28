@@ -29,3 +29,4 @@ export * from './arch.ts';
 export * from './trading.ts';
 export * from './swaps.ts';
 export * from './swap-comparison.ts';
+export * from './deposit-swaps.ts';

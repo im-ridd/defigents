@@ -1,4 +1,4 @@
-# Prove da fare (aggiornato il 2026-12-27)
+# Prove da fare (aggiornato il 2026-12-28)
 
 Le prove che può fare solo l'utente, dall'app e con importi piccoli. Le voci già riuscite non ci sono: sono state controllate negli
 ordini e nelle operazioni di produzione il 2026-12-27. Fatta una prova, si spunta con la data. Se qualcosa viene rifiutato ci si ferma e
@@ -40,6 +40,12 @@ il tetto di 20 è tolto con la 9-6c, e dopo il suo deploy vale quello di 500.
 ## 3. Swap con un prezzo
 - [ ] Un **limit buy** o **limit sell** vicino al prezzo, fino all'esecuzione.
 - [ ] Uno **stop loss** su uno swap, fino all'esecuzione.
+
+## 3b. Pagina Swap e Airdrops dentro Earn (dopo il deploy)
+Niente fondi: la pagina mostra solo i preventivi, l'indirizzo di deposito non c'è ancora.
+- [ ] **Swap:** scrivi un importo e due coin. Dopo pochi secondi compare quanto arriva, e *All routes* mostra ogni strada.
+- [ ] **Indirizzi:** incolla un indirizzo di una rete sbagliata. La pagina deve dirlo.
+- [ ] **Earn → Airdrops:** ci sono tutte le schede di prima, e dal telefono si trovano facilmente.
 
 ## 4. Bot
 - [ ] **Primo bot live** su Hyperliquid, dal 2026-12-30 e solo se l'utente lo decide: [come farlo](piani/fase-agents-4.md), "Le prove".

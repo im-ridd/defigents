@@ -42,13 +42,14 @@ export const MECHANISM_TABS: readonly MechanismTab[] = [
 export const mechanismTab = (mechanism: EarnMechanism): MechanismTab | undefined =>
   MECHANISM_TABS.find((t) => t.mechanism === mechanism);
 
-export type EarnTab = 'overview' | 'positions' | 'ideas';
+export type EarnTab = 'overview' | 'positions' | 'ideas' | 'airdrops';
 export type PositionFilter = 'all' | EarnMechanism;
 
 export const EARN_TABS: readonly { value: EarnTab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'positions', label: 'Positions' },
   { value: 'ideas', label: 'Ideas' },
+  { value: 'airdrops', label: 'Airdrops' },
 ];
 
 /** Where in Earn an address leads. */

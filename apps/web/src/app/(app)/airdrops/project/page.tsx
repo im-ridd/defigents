@@ -25,6 +25,7 @@ import {
   REQUIREMENT_LABELS,
   STATUS_LABELS,
   STATUS_TONE,
+  AIRDROPS_HREF,
 } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate, formatUsd } from '@/lib/format.ts';
@@ -303,7 +304,7 @@ function Header({
 }: Readonly<{ card: AirdropCardResponse; curator: boolean; onSaved: () => void }>): JSX.Element {
   return (
     <header className="space-y-3">
-      <Link href="/airdrops" className="text-sm text-zinc-400 hover:text-zinc-100">
+      <Link href={AIRDROPS_HREF} className="text-sm text-zinc-400 hover:text-zinc-100">
         ← Airdrops
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">

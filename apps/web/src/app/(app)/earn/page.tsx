@@ -10,6 +10,7 @@ import type {
 } from '@defigents/api-contract';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
+import { AirdropsSection } from '@/components/airdrops/airdrops-section.tsx';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { Positions } from '@/components/earn/earn-parts.tsx';
@@ -180,15 +181,20 @@ function Overview({
   );
 }
 
+type Tenant = NonNullable<ReturnType<typeof useSession>['tenant']>;
+type EarnRange = ReturnType<typeof useRangePreference>[0];
+
 const placeKey = ({ tab, filter }: EarnPlace): string => `${tab}|${filter}`;
 
-function Earn(): JSX.Element {
-  const { tenant } = useSession();
-  const walletId = useSelectedWallet();
-  const [range, setRange] = useRangePreference('earn');
-  // The tab and its filter live in the address (`/earn?tab=positions&type=lending`): a link opens
-  // them, and coming back to the page finds them. They change at once (a swipe must not wait for a
-  // navigation): the address follows with `history.replaceState`, which Next keeps in step with the params.
+const EARN_INTRO = 'What your wallets earn, by how they earn it. Income is valued at the price of the day it came in.';
+const AIRDROPS_INTRO = 'What you farm, and the opportunities picked from a curated channel.';
+
+/**
+ * The tab and its filter live in the address (`/earn?tab=positions&type=lending`): a link opens them, and
+ * coming back to the page finds them. They change at once (a swipe must not wait for a navigation): the address
+ * follows with `history.replaceState`, which Next keeps in step with the params.
+ */
+function useEarnPlace(): [EarnPlace, (next: EarnPlace) => void] {
   const params = useSearchParams();
   const linked = earnPlace(params);
   const linkedKey = placeKey(linked);
@@ -203,6 +209,12 @@ function Earn(): JSX.Element {
     setShownPlace(next);
     window.history.replaceState(null, '', `?${earnQuery(window.location.search, next)}`);
   }, []);
+  return [place, go];
+}
+
+/** What the tabs about the wallets show: income, positions, ideas and the protocols chosen or avoided. */
+function useEarnData(tenant: Tenant | undefined, range: EarnRange) {
+  const walletId = useSelectedWallet();
   const load = useCallback(
     () => (tenant ? api.earn(tenant.id, { walletId, range }) : Promise.resolve(undefined)),
     [tenant, walletId, range],
@@ -237,53 +249,81 @@ function Earn(): JSX.Element {
     [tenant, reloadSuggestions, reloadPreferences],
   );
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
-  const failure = earn.error ?? positions.error;
+  return {
+    earn: earn.data,
+    positions: positions.data,
+    suggestions: suggestions.data?.suggestions,
+    preferences: preferences.data?.preferences ?? [],
+    choose: canEdit ? choose : undefined,
+    failure: earn.error ?? positions.error,
+  };
+}
+
+/** The tabs about the wallets: overview, positions, ideas. */
+function WalletTab({
+  place: { tab, filter },
+  go,
+  data,
+  tenantId,
+}: Readonly<{
+  place: EarnPlace;
+  go: (next: EarnPlace) => void;
+  data: ReturnType<typeof useEarnData>;
+  tenantId: string | undefined;
+}>): JSX.Element {
+  const { earn, positions, suggestions, preferences, choose, failure } = data;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
-  const { tab, filter } = place;
   const setFilter = (next: PositionFilter): void => {
     go({ tab: 'positions', filter: next });
   };
+  if (tab === 'positions') {
+    return <Positions filter={filter} onFilter={setFilter} earn={earn} positions={positions?.positions} />;
+  }
+  if (tab === 'ideas') {
+    return (
+      <div className="space-y-8">
+        {suggestions === undefined ? null : (
+          <YieldSuggestions suggestions={suggestions} preferences={preferences} onChoose={choose} />
+        )}
+        {tenantId === undefined ? null : <Explore tenantId={tenantId} onChoose={choose} />}
+      </div>
+    );
+  }
+  return (
+    <Overview
+      data={earn}
+      positions={positions}
+      ideas={suggestions ?? []}
+      onOpen={setFilter}
+      onIdeas={() => {
+        go({ tab: 'ideas', filter });
+      }}
+    />
+  );
+}
+
+function Earn(): JSX.Element {
+  const { tenant } = useSession();
+  const [range, setRange] = useRangePreference('earn');
+  const [place, go] = useEarnPlace();
+  const data = useEarnData(tenant, range);
+  const airdrops = place.tab === 'airdrops';
   return (
     <Page
       title="Earn"
       width="wide"
-      description="What your wallets earn, by how they earn it. Income is valued at the price of the day it came in."
-      actions={<RangePicker value={range} onChange={setRange} />}
+      description={airdrops ? AIRDROPS_INTRO : EARN_INTRO}
+      actions={airdrops ? null : <RangePicker value={range} onChange={setRange} />}
     >
       <SwipeSections
         label="Section"
         options={EARN_TABS}
-        value={tab}
-        onChange={(next) => {
-          go({ tab: next, filter });
+        value={place.tab}
+        onChange={(tab) => {
+          go({ tab, filter: place.filter });
         }}
       >
-        {tab === 'overview' ? (
-          <Overview
-            data={earn.data}
-            positions={positions.data}
-            ideas={suggestions.data?.suggestions ?? []}
-            onOpen={setFilter}
-            onIdeas={() => {
-              go({ tab: 'ideas', filter });
-            }}
-          />
-        ) : null}
-        {tab === 'positions' ? (
-          <Positions filter={filter} onFilter={setFilter} earn={earn.data} positions={positions.data?.positions} />
-        ) : null}
-        {tab === 'ideas' ? (
-          <div className="space-y-8">
-            {suggestions.data === undefined ? null : (
-              <YieldSuggestions
-                suggestions={suggestions.data.suggestions}
-                preferences={preferences.data?.preferences ?? []}
-                onChoose={canEdit ? choose : undefined}
-              />
-            )}
-            {tenant ? <Explore tenantId={tenant.id} onChoose={canEdit ? choose : undefined} /> : null}
-          </div>
-        ) : null}
+        {airdrops ? <AirdropsSection /> : <WalletTab place={place} go={go} data={data} tenantId={tenant?.id} />}
       </SwipeSections>
     </Page>
   );

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState, type JSX } from 'react';
 import { projectHref } from '@/components/airdrops/airdrop-tile.tsx';
 import { Alert, Badge, Card } from '@/components/ui.tsx';
-import { ALERT_LABELS, alertsWorthShowing, merklClaimUrl, relativeDay } from '@/lib/airdrops.ts';
+import { AIRDROPS_HREF, ALERT_LABELS, alertsWorthShowing, merklClaimUrl, relativeDay } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -137,7 +137,7 @@ export function RewardsCard({ data }: Readonly<{ data: AirdropAlertsResponse }>)
   );
 }
 
-/** On the home: how many alerts and what the rewards are worth, a way to the Airdrops page. */
+/** On the home: how many alerts and what the rewards are worth, a way to the airdrops. */
 export function AlertsBanner({ data }: Readonly<{ data: AirdropAlertsResponse }>): JSX.Element | null {
   if (!alertsWorthShowing(data)) return null;
   const count = data.alerts.length;
@@ -148,7 +148,7 @@ export function AlertsBanner({ data }: Readonly<{ data: AirdropAlertsResponse }>
   ].filter((part) => part !== null);
   return (
     <Link
-      href="/airdrops"
+      href={AIRDROPS_HREF}
       className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100 hover:bg-emerald-500/15"
     >
       <span>{parts.join(' · ')}</span>

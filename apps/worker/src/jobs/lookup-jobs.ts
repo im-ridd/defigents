@@ -15,14 +15,17 @@ import {
   type TraderAccountResult,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
+import { quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
 
-/** Capabilities used while a user adds a wallet (ADR 0016). */
+/** Capabilities that answer a user who is waiting: adding a wallet (ADR 0016), a trader's page, the Swap page. */
 export interface LookupServices {
   /** In order of preference: for one name, the first resolver that answers decides. */
   readonly names: readonly NameResolver[];
   readonly directories: readonly AccountDirectory[];
   /** Hyperliquid accounts of traders not followed (their pages, ADR 0032). */
   readonly perpAccounts?: PerpAccountReader | undefined;
+  /** The services of the Swap page (ADR 0056). */
+  readonly depositSwaps?: DepositSwapServices | undefined;
 }
 
 /**
@@ -94,6 +97,9 @@ export function createLookupProcessor(services: LookupServices): (job: Job) => P
         return accountsExist(services, accountsExistData.parse(job.data).name);
       case LOOKUP_JOB.traderAccount:
         return traderAccount(services, traderAccountData.parse(job.data).address);
+      case LOOKUP_JOB.quoteDepositSwap:
+        if (!services.depositSwaps) throw new Error('no deposit swap services');
+        return quoteDepositSwap(services.depositSwaps, job.data);
       default:
         throw new Error(`unknown lookup job: ${job.name}`);
     }

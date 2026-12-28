@@ -8,6 +8,7 @@ import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { LogoEditor } from '@/components/airdrops/logo.tsx';
 import { Alert, Button, Page } from '@/components/ui.tsx';
 import { bodyOf, draftOf, EMPTY_DRAFT, type CardDraft } from '@/lib/airdrop-draft.ts';
+import { AIRDROPS_HREF } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
@@ -53,7 +54,7 @@ function useSave(id: string | undefined): {
     if (!window.confirm('Delete this card, with its timeline and what every workspace noted about it?')) return;
     run(async () => {
       await api.deleteAirdrop(id);
-      return '/airdrops';
+      return AIRDROPS_HREF;
     });
   };
   return { busy, error, save, remove };

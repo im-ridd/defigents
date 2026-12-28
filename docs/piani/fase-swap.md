@@ -128,7 +128,7 @@ Chiesta dall'utente il 2026-12-26: Agents → Lab → Swaps, visibile solo all'o
 - Poi l'utente decide i servizi, e il job e la tabella si tolgono se non servono più.
 
 ### Dopo, con un piano a parte
-- **S-2 — Scambi veri, solo per l'operatore:** pagina Swap unica, dove si vede sempre un indirizzo di deposito e la strada la sceglie l'app, stato, rimborsi, avvisi su Telegram. Commissione zero e
+- **S-2 — Scambi veri, solo per l'operatore** ([piano](fase-swap-2.md), confermato il 2026-12-28)**:** pagina Swap unica, dove si vede sempre un indirizzo di deposito e la strada la sceglie l'app, stato, rimborsi, avvisi su Telegram. Commissione zero e
   importi piccoli.
 - **S-3 — Agents:** un wallet gestito paga da solo il deposito. Tocca il signer, che oggi manda solo agli indirizzi della rubrica: serve una
   decisione sulla sicurezza.

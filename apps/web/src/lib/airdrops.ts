@@ -36,6 +36,9 @@ export const POST_KIND_LABELS: Readonly<Record<PostKind, string>> = {
 };
 
 /** A proposal of the inbox, opened for review. */
+/** The list of the airdrops: a tab of Earn. A card's page and the curator's ones stay under `/airdrops`. */
+export const AIRDROPS_HREF = '/earn?tab=airdrops';
+
 export const reviewHref = (id: string): string => `/airdrops/review?id=${id}`;
 
 /** The campaigns a points plan can make volume for (Agents 6-2). */

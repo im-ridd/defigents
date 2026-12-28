@@ -100,12 +100,15 @@ import { FundingTrialService, type FundingStepper } from './operator/funding-tri
 import { PointsPlanService } from './operator/points-plan-service.ts';
 import { StrategyResultsRepository } from './operator/strategy-results.ts';
 import { StrategyService } from './operator/strategy-service.ts';
+import { noDepositSwapAsker, type DepositSwapAsker } from './deposit-swaps/deposit-swap-quoter.ts';
+import { DepositSwapService } from './deposit-swaps/deposit-swap-service.ts';
 import { SwapComparisonService } from './operator/swap-comparison-service.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
 import { operatorRoutes } from './routes/operator-routes.ts';
 import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.ts';
 import { YieldsRepository } from './portfolio/yields-repository.ts';
 import { ProtocolsRepository } from './portfolio/protocols-repository.ts';
+import { depositSwapRoutes } from './routes/deposit-swap-routes.ts';
 import { earnRoutes } from './routes/earn-routes.ts';
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
 import { PortfolioService } from './portfolio/portfolio-service.ts';
@@ -181,6 +184,8 @@ export interface AppDeps {
   engineWaker?: EngineWaker;
   /** Quotes of swaps through the worker (Agents 3-8b); absent = swaps are unavailable. */
   swapQuoter?: SwapQuoter;
+  /** The services of the Swap page, asked through the worker (ADR 0056). */
+  depositSwapAsker?: DepositSwapAsker;
   /** Live looks at managed wallets through the worker (ADR 0052); absent = pages show the last snapshot. */
   walletLooker?: WalletLooker;
   /** Clock override for tests. */
@@ -602,6 +607,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     quotes: { rounds: () => swapQuoteRounds(deps.db), summaries: () => swapQuoteSummaries(deps.db) },
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
   });
+  const depositSwaps = new DepositSwapService({
+    asker: deps.depositSwapAsker ?? noDepositSwapAsker,
+    logos: (ids) => portfolioRepository.assetMeta(ids),
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+  });
   registerSessionResolution(app, auth);
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
@@ -625,6 +635,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }),
     { prefix: '/api' },
   );
+  await app.register(depositSwapRoutes(depositSwaps), { prefix: '/api' });
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });

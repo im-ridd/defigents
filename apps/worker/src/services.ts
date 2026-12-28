@@ -73,6 +73,7 @@ import type {
   VenueCandles,
   VenueCalls,
   VaultListProvider,
+  DepositSwapQuoter,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, DirectSwapQuotes, evmChainId, exchangeOfAddress } from '@defigents/core';
 import {
@@ -788,6 +789,34 @@ function swapRoutes(ctx: BuildContext): SwapRouteProvider[] {
   ];
 }
 
+/** The candidates for the real swaps with a deposit address (ADR 0056, section 6). Relay refuses without a key. */
+function depositSwapQuoters(ctx: BuildContext): DepositSwapQuoter[] {
+  const { clock } = ctx;
+  const { nearIntents, relay } = ctx.config.keys;
+  return [
+    new NearIntentsQuotes({
+      http: ctx.http('near-intents', { answered: NEAR_INTENTS_ANSWERED_STATUSES }),
+      apiKey: nearIntents,
+      feeRecipient: QUOTE_FEE_ACCOUNTS.nearIntents,
+      clock,
+    }),
+    ...(relay === undefined
+      ? []
+      : [
+          new RelayQuotes({
+            http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }),
+            apiKey: relay,
+            feeRecipient: QUOTE_FEE_ACCOUNTS.relay,
+            clock,
+          }),
+        ]),
+    new ChainflipQuotes({ http: ctx.http('chainflip', { answered: CHAINFLIP_ANSWERED_STATUSES }), clock }),
+  ];
+}
+
+const krakenPrices = (ctx: BuildContext): KrakenPrices =>
+  new KrakenPrices({ http: ctx.http('kraken', { rateLimit: isKrakenRateLimit }), clock: ctx.clock });
+
 /**
  * The services whose quotes are compared for a week (ADR 0056), only when asked for and with both keys:
  * without them NEAR Intents costs more than it would and Relay refuses, so the comparison would be wrong.
@@ -802,26 +831,14 @@ function swapComparison(ctx: BuildContext): SwapComparison | undefined {
   }
   return {
     quoters: [
-      new NearIntentsQuotes({
-        http: ctx.http('near-intents', { answered: NEAR_INTENTS_ANSWERED_STATUSES }),
-        apiKey: nearIntents,
-        feeRecipient: QUOTE_FEE_ACCOUNTS.nearIntents,
-        clock,
-      }),
-      new RelayQuotes({
-        http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }),
-        apiKey: relay,
-        feeRecipient: QUOTE_FEE_ACCOUNTS.relay,
-        clock,
-      }),
-      new ChainflipQuotes({ http: ctx.http('chainflip', { answered: CHAINFLIP_ANSWERED_STATUSES }), clock }),
+      ...depositSwapQuoters(ctx),
       new ExolixQuotes({ http: ctx.http('exolix', { answered: EXOLIX_ANSWERED_STATUSES }), clock }),
       // About 1 MB.
       new FixedFloatQuotes({ http: ctx.http('fixedfloat', { timeoutMs: 30_000 }), clock }),
       // What it would cost to swap the deposits ourselves: quotes of the routes Agents uses, nothing is built.
       new DirectSwapQuotes({ routes: swapRoutes(ctx), now: () => clock.now() }),
     ],
-    prices: new KrakenPrices({ http: ctx.http('kraken', { rateLimit: isKrakenRateLimit }), clock }),
+    prices: krakenPrices(ctx),
     addresses: QUOTE_ADDRESSES,
   };
 }
@@ -1697,6 +1714,12 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       names: nameResolvers(ctx),
       directories: families.flatMap((f) => f.directories ?? []),
       perpAccounts: hyperliquid.perpAccounts,
+      depositSwaps: {
+        quoters: depositSwapQuoters(ctx),
+        prices: krakenPrices(ctx),
+        addresses: QUOTE_ADDRESSES,
+        clock,
+      },
     },
     transfers,
     calls: transfers,
