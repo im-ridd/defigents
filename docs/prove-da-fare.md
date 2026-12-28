@@ -55,6 +55,12 @@ Niente fondi: la pagina mostra solo i preventivi, l'indirizzo di deposito non c'
 - [ ] **Lab** con i nomi nuovi delle prove: si capisce?
 - [ ] **Telefono Android**, app installata: il tocco dopo la correzione del 2026-12-08.
 
+## 5b. Eye test: la prova dell'occhio (senza soldi)
+Agents → Lab → *Eye test*, dal telefono o dal PC. Pubblicato il 2026-12-28.
+- [ ] **Practice**, 10 domande che non contano: grafico con le dita, stop e obiettivo, *+* e *−*. È la prima volta su un telefono vero.
+- [ ] **Bounces after sharp moves**, 200 domande, anche poche al giorno. Il verdetto si legge solo alla fine.
+- [ ] Dopo, se si vuole: **Breakouts**, altre 200.
+
 ## 6. Da mandare
 - [ ] **TxFlow:** la domanda su [txflow.com/apply](https://txflow.com/apply), dicendo che l'app fa ordini a mano, trailing stop e bot.
       Senza risposta TxFlow resta fermo.
