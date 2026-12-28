@@ -86,3 +86,14 @@ Risultati in [docs/research/14-canali.md](../../docs/research/14-canali.md). Ser
 - `python src/run_channels.py coins` (circa due minuti) e `grid`: tutte le monete, tutte le combinazioni.
 - `python src/run_channels.py random` e `perfect`: i controlli, su prezzi a caso e su un canale finto.
 - `python src/run_channels.py intraday` (circa un minuto) e `tosses`: candele da 5, 15 e 30 minuti, e il loro controllo.
+
+## Ricerca 15: più timeframe, più monete, mercati tradizionali, AI (2026-12-28)
+Risultati in [docs/research/15-strategie-su-piu-mercati.md](../../docs/research/15-strategie-su-piu-mercati.md). Serve Python con numpy e pandas; ogni passo sta in uno o due minuti.
+- `python src/r15_fetch.py histdata`, `coins15`, `premium`, `spot`, `shares`, `events`, poi `python src/r15_shares.py`: scarica i dati e mette da parte quelli della prova finale.
+- `python src/r15_checks.py account`, `future`, `planted`, `random BTC days`, `random BTC tosses`: i controlli.
+- `python src/r15_run.py majors BTC ETH SOL`, `trad SPX GOLD EURUSD`, `top <k> <parti>`; `python src/r15_old.py study <mercati>`;
+  `python src/r15_panel.py build`, `coins`, `shares`; poi `python src/r15_judge.py`: lo studio e il giudizio. `r15_doubt.py` guarda B10 da vicino.
+- `python src/r15_ai.py prepare`, `random`, `rules <file>`, `genetic real`; `r15_trust.py` e `r15_trust_more.py`: l'AI.
+- `python -W ignore src/r15_final.py floor`, `coins`, `single <k> <parti>`, `shares`, `trad <mercati>`, `ai-trad <mercati>`, `ai-spot <k> <parti>`; poi `r15_verdict.py coins`, `shares`, `trad`, `ai`,
+  `trust`: la prova finale, **già usata il 2026-12-28: quei prezzi non sono più mai visti**. Con `rehearsal` in fondo gira sui dati di studio.
+- `r15_after.py` e `r15_enough.py`: spiegazioni cercate dopo la prova finale.

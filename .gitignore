@@ -36,3 +36,4 @@ spikes/execution/output/
 spikes/execution/node_modules/
 spikes/funding/output/
 spikes/strategies/output/
+__pycache__/
