@@ -10,6 +10,9 @@
 non rimbalza più spesso di quanto farebbe per caso. Su BTC, ETH e SOL la versione principale perde il 2,9% l'anno dal 2020 e
 il 3,6% dal 2024, e perde anche togliendo tutti i costi (−3,4% dal 2024): non è questione di commissioni.
 
+Le candele principali sono da 4 ore. Anche l'**intraday** (5, 15 e 30 minuti), provato dopo, è bocciato e va peggio: vedi il
+[secondo giro](#secondo-giro-intraday).
+
 ## Risultati
 
 | Condizione | Risultato | |
@@ -93,3 +96,29 @@ terzi delle vicine oltre il 5,2%; positiva senza i tre anni migliori; t di almen
 - La versione principale su tutte le monete della raccolta oraria (291, comprese quelle tolte dal listino), con esecuzione
   sulle candele da 1 ora: dice se l'idea vale in generale, con molte più operazioni.
 - Una griglia larga di combinazioni, solo per descrivere: non si sceglie la migliore.
+
+## Secondo giro: intraday
+L'utente intendeva candele più corte. Regole scritte il 2026-12-28 alle 00:13 UTC, prima della prova:
+- Candele da 5, 15 e 30 minuti di BTC, ETH e SOL, 2020 – 2026-12-22. Principale: **15 minuti** (canale di 30 ore).
+- Tutto come nella versione principale, tranne la larghezza minima: 0,8% invece di 2%, circa dieci volte la commissione di
+  uno stop. Con canali più stretti i costi mangiano tutto.
+- Vicine, per ogni durata: 60 e 240 candele; 3 tocchi; metà canale; stop al 35%; solo nel verso del canale; solo canali
+  piatti; bordi orizzontali; ingresso al 20%; candela di conferma; punti di svolta; larghezza minima 0,4% e 1,5%.
+- Stesse condizioni per passare. Controllo: gli stessi prezzi con il verso di ogni candela da 5 minuti tirato a sorte.
+
+### Risultati dell'intraday
+**Bocciato, peggio che a 4 ore.** Più la candela è corta, più operazioni si fanno e più si perde. BTC, ETH e SOL insieme:
+
+| Candele | Operazioni | Rendimento annuo | Dal 2024 | Dal 2024 senza costi | Arriva all'altro bordo |
+|---|---|---|---|---|---|
+| 5 minuti | 12.445 | −65,3% | −73,4% | −46,4% | 20% |
+| **15 minuti** (principale) | 4.393 | −26,5% | −32,3% | −21,3% | 20% |
+| 30 minuti | 2.365 | −18,1% | −11,0% | −5,5% | 19% |
+
+- Tutte le 13 vicine perdono, a tutte e tre le durate. A 15 minuti la meno peggio, con 3 tocchi per bordo, perde il 4,2%
+  annuo perché opera poco: 394 operazioni.
+- Anche qui per andare in pari servirebbe che circa il 27% delle operazioni arrivasse all'altro bordo.
+- Controllo con il verso delle candele tirato a sorte, senza costi: da −0,01 a −0,02 R a operazione, cioè circa zero.
+- Fare il contrario non basta: senza costi il vantaggio opposto è di 4–14 punti base a operazione, e aprire e chiudere a
+  mercato ne costa 13–17.
+- A 5 minuti l'esecuzione è seguita su candele della stessa durata: se stop e obiettivo cadono insieme vale lo stop.

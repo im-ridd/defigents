@@ -53,23 +53,35 @@ def touches(top, bot):
     return up, down
 
 
+def turning(v, size):
+    """Where a value is the highest of the  before and after it."""
+    out = np.zeros(len(v), bool)
+    out[size:len(v) - size] = v[size:len(v) - size] == windows(v, 2 * size + 1).max(axis=1)
+    return np.flatnonzero(out)
+
+
 def pivots(h, l, n, size=5):
     """A channel through the last three turning points of each side, known `size` candles later."""
-    hi = np.array([size <= i < len(h) - size and h[i] == h[i - size:i + size + 1].max() for i in range(len(h))])
-    lo = np.array([size <= i < len(l) - size and l[i] == l[i - size:i + size + 1].min() for i in range(len(l))])
-    ph, pl = np.flatnonzero(hi), np.flatnonzero(lo)
+    ph, pl = turning(h, size), turning(-l, size)
+    at = np.arange(len(h))
+    ka, kb = np.searchsorted(ph, at - size, 'right'), np.searchsorted(pl, at - size, 'right')
     out = np.full((len(h), 5), np.nan)
-    for t in range(n, len(h)):
-        a = ph[max(0, np.searchsorted(ph, t - size, 'right') - 3):np.searchsorted(ph, t - size, 'right')]
-        b = pl[max(0, np.searchsorted(pl, t - size, 'right') - 3):np.searchsorted(pl, t - size, 'right')]
-        if len(a) < 3 or len(b) < 3 or min(a[0], b[0]) < t - n:
+    for t in np.flatnonzero(np.r_[True, (np.diff(ka) != 0) | (np.diff(kb) != 0)]):
+        if ka[t] < 3 or kb[t] < 3:
             continue
-        sa, sb = np.polyfit(a - t, h[a], 1), np.polyfit(b - t, l[b], 1)
-        slope = (sa[0] + sb[0]) / 2
-        up, down = (h[a] - slope * (a - t)).mean(), (l[b] - slope * (b - t)).mean()
-        width = up - down
-        if width > 0 and abs(sa[0] - sb[0]) * n < .5 * width:
-            out[t] = slope, down, width, 9, 9
+        a, b = ph[ka[t] - 3:ka[t]], pl[kb[t] - 3:kb[t]]
+        xa, xb = a - a.mean(), b - b.mean()
+        sa, sb = xa @ h[a] / (xa @ xa), xb @ l[b] / (xb @ xb)
+        slope = (sa + sb) / 2
+        width = (h[a] - slope * a).mean() - (l[b] - slope * b).mean()
+        if width <= 0 or abs(sa - sb) * n >= .5 * width:
+            continue
+        end = t
+        while end < len(h) and ka[end] == ka[t] and kb[end] == kb[t] and min(a[0], b[0]) >= end - n:
+            end += 1
+        x = np.arange(max(t, n), end)
+        if len(x):
+            out[x] = np.column_stack([np.full(len(x), slope), (l[b] - slope * b).mean() + slope * x, *(np.full(len(x), v) for v in (width, 9, 9))])
     return out
 
 

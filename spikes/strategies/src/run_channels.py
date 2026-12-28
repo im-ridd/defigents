@@ -123,6 +123,64 @@ def grid():
     for q in sorted(table, key=lambda q: -q[1])[:10]: print(q[0], '2020-23', pct(q[1]), '2024+', pct(q[2]), q[3], 'trades')
 
 
+SHORT = {
+    'main': {}, 'costs x2': dict(cost=2.), 'no costs': dict(cost=0.), '60 candles': dict(n=60), '240 candles': dict(n=240),
+    '3 touches': dict(touches=3), 'target middle': dict(target='mid'), 'stop 35%': dict(stop=.35), 'with the slope': dict(only='trend'),
+    'flat only': dict(only='flat'), 'horizontal': dict(fit='box'), 'enter 20%': dict(enter=.2), 'confirmed': dict(confirm=True),
+    'turning points': dict(fit='pivots'), 'width 0.4%': dict(minw=.004), 'width 1.5%': dict(minw=.015),
+}
+KINDS = [k for k in SHORT if k not in ('60 candles', '240 candles', 'horizontal', 'turning points')]
+
+
+def short_job(job):
+    coin, tf, names = job
+    m = Market(coin)
+    out = {}
+    for name in names:
+        t, r, rows = m.run(**{'minw': .008, **SHORT[name], 'tf': tf})[0]
+        out[name] = (t, r, [x[:7] for x in rows])
+    return out
+
+
+def intraday():
+    parts = [KINDS[:6], KINDS[6:], ['60 candles', '240 candles', 'horizontal', 'turning points']]
+    jobs = [(c, tf, p) for tf in (1 / 12, .25, .5) for p in parts for c in COINS]
+    got = {}
+    with ProcessPoolExecutor(8) as pool:
+        for (c, tf, _), out in zip(jobs, pool.map(short_job, jobs)):
+            for name, x in out.items(): got[(c, tf, name)] = x
+    for tf in (1 / 12, .25, .5):
+        print(f'--- {tf * 60:.0f} minutes')
+        for name in SHORT:
+            x = [got[(c, tf, name)] for c in COINS]
+            t, r = together(x)
+            every, late = figures(t, r), figures(t, r, START_2024)
+            rows = sum((q[2] for q in x), [])
+            print(f'{name:15s} all {pct(every["annual"])} dd {pct(every["dd"])} t {every["t"]:6.2f} | 2024+ {pct(late["annual"])} | {describe(rows)}')
+
+
+def coin_toss(job):
+    """The same candles, each one turned upside down or not at random."""
+    coin, tf = job
+    fine, _ = majors(coin)
+    prev = np.r_[fine[0, 1], fine[:-1, 4]]
+    rel = np.log(fine[:, 1:5] / prev[:, None])
+    flip = np.random.default_rng(int(tf * 60)).random(len(rel)) < .5
+    rel[flip] = -rel[flip][:, [0, 2, 1, 3]]
+    close = np.cumsum(rel[:, 3])
+    g = np.column_stack([fine[:, 0], np.exp(rel + np.r_[0., close[:-1]][:, None]) * 1000])
+    rows = Market(coin, g, np.zeros((0, 2))).run(tf=tf, minw=.008, cost=0.)[0][2]
+    return tf, [r[2] / 1e4 / r[5] for r in rows], [r[4] == 'target' for r in rows]
+
+
+def tosses():
+    with ProcessPoolExecutor(6) as pool: got = list(pool.map(coin_toss, [(c, tf) for tf in (1 / 12, .25, .5) for c in COINS]))
+    for tf in (1 / 12, .25, .5):
+        R = np.array(sum((g[1] for g in got if g[0] == tf), []))
+        hit = np.mean(sum((g[2] for g in got if g[0] == tf), []))
+        print(f'{tf * 60:.0f} minutes: {len(R)} trades, target {hit:.0%}, {R.mean():.3f}R, t {R.mean() / R.std() * len(R) ** .5:.2f}')
+
+
 def perfect():
     """A made-up price that really bounces inside a sloping channel: here the rules must earn."""
     rng = np.random.default_rng(1)

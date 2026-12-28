@@ -85,3 +85,4 @@ Risultati in [docs/research/14-canali.md](../../docs/research/14-canali.md). Ser
 - `python src/run_channels.py main`: BTC, ETH e SOL, la versione principale e le vicine; poi `likeness`, la correlazione.
 - `python src/run_channels.py coins` (circa due minuti) e `grid`: tutte le monete, tutte le combinazioni.
 - `python src/run_channels.py random` e `perfect`: i controlli, su prezzi a caso e su un canale finto.
+- `python src/run_channels.py intraday` (circa un minuto) e `tosses`: candele da 5, 15 e 30 minuti, e il loro controllo.
