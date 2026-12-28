@@ -483,7 +483,7 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    confermato lo stesso giorno. S-1a (preventivi da cinque servizi) e S-1b (un giro ogni ora per sette
    giorni, tabella `swap_quote_samples`, si accende con `SWAP_QUOTES=on`) in produzione dal 2026-12-26; l'ultimo giro è il 2 gennaio 2027 alle
    15:20 UTC, poi S-1c, il risultato. Nel Lab c'è la pagina che mette a confronto tutte le strade, anche quelle dai nostri wallet, con quanto
-   paga l'utente e quanto resta a noi. **S-2a** ([piano](piani/fase-swap-2.md)) sviluppata il 2026-12-28 e non ancora in produzione: pagina
+   paga l'utente e quanto resta a noi. **S-2a** ([piano](piani/fase-swap-2.md)) in produzione dal 2026-12-28: pagina
    **Swap** nel menu, solo per l'operatore, con preventivi veri e senza indirizzo di deposito. S-2b, l'indirizzo, dopo S-1c. Chiesto anche un
    **referral** sugli swap: la proposta è nel piano, si fa insieme alla commissione. Apertura ad altri e commissione solo dopo un parere legale.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal

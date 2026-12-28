@@ -1,6 +1,6 @@
 # Swap S-2, la pagina — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-28. S-2a sviluppata lo stesso giorno, da mandare in produzione.
+- **Stato:** confermato dall'utente il 2026-12-28. S-2a in produzione dallo stesso giorno, alle 12:36 UTC.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [piano S-1](fase-swap.md).
 - **Obiettivo:** una pagina Swap dove l'operatore sceglie le coin, vede quanto arriva e ottiene un indirizzo di deposito. Commissione zero.
 
