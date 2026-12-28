@@ -103,3 +103,11 @@ Risultati in [docs/research/16-rimbalzi-dopo-movimenti-bruschi.md](../../docs/re
 - `python src/r16_bounce.py majors <timeframe>`, `top <timeframe>`, `check`, `check more`: lo studio, la conferma sulle altre monete, i controlli.
 - `python src/r16_search.py <5m|15m|1h>` (con `random <seme>`: prezzi a caso; seme da 900: con un rimbalzo vero): i parametri li scelgono i dati.
 - `python src/r16_confirm.py fetch`, poi `5m`, `15m`, `1h`: cinque regole fisse su altre 27 monete. `r16_explain.py`: giorni peggiori e leva.
+
+## Ricerca 17: fasi di mercato
+Risultati in [docs/research/17-fasi-di-mercato.md](../../docs/research/17-fasi-di-mercato.md). In `output/r17/raw/` vanno i file della libreria di French (`french/*.zip`), gli indici di
+Yahoo (`yahoo/*.json`) e `btc.csv` di Coin Metrics; servono anche i risultati salvati delle ricerche 10, 14, 15 e 16.
+- `python src/r17_data.py`: storie lunghe in `daily.pkl`. `python src/r17_when.py`: blocco 1.
+- `python src/r17_known.py pairs 300` (blocco 2) e `switch 300`; `python src/r17_switch.py stocks 200` (anche `btc` e `btc-from-stocks`): blocco 3.
+- `node src/r17-trades.ts breakout BTC 1` (ogni bot e moneta, costi 1 o 2), poi `python src/r17_doubt.py`, `r17_calm.py`, `r17_others.py` (prima `run 0 2` e `run 1 2`), `r17_end.py`.
+- `python -I src/r17_check.py`: il risultato principale rifatto da zero.
