@@ -170,7 +170,10 @@ Script in `spikes/execution/src/perp/arch-*.mjs`, senza soldi:
   mai inviato non risulta. Nessuno scambio scambiato per "di altri".
 - **Interruzione di Arch, 2026-12-28 01:33 UTC, una ventina di secondi:** l'app si è ricollegata da sola e lo stop era ancora al suo posto.
 
-**Non verificato:** uno stop che scatta, un ordine rimasto senza risposta, il rinnovo della chiave; che un wallet Bitcoin ritrovi davvero il conto nell'app di Arch; se l'Italia è
+- **Stop scattato, 2026-12-28 02:27 UTC:** eseguito a 48.577 contro i 48.587 chiesti. Era il doppio della posizione rimasta e ha chiuso solo quella; dopo
+  sei secondi l'app ha tolto gli altri stop.
+
+**Non verificato:** un ordine rimasto senza risposta, il rinnovo della chiave; che un wallet Bitcoin ritrovi davvero il conto nell'app di Arch; se l'Italia è
 fra i Paesi esclusi, perché le condizioni d'uso non sono pubblicate.
 
 ## Quando rivederla

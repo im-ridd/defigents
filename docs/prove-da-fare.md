@@ -35,7 +35,7 @@ il tetto di 20 è tolto con la 9-6c, e dopo il suo deploy vale quello di 500.
 - [x] **Ordine a limite lontano** dal prezzo, con uno stop: poi annullalo. Deve sparire anche lo stop.
 - [x] **Chiudi** tutto: stop e trailing spariti da soli.
 - [x] **Chiudi** metà. Lo stop resta grande come l'ordine di partenza, ma può solo chiudere quello che c'è.
-- [ ] **Uno stop che scatta:** mettilo vicino al prezzo e aspetta che chiuda la posizione.
+- [x] **Uno stop che scatta:** il 2026-12-28 alle 02:27 UTC, a 48.577 contro i 48.587 chiesti. Posizione chiusa, trailing e altro stop spariti da soli.
 
 ## 3. Swap con un prezzo
 - [ ] Un **limit buy** o **limit sell** vicino al prezzo, fino all'esecuzione.

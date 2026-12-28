@@ -206,6 +206,14 @@ describe('positions and orders', () => {
     expect(orderTypeLabel(order({ reduceOnly: true }))).toBe('Limit close');
   });
 
+  it('says that an order that ended did a part of it', () => {
+    // A stop that fired on what was left of its position (Arch, 2026-12-28).
+    const stop = order({ type: 'stop', reduceOnly: true, status: 'cancelled', size: '0.000366', filled: '0.000183' });
+    expect(orderState(stop)).toEqual({ label: 'Partly filled', tone: 'good' });
+    expect(endReason(stop)).toBe('0.000183 of 0.000366 filled');
+    expect(orderState(order({ status: 'cancelled' })).label).toBe('Cancelled');
+  });
+
   it('says why an order ended, a lost one in plain words', () => {
     expect(endReason(order({ status: 'open', reason: 'later' }))).toBe('');
     expect(endReason(order({ status: 'filled' }))).toBe('');

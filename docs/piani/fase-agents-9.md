@@ -99,10 +99,11 @@ tre errori che la documentazione non faceva prevedere.
   da cinque reti, prelievo verso il wallet o un indirizzo della rubrica, saldo. **Provata con soldi veri lo stesso giorno:** 11 USDC versati da fuori, 11 prelevati, 10,90 arrivati in mezzo minuto.
 - **9-6b, ordini: in produzione dal 2026-12-27 (23:12 UTC), provata dall'utente con ordini veri la stessa notte.** A mercato e a limite, stop, take profit, trailing, chiusure in parte,
   *Flatten*, guardia della liquidazione, all'inizio al massimo 20 USDC per ordine che apre. La chiave per gli ordini si rinnova da sola. Riusciti:
-  apertura e chiusura a mercato, stop anche dentro l'ordine, take profit, trailing, chiusura di metà, un limite annullato. Manca uno stop che scatta
+  apertura e chiusura a mercato, stop anche dentro l'ordine, take profit, trailing, chiusura di metà, un limite annullato, uno stop scattato
   ([passi](../prove-da-fare.md)).
-- **9-6c, dopo i primi ordini veri: fatta il 2026-12-28, da pubblicare.** Tetto di 20 USDC tolto: vale quello della piattaforma, 500. Nessuna
-  correzione necessaria: ogni ordine si ritrova con il solo numero di partenza. Il signer non cambia. Uno stop che scatta è ancora da vedere.
+- **9-6c, dopo i primi ordini veri: fatta e pubblicata il 2026-12-28.** Tetto di 20 USDC tolto: vale quello della piattaforma, 500. Nessuna
+  correzione necessaria: ogni ordine si ritrova con il solo numero di partenza. Il signer non cambia. Lo stop scattato la
+  stessa notte ha chiuso bene; l'app lo segnava però *Cancelled*, ora *Partly filled* (era più grande della posizione rimasta).
 
 Un terzo tipo di indirizzo nei wallet, il deposito in USDC dal ponte di Arch, gli ordini. **Nessun limite al denaro sul conto** (l'utente,
 2026-12-26: tiene già circa 100 dollari per DEX). La pagina del deposito dice il rischio qui sotto.

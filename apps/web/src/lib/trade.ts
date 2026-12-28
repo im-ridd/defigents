@@ -1,7 +1,7 @@
 import type { TradeOrderView, VenueMarketView, VenuePositionView } from '@defigents/api-contract';
 import { decimalsOf, isPositive, scaled, unscaled } from './decimal-text.ts';
 import { exitsOf, type ExitDraft, type ExitFrame } from './exit-draft.ts';
-import { formatDateTime, formatPrice, formatUsd } from './format.ts';
+import { formatAmount, formatDateTime, formatPrice, formatUsd } from './format.ts';
 
 /**
  * Manual trading on a venue (Agents 3-6b, 3-7a), the parts the page computes: sizes from a USDC
@@ -332,8 +332,13 @@ export function latencyText(order: TradeOrderView): string {
   return parts.join(' · ');
 }
 
+/** Over with a part of it done: a stop larger than the position closes what there is, and the venue ends the rest. */
+const endedInPart = (order: TradeOrderView): boolean =>
+  !isLive(order) && order.status !== 'filled' && Number(order.filled) > 0;
+
 /** Why an order that is over ended so, or nothing to say. */
 export function endReason(order: TradeOrderView): string {
+  if (endedInPart(order)) return `${formatAmount(order.filled)} of ${formatAmount(order.size)} filled`;
   if (isLive(order) || order.reason === null) return '';
   return order.reason === 'never-arrived' ? 'no answer to the send, and the venue does not list it' : order.reason;
 }
@@ -353,6 +358,7 @@ function pendingLabel(order: TradeOrderView): string {
 /** The order's state as the page says it. */
 export function orderState(order: TradeOrderView): { label: string; tone: OrderTone } {
   if (order.cancelRequested && isLive(order)) return { label: 'Cancelling', tone: 'warn' };
+  if (endedInPart(order)) return { label: 'Partly filled', tone: 'good' };
   switch (order.status) {
     case 'pending':
       return { label: pendingLabel(order), tone: 'neutral' };
