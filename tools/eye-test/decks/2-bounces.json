@@ -1,0 +1,19 @@
+{
+  "id": "bounces-1",
+  "title": "Bounces after sharp moves",
+  "question": "The price has just moved a lot, or the RSI is stretched (and sometimes nothing special is going on). Is there a trade?",
+  "practice": false,
+  "seed": 1612,
+  "questions": 200,
+  "moments": [
+    { "share": 35, "rule": { "kind": "sharp-move", "timeframe": "15m", "times": 4 } },
+    { "share": 25, "rule": { "kind": "stretched-rsi", "timeframe": "1h", "below": 25 } },
+    { "share": 20, "rule": { "kind": "stretched-rsi", "timeframe": "15m", "below": 20 } },
+    { "share": 20, "rule": { "kind": "any", "timeframe": "5m" } }
+  ],
+  "waitHours": 12,
+  "fillHours": 12,
+  "holdHours": 48,
+  "robot": "against-move",
+  "reasons": ["RSI", "Support", "Resistance", "Long timeframe", "Panic", "Trend", "Breakout", "Volume"]
+}

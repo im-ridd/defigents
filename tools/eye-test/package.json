@@ -1,0 +1,12 @@
+{
+  "name": "defigents-eye-test",
+  "private": true,
+  "type": "module",
+  "description": "Blind test of trading decisions on hidden past charts. Outside the workspace, no dependencies.",
+  "scripts": {
+    "import": "node src/cli/import-candles.ts",
+    "build-decks": "node src/cli/build-decks.ts",
+    "start": "node --disable-warning=ExperimentalWarning src/cli/serve.ts",
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

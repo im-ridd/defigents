@@ -1,0 +1,27 @@
+{
+  "id": "breakouts-1",
+  "title": "Breakouts",
+  "question": "The price has just left the range of the last three days (and sometimes not). Follow it, fade it or pass?",
+  "practice": false,
+  "seed": 2203,
+  "questions": 200,
+  "moments": [
+    { "share": 80, "rule": { "kind": "breakout", "timeframe": "1h", "candles": 72 } },
+    { "share": 20, "rule": { "kind": "any", "timeframe": "5m" } }
+  ],
+  "waitHours": 12,
+  "fillHours": 12,
+  "holdHours": 48,
+  "robot": "with-move",
+  "reasons": [
+    "Clean break",
+    "Retest",
+    "False break",
+    "Long timeframe",
+    "Trend",
+    "RSI",
+    "Volume",
+    "Support",
+    "Resistance"
+  ]
+}

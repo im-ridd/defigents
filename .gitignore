@@ -37,3 +37,6 @@ spikes/execution/node_modules/
 spikes/funding/output/
 spikes/strategies/output/
 __pycache__/
+
+# Eye test: candles copied from the researches, drawn questions and answers.
+tools/eye-test/data/

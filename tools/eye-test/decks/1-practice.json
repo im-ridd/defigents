@@ -1,0 +1,17 @@
+{
+  "id": "practice",
+  "title": "Practice",
+  "question": "Ten questions to learn the page. They do not count.",
+  "practice": true,
+  "seed": 7,
+  "questions": 10,
+  "moments": [
+    { "share": 1, "rule": { "kind": "sharp-move", "timeframe": "15m", "times": 4 } },
+    { "share": 1, "rule": { "kind": "any", "timeframe": "5m" } }
+  ],
+  "waitHours": 12,
+  "fillHours": 12,
+  "holdHours": 48,
+  "robot": "against-move",
+  "reasons": ["RSI", "Support", "Resistance", "Long timeframe", "Panic", "Trend", "Breakout", "Volume"]
+}
