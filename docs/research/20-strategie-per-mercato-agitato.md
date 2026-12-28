@@ -23,6 +23,11 @@ mercato, si vende quando recupera il 10% della discesa, stop al doppio della dis
 **Idea B, il contrario del Breakout.** Quando BTC è agitato e non si sta calmando (oscillazione a 7 giorni almeno 0,8 volte quella a 30), alla rottura si entra dalla parte opposta, con obiettivo e stop fissi.
 I numeri si scelgono sui prezzi già usati (BTC, ETH, SOL e 27 monete); la regola finale si scrive qui sotto e si salva prima di aprire i dati nuovi.
 
+**Regola B scelta** (56 varianti sui prezzi già usati, `r20-fade.ts`; salvata prima di aprire i dati nuovi): alla chiusura di un'ora oltre il massimo o il minimo delle 72 ore prima, senza guardare il trend, si entra al contrario
+all'ora dopo. Obiettivo a 2 ATR (1 ora) con ordine limite, stop a 6 ATR a mercato, uscita dopo 48 ore. Una posizione per moneta. Sui prezzi già usati rende, per operazione e dopo i costi, +1,37% (2020 – 23) e +0,75% (2024 – 26)
+su BTC, ETH e SOL e +0,75% sulle altre 27 monete, con circa il 75% di operazioni vinte. A mercato calmo perde: −0,42%. Le varianti vicine vanno nello stesso verso. Gli stessi
+segnali sui supporti e resistenze non reggono e si scartano.
+
 **Costi:** 0,085% per lato a mercato, 0,015% per l'obiettivo con ordine limite, che conta solo se il prezzo lo supera.
 
 **Passa se, sui dati nuovi e a mercato agitato, valgono tutte:**
