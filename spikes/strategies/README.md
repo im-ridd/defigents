@@ -111,3 +111,11 @@ Yahoo (`yahoo/*.json`) e `btc.csv` di Coin Metrics; servono anche i risultati sa
 - `python src/r17_known.py pairs 300` (blocco 2) e `switch 300`; `python src/r17_switch.py stocks 200` (anche `btc` e `btc-from-stocks`): blocco 3.
 - `node src/r17-trades.ts breakout BTC 1` (ogni bot e moneta, costi 1 o 2), poi `python src/r17_doubt.py`, `r17_calm.py`, `r17_others.py` (prima `run 0 2` e `run 1 2`), `r17_end.py`.
 - `python -I src/r17_check.py`: il risultato principale rifatto da zero.
+
+## Ricerca 18: parametri per fase
+Risultati in [docs/research/18-parametri-per-fase.md](../../docs/research/18-parametri-per-fase.md). Usa i dati delle ricerche 15 e 17.
+- `python src/r18_bars.py majors`, `coins 0 2`, `coins 1 2`, `trad 0 1`: le candele in `output/r18/bars/` (1,4 GB, si rifanno in un minuto: cancellarle dopo l'uso).
+- `node src/r18-check.ts`: il simulatore contro il motore dell'app. `node src/r18-grid.ts <famiglia> [real] [15m,...]`: tutte le versioni di una famiglia; le parti
+  di `breakout` vanno unite in `grid-breakout.json`.
+- `node src/r18-choose.ts`: la scelta e la verifica. `r18-others.ts`: altre monete e mercati tradizionali. `r18-worth.ts`: quanto valgono filtro e numeri.
+- `python src/r18_bars.py fake <seme>` e `node src/r18-grid.ts <famiglia> <seme>`: le storie finte, pronte ma non eseguite.
