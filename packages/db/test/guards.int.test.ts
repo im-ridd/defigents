@@ -41,6 +41,8 @@ const GLOBAL_TABLES = new Set([
   'funding_trial_events',
   'funding_limit_probes',
   'swap_quote_samples',
+  'eye_test_decks',
+  'eye_test_questions',
 ]);
 /**
  * Tables of the signer's own role only (ADR 0039, 0041): the app role has no privilege at all, the
@@ -154,6 +156,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   replace_trader_candidates: 'defigents_tracker',
   replace_yield_pools: 'defigents_refdata',
   save_candidate_analysis: 'defigents_tracker',
+  save_eye_test_deck: 'defigents_strategist',
   save_funding_step: 'defigents_strategist',
   save_perp_account: 'defigents_tracker',
   save_perp_curves: 'defigents_tracker',
