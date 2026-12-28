@@ -21,11 +21,11 @@ export function planProblem(plan: Plan, price: number): string | null {
   const way = sign(plan.side);
   const entry = plan.limit ?? price;
   if (![entry, plan.stop, plan.target].every((x) => Number.isFinite(x) && x > 0))
-    return 'Prices must be positive numbers.';
+    return 'Prices must be positive numbers';
   if (plan.limit !== null && (plan.limit - price) * way >= 0)
-    return 'A limit order must wait on the better side of the price.';
-  if ((entry - plan.stop) * way <= 0) return 'The stop must be on the losing side of the entry.';
-  if ((plan.target - entry) * way <= 0) return 'The target must be on the winning side of the entry.';
-  if (Math.abs(entry - plan.stop) / entry < 0.0005) return 'The stop is too close: at least 0.05% away.';
+    return 'A limit order must wait on the better side of the price';
+  if ((entry - plan.stop) * way <= 0) return 'The stop must be on the losing side of the entry';
+  if ((plan.target - entry) * way <= 0) return 'The target must be on the winning side of the entry';
+  if (Math.abs(entry - plan.stop) / entry < 0.0005) return 'The stop is too close: at least 0.05% away';
   return null;
 }

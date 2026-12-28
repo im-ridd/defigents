@@ -1,43 +1,18 @@
-# Eye test: la prova dell'occhio
+# Eye test: preparare le prove
 
-Una pagina che gira solo su questo PC. Mostra grafici veri del passato **senza dire moneta né data**: si decide compra, vendi o passo, con stop e
-obiettivo, e si vede subito com'è andata. Serve a sapere se una persona riconosce buone operazioni meglio del caso, e in quali situazioni.
-Nasce dalla [ricerca 16](../../docs/research/16-rimbalzi-dopo-movimenti-bruschi.md). Niente soldi, chiavi o collegamenti con l'app.
+L'**Eye test** è nell'app: Agents → Lab → *Eye test* ([ADR 0061](../../docs/adr/0061-prova-dell-occhio.md), con le condizioni per passare). Mostra
+grafici veri del passato senza dire moneta né data: si decide long, short o passo, e si vede com'è andata.
 
-## Usarla
-Doppio clic su `start.cmd`: si apre http://localhost:4310. Per chiudere si chiude la finestra nera. Ci si può fermare quando si vuole: si riparte
-dalla stessa domanda.
-
-- **Due grafici dello stesso momento**, ognuno da 5 minuti a 1 giorno. Rotella per lo zoom, trascinare per scorrere, un clic per disegnare un supporto.
-- **Long** o **Short**, poi si trascinano stop e obiettivo. *Limit order* aspetta un prezzo migliore fino a 12 ore.
-- **Non sai ancora?** Si può far passare il tempo, fino a 12 ore, e decidere dopo.
-- Un'operazione dura al massimo 48 ore. Serve almeno un motivo. **Una risposta non si cambia.**
-- Il risultato è in **R**: 1 R è quanto si era pronti a perdere.
-
-## Condizioni per passare, scritte prima della prima risposta
-Si leggono **una volta sola, dopo l'ultima domanda** (200). Tutte e cinque:
-1. almeno 80 operazioni eseguite;
-2. media sopra zero, e almeno 2 volte la sua incertezza (t);
-3. ancora sopra zero con costi doppi;
-4. meglio del 95% delle stesse operazioni messe su domande a caso;
-5. ancora sopra zero senza le 3 operazioni migliori.
-
-Le tabelle per motivo, verso e momento servono a farsi idee, **non sono prove**: con pochi casi una riga bella esce anche a chi risponde a caso
-(provato: 155 operazioni a caso danno 0,00 R in media, ma +0,35 R su uno dei motivi).
-
-## Come sono fatti i conti
-- Candele da 5 minuti di 30 monete, 2021 – 2026, fra le più scambiate di ogni anno e comprese quelle crollate: quelle delle ricerche 15 e 16.
-- Costi per lato: 0,065% su BTC ed ETH, 0,085% sulle altre a mercato; 0,015% per ordini limite e obiettivi. Il funding non c'è.
-- Stop e obiettivo nella stessa candela: vale lo stop. Un prezzo che salta lo stop paga il salto. Un ordine limite vale solo se il prezzo lo supera.
-- Le domande di una prova non si sovrappongono mai nel tempo, su nessuna moneta.
-- Confronto con una regola semplice: sempre contro (o sempre con) le ultime 4 ore, con lo stop e l'obiettivo abituali di chi risponde.
-- **Limite:** chi segue i grafici da anni può riconoscere un momento famoso anche senza nome e data.
+Qui si preparano le prove: si cercano i momenti nelle candele su questo PC e si scrive il file da caricare. Niente soldi, chiavi o rete.
 
 ## Provare un'altra strategia
-Una prova è un file in `decks/`: titolo, domanda, momenti da cercare, durata, motivi da offrire, regola di confronto. Si copia un file, si cambia
-`id` e `seed`, poi `npm run build-decks` e si ricarica la pagina.
+Una prova è un file in `decks/`: titolo, domanda, momenti da cercare, durata, motivi da offrire, regola di confronto.
 
-Tipi di momento già pronti (`moments`, mescolati secondo `share`):
+1. Copiare un file, cambiare `id` e `seed` e il resto.
+2. `npm run draw`: estrae le domande. `npm run pack <id>`: scrive `data/packed/<id>.json`, circa 15 MB per 200 domande.
+3. Caricarla: `ssh root@<vps> bash /opt/defigents/app/deploy/eye-test-deck.sh < data/packed/<id>.json`. Compare subito nell'app.
+
+**Una prova caricata non cambia più:** per correggerla serve un `id` nuovo. Tipi di momento già pronti (`moments`, mescolati secondo `share`):
 
 | `kind` | Quando | Numero da scegliere |
 |---|---|---|
@@ -46,14 +21,22 @@ Tipi di momento già pronti (`moments`, mescolati secondo `share`):
 | `stretched-rsi` | RSI sotto una soglia, o sopra 100 meno quella soglia | `below` |
 | `breakout` | chiusura fuori dai massimi o minimi delle ultime candele | `candles` |
 
-Per un tipo nuovo: una variante e il suo caso in `src/domain/moments.ts`, il nome in `src/domain/deck.ts`. Una prova che ha già risposte non si può
-cambiare: serve un `id` nuovo.
+Per un tipo nuovo: una variante in `packages/eye-test/src/deck.ts`, il suo caso in `src/moments.ts` e il nome nei risultati dell'app
+(`packages/api-contract/src/eye-test.ts`, `apps/web/src/lib/eye-test/text.ts`).
+
+## Come sono fatti i conti
+- Candele da 5 minuti di 30 monete, 2021 – 2026, fra le più scambiate di ogni anno e comprese quelle crollate: quelle delle ricerche 15 e 16.
+- Costi per lato: 0,065% su BTC ed ETH, 0,085% sulle altre a mercato; 0,015% per ordini limite e obiettivi. Il funding non c'è.
+- Stop e obiettivo nella stessa candela: vale lo stop. Un prezzo che salta lo stop paga il salto. Un ordine limite vale solo se il prezzo lo supera.
+- Le domande di una prova non si sovrappongono mai nel tempo, su nessuna moneta.
+- Confronto con una regola semplice: sempre contro (o sempre con) le ultime 4 ore, con lo stop e l'obiettivo abituali di chi risponde.
+- Le tabelle per motivo, verso e momento servono a farsi idee, **non sono prove**: 155 operazioni a caso danno 0,00 R in media, ma +0,35 R su uno
+  dei motivi.
 
 ## Struttura
-Fuori dal workspace e senza dipendenze; Node 24 esegue il TypeScript così com'è.
-- `src/domain`: candele, indicatori, momenti, operazioni, verdetto. Logica pura, senza file né rete.
-- `src/data`: file di candele, prove, risposte. `src/app`: i casi d'uso. `src/server.ts`: la porta locale. `web`: la pagina.
-- `data/` (non in git): candele, domande estratte e risposte (`answers/*.jsonl`, solo aggiunte).
+Fuori dal workspace; Node 24 esegue il TypeScript così com'è. Operazioni, verdetto e formato delle domande sono in `packages/eye-test`, in comune
+con l'app (serve `pnpm install`). Qui: `src/moments.ts` e `src/drawing.ts` (quali momenti), `src/candle-store.ts` e `src/research-files.ts` (candele),
+`src/cli` (comandi). `data/` non è in git: candele, domande estratte, file pronti (`EYE_TEST_DATA` per usarne un'altra).
 
-Comandi, da questa cartella: `npm run import` (copia le candele da `spikes/strategies/output`), `npm run build-decks`, `npm start`, `npm test`.
+Comandi: `npm run import` (copia le candele da `spikes/strategies/output`), `npm run draw`, `npm run pack <id>`, `npm test`.
 Dalla radice: `npx tsc -p tools/eye-test` e `npx eslint tools/eye-test`.

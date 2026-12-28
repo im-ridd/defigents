@@ -144,8 +144,9 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Ricerca 16, rimbalzi dopo i movimenti bruschi (2026-12-28):** idea dell'utente, [risultati](research/16-rimbalzi-dopo-movimenti-bruschi.md) in tre
   giri. Nessuna versione passa. Nel panico estremo a 5 minuti su BTC, ETH e SOL resta un guadagno piccolo (+0,22% a operazione, 2024–2026) che
   manca la prova per poco e non si conferma sulle altre monete; i crolli come il 10 ottobre 2025 lo cancellano.
-- **Prova dell'occhio ([tools/eye-test](../tools/eye-test/README.md), 2026-12-28):** pagina locale con grafici del passato senza moneta né data, per sapere
-  se le scelte a occhio dell'utente battono il caso. 200 domande sui rimbalzi e 200 sulle rotture; il verdetto si legge alla fine. In corso: tocca all'utente.
+- **Prova dell'occhio (Eye test, [ADR 0061](adr/0061-prova-dell-occhio.md), 2026-12-28):** nel Lab, solo per l'operatore, anche dal telefono. Grafici del
+  passato senza moneta né data, per sapere se le scelte a occhio dell'utente battono il caso. 200 domande sui rimbalzi e 200 sulle rotture; il
+  verdetto si legge alla fine. Le prove si preparano con [tools/eye-test](../tools/eye-test/README.md). In corso: tocca all'utente.
 
 - **Riordino dell'app** ([piano](piani/riordino-app.md), confermato e finito il 2026-12-23): i soldi veri stanno in Overview,
   Wallets e Bots, le prove nel Lab. Gli indirizzi di prelievo stanno in Wallets e i bot si vedono anche sulla pagina del loro

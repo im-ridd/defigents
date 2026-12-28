@@ -232,6 +232,16 @@ import {
   type MeResponse,
   type PasskeySummary,
   type SecurityResponse,
+  eyeTestDecksResponse,
+  eyeTestOutcomeResponse,
+  eyeTestQuestionResponse,
+  eyeTestResultsResponse,
+  type EyeTestAnswerBody,
+  type EyeTestDecksResponse,
+  type EyeTestOutcomeResponse,
+  type EyeTestQuestionResponse,
+  type EyeTestResultsResponse,
+  type EyeTestWaitBody,
 } from '@defigents/api-contract';
 import { z } from 'zod';
 import { Hold } from './hold.ts';
@@ -448,6 +458,16 @@ export const api = {
   /** The ways to do a swap with a deposit address (ADR 0056): quotes only. */
   swapComparison: (): Promise<OperatorSwapComparisonResponse> =>
     request('GET', '/operator/swap-comparison', operatorSwapComparisonResponse),
+  /** The Eye test of the Lab (ADR 0061): each decision says which question it was made on. */
+  eyeTestDecks: (): Promise<EyeTestDecksResponse> => request('GET', '/eye-test/decks', eyeTestDecksResponse),
+  eyeTestQuestion: (deck: string): Promise<EyeTestQuestionResponse> =>
+    request('GET', `/eye-test/decks/${deck}/question`, eyeTestQuestionResponse),
+  eyeTestWait: (deck: string, body: EyeTestWaitBody): Promise<EyeTestQuestionResponse> =>
+    request('POST', `/eye-test/decks/${deck}/wait`, eyeTestQuestionResponse, body),
+  eyeTestAnswer: (deck: string, body: EyeTestAnswerBody): Promise<EyeTestOutcomeResponse> =>
+    request('POST', `/eye-test/decks/${deck}/answer`, eyeTestOutcomeResponse, body),
+  eyeTestResults: (deck: string): Promise<EyeTestResultsResponse> =>
+    request('GET', `/eye-test/decks/${deck}/results`, eyeTestResultsResponse),
   operatorStrategies: (): Promise<OperatorStrategiesResponse> =>
     request('GET', '/operator/strategies', operatorStrategiesResponse),
   /** Moves a version to its next stage; publishing needs a fresh passkey check (`withReauth`). */

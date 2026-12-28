@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useContext, useState, type JSX } from 'react';
+import { EyeTestSection } from '@/components/eye-test/lab-section.tsx';
 import { SectionShown } from '@/components/section-shown.ts';
 import { Alert, Button, Fold, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -219,6 +220,7 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
       {GROUPS.map(({ group, title, hint }) => (
         <Group key={group} title={title} hint={hint} trials={trialsOf(trials, group)} loading={loading} />
       ))}
+      <EyeTestSection />
       {finished.length === 0 ? null : (
         <Fold title={`Finished (${String(finished.length)})`}>
           <FinishedTrials trials={finished} />
