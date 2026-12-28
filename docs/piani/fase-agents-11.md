@@ -1,6 +1,7 @@
 # Agents 11 — Smart moves — piano breve
 
-- **Stato:** proposto il 2026-12-28, da confermare.
+- **Stato:** idea in cantiere. Proposta il 2026-12-28; lo stesso giorno l'utente ha scelto di aspettare che le strategie siano più affinate.
+  Nessun codice. Alla ripresa vanno rifatte le misure.
 - **Chiesto dall'utente:** un tasto che propone mosse da fare in un click, secondo le condizioni di mercato e i grafici.
 - **Base:** ricerche [09](../research/09-funding-fra-piattaforme.md), [10](../research/10-nuove-strategie.md),
   [14](../research/14-canali.md), [15](../research/15-strategie-su-piu-mercati.md), [16](../research/16-rimbalzi-dopo-movimenti-bruschi.md) e

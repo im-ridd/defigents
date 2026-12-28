@@ -335,6 +335,10 @@ nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, co
 - Togliere l'override di `ws` quando viem dipende da ws 8.23 o più recente; togliere gli override di vite e
   @types/node quando le versioni nuove hanno 7 giorni.
 
+### Idee in cantiere
+- **Smart moves** ([piano](piani/fase-agents-11.md)): un tasto che propone mosse in un click. Ferma dal 2026-12-28 per scelta dell'utente, finché le
+  strategie non sono più affinate.
+
 ### Limiti noti e lavori piccoli
 - **DeFi su Solana** ([ADR 0046](adr/0046-posizioni-defi-su-solana.md)): non si leggono le ricompense da riscuotere di Kamino,
   gli altri prestiti (Save, Loopscale, marginfi…), i pool DAMM di Meteora, le farm e le posizioni bloccate di Raydium e gli
