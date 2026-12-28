@@ -39,3 +39,14 @@ di 2 giorni, e si provano sul trimestre dopo, dal 2022. Il book entra in una ver
 monete che non hanno allenato il modello (XRP, BNB, DOGE, ADA, AVAX, LINK, LTC): serve t almeno 2 e utile su almeno 5 di 7. Solo se passa anche lì si apre, una volta, il gruppo di monete mai guardate (dal 41º al 70º posto per scambi).
 
 **Limiti noti in partenza:** gli eseguiti degli ordini limite sono stimati dalle candele, non dal book vero. I dati sono di Binance, mentre i bot operano su Hyperliquid: i prezzi sono quasi uguali, il book e le posizioni degli altri no.
+
+## Secondo giro: meno operazioni, solo segnali forti (regole scritte dopo aver visto il primo giro a 1 e 4 ore)
+Il primo giro non passa: a mercato la previsione vale 8 – 12 punti base prima dei costi, che sono 13 – 17; con gli ordini limite si viene eseguiti soprattutto quando il prezzo va contro. Si cambia solo il modo di usare le stesse
+previsioni, senza riallenare niente:
+- **quale previsione** (modello ad alberi): 1, 4 o 24 ore, o la media delle tre in proporzione al tempo;
+- **quanto deve essere forte:** 1, 1,5, 2 o 3 volte i costi di andata e ritorno;
+- **quando si esce:** alla scadenza, oppure quando la previsione cambia segno.
+
+Sono 32 versioni, tutte a mercato. **Se ne sceglie una sola** guardando BTC, ETH e SOL nel 2022 – 2024: il t più alto con almeno 300 operazioni. Poi si guarda, una volta, dove non ha scelto niente:
+1. BTC, ETH e SOL nel 2025 – 2026: in utile;
+2. le sette altre monete, 2022 – 2026: t almeno 2, in utile con costi una volta e mezza, almeno 5 monete su 7 in utile.
