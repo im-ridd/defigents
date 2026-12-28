@@ -15,7 +15,7 @@ import {
   type TraderAccountResult,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
-import { quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
+import { openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
 
 /** Capabilities that answer a user who is waiting: adding a wallet (ADR 0016), a trader's page, the Swap page. */
 export interface LookupServices {
@@ -100,6 +100,9 @@ export function createLookupProcessor(services: LookupServices): (job: Job) => P
       case LOOKUP_JOB.quoteDepositSwap:
         if (!services.depositSwaps) throw new Error('no deposit swap services');
         return quoteDepositSwap(services.depositSwaps, job.data);
+      case LOOKUP_JOB.openDepositSwap:
+        if (!services.depositSwaps) throw new Error('no deposit swap services');
+        return openDepositSwap(services.depositSwaps, job.data);
       default:
         throw new Error(`unknown lookup job: ${job.name}`);
     }

@@ -1,4 +1,5 @@
 import {
+  DEPOSIT_SWAP_COINS,
   depositSwapCoin,
   DepositSwapRefusedError,
   type AssetId,
@@ -12,8 +13,8 @@ import type { z } from 'zod';
 
 /** A quote is compared and shown for this long, then asked again: none of the services holds a price for free. */
 export const QUOTE_LIFETIME_MS = 60_000;
-/** The most our fee may be, in basis points: 1%. */
-export const MAX_APP_FEE_BPS = 100;
+/** The most that may be asked for as our fee, in basis points: 2%, of which NEAR Intents keeps half. */
+export const MAX_APP_FEE_BPS = 200;
 
 const BPS = 10_000n;
 /** Long runs of letters and digits: addresses, hashes, tokens. They never belong in a log. */
@@ -26,8 +27,24 @@ export function checkRequest(request: DepositSwapRequest): void {
   if (request.sell === request.buy) throw new DepositSwapRefusedError('rejected', 'The two coins are the same');
   const { appFeeBps } = request;
   if (!Number.isInteger(appFeeBps) || appFeeBps < 0 || appFeeBps > MAX_APP_FEE_BPS) {
-    throw new DepositSwapRefusedError('rejected', 'Our fee must be between 0 and 1%');
+    throw new DepositSwapRefusedError('rejected', 'Our fee must be between 0 and 2%');
   }
+}
+
+/** How long the user has to send, once the address is made. */
+const SEND_WINDOW_MS = 60 * 60 * 1000;
+/** Then the deposit must confirm before the service gives up and refunds: hours, where a block may take one. */
+const CONFIRM_WINDOW_MS = 30 * 60 * 1000;
+const SLOW_CONFIRM_WINDOW_MS = 3 * 60 * 60 * 1000;
+const SLOW_COINS: ReadonlySet<AssetId> = new Set([DEPOSIT_SWAP_COINS.btc.asset, DEPOSIT_SWAP_COINS.ltc.asset]);
+
+/** Until when an address opened at `now` may be shown, and the deadline to ask the service for. */
+export function openingWindow(sell: AssetId, now: number): { depositBefore: number; deadline: number } {
+  const depositBefore = now + SEND_WINDOW_MS;
+  return {
+    depositBefore,
+    deadline: depositBefore + (SLOW_COINS.has(sell) ? SLOW_CONFIRM_WINDOW_MS : CONFIRM_WINDOW_MS),
+  };
 }
 
 /** The names a service gives the two coins; a pair it does not serve is refused. */

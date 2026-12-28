@@ -117,11 +117,16 @@ import {
   depositSwapAddressResponse,
   depositSwapCoinsResponse,
   depositSwapQuoteResponse,
+  depositSwapsResponse,
+  depositSwapView,
   type DepositSwapAddressBody,
   type DepositSwapAddressResponse,
   type DepositSwapCoinsResponse,
   type DepositSwapQuoteBody,
   type DepositSwapQuoteResponse,
+  type DepositSwapsResponse,
+  type DepositSwapView,
+  type OpenDepositSwapBody,
   strategyCatalogResponse,
   operatorStrategy,
   type OperatorStrategiesResponse,
@@ -473,6 +478,11 @@ export const api = {
     request('POST', '/deposit-swaps/quote', depositSwapQuoteResponse, body),
   depositSwapAddress: (body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> =>
     request('POST', '/deposit-swaps/address', depositSwapAddressResponse, body),
+  depositSwaps: (tenantId: string): Promise<DepositSwapsResponse> =>
+    request('GET', `/tenants/${tenantId}/deposit-swaps`, depositSwapsResponse),
+  /** Makes the deposit address of a swap: needs a fresh passkey check (`withReauth`). */
+  openDepositSwap: (tenantId: string, body: OpenDepositSwapBody): Promise<DepositSwapView> =>
+    request('POST', `/tenants/${tenantId}/deposit-swaps`, depositSwapView, body),
   /** The Eye test of the Lab (ADR 0061): each decision says which question it was made on. */
   eyeTestDecks: (): Promise<EyeTestDecksResponse> => request('GET', '/eye-test/decks', eyeTestDecksResponse),
   eyeTestQuestion: (deck: string): Promise<EyeTestQuestionResponse> =>

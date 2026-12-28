@@ -2,17 +2,19 @@ import {
   decimal,
   DEPOSIT_SWAP_COINS,
   DepositSwapRefusedError,
+  type DepositSwapOpener,
   type DepositSwapQuote,
   type DepositSwapQuoter,
   type DepositSwapRequest,
+  type OpenedDepositSwap,
 } from '@defigents/core';
-import { quoteDepositSwapResult } from '@defigents/jobs';
+import { openDepositSwapResult, quoteDepositSwapResult } from '@defigents/jobs';
 import { describe, expect, it } from 'vitest';
-import { quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
+import { openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
 
 const NOW = Date.UTC(2026, 11, 28, 12);
 const { btc, eth } = DEPOSIT_SWAP_COINS;
-const DATA = { sell: btc.asset, buy: eth.asset, amount: '2000000', appFeeBps: 40 };
+const DATA = { sell: btc.asset, buy: eth.asset, amount: '2000000', keepBps: 100 };
 
 const answer = (provider: string, expectedBuy: bigint, change: Partial<DepositSwapQuote> = {}) =>
   service(provider, ({ sell, buy, amount, appFeeBps }) =>
@@ -38,8 +40,15 @@ function service(
   return { id, takesAppFee: true, supports: () => served, quote };
 }
 
+const opener = (id: string, open: DepositSwapOpener['open'], served = true): DepositSwapOpener => ({
+  id,
+  supports: () => served,
+  open,
+});
+
 const services = (quoters: DepositSwapQuoter[], change: Partial<DepositSwapServices> = {}): DepositSwapServices => ({
   quoters,
+  openers: [],
   prices: {
     getPrices: ({ assets }) =>
       Promise.resolve({
@@ -63,21 +72,24 @@ const services = (quoters: DepositSwapQuoter[], change: Partial<DepositSwapServi
 describe('the quotes of the Swap page', () => {
   it('puts the best for the user first and tells why the others are missing', async () => {
     const result = await quoteDepositSwap(
-      services([
-        answer('small', 900n),
-        answer('best', 1000n),
-        answer('no-minimum', 5000n, { minBuy: null }),
-        service('other', () => Promise.reject(new Error('never asked')), false),
-        service('refuses', () => Promise.reject(new DepositSwapRefusedError('too-small', 'too low'))),
-        service('down', () => Promise.reject(new Error('502'))),
-        service('asleep', () => new Promise(() => undefined)),
-      ]),
+      services(
+        [
+          answer('small', 900n),
+          answer('best', 1000n),
+          answer('no-minimum', 5000n, { minBuy: null }),
+          service('other', () => Promise.reject(new Error('never asked')), false),
+          service('refuses', () => Promise.reject(new DepositSwapRefusedError('too-small', 'too low'))),
+          service('down', () => Promise.reject(new Error('502'))),
+          service('asleep', () => new Promise(() => undefined)),
+        ],
+        { openers: [opener('best', () => Promise.reject(new Error('not asked')))] },
+      ),
       DATA,
     );
     expect(quoteDepositSwapResult.parse(result)).toEqual({
       quotes: [
-        { provider: 'best', expectedBuy: '1000', minBuy: '990', seconds: 60 },
-        { provider: 'small', expectedBuy: '900', minBuy: '890', seconds: 60 },
+        { provider: 'best', expectedBuy: '1000', minBuy: '990', seconds: 60, opens: true },
+        { provider: 'small', expectedBuy: '900', minBuy: '890', seconds: 60, opens: false },
       ],
       missing: [
         { provider: 'other', reason: 'unsupported' },
@@ -106,9 +118,81 @@ describe('the quotes of the Swap page', () => {
         amount: 2_000_000n,
         recipient: 'public-eth',
         refundTo: 'public-btc',
-        appFeeBps: 40,
+        appFeeBps: 100,
       },
     ]);
     expect(result).toMatchObject({ quotes: [], sellPrice: null, buyPrice: null });
+  });
+
+  it('asks each service for the fee that leaves us the same, and compares what arrives', async () => {
+    const asked = new Map<string, number>();
+    const noting = (id: string, expectedBuy: bigint) => {
+      const quoter = answer(id, expectedBuy);
+      return service(id, (request) => {
+        asked.set(id, request.appFeeBps);
+        return quoter.quote(request);
+      });
+    };
+    const result = await quoteDepositSwap(services([noting('near-intents', 900n), noting('relay', 950n)]), DATA);
+    // NEAR Intents keeps half of what it is asked.
+    expect(Object.fromEntries(asked)).toEqual({ 'near-intents': 200, relay: 100 });
+    expect(result.quotes.map((q) => q.provider)).toEqual(['relay', 'near-intents']);
+  });
+});
+
+describe('opening a swap', () => {
+  const OPEN = {
+    provider: 'relay',
+    sell: btc.asset,
+    buy: eth.asset,
+    amount: '2000000',
+    recipient: 'user-eth',
+    refundTo: 'user-btc',
+  };
+  const opened = ({ sell, buy, amount, appFeeBps }: DepositSwapRequest): OpenedDepositSwap => ({
+    provider: 'relay',
+    sell,
+    buy,
+    sellAmount: amount,
+    expectedBuy: 1000n,
+    minBuy: 990n,
+    appFeeBps,
+    seconds: 5,
+    expiresAt: new Date(NOW + 60_000),
+    depositAddress: 'deposit-here',
+    reference: 'ref-1',
+    proof: '{}',
+    depositBefore: new Date(NOW + 3_600_000),
+  });
+  const at = (...openers: DepositSwapOpener[]) => services([], { openers });
+
+  it('uses the addresses of the user and never a fee of ours', async () => {
+    const asked: DepositSwapRequest[] = [];
+    const relay = opener('relay', (request) => {
+      asked.push(request);
+      return Promise.resolve(opened(request));
+    });
+    const result = openDepositSwapResult.parse(await openDepositSwap(at(relay), OPEN));
+    expect(result).toEqual({
+      status: 'opened',
+      depositAddress: 'deposit-here',
+      reference: 'ref-1',
+      proof: '{}',
+      expectedBuy: '1000',
+      minBuy: '990',
+      seconds: 5,
+      depositBefore: '2026-12-28T13:00:00.000Z',
+    });
+    expect(asked).toMatchObject([{ recipient: 'user-eth', refundTo: 'user-btc', amount: 2_000_000n, appFeeBps: 0 }]);
+  });
+
+  it('says no for a service that cannot, a refusal or no minimum, and throws on an outage', async () => {
+    const refuses = opener('relay', () => Promise.reject(new DepositSwapRefusedError('blocked', 'no')));
+    const vague = opener('relay', (request) => Promise.resolve({ ...opened(request), minBuy: null }));
+    const asleep = opener('relay', () => new Promise(() => undefined));
+    expect(await openDepositSwap(at(), OPEN)).toEqual({ status: 'refused', reason: 'unsupported' });
+    expect(await openDepositSwap(at(refuses), OPEN)).toEqual({ status: 'refused', reason: 'blocked' });
+    expect(await openDepositSwap(at(vague), OPEN)).toEqual({ status: 'refused', reason: 'rejected' });
+    await expect(openDepositSwap(at(asleep), OPEN)).rejects.toThrow('no answer');
   });
 });

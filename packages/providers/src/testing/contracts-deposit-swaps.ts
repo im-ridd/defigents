@@ -93,7 +93,7 @@ export function describeDepositSwapQuoteContract(name: string, contract: Deposit
       expect(await refusalOf(() => silent.quote({ ...request, buy: contract.unknownCoin }))).toBe('unsupported');
       expect(await refusalOf(() => silent.quote({ ...request, buy: request.sell }))).toBe('rejected');
       expect(await refusalOf(() => silent.quote({ ...request, amount: 0n }))).toBe('rejected');
-      expect(await refusalOf(() => silent.quote({ ...request, appFeeBps: 101 }))).toBe('rejected');
+      expect(await refusalOf(() => silent.quote({ ...request, appFeeBps: 201 }))).toBe('rejected');
     });
 
     it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(

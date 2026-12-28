@@ -1,12 +1,14 @@
 # Swap S-2, la pagina — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-28. S-2a in produzione dallo stesso giorno, alle 12:36 UTC.
+- **Stato:** confermato dall'utente il 2026-12-28. S-2a in produzione dallo stesso giorno, alle 12:36 UTC. S-2b sviluppata il 29
+  dicembre, non ancora in produzione.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [piano S-1](fase-swap.md).
 - **Obiettivo:** una pagina Swap dove l'operatore sceglie le coin, vede quanto arriva e ottiene un indirizzo di deposito. Commissione zero.
 
 ## Cosa può partire prima del 2 gennaio
 La raccolta dei preventivi decide **quali servizi usare**, non com'è fatta la pagina: i servizi sono un elenco nella configurazione del
-worker. La pagina con i preventivi può quindi partire subito. L'indirizzo di deposito no: si apre solo con i servizi scelti in S-1c.
+worker. La pagina con i preventivi può quindi partire subito. L'indirizzo di deposito doveva
+aspettare i servizi scelti in S-1c; il 28 dicembre l'utente ha deciso di partire subito.
 
 ## Blocchi
 ### S-2a — Pagina con i preventivi veri (sviluppata il 2026-12-28)
@@ -35,18 +37,52 @@ rispetto al prezzo di mercato:
 
 È un solo momento: per scegliere vale la raccolta di sette giorni. LTC passa solo da NEAR Intents.
 
-### S-2b — Indirizzo di deposito (dopo S-1c)
-- **Controlli in più sugli indirizzi:** le maiuscole di controllo degli indirizzi EVM (EIP-55), che oggi l'app non verifica, e il rifiuto
-  dell'indirizzo del contratto della coin. In S-2a non servono, perché nessuno manda ancora fondi.
-- Apertura dello scambio con i servizi scelti: passkey, preventivo richiesto con gli indirizzi veri, avviso sui rischi, poi indirizzo con
-  QR e scadenza.
-- Tabella del tenant con RLS. L'indirizzo salvato non si può modificare e ogni apertura va nell'audit log (ADR 0056, sezione 5).
-- Chainflip entra solo se resta tra i servizi scelti: serve un conto broker con circa 10 FLIP.
+### S-2b — Indirizzo di deposito (sviluppata il 2026-12-29)
+**Perché senza aspettare S-1c** (deciso dall'utente il 2026-12-28): la pagina chiede ogni volta il prezzo a tutti, quindi la raccolta serve
+solo a decidere quali servizi collegare, e dopo 55 giri su 168 la risposta è già stabile.
+
+- **Servizi:** NEAR Intents e Relay. Chainflip mostra solo il prezzo (*Price only*): serve un conto broker con circa 10 FLIP.
+- **Come si apre:** *Review the swap*, controllo dei dati e dei rischi, passkey, poi indirizzo con QR, importo esatto e orario limite.
+- **Il preventivo si richiede con gli indirizzi veri.** Se nel frattempo arriva oltre lo 0,5% in meno, non si apre e la pagina lo dice.
+- **L'indirizzo si mostra per un'ora**, poi sparisce. Al servizio si chiede una scadenza più lunga: mezz'ora in più, tre ore per BTC e LTC,
+  dove una conferma può tardare.
+- **Controlli sulla risposta del servizio:** stesse coin, stesso destinatario, nessun memo, indirizzo valido per la rete; per NEAR Intents
+  anche stessa cifra, stesso indirizzo di rimborso e scadenza. Se qualcosa non torna non si mostra niente.
+- **Controlli sugli indirizzi scritti:** le maiuscole di controllo degli indirizzi EVM (EIP-55), l'indirizzo vuoto e i contratti delle coin.
+- **Tabella `deposit_swaps`** (migrazioni 0165 e 0166): del tenant, con RLS. L'app può solo leggere e aggiungere righe. Si salva la risposta
+  intera del servizio, con la firma di NEAR Intents, e ogni apertura va nell'audit log.
+- **Commissione zero, bloccata due volte:** il worker apre sempre con zero e il database rifiuta una riga con una commissione.
+- **Chi prepara i preventivi non può aprire:** sono due oggetti separati, quindi la raccolta del Lab non può creare un indirizzo per errore.
+- **Manca lo stato:** la pagina non segue ancora il deposito. Per questo le prove con fondi veri aspettano S-2c.
 
 ### S-2c — Stato, rimborsi e prove
 - Stato in una riga che cambia (in attesa, arrivato, in cambio, consegnato, rimborsato), elenco degli scambi, avvisi su Telegram.
 - Per ogni scambio, promesso e arrivato.
 - Prove vere dell'utente con importi piccoli, compreso un rimborso.
+- Relay cambia numero allo scambio se rifà il prezzo: lo stato si cerca per indirizzo di deposito, non per numero.
+
+### S-2d — Chainflip
+Conto broker con circa 10 FLIP, che deve aprire l'utente. Con l'1% per noi è la strada migliore in circa metà dei casi (sotto).
+
+## Quanto chiediamo e quanto costa
+Deciso dall'utente il 2026-12-28: **l'1% resta sempre a noi**, e l'app usa la strada che costa meno. Si accende solo dopo il parere legale;
+fino ad allora l'operatore vede l'effetto con *With our 1%*.
+
+Stima dai 55 giri raccolti fino al 28 dicembre (1.623 casi). Costo medio per l'utente, con l'1% per noi compreso:
+
+| Cifra | NEAR Intents | Relay | Chainflip | La migliore ogni volta | Solo NEAR e Relay | FixedFloat |
+| --- | --- | --- | --- | --- | --- | --- |
+| 120 $ | 2,28% | 1,31% | 2,59% | 1,44% | 1,46% | 0,73% |
+| 1.000 $ | 2,08% | 1,22% | 1,19% | 1,20% | 1,32% | 0,59% |
+| 5.000 $ | 2,07% | 1,22% | 1,07% | 1,15% | 1,31% | 0,58% |
+
+- La media di un servizio conta solo le coppie che ha: Relay e Chainflip non hanno LTC, che ha solo NEAR Intents. Per questo la media di
+  Relay può essere più bassa di quella della strada migliore.
+- **Chi vince:** Chainflip nel 48% dei casi, Relay nel 42%, NEAR Intents nel 10%.
+- **NEAR Intents diventa caro**, perché tiene metà di quello che chiediamo: per averne l'1% bisogna chiedere il 2%.
+- **Con l'1% costiamo sempre più di FixedFloat**, circa il doppio, in tutti i 1.623 casi. La soglia di S-1 chiedeva di costare meno in
+  almeno l'80% dei casi; con lo 0,40% chiesto al servizio era l'83%. Da riguardare con l'utente prima di accendere la commissione.
+- È un calcolo sui preventivi raccolti con lo 0,40%, non una misura con l'1% dentro.
 
 ## Dove sta la pagina
 Deciso dall'utente il 2026-12-28: **Swap** nel menu principale, per ora visibile solo all'operatore. La barra non deve arrivare a sei voci,
@@ -70,7 +106,7 @@ stato provato:
 | [Chainflip](https://docs.chainflip.io/brokers/broker-affiliates) | Sì: chi invita si registra con un indirizzo Ethereum che poi non si cambia. Il ritiro, in USDC, lo avviamo noi. Al massimo 256 persone |
 | [NEAR Intents](https://docs.near-intents.org/integration/distribution-channels/1click-api/fee-config) | Non è scritto: da provare o da chiedere a loro |
 
-Con NEAR Intents a noi resta la metà (0,20%), quindi anche la fetta di chi invita è più piccola. L'alternativa è incassare tutto e pagare
+L'alternativa è incassare tutto e pagare
 noi chi invita: funziona con ogni servizio, ma dobbiamo tenere i conti e fare i pagamenti.
 
 **Da decidere con l'utente, prima di S-4:** quanto grande è la fetta, per quanto tempo vale un invito, e se l'invito è quello che già apre

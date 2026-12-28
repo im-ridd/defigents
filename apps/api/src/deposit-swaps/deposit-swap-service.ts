@@ -4,28 +4,34 @@ import type {
   DepositSwapCoinsResponse,
   DepositSwapQuoteBody,
   DepositSwapQuoteResponse,
+  DepositSwapsResponse,
+  DepositSwapView,
+  OpenDepositSwapBody,
 } from '@defigents/api-contract';
 import {
   amount,
   decimal,
   divideDecimals,
-  keptFeeBps,
+  keepsPromise,
   OFFERED_SWAP_COINS,
   parseAssetId,
-  SWAP_FEE_BPS,
+  SWAP_KEEP_BPS,
   swapCostPercent,
   type DepositSwapCoin,
 } from '@defigents/core';
-import type { QuoteDepositSwapResult } from '@defigents/jobs';
-import type { SessionContext } from '../auth/session.ts';
+import type { TenantContext } from '@defigents/db';
+import type { OpenDepositSwapResult, QuoteDepositSwapResult } from '@defigents/jobs';
+import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
+import type { SessionPolicy } from '../config.ts';
 import { NotFoundError, SwapRefusedError } from '../errors.ts';
 import { canReceive } from './addresses.ts';
 import type { DepositSwapAsker } from './deposit-swap-quoter.ts';
+import type { DepositSwapRepository, DepositSwapRow } from './deposit-swap-repository.ts';
 
 /**
- * The Swap page (ADR 0056): the coins, what each service would deliver, and whether an address is right for its
- * network. Only the platform's own account until a legal opinion says otherwise. Nothing is opened here, and the
- * user's addresses go no further than the check.
+ * The Swap page (ADR 0056): the coins, what each service would deliver, whether an address is right for its
+ * network, and the opening of a swap. Only the platform's own account, and no fee, until a legal opinion says
+ * otherwise. The user's addresses reach a service only when a swap is opened.
  */
 
 const HUNDRED = decimal('100');
@@ -33,7 +39,11 @@ const HUNDRED = decimal('100');
 export interface DepositSwapServiceDeps {
   readonly asker: DepositSwapAsker;
   readonly logos: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, { readonly logoUrl: string | null }>>;
-  readonly isOperator: (userId: string) => Promise<boolean>;
+  readonly repository: Pick<DepositSwapRepository, 'add' | 'recent'>;
+  /** The workspaces of the platform's own account; undefined for anybody else. */
+  readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
+  readonly policy: SessionPolicy;
+  readonly now?: () => Date;
 }
 
 function offered(asset: string): DepositSwapCoin {
@@ -54,19 +64,57 @@ function costOf(
   return swapCostPercent(sell, buy) ?? null;
 }
 
-/** What stays with us of our fee, in percent of what is sent. */
-const keptPercent = (provider: string, feeBps: number): string =>
-  divideDecimals(decimal(String(keptFeeBps(provider, feeBps))), HUNDRED, 2) ?? '0';
+const bpsToPercent = (bps: number): string => divideDecimals(decimal(String(bps)), HUNDRED, 2) ?? '0';
+
+type Refusal = Extract<OpenDepositSwapResult, { status: 'refused' }>['reason'];
+
+const REFUSALS: Readonly<Record<Refusal, string>> = {
+  unsupported: 'This route cannot be opened from here',
+  'too-small': 'This amount is too small to swap',
+  'too-large': 'This amount is too large right now',
+  'no-route': 'There is no route for this swap right now',
+  blocked: 'The service refused one of the addresses',
+  rejected: 'The service refused this swap',
+};
+
+function viewOf(row: DepositSwapRow, now: Date): DepositSwapView {
+  const { id, provider, seconds, recipient, refundTo, reference } = row;
+  return {
+    id,
+    provider,
+    sell: row.sellAsset,
+    buy: row.buyAsset,
+    sellAmount: row.sellAmount,
+    expectedBuy: row.expectedBuy,
+    minBuy: row.minBuy,
+    seconds,
+    recipient,
+    refundTo,
+    depositAddress: now.getTime() < row.depositBefore.getTime() ? row.depositAddress : null,
+    depositBefore: row.depositBefore.toISOString(),
+    reference,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
 
 export class DepositSwapService {
   readonly #deps: DepositSwapServiceDeps;
+  readonly #now: () => Date;
 
   constructor(deps: DepositSwapServiceDeps) {
     this.#deps = deps;
+    this.#now = deps.now ?? (() => new Date());
   }
 
-  async #operatorOnly(session: SessionContext): Promise<void> {
-    if (!(await this.#deps.isOperator(session.userId))) throw new NotFoundError('Not found');
+  async #operatorOnly(session: SessionContext): Promise<readonly string[]> {
+    const workspaces = await this.#deps.operatorWorkspaces(session.userId);
+    if (workspaces === undefined) throw new NotFoundError('Not found');
+    return workspaces;
+  }
+
+  async #workspace(session: SessionContext, tenantId: string): Promise<TenantContext> {
+    if (!(await this.#operatorOnly(session)).includes(tenantId)) throw new NotFoundError('Workspace not found');
+    return { tenantId, userId: session.userId };
   }
 
   async coins(session: SessionContext): Promise<DepositSwapCoinsResponse> {
@@ -87,8 +135,8 @@ export class DepositSwapService {
   async quote(session: SessionContext, body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
     await this.#operatorOnly(session);
     const [sell, buy] = [offered(body.sell), offered(body.buy)];
-    const appFeeBps = body.withFee ? SWAP_FEE_BPS : 0;
-    const result = await this.#deps.asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, appFeeBps });
+    const keepBps = body.withFee ? SWAP_KEEP_BPS : 0;
+    const result = await this.#deps.asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, keepBps });
     const { sellPrice, buyPrice, missing } = result;
     const routeOf = (quote: QuoteDepositSwapResult['quotes'][number]): DepositSwapQuoteResponse['routes'][number] => ({
       ...quote,
@@ -96,7 +144,7 @@ export class DepositSwapService {
         { coin: sell, units: body.amount, price: sellPrice },
         { coin: buy, units: quote.expectedBuy, price: buyPrice },
       ),
-      kept: keptPercent(quote.provider, appFeeBps),
+      kept: bpsToPercent(keepBps),
     });
     return { routes: result.quotes.map(routeOf), missing, sellPriceUsd: sellPrice, buyPriceUsd: buyPrice };
   }
@@ -104,5 +152,45 @@ export class DepositSwapService {
   async checkAddress(session: SessionContext, body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> {
     await this.#operatorOnly(session);
     return { valid: canReceive(offered(body.asset).asset, body.address) };
+  }
+  async list(session: SessionContext, tenantId: string): Promise<DepositSwapsResponse> {
+    const ctx = await this.#workspace(session, tenantId);
+    const now = this.#now();
+    return { swaps: (await this.#deps.repository.recent(ctx)).map((row) => viewOf(row, now)) };
+  }
+
+  /** The address shown is the one saved: checked for its network first, and never changed after. */
+  async open(session: SessionContext, tenantId: string, body: OpenDepositSwapBody): Promise<DepositSwapView> {
+    const ctx = await this.#workspace(session, tenantId);
+    requireRecentReauth(session, this.#deps.policy, this.#now());
+    const [sell, buy] = [offered(body.sell), offered(body.buy)];
+    const { provider, amount: sellAmount, recipient, refundTo } = body;
+    if (!canReceive(buy.asset, recipient)) throw new SwapRefusedError(`Not a valid ${buy.network} address`);
+    if (!canReceive(sell.asset, refundTo)) throw new SwapRefusedError(`Not a valid ${sell.network} refund address`);
+    const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, recipient, refundTo };
+    const opened = await this.#deps.asker.open(asked);
+    if (opened.status === 'refused') throw new SwapRefusedError(REFUSALS[opened.reason]);
+    if (!keepsPromise(BigInt(body.expectedBuy), BigInt(opened.expectedBuy))) {
+      throw new SwapRefusedError('The price moved: look at the new quote and confirm again');
+    }
+    if (!canReceive(sell.asset, opened.depositAddress)) {
+      throw new SwapRefusedError('The service gave an address that does not fit the network: nothing was opened');
+    }
+    const row = await this.#deps.repository.add(ctx, {
+      provider,
+      sellAsset: sell.asset,
+      buyAsset: buy.asset,
+      sellAmount,
+      expectedBuy: opened.expectedBuy,
+      minBuy: opened.minBuy,
+      seconds: opened.seconds,
+      recipient,
+      refundTo,
+      depositAddress: opened.depositAddress,
+      depositBefore: new Date(opened.depositBefore),
+      reference: opened.reference,
+      proof: opened.proof,
+    });
+    return viewOf(row, this.#now());
   }
 }

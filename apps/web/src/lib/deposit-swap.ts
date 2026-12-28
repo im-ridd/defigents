@@ -89,5 +89,21 @@ export function noRouteText(missing: readonly DepositSwapMissingView[]): string 
   return 'Nobody swaps these two coins right now.';
 }
 
-/** The best route: they come with the best for the user first. */
-export const bestRoute = (routes: readonly DepositSwapRouteView[]): DepositSwapRouteView | undefined => routes[0];
+/** The route the user is offered: the best that can be opened. They come with the best for the user first. */
+export const bestRoute = (routes: readonly DepositSwapRouteView[]): DepositSwapRouteView | undefined =>
+  routes.find((route) => route.opens) ?? routes[0];
+
+/** Why the swap cannot be confirmed yet, or null when it can. */
+export function notReady(state: {
+  readonly route: DepositSwapRouteView | undefined;
+  readonly withFee: boolean;
+  /** Whether each address is good for its network; undefined while empty or not checked yet. */
+  readonly recipient: boolean | undefined;
+  readonly refundTo: boolean | undefined;
+}): string | null {
+  if (state.route === undefined) return 'Type how much to send';
+  if (!state.route.opens) return 'No service can do this swap from here yet';
+  if (state.recipient !== true) return 'Add where to receive';
+  if (state.refundTo !== true) return 'Add a refund address';
+  return state.withFee ? 'Set our fee back to none first' : null;
+}

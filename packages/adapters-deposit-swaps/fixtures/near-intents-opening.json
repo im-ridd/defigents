@@ -1,0 +1,68 @@
+{
+  "recordedAt": "2026-12-28T22:54:00.097Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://1click.chaindefuser.com/v0/quote",
+        "body": {
+          "dry": false,
+          "swapType": "EXACT_INPUT",
+          "slippageTolerance": 100,
+          "originAsset": "nep141:btc.omft.near",
+          "depositType": "ORIGIN_CHAIN",
+          "destinationAsset": "nep141:eth.omft.near",
+          "amount": "2000000",
+          "refundTo": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+          "refundType": "ORIGIN_CHAIN",
+          "recipient": "0x52908400098527886E0F7030069857D2E4169EE7",
+          "recipientType": "DESTINATION_CHAIN",
+          "deadline": "2026-12-29T02:54:00.097Z"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "quote": {
+            "amountIn": "2000000",
+            "amountInFormatted": "0.02",
+            "amountInUsd": "974.200000000000",
+            "minAmountIn": "2000000",
+            "amountOut": "622776734827920790",
+            "amountOutFormatted": "0.62277673482792079",
+            "amountOutUsd": "972.029927719419",
+            "minAmountOut": "616548967479641582",
+            "timeEstimate": 814,
+            "refundFee": "1900",
+            "withdrawFee": "35000000000000",
+            "deadline": "2027-01-01T02:54:00.097Z",
+            "timeWhenInactive": "2027-01-01T02:54:00.097Z",
+            "depositAddress": "bc1q2gmfwhk29fecdjy3tfp76pw08njj8gk50veyxu"
+          },
+          "quoteRequest": {
+            "dry": false,
+            "depositMode": "SIMPLE",
+            "swapType": "EXACT_INPUT",
+            "slippageTolerance": 100,
+            "originAsset": "nep141:btc.omft.near",
+            "depositType": "ORIGIN_CHAIN",
+            "destinationAsset": "nep141:eth.omft.near",
+            "amount": "2000000",
+            "refundTo": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+            "refundType": "ORIGIN_CHAIN",
+            "recipient": "0x52908400098527886E0F7030069857D2E4169EE7",
+            "recipientType": "DESTINATION_CHAIN",
+            "deadline": "2026-12-29T02:54:00.097Z",
+            "confidentiality": "public",
+            "quoteWaitingTimeMs": 0,
+            "insured": false,
+            "appFees": []
+          },
+          "signature": "ed25519:3WBw6o5h9Jo2xRW1qWxBVJCdKLxhz2PL28gyp7CJMQZub7QaCwF1CGUmy52c3DXrqo5eqMZ3QRwsGfEjJER1oSRa",
+          "timestamp": "2026-12-28T22:53:59.998Z",
+          "correlationId": "d8cdb32b-0b0a-4922-bef5-5a1f2b274448"
+        }
+      }
+    }
+  ]
+}

@@ -73,6 +73,7 @@ import type {
   VenueCandles,
   VenueCalls,
   VaultListProvider,
+  DepositSwapOpener,
   DepositSwapQuoter,
 } from '@defigents/core';
 import { CEX_NAMESPACE, cexChainId, DirectSwapQuotes, evmChainId, exchangeOfAddress } from '@defigents/core';
@@ -179,10 +180,12 @@ import {
   FixedFloatQuotes,
   NEAR_INTENTS_ANSWERED_STATUSES,
   NearIntentsQuotes,
+  NearIntentsSwaps,
   QUOTE_ADDRESSES,
   QUOTE_FEE_ACCOUNTS,
   RELAY_ANSWERED_STATUSES,
   RelayQuotes,
+  RelaySwaps,
 } from '@defigents/adapters-deposit-swaps';
 import {
   DefiLlamaProjectFacts,
@@ -811,6 +814,26 @@ function depositSwapQuoters(ctx: BuildContext): DepositSwapQuoter[] {
           }),
         ]),
     new ChainflipQuotes({ http: ctx.http('chainflip', { answered: CHAINFLIP_ANSWERED_STATUSES }), clock }),
+  ];
+}
+
+/** Where a swap can be opened. No account for our fee: opening one never asks for it (ADR 0056, section 7). */
+function depositSwapOpeners(ctx: BuildContext): DepositSwapOpener[] {
+  const { clock } = ctx;
+  const { nearIntents, relay } = ctx.config.keys;
+  return [
+    ...(nearIntents === undefined
+      ? []
+      : [
+          new NearIntentsSwaps({
+            http: ctx.http('near-intents', { answered: NEAR_INTENTS_ANSWERED_STATUSES }),
+            apiKey: nearIntents,
+            clock,
+          }),
+        ]),
+    ...(relay === undefined
+      ? []
+      : [new RelaySwaps({ http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }), apiKey: relay, clock })]),
   ];
 }
 
@@ -1716,6 +1739,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       perpAccounts: hyperliquid.perpAccounts,
       depositSwaps: {
         quoters: depositSwapQuoters(ctx),
+        openers: depositSwapOpeners(ctx),
         prices: krakenPrices(ctx),
         addresses: QUOTE_ADDRESSES,
         clock,

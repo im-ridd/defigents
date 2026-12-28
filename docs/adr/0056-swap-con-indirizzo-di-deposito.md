@@ -35,7 +35,7 @@ L'app lo dice prima di mostrare l'indirizzo.
 ### 3. Vince chi fa arrivare di più
 - Si confronta **solo quanto arriva all'utente**, tolti tutti i costi del servizio, della rete di arrivo e la nostra commissione. A
   parità, il più veloce.
-- **La nostra commissione è la stessa su ogni percorso** e il nostro guadagno non entra nella scelta, ma l'operatore lo vede sempre accanto
+- **Quello che resta a noi è lo stesso su ogni percorso** (dal 2026-12-28: prima era uguale la percentuale chiesta) e il nostro guadagno non entra nella scelta, ma l'operatore lo vede sempre accanto
   al costo per l'utente (sezione 9). NEAR Intents trattiene
   lo 0,20% anche se noi non chiediamo niente, e se chiediamo lo 0,40% lo prende da lì; Relay e Chainflip ce lo lasciano tutto.
 - **La commissione si chiede dentro il preventivo, mai con un conto a parte.** Misurato il 2026-12-26: chiedere lo 0,40% costa all'utente
@@ -74,7 +74,10 @@ I cambi istantanei coprono coin che gli altri non hanno, **Monero** per prima, m
 autorizzare "ricevere da una persona un ordine di acquisto o vendita di cripto-attività e trasmetterlo a un terzo per l'esecuzione". Quello
 che facciamo ci somiglia molto anche senza toccare i fondi. In Italia il periodo transitorio è finito il 1° luglio 2026.
 
-L'obiettivo, da confermare dopo il parere, è lo **0,40%**. La commissione è un'impostazione dell'operatore: zero di partenza, e nel codice
+L'obiettivo, da confermare dopo il parere, è l'**1% netto per noi su ogni strada**, scelto dall'utente il 2026-12-28 (prima era lo 0,40%
+chiesto al servizio). L'app usa poi la strada che costa meno. Dove il servizio trattiene una parte si chiede di più: a NEAR Intents il 2%,
+perché ne tiene metà. Con i preventivi raccolti fino a quel giorno l'utente pagherebbe in media l'1,26%, contro lo 0,64% di FixedFloat
+([piano S-2](../piani/fase-swap-2.md)): da riguardare con l'utente prima di accenderla. La commissione è un'impostazione dell'operatore: zero di partenza, e nel codice
 un controllo impedisce di accenderla o di aprire la sezione ad altri per sbaglio.
 
 ### 8. Come ci arriva la commissione

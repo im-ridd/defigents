@@ -11,7 +11,7 @@ import { DIRECT_SWAP } from './direct-swap.ts';
 
 /** How long the quotes are collected for, from the first round (docs/piani/fase-swap.md). */
 export const SWAP_COMPARISON_DAYS = 7;
-/** Our fee, wherever we take it: 0.40%. */
+/** The fee the week of quotes is collected with: 0.40%. The one we want now is `SWAP_KEEP_BPS`. */
 export const SWAP_FEE_BPS = 40;
 
 const BPS = 10_000n;
@@ -75,6 +75,15 @@ export interface SwapWay {
 export function keptFeeBps(provider: string, feeBps: number): number {
   if (provider !== 'near-intents') return feeBps;
   return Math.max(0, feeBps - Math.max(NEAR_INTENTS_LEAST_BPS, Math.ceil(feeBps / 2)));
+}
+
+/** What stays with us of every swap, whatever the route: 1%, chosen by the user on 2026-12-28. Not collected yet. */
+export const SWAP_KEEP_BPS = 100;
+
+/** The fee to ask a service for so that `keepBps` stay with us: more where it keeps a part. */
+export function feeToAskBps(provider: string, keepBps: number): number {
+  if (keepBps === 0 || provider !== 'near-intents') return keepBps;
+  return keepBps + Math.max(NEAR_INTENTS_LEAST_BPS, keepBps);
 }
 
 const bpsToPercent = (bps: number): DecimalString => divideDecimals(decimal(String(bps)), HUNDRED, 2) ?? ZERO;

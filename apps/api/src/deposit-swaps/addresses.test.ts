@@ -36,4 +36,16 @@ describe('which address can receive a coin', () => {
     expect(canReceive(eth.asset, EVM.slice(0, -1))).toBe(false);
     expect(canReceive(xmr.asset, EVM)).toBe(false);
   });
+
+  it('refuses an EVM address whose capitals do not add up, the empty one and a token contract', () => {
+    const mixed = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+    expect(canReceive(eth.asset, mixed)).toBe(true);
+    expect(canReceive(eth.asset, mixed.toLowerCase())).toBe(true);
+    expect(canReceive(eth.asset, mixed.replace('BeA', 'BEA'))).toBe(false);
+    expect(canReceive(eth.asset, mixed.replace('6053', '6054'))).toBe(false);
+    expect(canReceive(eth.asset, `0x${'0'.repeat(40)}`)).toBe(false);
+    expect(canReceive(usdcArbitrum.asset, '0xaf88d065e77c8cC2239327C5EDb3A432268e5831')).toBe(false);
+    expect(canReceive(usdcSolana.asset, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')).toBe(false);
+    expect(canReceive(usdtTron.asset, 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')).toBe(false);
+  });
 });

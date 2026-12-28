@@ -60,6 +60,8 @@ export const LOOKUP_JOB = {
   traderAccount: 'trader-account',
   /** What each service would deliver for a swap with a deposit address, asked by the Swap page (ADR 0056). */
   quoteDepositSwap: 'quote-deposit-swap',
+  /** Makes the deposit address of a swap the user confirmed (ADR 0056). */
+  openDepositSwap: 'open-deposit-swap',
 } as const;
 
 export const resolveNameData = z.object({ name: z.string().trim().min(1).max(200) });
@@ -683,14 +685,15 @@ export const quoteSwapResult = z.discriminatedUnion('status', [
 export type QuoteSwapResult = z.infer<typeof quoteSwapResult>;
 
 /**
- * A swap with a deposit address (ADR 0056), quotes only: no address of the user's is in it, the worker asks
- * with public ones, and nothing is ever opened.
+ * The price of a swap with a deposit address (ADR 0056): no address of the user's is in it, the worker asks
+ * with public ones, and nothing is opened.
  */
 export const quoteDepositSwapData = z.object({
   sell: z.string().min(3).max(200),
   buy: z.string().min(3).max(200),
   amount: baseUnits,
-  appFeeBps: z.number().int().min(0).max(100),
+  /** What would stay with us, whatever each service must be asked for. */
+  keepBps: z.number().int().min(0).max(100),
 });
 export type QuoteDepositSwapData = z.infer<typeof quoteDepositSwapData>;
 
@@ -702,6 +705,8 @@ export const quoteDepositSwapResult = z.object({
       expectedBuy: baseUnits,
       minBuy: baseUnits,
       seconds: z.number().nonnegative().nullable(),
+      /** Whether a swap can be opened there, or only priced. */
+      opens: z.boolean(),
     }),
   ),
   /** The services without a usable quote; `unavailable` when they did not answer. */
@@ -716,6 +721,37 @@ export const quoteDepositSwapResult = z.object({
   buyPrice: exactDecimal.nullable(),
 });
 export type QuoteDepositSwapResult = z.infer<typeof quoteDepositSwapResult>;
+
+/** Opens it for real, with the addresses of the user. No fee of ours: nobody pays one yet (ADR 0056, section 7). */
+export const openDepositSwapData = z.object({
+  provider: z.string().min(1).max(64),
+  sell: z.string().min(3).max(200),
+  buy: z.string().min(3).max(200),
+  amount: baseUnits,
+  recipient: z.string().min(1).max(120),
+  refundTo: z.string().min(1).max(120),
+});
+export type OpenDepositSwapData = z.infer<typeof openDepositSwapData>;
+
+export const openDepositSwapResult = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('opened'),
+    depositAddress: z.string().min(1).max(120),
+    reference: z.string().min(1).max(100),
+    /** The service's whole answer, to settle a dispute with. */
+    proof: z.string().min(2).max(200_000),
+    expectedBuy: baseUnits,
+    minBuy: baseUnits,
+    seconds: z.number().int().nonnegative().nullable(),
+    /** ISO: until when the address may be shown. */
+    depositBefore: z.iso.datetime(),
+  }),
+  z.object({
+    status: z.literal('refused'),
+    reason: z.enum(['unsupported', 'too-small', 'too-large', 'no-route', 'blocked', 'rejected']),
+  }),
+]);
+export type OpenDepositSwapResult = z.infer<typeof openDepositSwapResult>;
 
 /** `minimum`: the least the swap must give, from its mandate. */
 export const prepareSwapData = swapRequest.extend({ minimum: baseUnits });

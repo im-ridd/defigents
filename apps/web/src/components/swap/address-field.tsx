@@ -10,7 +10,7 @@ import { useDebounced } from '@/lib/use-debounced.ts';
 const PAUSE_MS = 400;
 
 /** Whether the address can receive the coin on its network; undefined while empty or not checked yet. */
-function useAddressCheck(asset: string, typed: string): boolean | undefined {
+export function useAddressCheck(asset: string, typed: string): boolean | undefined {
   const address = typed.trim();
   const settled = useDebounced(address, PAUSE_MS);
   const requests = useMemo(
@@ -29,22 +29,24 @@ function useAddressCheck(asset: string, typed: string): boolean | undefined {
   return settled === address ? answers[0]?.data?.valid : undefined;
 }
 
-/** An address of the user's for one coin, checked against its network while it is typed. */
+/** An address of the user's for one coin, with the outcome of its check. */
 export function AddressField({
   label,
   hint,
   coin,
   value,
+  valid,
   onChange,
 }: Readonly<{
   label: string;
   hint: string;
   coin: DepositSwapCoinView;
   value: string;
+  /** From `useAddressCheck`. */
+  valid: boolean | undefined;
   onChange: (value: string) => void;
 }>): JSX.Element {
   const id = useId();
-  const valid = useAddressCheck(coin.asset, value);
   const wrong = valid === false;
   return (
     <div className="text-sm">

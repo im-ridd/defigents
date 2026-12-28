@@ -2,14 +2,24 @@ import {
   DEPOSIT_SWAP_COINS,
   DepositSwapRefusedError,
   type AssetId,
+  type DepositSwapOpener,
   type DepositSwapQuote,
   type DepositSwapQuoter,
   type DepositSwapRefusal,
   type DepositSwapRequest,
+  type OpenedDepositSwap,
 } from '@defigents/core';
-import { systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { checkAmounts, checkRequest, pairNames, QUOTE_LIFETIME_MS, readAnswer, refused } from './shared.ts';
+import {
+  checkAmounts,
+  checkRequest,
+  openingWindow,
+  pairNames,
+  QUOTE_LIFETIME_MS,
+  readAnswer,
+  refused,
+} from './shared.ts';
 
 /** Relay's API (ADR 0056): 50 quotes a minute with a free key, next to none without. */
 export const RELAY_API = 'https://api.relay.link';
@@ -37,13 +47,32 @@ const NAMES: ReadonlyMap<AssetId, RelayName> = new Map([
 
 const Integer = z.string().regex(/^\d+$/u);
 const Refusal = z.object({ message: z.string(), errorCode: z.string() });
-const Answer = z.object({
-  details: z.object({
-    currencyIn: z.object({ amount: Integer }),
-    currencyOut: z.object({ amount: Integer, minimumAmount: Integer }),
-    timeEstimate: z.number().nonnegative(),
+const Coin = z.object({ chainId: z.number(), address: z.string() });
+const Details = z.object({
+  currencyIn: z.object({ amount: Integer }),
+  currencyOut: z.object({ amount: Integer, minimumAmount: Integer }),
+  timeEstimate: z.number().nonnegative(),
+});
+const Answer = z.object({ details: Details });
+const Opened = z.object({
+  requestId: z.string().min(1).max(100),
+  steps: z.array(z.object({ depositAddress: z.object({ address: z.string().min(1).max(120) }).optional() })).min(1),
+  /** The swap as the service understood it. */
+  details: Details.extend({
+    recipient: z.string(),
+    currencyIn: z.object({ amount: Integer, currency: Coin }),
+    currencyOut: z.object({ amount: Integer, minimumAmount: Integer, currency: Coin }),
   }),
 });
+/** How far the price may move before it refunds instead of delivering: 1%, as on NEAR Intents. */
+const SLIPPAGE_BPS = 100;
+
+/** EVM addresses come back in either case. */
+const sameText = (a: string, b: string): boolean =>
+  a === b || (a.startsWith('0x') && a.toLowerCase() === b.toLowerCase());
+const isCoin = (coin: z.infer<typeof Coin>, name: RelayName): boolean =>
+  coin.chainId === name.chain && sameText(coin.address, name.currency);
+
 const REASONS: ReadonlyMap<string, DepositSwapRefusal> = new Map([
   ['AMOUNT_TOO_LOW', 'too-small'],
   ['INSUFFICIENT_LIQUIDITY', 'too-large'],
@@ -53,7 +82,7 @@ const REASONS: ReadonlyMap<string, DepositSwapRefusal> = new Map([
   ['INVALID_OUTPUT_CURRENCY', 'unsupported'],
 ]);
 
-export interface RelayQuotesOptions {
+export interface RelayOptions {
   readonly id?: string;
   readonly http: HttpClient;
   readonly apiKey?: string | undefined;
@@ -62,26 +91,26 @@ export interface RelayQuotesOptions {
   readonly clock?: Clock | undefined;
 }
 
-/** Quotes of Relay, without `useDepositAddress`: it prices the swap and makes no deposit address. */
-export class RelayQuotes implements DepositSwapQuoter {
+/** What a price and an opening share: the request, the refusals and the amounts. */
+class RelayApi {
   readonly id: string;
   readonly takesAppFee: boolean;
+  readonly clock: Clock;
   readonly #http: HttpClient;
   readonly #headers: Readonly<Record<string, string>>;
   readonly #feeRecipient: string | undefined;
-  readonly #clock: Clock;
 
-  constructor(options: RelayQuotesOptions) {
+  constructor(options: RelayOptions) {
     this.id = options.id ?? 'relay';
     this.takesAppFee = options.feeRecipient !== undefined;
+    this.clock = options.clock ?? systemClock;
     this.#http = options.http;
     this.#headers = options.apiKey === undefined ? {} : { 'x-api-key': options.apiKey };
     this.#feeRecipient = options.feeRecipient;
-    this.#clock = options.clock ?? systemClock;
   }
 
-  supports(sell: AssetId, buy: AssetId): boolean {
-    return sell !== buy && NAMES.has(sell) && NAMES.has(buy);
+  get service(): string {
+    return this.#http.service;
   }
 
   #fee(request: DepositSwapRequest): object {
@@ -92,7 +121,8 @@ export class RelayQuotes implements DepositSwapQuoter {
     return { appFees: [{ recipient: this.#feeRecipient, fee: String(request.appFeeBps) }] };
   }
 
-  async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
+  /** The service's answer to a request, not read yet; a no is a `DepositSwapRefusedError`. */
+  async ask(request: DepositSwapRequest, opening: object = {}): Promise<unknown> {
     checkRequest(request);
     const names = pairNames(NAMES, request);
     const body = await this.#http.json({
@@ -110,6 +140,7 @@ export class RelayQuotes implements DepositSwapQuoter {
         amount: request.amount.toString(),
         tradeType: 'EXACT_INPUT',
         ...this.#fee(request),
+        ...opening,
       },
     });
     const refusal = Refusal.safeParse(body);
@@ -117,9 +148,12 @@ export class RelayQuotes implements DepositSwapQuoter {
       const { errorCode, message } = refusal.data;
       throw refused('Relay', REASONS.get(errorCode) ?? 'rejected', message);
     }
-    const { details } = readAnswer(this.#http.service, Answer, body, 'quote');
+    return body;
+  }
+
+  amounts(request: DepositSwapRequest, details: z.infer<typeof Details>, now: number): DepositSwapQuote {
     const expectedBuy = BigInt(details.currencyOut.amount);
-    checkAmounts(this.#http.service, request, BigInt(details.currencyIn.amount), expectedBuy);
+    checkAmounts(this.service, request, BigInt(details.currencyIn.amount), expectedBuy);
     return {
       provider: this.id,
       sell: request.sell,
@@ -129,7 +163,81 @@ export class RelayQuotes implements DepositSwapQuoter {
       minBuy: BigInt(details.currencyOut.minimumAmount),
       appFeeBps: request.appFeeBps,
       seconds: Math.round(details.timeEstimate),
-      expiresAt: new Date(this.#clock.now() + QUOTE_LIFETIME_MS),
+      expiresAt: new Date(now + QUOTE_LIFETIME_MS),
+    };
+  }
+}
+
+const serves = (sell: AssetId, buy: AssetId): boolean => sell !== buy && NAMES.has(sell) && NAMES.has(buy);
+
+/** Quotes of Relay, without `useDepositAddress`: it prices the swap and makes no deposit address. */
+export class RelayQuotes implements DepositSwapQuoter {
+  readonly id: string;
+  readonly takesAppFee: boolean;
+  readonly #api: RelayApi;
+
+  constructor(options: RelayOptions) {
+    this.#api = new RelayApi(options);
+    this.id = this.#api.id;
+    this.takesAppFee = this.#api.takesAppFee;
+  }
+
+  supports(sell: AssetId, buy: AssetId): boolean {
+    return serves(sell, buy);
+  }
+
+  async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
+    const now = this.#api.clock.now();
+    const body = await this.#api.ask(request);
+    return this.#api.amounts(request, readAnswer(this.#api.service, Answer, body, 'quote').details, now);
+  }
+}
+
+/**
+ * Opens a swap on Relay. The address is `strict`: it serves one deposit, and a second one is refunded.
+ * The slippage is ours, not the automatic one, so the minimum means the same as on the other services.
+ */
+export class RelaySwaps implements DepositSwapOpener {
+  readonly id: string;
+  readonly #api: RelayApi;
+
+  constructor(options: RelayOptions) {
+    this.#api = new RelayApi(options);
+    this.id = this.#api.id;
+  }
+
+  supports(sell: AssetId, buy: AssetId): boolean {
+    return serves(sell, buy);
+  }
+
+  async open(request: DepositSwapRequest): Promise<OpenedDepositSwap> {
+    const api = this.#api;
+    const names = pairNames(NAMES, request);
+    const now = api.clock.now();
+    const { depositBefore, deadline } = openingWindow(request.sell, now);
+    const body = await api.ask(request, {
+      useDepositAddress: true,
+      strict: true,
+      slippageTolerance: String(SLIPPAGE_BPS),
+      ttl: Math.ceil((deadline - now) / 1000),
+    });
+    const { details, requestId, steps } = readAnswer(api.service, Opened, body, 'opened swap');
+    const [address, ...others] = new Set(steps.flatMap(({ depositAddress }) => depositAddress?.address ?? []));
+    if (address === undefined || others.length > 0) {
+      throw new ProviderError(api.service, 'invalid-response', 'no single deposit address');
+    }
+    const { currencyIn, currencyOut, recipient } = details;
+    const sameSwap =
+      isCoin(currencyIn.currency, names.sell) &&
+      isCoin(currencyOut.currency, names.buy) &&
+      sameText(recipient, request.recipient);
+    if (!sameSwap) throw new ProviderError(api.service, 'invalid-response', 'opened another swap');
+    return {
+      ...api.amounts(request, details, now),
+      depositAddress: address,
+      reference: requestId,
+      proof: JSON.stringify(body),
+      depositBefore: new Date(depositBefore),
     };
   }
 }

@@ -677,9 +677,11 @@ export {
 export { swapCostPercent, type PricedAmount } from './deposit-swaps/cost.ts';
 export {
   compareSwapWays,
+  feeToAskBps,
   keptFeeBps,
   SWAP_COMPARISON_DAYS,
   SWAP_FEE_BPS,
+  SWAP_KEEP_BPS,
   type SwapQuoteHistory,
   type SwapWay,
   type SwapWayKind,
@@ -695,6 +697,12 @@ export {
   type DepositSwapRefusal,
   type DepositSwapRequest,
 } from './deposit-swaps/quote.ts';
+export {
+  keepsPromise,
+  OPENING_TOLERANCE_BPS,
+  type DepositSwapOpener,
+  type OpenedDepositSwap,
+} from './deposit-swaps/opening.ts';
 export {
   mandateMinimum,
   rankSwapQuotes,

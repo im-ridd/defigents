@@ -1156,6 +1156,20 @@
       "when": 1798456176359,
       "tag": "0164_eye_test_security",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1798498583235,
+      "tag": "0165_deposit_swaps",
+      "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1798498783419,
+      "tag": "0166_deposit_swaps_security",
+      "breakpoints": true
     }
   ]
 }

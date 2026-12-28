@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Quotes of swaps with a deposit address (ADR 0056): NEAR Intents, Relay and Chainflip, with Exolix and FixedFloat to compare. Quotes only: no order is ever created.",
+  "description": "Quotes of swaps with a deposit address (ADR 0056): NEAR Intents, Relay and Chainflip, with Exolix and FixedFloat to compare. Opening a swap: NEAR Intents and Relay.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts"
+    "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
+    "record-opening": "node --env-file=../../.env scripts/record-opening.ts"
   },
   "dependencies": {
     "@defigents/core": "workspace:*",

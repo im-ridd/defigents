@@ -84,3 +84,4 @@ export {
 } from './trading.ts';
 export { botEquity, botEvents, bots, botState, botTrades } from './bots.ts';
 export { eyeTestDecks, eyeTestEntries, eyeTestQuestions } from './eye-test.ts';
+export { depositSwaps } from './deposit-swaps.ts';

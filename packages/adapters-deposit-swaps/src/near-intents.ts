@@ -2,13 +2,24 @@ import {
   DEPOSIT_SWAP_COINS,
   DepositSwapRefusedError,
   type AssetId,
+  type DepositSwapOpener,
   type DepositSwapQuote,
   type DepositSwapQuoter,
   type DepositSwapRequest,
+  type OpenedDepositSwap,
 } from '@defigents/core';
-import { systemClock, type Clock, type HttpClient } from '@defigents/providers';
+import { ProviderError, systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { checkAmounts, checkRequest, pairNames, QUOTE_LIFETIME_MS, readAnswer, reasonOf, refused } from './shared.ts';
+import {
+  checkAmounts,
+  checkRequest,
+  openingWindow,
+  pairNames,
+  QUOTE_LIFETIME_MS,
+  readAnswer,
+  reasonOf,
+  refused,
+} from './shared.ts';
 
 /** NEAR Intents' 1Click API (ADR 0056). */
 export const NEAR_INTENTS_API = 'https://1click.chaindefuser.com';
@@ -31,17 +42,37 @@ const NAMES: ReadonlyMap<AssetId, string> = new Map([
 /** How far the price may move before it refunds instead of delivering: 1%. */
 const SLIPPAGE_BPS = 100;
 /** How long a deposit would be waited for, the field is required even when no address is made. */
-const DEPOSIT_WINDOW_MS = 60 * 60 * 1000;
+const QUOTE_WINDOW_MS = 60 * 60 * 1000;
+/** The service may cut the milliseconds of a deadline. */
+const DEADLINE_ROUNDING_MS = 1000;
 
 const Integer = z.string().regex(/^\d+$/u);
 const Refusal = z.object({ message: z.string() });
-const Answer = z.object({
-  quote: z.object({
-    amountIn: Integer,
-    amountOut: Integer,
-    minAmountOut: Integer,
-    timeEstimate: z.number().nonnegative(),
+const Quote = z.object({
+  amountIn: Integer,
+  amountOut: Integer,
+  minAmountOut: Integer,
+  timeEstimate: z.number().nonnegative(),
+});
+const Answer = z.object({ quote: Quote });
+const Opened = z.object({
+  quote: Quote.extend({
+    depositAddress: z.string().min(1).max(120),
+    /** A forgotten memo loses the deposit: an address that asks for one is never shown (ADR 0056, section 4). */
+    depositMemo: z.null().optional(),
+    deadline: z.iso.datetime(),
   }),
+  /** The request as the service understood it. */
+  quoteRequest: z.object({
+    dry: z.literal(false),
+    originAsset: z.string(),
+    destinationAsset: z.string(),
+    amount: z.string(),
+    recipient: z.string(),
+    refundTo: z.string(),
+  }),
+  signature: z.string().min(1),
+  correlationId: z.string().min(1).max(100),
 });
 const REASONS = [
   [/too low|minimum swap amount/iu, 'too-small'],
@@ -50,7 +81,7 @@ const REASONS = [
   [/blocked|sanction|compliance/iu, 'blocked'],
 ] as const;
 
-export interface NearIntentsQuotesOptions {
+export interface NearIntentsOptions {
   readonly id?: string;
   readonly http: HttpClient;
   /** Without one the service answers all the same, and keeps more for itself. */
@@ -60,29 +91,26 @@ export interface NearIntentsQuotesOptions {
   readonly clock?: Clock | undefined;
 }
 
-/**
- * Quotes of NEAR Intents, always `dry`: it prices the swap without making a deposit address. Its own
- * fee is inside the amounts, and it keeps part of ours in its place (docs.near-intents.org/resources/fees).
- */
-export class NearIntentsQuotes implements DepositSwapQuoter {
+/** What a price and an opening share: the request, the refusals and the amounts. */
+class NearIntentsApi {
   readonly id: string;
   readonly takesAppFee: boolean;
+  readonly clock: Clock;
   readonly #http: HttpClient;
   readonly #headers: Readonly<Record<string, string>>;
   readonly #feeRecipient: string | undefined;
-  readonly #clock: Clock;
 
-  constructor(options: NearIntentsQuotesOptions) {
+  constructor(options: NearIntentsOptions) {
     this.id = options.id ?? 'near-intents';
     this.takesAppFee = options.feeRecipient !== undefined;
+    this.clock = options.clock ?? systemClock;
     this.#http = options.http;
     this.#headers = options.apiKey === undefined ? {} : { 'x-api-key': options.apiKey };
     this.#feeRecipient = options.feeRecipient;
-    this.#clock = options.clock ?? systemClock;
   }
 
-  supports(sell: AssetId, buy: AssetId): boolean {
-    return sell !== buy && NAMES.has(sell) && NAMES.has(buy);
+  get service(): string {
+    return this.#http.service;
   }
 
   #fee(request: DepositSwapRequest): object {
@@ -93,16 +121,16 @@ export class NearIntentsQuotes implements DepositSwapQuoter {
     return { appFees: [{ recipient: this.#feeRecipient, fee: request.appFeeBps }] };
   }
 
-  async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
+  /** The service's answer to a request, not read yet; a no is a `DepositSwapRefusedError`. */
+  async ask(request: DepositSwapRequest, dry: boolean, deadline: number): Promise<unknown> {
     checkRequest(request);
     const names = pairNames(NAMES, request);
-    const now = this.#clock.now();
     const body = await this.#http.json({
       url: `${NEAR_INTENTS_API}/v0/quote`,
       method: 'POST',
       headers: this.#headers,
       body: {
-        dry: true,
+        dry,
         swapType: 'EXACT_INPUT',
         slippageTolerance: SLIPPAGE_BPS,
         originAsset: names.sell,
@@ -113,7 +141,7 @@ export class NearIntentsQuotes implements DepositSwapQuoter {
         refundType: 'ORIGIN_CHAIN',
         recipient: request.recipient,
         recipientType: 'DESTINATION_CHAIN',
-        deadline: new Date(now + DEPOSIT_WINDOW_MS).toISOString(),
+        deadline: new Date(deadline).toISOString(),
         ...this.#fee(request),
       },
     });
@@ -122,9 +150,12 @@ export class NearIntentsQuotes implements DepositSwapQuoter {
       const { message } = refusal.data;
       throw refused('NEAR Intents', reasonOf(message, REASONS), message);
     }
-    const { quote } = readAnswer(this.#http.service, Answer, body, 'quote');
+    return body;
+  }
+
+  amounts(request: DepositSwapRequest, quote: z.infer<typeof Quote>, now: number): DepositSwapQuote {
     const expectedBuy = BigInt(quote.amountOut);
-    checkAmounts(this.#http.service, request, BigInt(quote.amountIn), expectedBuy);
+    checkAmounts(this.service, request, BigInt(quote.amountIn), expectedBuy);
     return {
       provider: this.id,
       sell: request.sell,
@@ -135,6 +166,76 @@ export class NearIntentsQuotes implements DepositSwapQuoter {
       appFeeBps: request.appFeeBps,
       seconds: Math.round(quote.timeEstimate),
       expiresAt: new Date(now + QUOTE_LIFETIME_MS),
+    };
+  }
+}
+
+const serves = (sell: AssetId, buy: AssetId): boolean => sell !== buy && NAMES.has(sell) && NAMES.has(buy);
+
+/**
+ * Quotes of NEAR Intents, always `dry`: it prices the swap without making a deposit address. Its own
+ * fee is inside the amounts, and it keeps part of ours in its place (docs.near-intents.org/resources/fees).
+ */
+export class NearIntentsQuotes implements DepositSwapQuoter {
+  readonly id: string;
+  readonly takesAppFee: boolean;
+  readonly #api: NearIntentsApi;
+
+  constructor(options: NearIntentsOptions) {
+    this.#api = new NearIntentsApi(options);
+    this.id = this.#api.id;
+    this.takesAppFee = this.#api.takesAppFee;
+  }
+
+  supports(sell: AssetId, buy: AssetId): boolean {
+    return serves(sell, buy);
+  }
+
+  async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
+    const now = this.#api.clock.now();
+    const body = await this.#api.ask(request, true, now + QUOTE_WINDOW_MS);
+    return this.#api.amounts(request, readAnswer(this.#api.service, Answer, body, 'quote').quote, now);
+  }
+}
+
+/** Opens a swap: the same request, no longer `dry`, and the service makes a deposit address for it alone. */
+export class NearIntentsSwaps implements DepositSwapOpener {
+  readonly id: string;
+  readonly #api: NearIntentsApi;
+
+  constructor(options: NearIntentsOptions) {
+    this.#api = new NearIntentsApi(options);
+    this.id = this.#api.id;
+  }
+
+  supports(sell: AssetId, buy: AssetId): boolean {
+    return serves(sell, buy);
+  }
+
+  async open(request: DepositSwapRequest): Promise<OpenedDepositSwap> {
+    const api = this.#api;
+    const names = pairNames(NAMES, request);
+    const now = api.clock.now();
+    const { depositBefore, deadline } = openingWindow(request.sell, now);
+    const body = await api.ask(request, false, deadline);
+    const { quote, quoteRequest, correlationId } = readAnswer(api.service, Opened, body, 'opened swap');
+    const sameSwap =
+      quoteRequest.originAsset === names.sell &&
+      quoteRequest.destinationAsset === names.buy &&
+      quoteRequest.amount === request.amount.toString() &&
+      quoteRequest.recipient === request.recipient &&
+      quoteRequest.refundTo === request.refundTo;
+    if (!sameSwap) throw new ProviderError(api.service, 'invalid-response', 'opened another swap');
+    // An earlier deadline than the one asked for would leave a late deposit without a swap.
+    if (Date.parse(quote.deadline) < deadline - DEADLINE_ROUNDING_MS) {
+      throw new ProviderError(api.service, 'invalid-response', 'a deadline too close');
+    }
+    return {
+      ...api.amounts(request, quote, now),
+      depositAddress: quote.depositAddress,
+      reference: correlationId,
+      proof: JSON.stringify(body),
+      depositBefore: new Date(depositBefore),
     };
   }
 }

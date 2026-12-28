@@ -5,12 +5,20 @@ import type { JSX, ReactNode } from 'react';
 import { cn, Fold, Toggle } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { swapRate } from '@/lib/agents-swap.ts';
-import { arrivalTime, marketGap, marketGapUsd, missingReason, shareUsd, shortTime } from '@/lib/deposit-swap.ts';
+import {
+  arrivalTime,
+  bestRoute,
+  marketGap,
+  marketGapUsd,
+  missingReason,
+  shareUsd,
+  shortTime,
+} from '@/lib/deposit-swap.ts';
 import { formatAmount, formatPercent } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { swapProvider } from '@/lib/swap-comparison.ts';
 
-function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
+export function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2">
       <dt className="text-zinc-400">{label}</dt>
@@ -57,7 +65,7 @@ export function QuoteDetails({
 
 const FEES = [
   { value: 'none', label: 'No fee' },
-  { value: 'ours', label: 'With our 0.40%' },
+  { value: 'ours', label: 'With our 1%' },
 ] as const;
 
 const CELL = 'py-2 pr-3 align-top last:pr-0';
@@ -81,6 +89,7 @@ function RouteRow({
       <th scope="row" className={cn(CELL, 'text-left font-normal')}>
         <span className="block font-medium text-zinc-100">{swapProvider(route.provider)}</span>
         {best ? <span className="block text-xs text-emerald-300">Shown above</span> : null}
+        {route.opens ? null : <span className="block text-xs text-zinc-500">Price only</span>}
       </th>
       <td className={cn(CELL, 'text-right tabular-nums')}>
         <span className="block">
@@ -119,6 +128,7 @@ export function AllRoutes({
   onFee: (withFee: boolean) => void;
   money: Money;
 }>): JSX.Element {
+  const offered = quote && bestRoute(quote.routes);
   return (
     <Fold
       title="All routes"
@@ -150,8 +160,15 @@ export function AllRoutes({
             </tr>
           </thead>
           <tbody>
-            {quote.routes.map((route, i) => (
-              <RouteRow key={route.provider} route={route} best={i === 0} buy={buy} sentUsd={sentUsd} money={money} />
+            {quote.routes.map((route) => (
+              <RouteRow
+                key={route.provider}
+                route={route}
+                best={route === offered}
+                buy={buy}
+                sentUsd={sentUsd}
+                money={money}
+              />
             ))}
           </tbody>
         </table>

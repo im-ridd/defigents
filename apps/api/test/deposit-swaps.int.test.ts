@@ -1,10 +1,32 @@
-import { depositSwapCoinsResponse, depositSwapQuoteResponse, type CreateInviteResponse } from '@defigents/api-contract';
+import { randomUUID } from 'node:crypto';
+import {
+  depositSwapCoinsResponse,
+  depositSwapQuoteResponse,
+  depositSwapsResponse,
+  depositSwapView,
+  type CreateInviteResponse,
+} from '@defigents/api-contract';
 import { DEPOSIT_SWAP_COINS } from '@defigents/core';
-import type { QuoteDepositSwapData, QuoteDepositSwapResult } from '@defigents/jobs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { schema, withTenant } from '@defigents/db';
+import type {
+  OpenDepositSwapData,
+  OpenDepositSwapResult,
+  QuoteDepositSwapData,
+  QuoteDepositSwapResult,
+} from '@defigents/jobs';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DepositSwapAsker } from '../src/deposit-swaps/deposit-swap-quoter.ts';
 import { SwapsUnavailableError } from '../src/errors.ts';
-import { acceptInvite, errorCode, setupAccount, startApp, type Account, type TestApp } from './support/harness.ts';
+import {
+  acceptInvite,
+  errorCode,
+  loginWithPasskey,
+  setupAccount,
+  startApp,
+  type Account,
+  type TestApp,
+} from './support/harness.ts';
 
 const COINS = '/api/deposit-swaps/coins';
 const QUOTE = '/api/deposit-swaps/quote';
@@ -15,7 +37,7 @@ const BODY = { sell: sol.asset, buy: usdcSolana.asset, amount: '10000000000', wi
 
 /** SOL at 100 dollars: 995.80 USDC for 1,000 dollars. */
 const ANSWER: QuoteDepositSwapResult = {
-  quotes: [{ provider: 'near-intents', expectedBuy: '995800000', minBuy: '985800000', seconds: 30 }],
+  quotes: [{ provider: 'near-intents', expectedBuy: '995800000', minBuy: '985800000', seconds: 30, opens: true }],
   missing: [{ provider: 'relay', reason: 'too-small' }],
   sellPrice: '100',
   buyPrice: '1',
@@ -28,6 +50,14 @@ class FakeAsker implements DepositSwapAsker {
   quote(data: QuoteDepositSwapData): Promise<QuoteDepositSwapResult> {
     this.asked.push(data);
     return this.answer ? Promise.resolve(this.answer) : Promise.reject(new SwapsUnavailableError());
+  }
+
+  readonly opening: OpenDepositSwapData[] = [];
+  opened: OpenDepositSwapResult | undefined;
+
+  open(data: OpenDepositSwapData): Promise<OpenDepositSwapResult> {
+    this.opening.push(data);
+    return this.opened ? Promise.resolve(this.opened) : Promise.reject(new SwapsUnavailableError());
   }
 }
 
@@ -64,6 +94,7 @@ describe('the Swap page (ADR 0056)', () => {
           seconds: 30,
           cost: '0.42',
           kept: '0',
+          opens: true,
         },
       ],
       missing: [{ provider: 'relay', reason: 'too-small' }],
@@ -71,9 +102,9 @@ describe('the Swap page (ADR 0056)', () => {
       buyPriceUsd: '1',
     });
     const withFee = depositSwapQuoteResponse.parse((await alice.client.post(QUOTE, { ...BODY, withFee: true })).body);
-    // NEAR Intents keeps half of it.
-    expect(withFee.routes[0]?.kept).toBe('0.2');
-    expect(asker.asked.map((a) => a.appFeeBps)).toEqual([0, 40]);
+    // The same on every route: the worker asks more where the service keeps a part.
+    expect(withFee.routes[0]?.kept).toBe('1');
+    expect(asker.asked.map((a) => a.keepBps)).toEqual([0, 100]);
   });
 
   it('still quotes without market prices, and says when nobody answers', async () => {
@@ -104,5 +135,92 @@ describe('the Swap page (ADR 0056)', () => {
     expect(errorCode(await bob.get(COINS))).toBe('NOT_FOUND');
     expect(errorCode(await bob.post(QUOTE, BODY))).toBe('NOT_FOUND');
     expect(errorCode(await bob.post(ADDRESS, address))).toBe('NOT_FOUND');
+  });
+});
+
+describe('opening a swap', () => {
+  const SOLANA = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
+  const DEPOSIT = '7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj';
+  const body = {
+    provider: 'near-intents',
+    sell: sol.asset,
+    buy: usdcSolana.asset,
+    amount: '10000000000',
+    expectedBuy: '995800000',
+    recipient: SOLANA,
+    refundTo: SOLANA,
+  };
+  const opened = (change: object = {}): OpenDepositSwapResult => ({
+    status: 'opened',
+    depositAddress: DEPOSIT,
+    reference: 'ref-1',
+    proof: '{"signature":"s"}',
+    expectedBuy: '995700000',
+    minBuy: '985700000',
+    seconds: 30,
+    depositBefore: new Date(Date.now() + 3_600_000).toISOString(),
+    ...change,
+  });
+  const swaps = (): string => `/api/tenants/${alice.me.tenants[0]?.id ?? ''}/deposit-swaps`;
+  const listed = async () => depositSwapsResponse.parse((await alice.client.get(swaps())).body).swaps;
+
+  beforeEach(() => {
+    asker.opening.length = 0;
+    asker.opened = opened();
+  });
+
+  it('asks for a passkey, then saves the address and shows it until its time', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(swaps(), body))).toBe('REAUTH_REQUIRED');
+    expect(asker.opening).toEqual([]);
+
+    const answer = await alice.client.post(swaps(), body);
+    expect(answer.status).toBe(201);
+    const swap = depositSwapView.parse(answer.body);
+    expect(swap).toMatchObject({ depositAddress: DEPOSIT, expectedBuy: '995700000', refundTo: SOLANA });
+    const { provider, sell, buy, amount, recipient, refundTo } = body;
+    expect(asker.opening).toEqual([{ provider, sell, buy, amount, recipient, refundTo }]);
+    expect(await listed()).toEqual([swap]);
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
+    const audit = await withTenant(t.database.db, ctx, (tx) =>
+      tx.select().from(schema.auditLog).where(eq(schema.auditLog.target, swap.id)),
+    );
+    expect(audit).toMatchObject([
+      { action: 'deposit_swap.opened', data: { depositAddress: DEPOSIT, recipient: SOLANA } },
+    ]);
+  });
+
+  it('hides an address whose time is over', async () => {
+    asker.opened = opened({ depositBefore: new Date(Date.now() - 1000).toISOString(), reference: 'ref-late' });
+    await alice.client.post(swaps(), body);
+    expect((await listed()).find((s) => s.reference === 'ref-late')?.depositAddress).toBeNull();
+  });
+
+  it('saves nothing when an address is wrong, the price moved or the service says no', async () => {
+    const before = (await listed()).length;
+    const refused = async (change: object = {}): Promise<unknown> =>
+      errorCode(await alice.client.post(swaps(), { ...body, ...change }));
+    expect(await refused({ recipient: '0x52908400098527886E0F7030069857D2E4169EE7' })).toBe('SWAP_REFUSED');
+    expect(await refused({ refundTo: 'nowhere' })).toBe('SWAP_REFUSED');
+    expect(asker.opening).toEqual([]);
+    asker.opened = opened({ expectedBuy: '980000000', minBuy: '970000000' });
+    expect(await refused()).toBe('SWAP_REFUSED');
+    asker.opened = opened({ depositAddress: 'not-an-address' });
+    expect(await refused()).toBe('SWAP_REFUSED');
+    asker.opened = { status: 'refused', reason: 'too-small' };
+    expect(await refused()).toBe('SWAP_REFUSED');
+    asker.opened = undefined;
+    expect(await refused()).toBe('SWAPS_UNAVAILABLE');
+    expect(await listed()).toHaveLength(before);
+  });
+
+  it('is not there for anybody else, nor in another workspace', async () => {
+    const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
+    const bob = await acceptInvite(t.app, invite.url, 'Bob opens swaps');
+    expect(errorCode(await bob.client.get(swaps()))).toBe('NOT_FOUND');
+    const other = `/api/tenants/${randomUUID()}/deposit-swaps`;
+    expect(errorCode(await bob.client.post(swaps(), body))).toBe('NOT_FOUND');
+    expect(errorCode(await alice.client.post(other, body))).toBe('NOT_FOUND');
+    expect(asker.opening).toEqual([]);
   });
 });

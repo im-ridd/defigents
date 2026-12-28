@@ -1,12 +1,14 @@
-import type { DepositSwapCoinView } from '@defigents/api-contract';
+import type { DepositSwapCoinView, DepositSwapRouteView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
   arrivalTime,
+  bestRoute,
   firstDraft,
   flipped,
   marketGap,
   marketGapUsd,
   noRouteText,
+  notReady,
   shareUsd,
   shortTime,
   withCoin,
@@ -71,5 +73,34 @@ describe('how a quote reads', () => {
     ).toContain('too small');
     expect(noRouteText([{ provider: 'relay', reason: 'unavailable' }])).toContain('did not answer');
     expect(noRouteText([{ provider: 'relay', reason: 'unsupported' }])).toContain('Nobody swaps');
+  });
+});
+
+describe('the route offered', () => {
+  const route = (provider: string, opens: boolean): DepositSwapRouteView => ({
+    provider,
+    expectedBuy: '100',
+    minBuy: '99',
+    seconds: 5,
+    cost: null,
+    kept: '0',
+    opens,
+  });
+
+  it('is the best one that can be opened, or the best price when none can', () => {
+    const [dear, cheap] = [route('relay', true), route('chainflip', false)];
+    expect(bestRoute([cheap, dear])).toBe(dear);
+    expect(bestRoute([cheap])).toBe(cheap);
+    expect(bestRoute([])).toBeUndefined();
+  });
+
+  it('can be confirmed only with both addresses checked and no fee of ours', () => {
+    const ready = { route: route('relay', true), withFee: false, recipient: true, refundTo: true };
+    expect(notReady(ready)).toBeNull();
+    expect(notReady({ ...ready, route: undefined })).toBe('Type how much to send');
+    expect(notReady({ ...ready, route: route('chainflip', false) })).toMatch(/No service/);
+    expect(notReady({ ...ready, recipient: undefined })).toBe('Add where to receive');
+    expect(notReady({ ...ready, refundTo: false })).toBe('Add a refund address');
+    expect(notReady({ ...ready, withFee: true })).toMatch(/fee/);
   });
 });

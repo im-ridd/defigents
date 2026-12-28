@@ -4,7 +4,7 @@ import type { AssetId } from '../ids/caip.ts';
 /**
  * Swaps with a deposit address (ADR 0056): the user sends coins to an address the service makes, and
  * the service delivers the other coin straight to the recipient. Nothing here is signed or held by us,
- * unlike `SwapRouteProvider`, whose routes a managed wallet signs. Only the quotes exist for now.
+ * unlike `SwapRouteProvider`, whose routes a managed wallet signs. Opening one is in `opening.ts`.
  */
 
 export interface DepositSwapRequest {

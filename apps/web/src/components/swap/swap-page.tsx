@@ -4,17 +4,19 @@ import type { DepositSwapCoinView, DepositSwapQuoteBody, DepositSwapQuoteRespons
 import { useCallback, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { BOX, TokenButton, TokenList, valueOf, type TokenRow } from '@/components/agents/swap-parts.tsx';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Card, cn, Page } from '@/components/ui.tsx';
+import { Alert, Button, Card, cn, Page } from '@/components/ui.tsx';
 import { fromBaseUnits, toBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
-import { bestRoute, firstDraft, flipped, noRouteText, withCoin, type SwapDraft } from '@/lib/deposit-swap.ts';
+import { bestRoute, firstDraft, flipped, noRouteText, notReady, withCoin, type SwapDraft } from '@/lib/deposit-swap.ts';
 import { formatAmount } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData, useApiDataList } from '@/lib/use-api-data.ts';
 import { useDebounced } from '@/lib/use-debounced.ts';
 import { usePoll } from '@/lib/use-poll.ts';
-import { AddressField } from './address-field.tsx';
+import { AddressField, useAddressCheck } from './address-field.tsx';
+import { OpenedSwaps, OpenSwapSheet } from './open-swap.tsx';
 import { AllRoutes, QuoteDetails } from './quote-parts.tsx';
 
 /** How long the amount must stay unchanged before it is quoted. */
@@ -36,6 +38,7 @@ interface Quoted {
   /** The quote of what is typed now; undefined while it is asked. */
   readonly quote: DepositSwapQuoteResponse | undefined;
   readonly error: unknown;
+  readonly askAgain: () => void;
 }
 
 /** The quotes of a swap, asked once it stops changing and again every minute while the page is in view. */
@@ -57,9 +60,12 @@ function useQuote(body: DepositSwapQuoteBody | null): Quoted {
   const { answers, reload } = useApiDataList(requests);
   const tick = useCallback(() => reload(), [reload]);
   usePoll(tick, POLL_MS, settled !== '');
+  const askAgain = useCallback(() => {
+    void reload();
+  }, [reload]);
   const answer = settled === asked ? answers[0] : undefined;
   // A price that could not be read again is not shown as if it still held.
-  return { quote: answer?.error === undefined ? answer?.data : undefined, error: answer?.error };
+  return { quote: answer?.error === undefined ? answer?.data : undefined, error: answer?.error, askAgain };
 }
 
 function CoinBox({
@@ -150,9 +156,11 @@ function Addresses({
   draft,
   sell,
   buy,
+  valid,
   onChange,
 }: Readonly<{
   draft: SwapDraft;
+  valid: Readonly<Record<'recipient' | 'refundTo', boolean | undefined>>;
   sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
   onChange: (next: Partial<SwapDraft>) => void;
@@ -164,6 +172,7 @@ function Addresses({
         hint={`The ${buy.symbol} arrives here, on ${buy.network}.`}
         coin={buy}
         value={draft.recipient}
+        valid={valid.recipient}
         onChange={(recipient) => {
           onChange({ recipient });
         }}
@@ -173,6 +182,7 @@ function Addresses({
         hint={`If the swap cannot be done, your ${sell.symbol} comes back here. Use a wallet of yours: an exchange may not credit a refund.`}
         coin={sell}
         value={draft.refundTo}
+        valid={valid.refundTo}
         onChange={(refundTo) => {
           onChange({ refundTo });
         }}
@@ -205,16 +215,23 @@ function SwapForm({
   buy,
   draft,
   onDraft,
+  onOpened,
 }: Readonly<{
   coins: readonly DepositSwapCoinView[];
   sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
   draft: SwapDraft;
   onDraft: (change: (now: SwapDraft) => SwapDraft) => void;
+  onOpened: () => void;
 }>): JSX.Element {
   const money = useMoney();
   const [picking, setPicking] = useState<Side | null>(null);
   const [withFee, setWithFee] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const valid = {
+    recipient: useAddressCheck(buy.asset, draft.recipient),
+    refundTo: useAddressCheck(sell.asset, draft.refundTo),
+  };
   const amount = toBaseUnits(draft.typed, sell.decimals);
   const quoted = useQuote(amount === null ? null : { sell: sell.asset, buy: buy.asset, amount, withFee });
   const { quote } = quoted;
@@ -224,6 +241,7 @@ function SwapForm({
   const change = (next: Partial<SwapDraft>): void => {
     onDraft((now) => ({ ...now, ...next }));
   };
+  const missing = notReady({ route: best, withFee, ...valid });
   const stopPicking = (): void => {
     setPicking(null);
   };
@@ -236,6 +254,7 @@ function SwapForm({
           autoComplete="off"
           onSubmit={(event) => {
             event.preventDefault();
+            if (missing === null) setConfirming(true);
           }}
         >
           <CoinBox
@@ -291,14 +310,29 @@ function SwapForm({
             sentUsd={sentUsd}
             money={money}
           />
-          <Addresses draft={draft} sell={sell} buy={buy} onChange={change} />
-          <p className="text-xs text-zinc-500">
-            Prices only for now, read again every minute. The deposit address is not there yet: do not send anything.
-          </p>
+          <Addresses draft={draft} sell={sell} buy={buy} valid={valid} onChange={change} />
+          <Button type="submit" disabled={missing !== null} className="w-full">
+            {missing ?? 'Review the swap'}
+          </Button>
         </form>
       </Card>
       {amount !== null && quoted.error === undefined ? (
         <AllRoutes quote={quote} buy={buy} sentUsd={sentUsd} withFee={withFee} onFee={setWithFee} money={money} />
+      ) : null}
+      {confirming && amount !== null ? (
+        <OpenSwapSheet
+          route={best}
+          amount={amount}
+          sell={sell}
+          buy={buy}
+          recipient={draft.recipient.trim()}
+          refundTo={draft.refundTo.trim()}
+          onOpened={onOpened}
+          onFailed={quoted.askAgain}
+          onClose={() => {
+            setConfirming(false);
+          }}
+        />
       ) : null}
       <Sheet open={picking !== null} onClose={stopPicking} title="Choose a coin">
         <TokenList
@@ -320,13 +354,26 @@ function SwapForm({
 /** The form once the coins are known: it starts on the first two. */
 function SwapBody({ coins }: Readonly<{ coins: readonly DepositSwapCoinView[] }>): JSX.Element | null {
   const [draft, setDraft] = useState<SwapDraft>(() => firstDraft(coins));
+  const { tenant } = useSession();
+  const tenantId = tenant?.id ?? '';
+  const load = useCallback(() => api.depositSwaps(tenantId), [tenantId]);
+  const opened = useApiData(load, cacheKey('deposit-swaps', tenantId));
+  const reloadOpened = (): void => {
+    void opened.reload();
+  };
   const sell = coins.find((c) => c.asset === draft.sell);
   const buy = coins.find((c) => c.asset === draft.buy);
   if (!sell || !buy) return null;
-  return <SwapForm coins={coins} sell={sell} buy={buy} draft={draft} onDraft={setDraft} />;
+  return (
+    <div className="space-y-4">
+      <SwapForm coins={coins} sell={sell} buy={buy} draft={draft} onDraft={setDraft} onOpened={reloadOpened} />
+      <OpenedSwaps swaps={opened.data?.swaps ?? []} coins={coins} />
+      {opened.error === undefined ? null : <Alert tone="error">{errorMessage(opened.error)}</Alert>}
+    </div>
+  );
 }
 
-/** Coins in, other coins out at an address of the user's (ADR 0056). Quotes only for now. */
+/** Coins in, other coins out at an address of the user's (ADR 0056). */
 export function DepositSwapPage(): JSX.Element {
   const { data, error } = useApiData(api.depositSwapCoins, cacheKey('deposit-swap-coins'));
   return (

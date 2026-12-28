@@ -25,6 +25,7 @@
     "@defigents/solana": "workspace:*",
     "@defigents/strategies": "workspace:*",
     "@defigents/tron": "workspace:*",
+    "@noble/hashes": "1.8.0",
     "@fastify/cookie": "11.1.5",
     "@fastify/helmet": "13.2.0",
     "@fastify/rate-limit": "11.3.0",

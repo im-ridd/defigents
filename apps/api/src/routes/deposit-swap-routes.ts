@@ -4,12 +4,16 @@ import {
   depositSwapCoinsResponse,
   depositSwapQuoteBody,
   depositSwapQuoteResponse,
+  depositSwapsResponse,
+  depositSwapView,
+  openDepositSwapBody,
+  tenantParams,
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import type { DepositSwapService } from '../deposit-swaps/deposit-swap-service.ts';
 import { requireSession } from '../http/session.ts';
 
-/** The Swap page (ADR 0056): quotes only. An address travels in a body, never in a URL, which is logged. */
+/** The Swap page (ADR 0056). An address travels in a body, never in a URL, which is logged. */
 export function depositSwapRoutes(swaps: DepositSwapService): FastifyPluginCallbackZod {
   const tags = ['deposit-swaps'];
   return (app, _options, done) => {
@@ -25,6 +29,19 @@ export function depositSwapRoutes(swaps: DepositSwapService): FastifyPluginCallb
       '/deposit-swaps/address',
       { schema: { tags, body: depositSwapAddressBody, response: { 200: depositSwapAddressResponse } } },
       (request) => swaps.checkAddress(requireSession(request), request.body),
+    );
+    app.get(
+      '/tenants/:tenantId/deposit-swaps',
+      { schema: { tags, params: tenantParams, response: { 200: depositSwapsResponse } } },
+      (request) => swaps.list(requireSession(request), request.params.tenantId),
+    );
+    app.post(
+      '/tenants/:tenantId/deposit-swaps',
+      { schema: { tags, params: tenantParams, body: openDepositSwapBody, response: { 201: depositSwapView } } },
+      async (request, reply) => {
+        const opened = await swaps.open(requireSession(request), request.params.tenantId, request.body);
+        return reply.code(201).send(opened);
+      },
     );
     done();
   };

@@ -79,6 +79,9 @@ importers:
       '@fastify/swagger':
         specifier: 9.9.5
         version: 9.9.5
+      '@noble/hashes':
+        specifier: 1.8.0
+        version: 1.8.0
       '@simplewebauthn/server':
         specifier: 14.1.0
         version: 14.1.0

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decimal } from '../decimal.ts';
 import { DEPOSIT_SWAP_COINS } from './coins.ts';
-import { compareSwapWays, keptFeeBps, type SwapQuoteHistory } from './comparison.ts';
+import { compareSwapWays, feeToAskBps, keptFeeBps, type SwapQuoteHistory } from './comparison.ts';
 
 const { btc, eth, usdtTron, usdcArbitrum, usdcEthereum, xmr } = DEPOSIT_SWAP_COINS;
 
@@ -21,6 +21,11 @@ describe('the ways behind a deposit address', () => {
     expect(keptFeeBps('near-intents', 40)).toBe(20);
     expect(keptFeeBps('near-intents', 100)).toBe(50);
     expect(keptFeeBps('near-intents', 10)).toBe(0);
+    for (const keep of [0, 5, 20, 40, 100]) {
+      for (const provider of ['near-intents', 'relay']) {
+        expect(keptFeeBps(provider, feeToAskBps(provider, keep))).toBe(keep);
+      }
+    }
   });
 
   it('shows the cost for the user next to what we keep, the cheapest first', () => {

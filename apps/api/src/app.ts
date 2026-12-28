@@ -101,6 +101,7 @@ import { PointsPlanService } from './operator/points-plan-service.ts';
 import { StrategyResultsRepository } from './operator/strategy-results.ts';
 import { StrategyService } from './operator/strategy-service.ts';
 import { noDepositSwapAsker, type DepositSwapAsker } from './deposit-swaps/deposit-swap-quoter.ts';
+import { DepositSwapRepository } from './deposit-swaps/deposit-swap-repository.ts';
 import { DepositSwapService } from './deposit-swaps/deposit-swap-service.ts';
 import { EyeTestRepository } from './eye-test/eye-test-repository.ts';
 import { EyeTestService } from './eye-test/eye-test-service.ts';
@@ -613,7 +614,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const depositSwaps = new DepositSwapService({
     asker: deps.depositSwapAsker ?? noDepositSwapAsker,
     logos: (ids) => portfolioRepository.assetMeta(ids),
-    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+    repository: new DepositSwapRepository(deps.db),
+    operatorWorkspaces,
+    policy: config.session,
+    ...clock,
   });
   const eyeTest = new EyeTestService({
     repository: new EyeTestRepository(deps.db),
