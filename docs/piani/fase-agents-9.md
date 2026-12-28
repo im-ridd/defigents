@@ -97,9 +97,10 @@ tre errori che la documentazione non faceva prevedere.
 [ADR 0060](../adr/0060-arch-nell-app.md), accettato dall'utente il 2026-12-27, in tre blocchi:
 - **9-6a, conto e denaro: in produzione dal 2026-12-27 (20:40 UTC).** *Enable* riuscito, con l'ARCH arrivato da solo. Nella pagina del wallet c'è *Arch* fra gli exchange: *Enable*, versamento
   da cinque reti, prelievo verso il wallet o un indirizzo della rubrica, saldo. **Provata con soldi veri lo stesso giorno:** 11 USDC versati da fuori, 11 prelevati, 10,90 arrivati in mezzo minuto.
-- **9-6b, ordini: in produzione dal 2026-12-27 (23:12 UTC), da provare.** A mercato e a limite, stop, take profit, trailing, chiusure in parte,
-  *Flatten*, guardia della liquidazione, al massimo 20 USDC per ordine che apre. La chiave per gli ordini si rinnova da sola. Mai provata con un
-  ordine vero. Il conto su Arch è vuoto: per la prova serve un nuovo versamento ([passi](../prove-da-fare.md)).
+- **9-6b, ordini: in produzione dal 2026-12-27 (23:12 UTC), provata in parte dall'utente la stessa sera.** A mercato e a limite, stop, take profit, trailing, chiusure in parte,
+  *Flatten*, guardia della liquidazione, al massimo 20 USDC per ordine che apre. La chiave per gli ordini si rinnova da sola. Riusciti:
+  apertura e chiusura a mercato, stop, take profit, trailing. Mancano un limite, una chiusura in parte e uno stop che scatta
+  ([passi](../prove-da-fare.md)).
 - **9-6c, correzioni** dopo i primi ordini veri, e tetto di 20 USDC tolto.
 
 Un terzo tipo di indirizzo nei wallet, il deposito in USDC dal ponte di Arch, gli ordini. **Nessun limite al denaro sul conto** (l'utente,
