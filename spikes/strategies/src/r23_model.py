@@ -56,6 +56,7 @@ def fit(span, kind, others=()):
         for name, make in (('ridge', Ridge), ('trees', trees)):
             model = make(X[learn], z[learn])
             out[name][use] = model.predict(X[use])
+            if name == 'trees': (OUT / 'models').mkdir(exist_ok=True); model.save_model(OUT / 'models' / f'{span}-{kind}-{a}.txt')
             if more: s = (more[1] >= a) & (more[1] < b); far[name][s] = model.predict(more[3][s])
             if name == 'trees': weight.append(model.feature_importance('gain'))
     np.savez(OUT / f'said-{span}-{kind}.npz', t=t, who=who, sd=sd, **out)
@@ -63,6 +64,21 @@ def fit(span, kind, others=()):
     w = pd.Series(np.sum(weight, 0), names); w = (w / w.sum()).sort_values(ascending=False)
     live = np.isfinite(out['ridge']) & np.isfinite(z)
     print(span, kind, {m: round(float(np.corrcoef(v[live], z[live])[0, 1]), 4) for m, v in out.items()}, 'most used', [(n_, f'{v:.0%}') for n_, v in w.head(8).items()], flush=True)
+
+
+def speak(span, kind, coins):
+    """The saved models on coins they never saw, one coin at a time to spare memory."""
+    import lightgbm as lgb
+    parts = []
+    for i, c in enumerate(coins):
+        _, t, _, X, _, sd = table([c], kind)
+        said = np.full(len(t), np.nan, 'f4')
+        for a, b in quarters('2024Q1' if kind == 'book' else '2022Q1'):
+            m = (t >= a) & (t < b)
+            if m.any(): said[m] = lgb.Booster(model_file=str(OUT / 'models' / f'{span}-{kind}-{a}.txt')).predict(X[m], num_threads=9)
+        parts.append((t, np.full(len(t), i), sd, said)); print(c, len(t), flush=True)
+    t, who, sd, said = (np.concatenate(x) for x in zip(*parts))
+    np.savez(OUT / f'said-{span}-{kind}-others.npz', t=t, who=who, sd=sd, trees=said)
 
 
 def bot(coin, t, said, sd, n, how, paid, market, times=1.):
@@ -116,6 +132,7 @@ def paid(coin):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'fit': fit(sys.argv[2], sys.argv[3], tuple(sys.argv[4].split(',')) if len(sys.argv) > 4 else ())
+    if sys.argv[1] == 'speak': speak(sys.argv[2], sys.argv[3], sys.argv[4].split(','))
     if sys.argv[1] == 'bot':
         coins, tail = (sys.argv[2].split(','), '-others') if len(sys.argv) > 2 else (MAJORS, '')
         cost = {c: paid(c) for c in coins}

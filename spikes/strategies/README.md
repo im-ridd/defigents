@@ -141,3 +141,7 @@ Risultati in [docs/research/21-rischio-rendimento.md](../../docs/research/21-ris
 ## Ricerca 22: l'Eye test fatto da Claude
 Risultati in [docs/research/22-occhio-di-claude.md](../../docs/research/22-occhio-di-claude.md). `python src/r22_sheets.py` disegna i grafici anonimi, `r22_answers.txt` contiene le risposte, `r22_score.py` il primo
 verdetto, `r22_rule.py` l'albero (`r22_tree.json`), `r22_open.py check | known | fake | phases` il secondo.
+
+## Ricerca 23: tutti i dati a breve termine
+Risultati in [docs/research/23-tutti-i-dati-a-breve.md](../../docs/research/23-tutti-i-dati-a-breve.md). Nell'ordine: `r23_fetch.py` (dati), `r23_table.py` (informazioni), `r23_measure.py` (passo 1), `r23_model.py fit | speak | bot`
+(con il Python di `output/r23/venv`, che ha LightGBM), `r23_second.py choose | prove`, e i controlli `r23_check.py`, `r23_doubt.py`, `r23_luck.py`.

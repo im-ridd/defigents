@@ -10,8 +10,9 @@ ms = lambda d: int(pd.Timestamp(d).value // 1_000_000)
 USES, TIMES, EXITS = ['1h', '4h', '24h', 'mean'], [1, 1.5, 2, 3], ['time', 'turn']
 
 
-def hopes(coins, tail):
+def hopes(coins, tail, only=None):
     """Expected move of every use, a row a decision, coin by coin."""
+    if only: d = np.load(OUT / f'said-{only}-all{tail}.npz'); h = d['trees'] * d['sd'] * np.sqrt(SPANS[only][1]); return {c: (d['t'][d['who'] == i], {only: np.nan_to_num(h[d['who'] == i])}) for i, c in enumerate(coins)}
     d = {s: np.load(OUT / f'said-{s}-all{tail}.npz') for s in SPANS}
     t, who = d['1h']['t'], d['1h']['who']
     h = {s: d[s]['trees'] * d[s]['sd'] * np.sqrt(n) for s, (_, n) in SPANS.items()}
@@ -41,7 +42,7 @@ def bot(coin, t, hope, span, times, exit_, funding, market):
 
 
 def run(coins, tail, span, times, exit_, since, until):
-    h, out = hopes(coins, tail), []
+    h, out = hopes(coins, tail, span if span in SPANS else None), []
     for c in coins:
         t, v = h[c]
         m = (t >= since) & (t < until)

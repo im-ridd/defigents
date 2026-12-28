@@ -4,7 +4,14 @@
 - **Domanda dell'utente:** «sei un esperto in bot di trading a breve termine e devi analizzare tutti i parametri validi».
 - **Base:** [ricerca 15](15-strategie-su-piu-mercati.md) (a breve termine c'è un piccolo vantaggio, mangiato dai costi) e [ricerca 20](20-strategie-per-mercato-agitato.md).
 - **Codice:** `spikes/strategies/src/r23*`.
-- **Stato:** in corso. Le regole qui sotto sono fissate prima di guardare un solo risultato.
+- **Stato:** secondo giro superato il 2026-12-28. Mancano la versione con il book, lo stop, i costi veri di Hyperliquid e l'ultimo gruppo di monete. Le regole sono state salvate prima dei risultati (`55e4c65b`, poi il secondo giro);
+  la versione scelta è stata salvata prima di aprire le sette altre monete (`7dcbfc31`).
+
+## In breve
+- **Per la prima volta una strategia a breve termine supera le regole scritte prima.** Un modello ad alberi mette insieme 69 informazioni, entra solo sui segnali forti ed esce quando cambia idea.
+- **BTC, ETH e SOL:** 2.032 operazioni dal 2022, +0,36% ciascuna dopo i costi, tutti i trimestri in utile. Nel 2025 – 2026, che non ha scelto niente: +0,37%.
+- **Sette monete mai usate per allenarlo:** 4.654 operazioni, +0,16% ciascuna, t 2,82, tutte e sette in utile. Passa, ma con poco margine.
+- **Non è pronta per i soldi veri:** sulle sette monete i costi doppi azzerano il guadagno, e gran parte viene da pochi giorni agitati. Non ha uno stop: la perdita peggiore è del 37%.
 
 ## Cosa cambia rispetto alle ricerche di prima
 Finora si inventava una regola e la si provava. Qui si parte dalle informazioni: per ognuna si misura quanto anticipa il prezzo e per quanto tempo, e la si confronta con i costi. Il bot arriva dopo, e usa solo quello che serve.
@@ -50,3 +57,48 @@ previsioni, senza riallenare niente:
 Sono 32 versioni, tutte a mercato. **Se ne sceglie una sola** guardando BTC, ETH e SOL nel 2022 – 2024: il t più alto con almeno 300 operazioni. Poi si guarda, una volta, dove non ha scelto niente:
 1. BTC, ETH e SOL nel 2025 – 2026: in utile;
 2. le sette altre monete, 2022 – 2026: t almeno 2, in utile con costi una volta e mezza, almeno 5 monete su 7 in utile.
+
+## Risultati
+
+### Passo 1: cosa anticipa il prezzo
+90 misure vive su 276 (per caso: circa zero). Quasi tutte dicono la stessa cosa: dopo un movimento brusco di pochi minuti il prezzo torna un po' indietro. Il guadagno di ognuna da sola è di 1 – 2 punti base a 15 minuti e 1 ora, meno dei costi.
+A 24 ore la più grande è il rapporto long/short di tutti i conti (quando quasi tutti sono long il prezzo tende a scendere), ma il t è 2,6 e la soglia era 4.
+
+### Primo giro: non passa niente
+| Modello ad alberi, 1 ora | Operazioni | Prima dei costi | Dopo i costi |
+|---|---:|---:|---:|
+| A mercato | 10.702 | +12,2 punti base | −2,6 |
+| Con ordine limite | 67.803 | −2,0 | −5,5 |
+
+Anche a 4 e 24 ore, e con il modello lineare, nessuna versione arriva a tre condizioni su cinque. Gli ordini limite vengono eseguiti soprattutto quando il prezzo va contro.
+
+### Secondo giro
+Versione scelta sul 2022 – 2024 fra 32: previsione a 1 ora, segnale almeno 1,5 volte i costi, uscita quando la previsione cambia segno. Una posizione dura di solito 2 – 3 ore.
+
+| Dove | Operazioni | Vinte | Netto a operazione | t | In utile |
+|---|---:|---:|---:|---:|---|
+| BTC, ETH, SOL 2022 – 2024 (dove è stata scelta) | 1.719 | 58% | +0,35% | 4,42 | 3 anni su 3 |
+| BTC, ETH, SOL 2025 – 2026 | 313 | 68% | +0,37% | 2,34 | 2 su 2, 3 monete su 3 |
+| Sette altre monete 2022 – 2026 | 4.654 | 54% | +0,16% | 2,82 | 5 anni su 5, 7 monete su 7 |
+
+| Tentativo di romperla (netto a operazione) | BTC, ETH, SOL | Sette altre |
+|---|---:|---:|
+| Com'è | +0,36% | +0,16% |
+| 5 minuti di ritardo | +0,29% | +0,11% |
+| 15 minuti di ritardo | +0,27% | +0,09% |
+| Costi una volta e mezza | +0,28% | +0,08% |
+| Costi doppi | +0,21% | −0,01% |
+| Senza i 20 giorni migliori | +0,21% | +0,01% |
+| Prezzo peggiorato di un terzo della candela | +0,09% | −0,15% |
+
+- **Quanto rende:** con un terzo del capitale per moneta (BTC, ETH, SOL) e senza leva circa il 49% l'anno, discesa peggiore 17,9%. Con un settimo per moneta (le altre) circa il 22%, discesa peggiore 15,2%. È un conto senza reinvestire, non una promessa.
+- **Le informazioni nuove servono:** con soli prezzo, oscillazioni e calendario il netto scende da +0,36% a +0,23%.
+- **Non è l'uscita a creare il guadagno:** le stesse previsioni spostate a caso nel tempo rendono 0,00% prima dei costi (60 prove, da −0,07% a +0,08%); quelle vere +0,50%.
+- **Niente dati dal futuro:** nascondendo tutto ciò che segue un istante, nessuna informazione cambia.
+
+## Limiti
+- La versione è la migliore di 32 e l'idea del secondo giro è nata guardando il primo. Le prove fuori dalla scelta la confermano, ma sulle altre monete il margine è piccolo.
+- **Entra nei momenti più agitati,** quando il book è vuoto e il prezzo vero può essere peggiore di quello delle candele. È il dubbio più grande, e si scioglie solo con prezzi e book dal vivo.
+- **Senza stop:** DOGE a fine ottobre 2022, short, −37%; il 10 ottobre 2025 tra −16% e −18%.
+- Le occasioni calano: su BTC, ETH e SOL 88 operazioni nel 2026 fino a novembre, contro 1.147 nel 2022.
+- I dati sono di Binance; i bot operano su Hyperliquid.
