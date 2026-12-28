@@ -30,7 +30,7 @@ describe('trading venues', () => {
 
   it('caps the orders that open at the platform, or lower on a venue still on trial', () => {
     const platform = decimal('500');
-    expect(TRADING_VENUES.map((v) => openingLimit(v, platform))).toEqual(['500', '500', '500', '20']);
+    expect(TRADING_VENUES.map((v) => openingLimit(v, platform))).toEqual(['500', '500', '500', '500']);
     expect(openingLimit({ ...PACIFICA_VENUE, openingCap: decimal('20') }, platform)).toBe('20');
     expect(openingLimit({ ...PACIFICA_VENUE, openingCap: decimal('900') }, platform)).toBe('500');
   });

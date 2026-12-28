@@ -102,7 +102,7 @@ può restare fino a mezz'ora.
 - **Trailing del motore**, perché Arch non ne ha uno. Prima si mette lo stop nuovo, poi si toglie il vecchio: la posizione non resta mai senza.
 - *Flatten*, *Flatten all*, guardia della liquidazione e avvisi Telegram valgono anche qui.
 - **All'inizio 20 USDC al massimo per ogni ordine che apre**, come sugli altri DEX. Il tetto si toglie quando i primi ordini veri sono stati
-  ritrovati tutti.
+  ritrovati tutti. **Tolto con la 9-6c (2026-12-28):** vale quello della piattaforma, 500 USDC.
 - Niente bot per ora.
 
 ### 8. In caso di emergenza
@@ -137,7 +137,9 @@ chain prevede un'uscita senza la loro firma. Il signer non la firma in questa ve
 1. **9-6a, conto e denaro.** Indirizzo, signer completo, *Enable*, ARCH, deposito, prelievo, saldo. *Finito quando* l'utente ha versato 20 USDC e
    ne ha ripresi una parte. **Prima di qualsiasi ordine**, così si sa che dall'app si esce.
 2. **9-6b, ordini.** Tutto il punto 7. *Finito quando* l'utente ha aperto, protetto con uno stop, spostato e chiuso una posizione piccola.
-3. **9-6c, dopo i primi ordini veri.** Correzioni e tetto di 20 USDC tolto. Su Imperial proprio qui sono usciti tre errori.
+3. **9-6c, dopo i primi ordini veri.** Correzioni e tetto di 20 USDC tolto. Su Imperial proprio qui sono usciti tre errori; qui nessuno.
+   Resta la prudenza sugli invii senza risposta (`provenLookup`): non è ancora capitato, e un ordine a limite è firmato per mesi, quindi potrebbe
+   arrivare tardi. In quel caso il wallet si ferma e avvisa.
 
 ## Che cosa c'è nella 9-6a
 Signer (`apps/signer/src/venues/arch`), adapter (`packages/arch`), tabella `arch_accounts` (migrazioni 0159-0160: si legge e si aggiunge, non si
@@ -163,7 +165,12 @@ Script in `spikes/execution/src/perp/arch-*.mjs`, senza soldi:
 - **In produzione, 2026-12-27:** il ponte risponde al VPS, e il distributore ha dato 0,001 ARCH al primo wallet dell'app (ne bastano 0,00003).
 - **Con soldi veri, 2026-12-27:** 11 USDC versati e 11 prelevati, 10,90 arrivati in mezzo minuto.
 
-**Non verificato:** un ordine nostro eseguito, uno stop che scatta, il rinnovo della chiave; che un wallet Bitcoin ritrovi davvero il conto nell'app di Arch; se l'Italia è
+- **Ordini veri, 27 e 28 dicembre 2026:** aperture e chiusure a mercato, chiusura di metà, un limite annullato con il suo stop, stop, take profit e
+  trailing. I 13 ordini arrivati ad Arch, cercati **solo con il numero con cui sono partiti**, sono stati ritrovati tutti con lo stato giusto; un numero
+  mai inviato non risulta. Nessuno scambio scambiato per "di altri".
+- **Interruzione di Arch, 2026-12-28 01:33 UTC, una ventina di secondi:** l'app si è ricollegata da sola e lo stop era ancora al suo posto.
+
+**Non verificato:** uno stop che scatta, un ordine rimasto senza risposta, il rinnovo della chiave; che un wallet Bitcoin ritrovi davvero il conto nell'app di Arch; se l'Italia è
 fra i Paesi esclusi, perché le condizioni d'uso non sono pubblicate.
 
 ## Quando rivederla

@@ -33,7 +33,8 @@ export const ARCH_FEATURES: VenueFeatures = {
   stableIds: false,
   // An order that only closes ends when nothing is left to close.
   endsExits: true,
-  // Until real orders sent from here are found again.
+  // Real orders are found again by their number (2026-12-28), but none was yet sent without an answer; and
+  // a resting order is signed for months: one that arrives late is still good, so "not found" is not proof.
   provenLookup: false,
   // A stop whose price came waits while the price is worse than its limit.
   sureStops: false,

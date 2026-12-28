@@ -322,10 +322,10 @@ describe('manual trading on Arch (Agents 9-6b)', () => {
     expect(wallets.find((w) => w.id === wallet.id)?.archAddress).toBe(account);
   });
 
-  it('takes orders up to 20 USDC for now, and none post-only', async () => {
+  it('takes orders up to the cap of the platform, and none post-only', async () => {
     const markets = (await alice.client.get(path('/markets'))).body as VenueMarketsResponse;
-    expect(markets).toMatchObject({ venue: 'venue:arch', maxOrderNotional: '20' });
-    expect(errorCode(await post('/orders', { ...order, size: '0.0005' }))).toBe('PLATFORM_LIMIT');
+    expect(markets).toMatchObject({ venue: 'venue:arch', maxOrderNotional: '500' });
+    expect(errorCode(await post('/orders', { ...order, size: '0.02' }))).toBe('PLATFORM_LIMIT');
     const postOnly = { ...order, type: 'limit', price: '49000', postOnly: true };
     expect(reasonOf(await post('/orders', postOnly))).toContain('no post-only');
   });

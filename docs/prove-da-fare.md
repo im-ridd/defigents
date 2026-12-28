@@ -26,14 +26,15 @@ Un wallet creato nell'app con la frase, pagina del wallet → *Perp* → *Arch*.
 - [ ] Facoltativo, dal giorno dopo: un prelievo verso un indirizzo della rubrica.
 
 ## 2c. Arch: i primi ordini
-Primo giro fatto dall'utente il 2026-12-27 (23:34–23:45 UTC), senza errori. Ogni ordine che apre può valere al massimo 20 USDC, e almeno 5.
+Due giri fatti dall'utente, il 2026-12-27 (23:34–23:45 UTC) e il 2026-12-28 (01:21–01:25 UTC), senza errori. Un ordine che apre vale almeno 5 USDC;
+il tetto di 20 è tolto con la 9-6c, e dopo il suo deploy vale quello di 500.
 - [x] **Deposit**, poi **Enable** (con la passkey): in alto compare *Trading on*.
 - [x] **Apri** BTC a mercato: eseguito in due secondi. Stop, take profit e trailing sono stati messi dopo.
-- [ ] **Apri** a mercato con lo stop già scritto nell'ordine: deve comparire sotto la posizione dopo pochi secondi.
+- [x] **Apri** a mercato con lo stop già scritto nell'ordine: deve comparire sotto la posizione dopo pochi secondi.
 - [x] **Sposta lo stop** (*TP / SL* → *Edit price*) e aggiungi un take profit.
-- [ ] **Ordine a limite lontano** dal prezzo, con uno stop: poi annullalo. Deve sparire anche lo stop.
+- [x] **Ordine a limite lontano** dal prezzo, con uno stop: poi annullalo. Deve sparire anche lo stop.
 - [x] **Chiudi** tutto: stop e trailing spariti da soli.
-- [ ] **Chiudi** metà e poi il resto.
+- [x] **Chiudi** metà. Lo stop resta grande come l'ordine di partenza, ma può solo chiudere quello che c'è.
 - [ ] **Uno stop che scatta:** mettilo vicino al prezzo e aspetta che chiuda la posizione.
 
 ## 3. Swap con un prezzo

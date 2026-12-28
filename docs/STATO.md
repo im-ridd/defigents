@@ -319,7 +319,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 ## Cosa resta da fare
 
 **Le prove che toccano all'utente stanno tutte in [prove-da-fare.md](prove-da-fare.md)**, con le voci da spuntare. **Prossimo lavoro:** Arch
-nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, conto e denaro, è in produzione dal 2026-12-27 (20:40 UTC); *Enable*, versamento e prelievo riusciti con soldi veri. La riga del prelievo che restava accesa è corretta, in produzione dalle 21:11 UTC. Gli ordini, 9-6b, sono in produzione dalle 23:12 UTC dello stesso giorno: manca la prova dell'utente. Referral e commissioni nostre sui DEX: [ricerca 13](research/13-referral-e-builder-code.md).
+nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, conto e denaro, è in produzione dal 2026-12-27 (20:40 UTC); *Enable*, versamento e prelievo riusciti con soldi veri. La riga del prelievo che restava accesa è corretta, in produzione dalle 21:11 UTC. Gli ordini, 9-6b, sono in produzione dalle 23:12 UTC dello stesso giorno e provati con ordini veri; la 9-6c, senza il tetto di 20 USDC, è pronta dal 2026-12-28 e va pubblicata. Resta da vedere uno stop che scatta. Referral e commissioni nostre sui DEX: [ricerca 13](research/13-referral-e-builder-code.md).
 
 ### Scadenze
 - **SM-3 — test in avanti:** prima misura fatta il 2026-12-23: i trader scelti per risultati recenti e la lista di
@@ -430,7 +430,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    state controllate su dati pubblici veri, e tornano. La 9-6, Arch nell'app, ha il suo [ADR 0060](adr/0060-arch-nell-app.md), accettato
    il 2026-12-27: la 9-6a, conto e denaro senza ordini, è in produzione dallo stesso giorno (20:40 UTC, migrazioni 0159-0160). *Enable*
    è riuscito al primo colpo e Arch ha dato l'ARCH. Versamento e prelievo veri riusciti lo stesso giorno. La 9-6b, gli ordini, è
-   in produzione dal 2026-12-27 (23:12 UTC, migrazioni 0161-0162, signer invariato); resta la prova con ordini veri.
+   in produzione dal 2026-12-27 (23:12 UTC, migrazioni 0161-0162, signer invariato), provata con ordini veri il 27 e il 28 dicembre. La 9-6c
+   toglie il tetto di 20 USDC (2026-12-28, da pubblicare).
    **Agents 10**, Ichimoku su molte monete ([piano](piani/fase-agents-10.md), confermato il 2026-12-27,
    [ADR 0059](adr/0059-ichimoku-su-molte-monete.md)): la 10-1, regole e job, e la 10-2, avvio, pagina e lista nel Lab, sono in
    produzione dal 2026-12-27 e avviata dall'utente alle 13:33 UTC. La prima notte (28 dicembre, 00:08 UTC) si controlla nel diario,

@@ -1,4 +1,4 @@
-import { decimal, type DecimalString } from '../decimal.ts';
+import type { DecimalString } from '../decimal.ts';
 import { compareDecimals } from '../decimal-math.ts';
 import type { AssetId, ChainId } from '../ids/caip.ts';
 import { HYPERLIQUID } from '../smart-money/model.ts';
@@ -101,8 +101,8 @@ export const ARCH_VENUE: TradingVenue = {
   slug: 'arch',
   name: 'Arch',
   accountFamily: 'arch',
-  // Until every real order sent from here is found again (Agents 9-6b, ADR 0060).
-  openingCap: decimal('20'),
+  // It was 20 USDC until every real order sent from here was found again (2026-12-28, ADR 0060).
+  openingCap: null,
   botModes: [],
   // The trading key; its USDC moves through its bridge, with a service of its own.
   accountMoves: 'signed',
