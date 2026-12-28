@@ -4,14 +4,14 @@
 - **Domanda dell'utente:** «sei un esperto in bot di trading a breve termine e devi analizzare tutti i parametri validi».
 - **Base:** [ricerca 15](15-strategie-su-piu-mercati.md) (a breve termine c'è un piccolo vantaggio, mangiato dai costi) e [ricerca 20](20-strategie-per-mercato-agitato.md).
 - **Codice:** `spikes/strategies/src/r23*`.
-- **Stato:** secondo giro superato il 2026-12-28. Mancano la versione con il book, lo stop, i costi veri di Hyperliquid e l'ultimo gruppo di monete. Le regole sono state salvate prima dei risultati (`55e4c65b`, poi il secondo giro);
-  la versione scelta è stata salvata prima di aprire le sette altre monete (`7dcbfc31`).
+- **Stato:** finita il 2026-12-29. Ogni giro di regole è stato salvato prima dei suoi risultati (`55e4c65b`, `2733a4c1`); la versione scelta prima di aprire le sette altre monete (`7dcbfc31`).
 
 ## In breve
-- **Per la prima volta una strategia a breve termine supera le regole scritte prima.** Un modello ad alberi mette insieme 69 informazioni, entra solo sui segnali forti ed esce quando cambia idea.
-- **BTC, ETH e SOL:** 2.032 operazioni dal 2022, +0,36% ciascuna dopo i costi, tutti i trimestri in utile. Nel 2025 – 2026, che non ha scelto niente: +0,37%.
-- **Sette monete mai usate per allenarlo:** 4.654 operazioni, +0,16% ciascuna, t 2,82, tutte e sette in utile. Passa, ma con poco margine.
-- **Non è pronta per i soldi veri:** sulle sette monete i costi doppi azzerano il guadagno, e gran parte viene da pochi giorni agitati. Non ha uno stop: la perdita peggiore è del 37%.
+- **Un vantaggio a breve termine c'è, ma regge solo sulle monete grandi.** Un modello ad alberi mette insieme 69 informazioni, entra solo sui segnali forti ed esce quando cambia idea.
+- **Netto a operazione:** BTC, ETH e SOL +0,36%; sette monete grandi mai usate per allenarlo +0,16%; 39 blocchi di monete piccole −0,02% senza stop e −0,04% con lo stop.
+- **L'ultima prova è bocciata,** quindi per le regole scritte prima non si propone un bot nel Lab. Provarlo in paper solo su BTC, ETH e SOL sarebbe un'eccezione, da decidere con l'utente.
+- **Lo stop non aiuta:** la strategia compra i cali, e lo stop chiude prima del rimbalzo. Senza, la perdita peggiore su BTC, ETH e SOL è del 30%.
+- **Il book aiuta:** a parità di giorni migliora il risultato in tutti e due i periodi.
 
 ## Cosa cambia rispetto alle ricerche di prima
 Finora si inventava una regola e la si provava. Qui si parte dalle informazioni: per ognuna si misura quanto anticipa il prezzo e per quanto tempo, e la si confronta con i costi. Il bot arriva dopo, e usa solo quello che serve.
@@ -96,13 +96,6 @@ Versione scelta sul 2022 – 2024 fra 32: previsione a 1 ora, segnale almeno 1,5
 - **Non è l'uscita a creare il guadagno:** le stesse previsioni spostate a caso nel tempo rendono 0,00% prima dei costi (60 prove, da −0,07% a +0,08%); quelle vere +0,50%.
 - **Niente dati dal futuro:** nascondendo tutto ciò che segue un istante, nessuna informazione cambia.
 
-## Limiti
-- La versione è la migliore di 32 e l'idea del secondo giro è nata guardando il primo. Le prove fuori dalla scelta la confermano, ma sulle altre monete il margine è piccolo.
-- **Entra nei momenti più agitati,** quando il book è vuoto e il prezzo vero può essere peggiore di quello delle candele. È il dubbio più grande, e si scioglie solo con prezzi e book dal vivo.
-- **Senza stop:** DOGE a fine ottobre 2022, short, −37%; il 10 ottobre 2025 tra −16% e −18%.
-- Le occasioni calano: su BTC, ETH e SOL 88 operazioni nel 2026 fino a novembre, contro 1.147 nel 2022.
-- I dati sono di Binance; i bot operano su Hyperliquid.
-
 ## Terzo giro: quattro controlli (regole scritte il 2026-12-29, prima di eseguirli)
 Confermati dall'utente. La strategia resta quella scelta: previsione a 1 ora, segnale 1,5 volte i costi, uscita quando la previsione cambia segno.
 
@@ -115,3 +108,49 @@ Confermati dall'utente. La strategia resta quella scelta: previsione a 1 ora, se
    Passa con t almeno 2, in utile a costi una volta e mezza, e almeno il 60% dei blocchi in utile.
 
 **Il bot con soldi finti si propone se passano i punti 1, 2 e 4.** Se manca solo il 4, la strategia vale al massimo per BTC, ETH e SOL, e va detto.
+
+### Risultati dei quattro controlli
+| Controllo | Esito |
+|---|---|
+| 1. Stop | passa appena |
+| 2. Costi veri | non passa sul campione previsto, passa su uno tre volte più grande |
+| 3. Book | passa, si adotta |
+| 4. Ultime monete | **non passa** |
+
+**1. Stop** (BTC, ETH e SOL 2022 – 2024, un terzo del capitale per moneta):
+
+| Stop | Netto a operazione | Guadagno totale | Discesa peggiore |
+|---|---:|---:|---:|
+| Nessuno | +0,35% | 202% | 17,9% |
+| 5% | +0,19% | 111% | 54,8% |
+| 10% | +0,31% | 178% | 30,3% |
+| 4 oscillazioni | +0,25% | 145% | 43,2% |
+| 6 oscillazioni | +0,30% | 171% | 26,7% |
+| 8 oscillazioni | +0,28% | 160% | 33,8% |
+| **12 oscillazioni (scelto)** | +0,33% | 187% | 16,8% |
+
+Con lo stop scelto, a costi una volta e mezza restano +0,18% su BTC, ETH e SOL nel 2025 – 2026 e +0,002% sulle sette monete. Per limitare le perdite serve una posizione più piccola, non uno stop più stretto.
+
+**2. Costi veri.** Prezzo pagato per 10.000 dollari 20 secondi dopo la candela, più 4,5 punti base di commissione, per lato. Limite 10,8; usati finora 7,2.
+- Campione previsto, 36 operazioni: 11,3 ± 2,5. Non passa.
+- Altre 72 operazioni, aggiunte dopo aver visto il primo risultato: 6,9 ± 1,1. Insieme, 105 operazioni diverse: 8,2 ± 1,1, sotto il limite.
+- Hyperliquid e Binance si muovono insieme anche nel 5% di ore più agitate: la distanza cambia di 1,2 – 1,3 punti base. Per 10.000 dollari il book di Hyperliquid costava in quel momento, calmo, da 0,2 a 0,9 punti base.
+
+**3. Book** (stessi giorni, modelli allenati dal 2023): guadagno totale 38,5% contro 33,3% nel 2024, 39,2% contro 18,6% nel 2025 – 2026. Il primo confronto dava due modelli identici perché le tabelle erano state create prima dei dati del
+book: rifatte. Il modello allenato dal 2021 senza book fa ancora meglio nel 2024 (53,8%) e uguale dopo (38,9%). Unire le due cose non è stato provato.
+
+**4. Ultime monete.** 39 blocchi moneta-anno invece di 40: per il 2023 solo 7 monete avevano tutti i dati.
+
+| | Operazioni | Vinte | Netto | Costi una volta e mezza | t | Blocchi in utile |
+|---|---:|---:|---:|---:|---:|---:|
+| Con lo stop (la versione in prova) | 12.301 | 50% | −0,04% | −0,13% | −0,98 | 17 su 39 |
+| Senza stop | 12.301 | 50% | −0,02% | −0,10% | −0,37 | 16 su 39 |
+
+Prima dei costi il guadagno cala con la dimensione della moneta: +0,50% su BTC, ETH e SOL, +0,33% sulle sette grandi, +0,14% sulle piccole. Il modello è stato allenato solo sulle prime tre.
+
+## Limiti
+- La versione è la migliore di 32 e l'idea del secondo giro è nata guardando il primo. Le prove fuori dalla scelta la confermano, ma sulle altre monete il margine è piccolo.
+- **Entra nei momenti più agitati.** I costi misurati sono su Binance; il book di Hyperliquid in quei momenti non è mai stato visto, e si può vedere solo dal vivo.
+- **Senza stop:** DOGE a fine ottobre 2022, short, −37%; il 10 ottobre 2025 tra −16% e −18%.
+- Le occasioni calano: su BTC, ETH e SOL 88 operazioni nel 2026 fino a novembre, contro 1.147 nel 2022.
+- I dati sono di Binance; i bot operano su Hyperliquid.

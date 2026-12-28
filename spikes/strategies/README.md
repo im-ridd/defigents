@@ -145,3 +145,4 @@ verdetto, `r22_rule.py` l'albero (`r22_tree.json`), `r22_open.py check | known |
 ## Ricerca 23: tutti i dati a breve termine
 Risultati in [docs/research/23-tutti-i-dati-a-breve.md](../../docs/research/23-tutti-i-dati-a-breve.md). Nell'ordine: `r23_fetch.py` (dati), `r23_table.py` (informazioni), `r23_measure.py` (passo 1), `r23_model.py fit | speak | bot`
 (con il Python di `output/r23/venv`, che ha LightGBM), `r23_second.py choose | prove`, e i controlli `r23_check.py`, `r23_doubt.py`, `r23_luck.py`.
+I quattro controlli finali: `r23_stop.py`, `r23_costs.py`, `r23_book.py`, `r23_last.py`. **Le monete di `r23_last.json` sono state usate il 2026-12-29: non sono più mai viste.**
