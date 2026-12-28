@@ -79,3 +79,9 @@ Chiesta dall'utente; regole in testa allo script, scritte prima dei risultati. N
 ## Confronti (dopo le prove)
 - `node src/combine.ts paper-binance paper-hyperliquid`: ogni candidata con le strategie che ci sono già.
 - `node src/tables.ts` e `node src/second-tables.ts`: le tabelle del documento, per anno e per fase di mercato.
+
+## Ricerca 14: canali (2026-12-28)
+Risultati in [docs/research/14-canali.md](../../docs/research/14-canali.md). Serve Python con numpy.
+- `python src/run_channels.py main`: BTC, ETH e SOL, la versione principale e le vicine; poi `likeness`, la correlazione.
+- `python src/run_channels.py coins` (circa due minuti) e `grid`: tutte le monete, tutte le combinazioni.
+- `python src/run_channels.py random` e `perfect`: i controlli, su prezzi a caso e su un canale finto.
