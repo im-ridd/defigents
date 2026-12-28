@@ -1,4 +1,4 @@
-"""Research 23, check 2: what 10,000 dollars at market really paid, twenty seconds after the candle, on 36 trades drawn at random. python src/r23_costs.py trades | gaps | book
+"""Research 23, check 2: what 10,000 dollars at market really paid, twenty seconds after the candle, on 36 trades drawn at random. python src/r23_costs.py trades [seed] [per coin] | gaps | book
 gaps: Hyperliquid's candles against Binance's in agitated hours. book: Hyperliquid's book now."""
 import io, sys, time, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -32,8 +32,9 @@ def ask(body):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'trades':
+        seed, each = (int(v) for v in (sys.argv[2:4] or (23, 12)))
         x = trades(MAJORS, '', None, FROM, TO)
-        x = pd.concat([x[x.coin == c].sample(12, random_state=23) for c in MAJORS]); jobs = []
+        x = pd.concat([x[x.coin == c].sample(each, random_state=seed) for c in MAJORS]); jobs = []
         for r in x.itertuples():
             o = np.load(OUT / 'table' / f'{r.coin}-bars.npy', mmap_mode='r')[:, 0]
             d = np.load(OUT / 'table' / f'{r.coin}.npz'); a = int(d['row'][np.searchsorted(d['t'], r.t)]) + 1; z = a + round(r.hours * 12)
@@ -42,7 +43,7 @@ if __name__ == '__main__':
             p, s = paid_price(j[0], j[2], j[3]); y = (*j, p, s, j[3] * (p / j[4] - 1) * 1e4)
             print(*j[:3], j[3], f'{y[-1]:+.1f} bp in {s:.0f} s', flush=True); return y
         with ThreadPoolExecutor(3) as pool: rows = list(pool.map(one, jobs))
-        q = pd.DataFrame(rows, columns=['coin', 'what', 't', 'way', 'used', 'paid', 'seconds', 'bp']); q.to_pickle(OUT / 'paid.pkl')
+        q = pd.DataFrame(rows, columns=['coin', 'what', 't', 'way', 'used', 'paid', 'seconds', 'bp']); q.to_pickle(OUT / f'paid-{seed}.pkl')
         print(q.groupby(['coin', 'what']).bp.agg(['size', 'mean', 'median', 'max']).round(2)); print('all', q.bp.mean().round(2), '+-', (q.bp.std() / len(q) ** .5).round(2))
     if sys.argv[1] == 'gaps':
         for c in MAJORS:

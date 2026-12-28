@@ -83,7 +83,8 @@ if __name__ == '__main__':
         d = np.load(OUT / 'said-1h-all-last.npz'); out = {n: [] for n in ('with the stop', 'without')}
         stop = json.loads((OUT / 'stop.json').read_text())
         for i, tag in enumerate(tags):
-            m = d['who'] == i; hope = np.nan_to_num(d['trees'][m] * d['sd'][m] * np.sqrt(12)); live = np.load(OUT / 'table' / f'{tag}.npz')['sd'] > 0
+            m = d['who'] == i; hope = np.nan_to_num(d['trees'][m] * d['sd'][m] * np.sqrt(12)); b = np.load(OUT / 'table' / f'{tag}-bars.npy'); row = np.load(OUT / 'table' / f'{tag}.npz')['row']
+            live = pd.Series(b[:, 1] > b[:, 2]).rolling(12).sum().to_numpy()[row] > 0     # a coin whose price has not moved for an hour is no longer traded
             for n, s in (('with the stop', stop), ('without', None)): out[n].append(bot_stop(tag, d['t'][m], hope * live, s, paid(tag[:-4]), 8.5e-4))
         for n, xs in out.items():
             x = pd.concat(xs, ignore_index=True); tell(n, x, EACH); v = x.gross - x.cost - x.fin

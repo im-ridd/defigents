@@ -25,6 +25,9 @@ def table(coins, kind):
     return [str(n) for n in names[use]], np.concatenate([p['t'] for p in parts]), np.concatenate([np.full(len(p['t']), i) for i, p in enumerate(parts)]), np.concatenate([pick(p) for p in parts]), np.concatenate([p['y'] for p in parts]), np.concatenate([p['sd'] for p in parts])
 
 
+def need_book(names, kind): assert kind != 'book' or any(n.startswith('book') for n in names), 'the tables were made without the book'
+
+
 class Ridge:
     """Inputs cut at four times their size; a penalty of one hundredth of the rows."""
     def __init__(self, X, y):
@@ -47,6 +50,7 @@ def fit(span, kind, others=()):
     """Every quarter from the past only, two days apart. The same models also speak about coins they never saw."""
     k, n = SPANS[span]
     names, t, who, X, y, sd = table(MAJORS, kind)
+    need_book(names, kind)
     z = np.clip(y[:, k] / (sd * np.sqrt(n)), -5, 5)
     ok = np.isfinite(z) & (t >= int(pd.Timestamp('2023-01-10' if kind in SHORT else '2021-01-01').value // 1_000_000))
     more = table(others, kind) if others else None
