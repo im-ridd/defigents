@@ -1,5 +1,12 @@
 import type { BacktestStrategy, BotStrategy, StrategyLimits } from '@defigents/api-contract';
-import { defaultSides, sideChoices, startModes, type RiskLevel, type StrategyDefinition } from '@defigents/strategies';
+import {
+  defaultSides,
+  sideChoices,
+  startModes,
+  strategyTitle,
+  type RiskLevel,
+  type StrategyDefinition,
+} from '@defigents/strategies';
 import { startContext, type CatalogEntry } from './strategy-catalog.ts';
 
 /** What a strategy of the catalog lets the user choose, for the backtests and the bots. */
@@ -7,7 +14,7 @@ export function strategyView(definition: StrategyDefinition): BacktestStrategy {
   return {
     id: definition.id,
     version: definition.version,
-    name: definition.name,
+    name: strategyTitle(definition),
     summary: definition.summary,
     timeframe: definition.timeframe,
     markets: definition.params.markets,

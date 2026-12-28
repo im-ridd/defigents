@@ -30,6 +30,7 @@ import {
   SIGNAL_VENUE,
   signalMarket,
   startRefusal,
+  strategyTitle,
   type BotParams,
   type StrategyDefinition,
   type Timeframe,
@@ -129,7 +130,7 @@ function startedText(
   live: LiveMandate | null,
 ): string {
   const what =
-    `${definition.name} v${String(definition.version)} on ${params.market} (${venue.name}), ` +
+    `${strategyTitle(definition)} v${String(definition.version)} on ${params.market} (${venue.name}), ` +
     `budget ${params.budget} USDC, risk ${params.risk}, sides ${params.sides}`;
   if (live === null) return `Started in paper: ${what}`;
   return `Started live: ${what}; ${mandateText(live.write)}`;
@@ -259,7 +260,7 @@ export class BotService {
               data: {
                 stage: 'started',
                 wallet: mandate.walletName,
-                strategy: definition.name,
+                strategy: strategyTitle(definition),
                 market: params.market,
                 reason: started,
               },

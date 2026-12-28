@@ -1,5 +1,5 @@
 import type { AssetId, DecimalString } from '@defigents/core';
-import { priceGapRefusal, type BotTrade } from '@defigents/strategies';
+import { priceGapRefusal, strategyTitle, type BotTrade } from '@defigents/strategies';
 import type { Mark } from '../market.ts';
 import type { BotEvent, BotEventKind } from './bot-store.ts';
 import type { RunningBot } from './running-bot.ts';
@@ -82,5 +82,5 @@ export function marketRefusal(
 /** The strategy and its version, as alerts name it. */
 export function strategyName(bot: Pick<RunningBot, 'compiled'>): string {
   const { definition } = bot.compiled;
-  return `${definition.name} v${String(definition.version)}`;
+  return `${strategyTitle(definition)} v${String(definition.version)}`;
 }

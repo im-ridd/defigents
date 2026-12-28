@@ -72,16 +72,17 @@ export function fundingTrialOf(trial: FundingTrialSummary, now: number = Date.no
   const started = trial.open + trial.closed > 0;
   const running = trial.status === 'running';
   const over = days >= FUNDING_DAYS;
+  const kind = trial.objective === 'points' ? 'cost' : 'gain';
   return {
     key: trial.id,
     href: fundingTrialHref(trial.id),
     group: trial.objective === 'points' ? 'points' : 'funding',
     name: FUNDING_NAME[trial.objective],
     guide: FUNDING_GUIDE[trial.objective],
-    setup: `Paper · ${formatAmount(trial.capital)} USDC on ${count(trial.venues.length, 'exchange')}`,
+    setup: `Paper · ${formatAmount(trial.capital)} USDC on ${count(trial.venues.length, 'exchange')} · pairs chosen once a day`,
     realFunds: false,
     verdict: fundingVerdict(trial, yearly, over),
-    result: started ? moneyResult(Number(trial.result), Number(trial.capital)) : null,
+    result: started ? moneyResult(Number(trial.result), Number(trial.capital), kind) : null,
     goals: running ? [{ label: 'days', done: Math.min(days, FUNDING_DAYS), of: FUNDING_DAYS }] : [],
     needsYou: running && over ? READY : null,
     answerAt: running && !over ? now + (FUNDING_DAYS - trialDays(trial)) * DAY : null,
@@ -133,7 +134,10 @@ export function ordersTrial(orders: OperatorFundingOrdersResponse, now: number =
     setup: 'Simulated every half hour',
     verdict: enough ? judged : { label: 'Too early', tone: 'neutral' },
     realFunds: false,
-    result: gain === null ? null : { value: gain, text: signedPercent(gain) || '0%', note: 'a year, if used' },
+    result:
+      gain === null
+        ? null
+        : { kind: 'comparison', value: gain, text: signedPercent(gain) || '0%', note: 'a year, if used' },
     needsYou: enough ? READY : null,
     answerAt: enough ? null : now + (1 - pairs / ORDER_PAIRS) * ORDER_DAYS * DAY,
     next: null,

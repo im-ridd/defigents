@@ -27,6 +27,7 @@ import type { Clock } from '@defigents/providers';
 import { Queue, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import { PostgresFollowedEvmStore } from './followed-evm-store.ts';
+import { heldFundingCoins } from './funding-trial-store.ts';
 import { watchJobRuns } from './job-status.ts';
 import {
   discoverFollowedChains,
@@ -238,19 +239,20 @@ export async function startSmartMoney(options: SmartMoneyOptions): Promise<() =>
     clock,
   };
   const save = (metrics: readonly MarketMetric[]): Promise<number> => recordMarketMetrics(db, metrics);
+  // The coins of Hyperliquid's newest reading (every 15 minutes).
+  const describedNow = async (): Promise<string[]> => {
+    const now = clock.now();
+    return describedCoins(
+      new FigureIndex(await marketFiguresBetween(db, new Date(now - COINS_FRESH_MS), new Date(now))),
+    );
+  };
   const market = {
     fast: { providers: options.market.fast, save, clock },
     hourly: {
       providers: options.market.hourly,
       candles: options.market.candles,
       save,
-      // The coins of Hyperliquid's newest reading (every 15 minutes).
-      coins: async () => {
-        const now = clock.now();
-        return describedCoins(
-          new FigureIndex(await marketFiguresBetween(db, new Date(now - COINS_FRESH_MS), new Date(now))),
-        );
-      },
+      coins: async () => [...new Set([...(await describedNow()), ...(await heldFundingCoins(db))])],
       clock,
     },
     signals: {
@@ -264,7 +266,7 @@ export async function startSmartMoney(options: SmartMoneyOptions): Promise<() =>
   const jobs = smartMoneySchedules({ discovery, lists, evm, market });
   const stopLiquidations = await startLiquidations({
     streams: options.market.liquidations,
-    coins: market.hourly.coins,
+    coins: describedNow,
     add: (figures) => addMarketMetrics(db, figures),
     clock,
   });

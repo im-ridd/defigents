@@ -67,7 +67,7 @@ describe('a basket of coins in the Lab', () => {
       verdict: { label: 'Too early' },
       result: { value: 12.5, text: '+$12.50', note: '+1.25% of $1,000' },
       needsYou: null,
-      setup: 'Paper · 1,000 USDC on Hyperliquid',
+      setup: 'Paper · 1,000 USDC on Hyperliquid · ranked every Monday',
     });
     expect(progressText(trial.goals)).toBe('5 of 26 weeks');
     expect(trial.soFar).toBe(

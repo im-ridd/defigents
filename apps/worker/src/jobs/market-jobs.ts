@@ -41,7 +41,7 @@ export interface MarketDependencies {
   /** Daily candles for the regime; absent in the jobs that do not read it. */
   readonly candles?: CandleProvider | undefined;
   readonly save: (metrics: readonly MarketMetric[]) => Promise<number>;
-  /** The coins Hyperliquid describes now, the scope of the venue-wide sources; absent: no scope. */
+  /** The coins Hyperliquid describes now and the ones held in a trial, the scope of the venue-wide sources; absent: no scope. */
   readonly coins?: (() => Promise<readonly string[]>) | undefined;
   readonly clock: Clock;
 }

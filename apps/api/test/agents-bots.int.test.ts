@@ -423,7 +423,7 @@ describe('bots in paper (Agents 4-6)', () => {
     const { id } = response.body as BotView;
     const { bot, events } = (await alice.client.get(`${bots()}/${id}`)).body as BotDetailResponse;
     expect(bot).toMatchObject({ venue: 'pacifica', mode: 'paper', price: '100', params: { market: 'SOL' } });
-    expect(events[0]?.message).toContain('Support & resistance v1 on SOL (Pacifica)');
+    expect(events[0]?.message).toContain('Breakout, nearest level v1 on SOL (Pacifica)');
     expectStatus(await alice.client.get(`${bots()}/${id}/chart`), 200);
     expect(venue.candleReads.at(-1)).toMatchObject({ market: 'venue:hyperliquid/perp:SOL' });
     const overview = (await alice.client.get(bots())).body as BotsResponse;

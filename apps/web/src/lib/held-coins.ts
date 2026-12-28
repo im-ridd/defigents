@@ -26,6 +26,8 @@ export interface HeldJudge {
 export interface HeldKind<T extends Held> extends Pick<Trial, 'group' | 'name' | 'guide' | 'question' | 'decision'> {
   readonly href: (id: string) => string;
   readonly judge: HeldJudge;
+  /** How often it decides: "daily candles". */
+  readonly pace: string;
   /** How it goes, in a sentence or two. */
   readonly soFar: (held: T, weeks: number) => string;
   /** When the first positions can open, for one that has none yet. */
@@ -110,7 +112,7 @@ export function heldTrialOf<T extends Held>(held: T, kind: HeldKind<T>, now: num
     group,
     name,
     guide,
-    setup: `Paper · ${formatAmount(held.capital)} USDC on Hyperliquid`,
+    setup: `Paper · ${formatAmount(held.capital)} USDC on Hyperliquid · ${kind.pace}`,
     verdict: verdictOf(held, kind, weeks),
     realFunds: false,
     result: held.tradingSince === null ? null : moneyResult(Number(held.result), Number(held.capital)),

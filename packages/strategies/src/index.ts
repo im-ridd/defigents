@@ -69,7 +69,7 @@ export {
   type SegmentReport,
 } from './backtest/run.ts';
 export { simulate, type BacktestTrade, type BarRecord, type SimulationResult } from './backtest/simulator.ts';
-export { catalogStrategy, STRATEGY_CATALOG } from './catalog/index.ts';
+export { catalogStrategy, STRATEGY_CATALOG, strategyTitle } from './catalog/index.ts';
 export {
   MIN_RUN_DAYS,
   nextStep,

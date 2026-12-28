@@ -121,6 +121,8 @@ passkey (un mandato nuovo, stessi parametri, prezzo di riferimento aggiornato).
   e tocca la protezione dei soldi veri.
 
 ### Catalogo e versioni
+- **Nota del 2026-12-28, nomi mostrati:** la definizione congelata tiene il suo nome; `strategyTitle` ne mostra uno più chiaro
+  in app e avvisi. `breakout` è «Breakout, 3-day high», `support-resistance` è «Breakout, nearest level».
 - `strategy_versions` (globale): stato (`draft`, `backtest`, `paper`, `live`, `published`, `retired`), parametri
   esposti con i limiti, sintesi dei risultati. Le definizioni stanno nel repository; la pagina operatore pubblica e
   ritira.

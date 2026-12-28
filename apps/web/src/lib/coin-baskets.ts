@@ -64,6 +64,7 @@ const BASKET_KIND: HeldKind<CoinBasketSummary> = {
   guide: BASKET_GUIDE,
   href: coinBasketHref,
   judge: BASKET_JUDGE,
+  pace: 'ranked every Monday',
   soFar: basketSoFar,
   first: firstOrders,
   next: ({ tradingSince }) => (tradingSince === null ? 'opens its first positions' : 'changes its coins'),

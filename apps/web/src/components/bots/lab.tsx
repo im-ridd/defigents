@@ -6,10 +6,11 @@ import { SectionShown } from '@/components/section-shown.ts';
 import { Alert, Button, Fold, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { coinBasketOf } from '@/lib/coin-baskets.ts';
-import { formatDay } from '@/lib/format.ts';
+import { formatDay, signedUsd } from '@/lib/format.ts';
 import { fundingTrialOf, ordersTrial } from '@/lib/funding-trials.ts';
 import { ichimokuOf } from '@/lib/ichimoku.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { tone } from '@/lib/pnl.ts';
 import { pointsPlanOf } from '@/lib/points-plans.ts';
 import { strategyTrial } from '@/lib/strategy-trials.ts';
 import { swapTrial } from '@/lib/swap-comparison.ts';
@@ -134,9 +135,20 @@ function ForYou({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element
 
 /** How many trials run, whether one needs the operator, and what comes next. */
 function Summary({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
-  const { running, realFunds, needsYou, next, answer } = labSummary(trials);
+  const { running, realFunds, money, needsYou, next, answer } = labSummary(trials);
   return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+      <div className="col-span-2 grid lg:col-span-1">
+        <Stat
+          label="Result so far"
+          value={money === null ? '—' : <span className={tone(money.value)}>{signedUsd(money.value)}</span>}
+          hint={
+            money === null
+              ? 'No trial traded yet'
+              : `Simulated money: ${String(money.inProfit)} in profit, ${String(money.inLoss)} in loss`
+          }
+        />
+      </div>
       <Stat
         label="Running"
         value={count(running, 'trial')}

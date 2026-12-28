@@ -15,6 +15,19 @@ export const STRATEGY_CATALOG: readonly StrategyDefinitionInput[] = [
   SUPPORT_RESISTANCE_V1,
 ];
 
+/**
+ * Clearer names than the ones some definitions were written with: from paper on a definition is frozen
+ * (ADR 0044), and its name with it. Both of these buy a break; what tells them apart is the level.
+ */
+const TITLES: ReadonlyMap<string, string> = new Map([
+  ['breakout', 'Breakout, 3-day high'],
+  ['support-resistance', 'Breakout, nearest level'],
+]);
+
+/** The name of a strategy as the user reads it. */
+export const strategyTitle = ({ id, name }: Pick<StrategyDefinitionInput, 'id' | 'name'>): string =>
+  TITLES.get(id) ?? name;
+
 /** A strategy of the catalog, compiled: the given version, or the latest. */
 export function catalogStrategy(id: string, version?: number): CompiledStrategy {
   const versions = STRATEGY_CATALOG.filter((s) => s.id === id && (version === undefined || s.version === version));

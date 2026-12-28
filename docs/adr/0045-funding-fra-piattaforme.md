@@ -94,3 +94,8 @@ costo dell'entrata.
 - Dopo circa quattro settimane di prova: si va avanti solo se il netto supera chiaramente un deposito di USDC.
 - Se cambiano le commissioni o finisce un programma di punti.
 - Prima di qualunque ordine vero: mandati per piattaforma, ordine composto, chiusura di emergenza di una gamba sola.
+
+## Nota del 2026-12-28: tassi delle monete tenute
+Si registravano solo i tassi delle 40 monete più scambiate: una coppia aperta su una moneta uscita dall'elenco (WLFI, dal 26
+dicembre) andava avanti con il tasso del momento e, finita la media dei 7 giorni, non si sarebbe più chiusa per la differenza
+calata. Ora ogni ora si registrano anche le monete tenute dalle prove e dai piani punti. Le regole non cambiano.

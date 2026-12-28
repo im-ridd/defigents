@@ -27,7 +27,7 @@ describe('a funding trial', () => {
     const early = fundingTrialOf(FUNDING, Date.parse(FUNDING.steppedAt ?? ''));
     expect(early).toMatchObject({ verdict: { label: 'Too early' }, missing: '18 more days.' });
     expect(early.soFar).toBe('+0.2% of the capital, +7.3% a year at this pace, with 2 pairs open and 1 closed.');
-    expect(early.result).toEqual({ value: 2, text: '+$2.00', note: '+0.2% of $1,000' });
+    expect(early.result).toEqual({ kind: 'gain', value: 2, text: '+$2.00', note: '+0.2% of $1,000' });
     expect(statusText(early)).toBe('Answer around Dec 29');
     const done = { ...FUNDING, steppedAt: '2026-12-29T00:00:00.000Z' };
     expect(fundingTrialOf({ ...done, result: '6' }).verdict.label).toBe('Beats a deposit');

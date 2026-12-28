@@ -10,7 +10,7 @@ import {
 } from '@defigents/db';
 import { telegramMember, type TelegramMember } from '@defigents/db/testing/telegram';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { PostgresCoinBasketStore, PostgresFundingTrialStore } from '../src/funding-trial-store.ts';
+import { heldFundingCoins, PostgresCoinBasketStore, PostgresFundingTrialStore } from '../src/funding-trial-store.ts';
 import { trialName, trialNews } from '../src/trial-news.ts';
 
 const START = Date.parse('2026-12-28T00:00:00Z');
@@ -47,6 +47,29 @@ beforeAll(async () => {
 afterAll(async () => {
   await handle.close();
   await owner.close();
+});
+
+describe('the coins held between exchanges', () => {
+  it('are those of the open trials and points plans, once each', async () => {
+    const store = new PostgresFundingTrialStore(handle.db);
+    const holding = (...coins: string[]) => ({
+      ...stepAt(1),
+      state: { book: { positions: coins.map((coin) => ({ coin })) } },
+    });
+    const ids = [await started({ objective: 'income' }), await started({ kind: 'points-plan' })];
+    await store.save(ids[0]!, holding('WLFI', 'VVV'));
+    await store.save(ids[1]!, holding('VVV', 'ZEC'));
+    // Its coins are read from Hyperliquid itself, and this one did not step yet.
+    await new PostgresCoinBasketStore(handle.db).save(await started({ kind: 'coin-basket' }), holding('DOGE'));
+    const fresh = await started({ objective: 'points' });
+    expect(new Set(await heldFundingCoins(handle.db))).toEqual(new Set(['WLFI', 'VVV', 'ZEC']));
+
+    for (const id of [...ids, fresh]) {
+      await stopFundingTrial(handle.db, id);
+      await store.save(id, { ...holding(), stopped: true });
+    }
+    expect(await heldFundingCoins(handle.db)).toEqual([]);
+  });
 });
 
 describe('what a step of a trial tells', () => {

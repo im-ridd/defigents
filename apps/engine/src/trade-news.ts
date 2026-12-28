@@ -20,7 +20,7 @@ import {
   type VenuePositionRecord,
 } from '@defigents/core';
 import { raiseAlert, schema, type Transaction } from '@defigents/db';
-import { catalogStrategy } from '@defigents/strategies';
+import { catalogStrategy, strategyTitle } from '@defigents/strategies';
 import { and, eq, gte, inArray, ne } from 'drizzle-orm';
 import { errorText, log } from './log.ts';
 import type { VenueScope, WalletRef } from './store.ts';
@@ -76,7 +76,7 @@ const venueName = (venue: string): string => TRADING_VENUES.find((v) => v.venue 
 
 function botTitle(strategy: string, version: number): string {
   try {
-    return `${catalogStrategy(strategy, version).definition.name} v${String(version)}`;
+    return `${strategyTitle(catalogStrategy(strategy, version).definition)} v${String(version)}`;
   } catch {
     return `${strategy} v${String(version)}`;
   }

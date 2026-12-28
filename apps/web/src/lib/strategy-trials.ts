@@ -27,22 +27,32 @@ const PLAIN: Readonly<Record<string, Pick<TrialGuide, 'what' | 'example'>>> = {
       'It buys at $100 and the price climbs to $130. When the trend turns it sells near $120: never at the top, but with most of the rise. If the price falls soon after it buys, the stop closes it with a small loss.',
   },
   breakout: {
-    what: 'Buys when the price goes above its highest of the last days, and sells short when it goes below its lowest.',
+    what: 'Buys when the price goes above its highest of the last 3 days, and sells short when it goes below its lowest.',
     example:
-      'In the last days BTC never closed above $100,000. Now it does, with the trend up: it buys, expecting the rise to go on. Most times the price comes back and the stop takes a small loss: a few large gains have to pay for them.',
+      'In the last 3 days BTC never went above $100,000. Now it does, with the trend up: it buys, expecting the rise to go on. Most times the price comes back and the stop takes a small loss: a few large gains have to pay for them.',
   },
   'support-resistance': {
-    what: 'Trades when the price breaks through a level where it turned around before.',
+    what: 'Buys a break too, but of a nearer level: the last one where the price turned around. It does not buy the support and sell the resistance.',
     example:
       'BTC stopped at $100,000 and turned back: that is a resistance. When it closes above it with the trend up, it buys. In the same way it sells short when a level that held the price from below gives way.',
   },
 };
 
+const UNITS: Readonly<Record<string, string>> = { m: 'minute', h: 'hour', d: 'day' };
+
+/** "1-hour candles", "daily candles". */
+export function candlesText(timeframe: string): string {
+  const [, amount, unit] = /^(\d+)([mhd])$/.exec(timeframe) ?? [];
+  const word = unit === undefined ? undefined : UNITS[unit];
+  if (amount === undefined || word === undefined) return `${timeframe} candles`;
+  return amount === '1' && unit === 'd' ? 'daily candles' : `${amount}-${word} candles`;
+}
+
 function guideOf({ id, summary, timeframe }: OperatorStrategy): TrialGuide {
   const plain = PLAIN[id];
   return {
     what: plain?.what ?? summary,
-    how: `${summary} It decides on ${timeframe} candles.`,
+    how: `${summary} It decides on ${candlesText(timeframe)}.`,
     example: plain?.example ?? null,
   };
 }
@@ -199,12 +209,17 @@ export function strategyTrial(strategy: OperatorStrategy, bots: readonly BotView
     group: 'trading',
     name: strategy.name,
     guide: guideOf(strategy),
-    setup: [running && run.live ? 'Live' : STAGE_LABEL[strategy.stage], ...(running ? [run.markets.join(', ')] : [])]
+    setup: [
+      running && run.live ? 'Live' : STAGE_LABEL[strategy.stage],
+      running ? run.markets.join(', ') : '',
+      candlesText(strategy.timeframe),
+    ]
       .filter(Boolean)
       .join(' · '),
     realFunds: running && run.live,
     verdict: strategyVerdict(strategy, run, goals),
-    result: running ? moneyResult(run.result, run.budget) : null,
+    // With nothing traded there is no result, not a result of zero.
+    result: running && (run.trades > 0 || run.result !== 0) ? moneyResult(run.result, run.budget) : null,
     goals: running ? goals : [],
     needsYou,
     answerAt: wait === null ? null : now + wait * DAY,

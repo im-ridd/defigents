@@ -91,6 +91,7 @@ const ICHIMOKU_KIND: HeldKind<IchimokuSummary> = {
   guide: ICHIMOKU_GUIDE,
   href: ichimokuHref,
   judge: ICHIMOKU_JUDGE,
+  pace: 'daily candles',
   soFar: ichimokuSoFar,
   first: firstSignals,
   // Once it trades it looks at them every night: always the next step of the Lab, and never news.

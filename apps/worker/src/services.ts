@@ -1181,9 +1181,9 @@ function archAdapters(ctx: BuildContext) {
 
 /**
  * Public market context without a key (ADR 0034), read every hour; the venue-wide lists (SM-2h) kept
- * to the coins Hyperliquid describes.
+ * to the coins Hyperliquid describes and to the ones held in a trial.
  */
-function marketSources(ctx: BuildContext, perps: PerpVenues): MarketMetricsProvider[] {
+function marketSources(ctx: BuildContext, perps: PerpVenues, hyperliquid: PerpQuoteProvider): MarketMetricsProvider[] {
   return [
     new BinanceFutures({ http: ctx.http('binance-futures') }),
     new BybitAccountRatio({ http: ctx.http('bybit') }),
@@ -1201,6 +1201,8 @@ function marketSources(ctx: BuildContext, perps: PerpVenues): MarketMetricsProvi
     new AsterFunding({ http: ctx.http('aster', { timeoutMs: 30_000 }) }),
     new DydxMarket({ http: ctx.http('dydx', { timeoutMs: 30_000 }), clock: ctx.clock }),
     new LighterFunding({ http: ctx.http('lighter'), clock: ctx.clock }),
+    // Its own reading has only the most traded coins: this one adds the coins held in a trial.
+    new PerpFunding(hyperliquid, ctx.clock),
     new PerpFunding(perps.pacifica, ctx.clock),
     new PerpFunding(perps.extended, ctx.clock),
     new PerpFunding(perps.arch, ctx.clock),
@@ -1661,7 +1663,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     venueCalls: [new PacificaDeposits(), ...imperial.venueCalls],
     market: {
       fast: [hyperliquidMarket],
-      hourly: marketSources(ctx, perps),
+      hourly: marketSources(ctx, perps, hyperliquidPerps),
       candles: binance,
       liquidations: liquidationStreams(ctx),
     },

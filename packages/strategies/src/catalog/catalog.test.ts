@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseBotParams } from '../definition/params.ts';
 import { InvalidStrategyError } from '../errors.ts';
 import { compileStrategy } from '../strategy/compile.ts';
-import { catalogStrategy, STRATEGY_CATALOG } from './index.ts';
+import { catalogStrategy, STRATEGY_CATALOG, strategyTitle } from './index.ts';
 
 describe('the strategy catalog', () => {
   it('holds definitions that compile, each id and version once', () => {
@@ -23,6 +23,16 @@ describe('the strategy catalog', () => {
     expect(levels.definition).toMatchObject({ version: 1, timeframe: '1h', paperOnly: true });
     // Twelve turning points of 41 candles each, and one candle more.
     expect(levels.warmupBars).toBe(493);
+  });
+
+  it('shows a clearer name than a frozen definition was written with', () => {
+    const { definition } = catalogStrategy('support-resistance');
+    expect(definition.name).toBe('Support & resistance');
+    expect(STRATEGY_CATALOG.map(strategyTitle)).toEqual([
+      'Trend following',
+      'Breakout, 3-day high',
+      'Breakout, nearest level',
+    ]);
   });
 
   it('says which strategies may not trade real money yet', () => {

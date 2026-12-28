@@ -1,6 +1,6 @@
 import type { BotView, OperatorStrategy } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { backtestPace, evidenceNote, strategyTrial } from './strategy-trials.ts';
+import { backtestPace, candlesText, evidenceNote, strategyTrial } from './strategy-trials.ts';
 import { progressShare, progressText, statusText } from './trials.ts';
 
 const NOW = Date.parse('2026-12-26T12:00:00.000Z');
@@ -74,6 +74,21 @@ const BOT: BotView = {
 };
 
 describe('a strategy under test', () => {
+  it('says how long its candles are', () => {
+    expect(['1h', '15m', '4h', '1d', '1w'].map(candlesText)).toEqual([
+      '1-hour candles',
+      '15-minute candles',
+      '4-hour candles',
+      'daily candles',
+      '1w candles',
+    ]);
+  });
+
+  it('has no result before it trades, and one as soon as a position is open', () => {
+    expect(strategyTrial(STRATEGY, [{ ...BOT, trades: 0, result: '0' }], NOW).result).toBeNull();
+    expect(strategyTrial(STRATEGY, [{ ...BOT, trades: 0, result: '1.5' }], NOW).result?.text).toBe('+$1.50');
+  });
+
   it('counts only the bots that run it now, and says how long it takes', () => {
     const stopped: BotView = {
       ...BOT,
@@ -84,9 +99,9 @@ describe('a strategy under test', () => {
     };
     const other: BotView = { ...BOT, strategy: 'trend-following', result: '500' };
     const trial = strategyTrial(STRATEGY, [BOT, stopped, other], NOW);
-    expect(trial.setup).toBe('Paper · BTC');
+    expect(trial.setup).toBe('Paper · BTC · 1-hour candles');
     expect(trial.verdict.label).toBe('Too early');
-    expect(trial.result).toEqual({ value: 4, text: '+$4.00', note: '+0.4% of $1,000' });
+    expect(trial.result).toEqual({ kind: 'gain', value: 4, text: '+$4.00', note: '+0.4% of $1,000' });
     expect(progressText(trial.goals)).toBe('3 of 30 days · 1 of 10 trades');
     expect(progressShare(trial.goals)).toBeCloseTo(0.1);
     expect(trial.soFar).toBe(
@@ -118,8 +133,8 @@ describe('a strategy under test', () => {
       result: '-1.6',
     };
     const trial = strategyTrial({ ...STRATEGY, stage: 'live' }, [BOT, live], NOW);
-    expect(trial.setup).toBe('Live · ETH');
-    expect(trial.result).toEqual({ value: -1.6, text: '−$1.60', note: '−1% of $160' });
+    expect(trial.setup).toBe('Live · ETH · 1-hour candles');
+    expect(trial.result).toEqual({ kind: 'gain', value: -1.6, text: '−$1.60', note: '−1% of $160' });
     expect(trial.realFunds).toBe(true);
     expect(trial.soFar).toContain('with real funds');
     // No backtest on that market: no guess of the time.
@@ -137,7 +152,7 @@ describe('a strategy under test', () => {
 
   it('says when nothing runs, and what is wrong', () => {
     expect(strategyTrial(STRATEGY, [], NOW)).toMatchObject({
-      setup: 'Paper',
+      setup: 'Paper · 1-hour candles',
       verdict: { label: 'No bot running' },
       result: null,
       goals: [],
@@ -168,8 +183,8 @@ describe('a strategy under test', () => {
 
   it('is told in plain words, or with its own summary', () => {
     expect(strategyTrial(STRATEGY, [], NOW).guide).toMatchObject({
-      what: expect.stringContaining('highest of the last days') as string,
-      how: 'Buys new highs. It decides on 1h candles.',
+      what: expect.stringContaining('highest of the last 3 days') as string,
+      how: 'Buys new highs. It decides on 1-hour candles.',
     });
     expect(strategyTrial({ ...STRATEGY, id: 'new-one' }, [], NOW).guide).toMatchObject({
       what: 'Buys new highs.',

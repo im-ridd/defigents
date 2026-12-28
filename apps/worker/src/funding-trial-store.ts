@@ -19,6 +19,7 @@ import {
   type FundingAverage,
   type FundingTrialState,
   type FundingVenue,
+  type HeldPairsState,
   type IchimokuState,
   type LimitOutcome,
   type SavedPointsPlan,
@@ -49,6 +50,16 @@ const openRow = <State>(row: FundingTrialRow): OpenRow<State> => ({
   // Written only by this worker, through `save`.
   state: row.state as State | null,
 });
+
+/**
+ * The coins of the pairs open now, in the trials and in the points plans: their funding goes on being
+ * recorded when they are no longer among the most traded, or nobody would know when to close them.
+ */
+export async function heldFundingCoins(db: Database): Promise<string[]> {
+  const rows = [...(await openFundingTrials(db)), ...(await openPointsPlans(db))];
+  const held = rows.flatMap((row) => openRow<HeldPairsState>(row).state?.book.positions ?? []);
+  return [...new Set(held.map((p) => p.coin))];
+}
 
 /** FundingTrialStore on Postgres: the `funding_trials` tables and the `funding` series of the venues. */
 export class PostgresFundingTrialStore implements FundingTrialStore {

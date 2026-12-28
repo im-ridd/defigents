@@ -210,8 +210,8 @@ function planResult(plan: PointsPlanSummary): Trial['result'] {
   if (madeBy(plan) === 0) return null;
   const spent = Number(plan.spent);
   const amount = formatUsd(String(Math.abs(spent)));
-  if (spent <= 0) return { value: -spent, text: `+${amount}`, note: 'ahead so far' };
-  return { value: -spent, text: `−${amount}`, note: `spent of ${formatPrice(plan.maxCost)} at most` };
+  if (spent <= 0) return { kind: 'cost', value: -spent, text: `+${amount}`, note: 'ahead so far' };
+  return { kind: 'cost', value: -spent, text: `−${amount}`, note: `spent of ${formatPrice(plan.maxCost)} at most` };
 }
 
 /** Where the opposite positions go. */

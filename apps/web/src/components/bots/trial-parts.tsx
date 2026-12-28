@@ -2,7 +2,16 @@ import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
 import { tone } from '@/lib/pnl.ts';
-import { LAB_HREF, progressShare, progressText, statusText, type Goal, type Trial } from '@/lib/trials.ts';
+import {
+  LAB_HREF,
+  progressShare,
+  progressText,
+  resultLabel,
+  resultSign,
+  statusText,
+  type Goal,
+  type Trial,
+} from '@/lib/trials.ts';
 
 function ProgressBar({ share }: Readonly<{ share: number }>): JSX.Element {
   return (
@@ -12,11 +21,18 @@ function ProgressBar({ share }: Readonly<{ share: number }>): JSX.Element {
   );
 }
 
-function Result({ trial: { result } }: Readonly<{ trial: Trial }>): JSX.Element | null {
-  if (result === null) return null;
+/** What it made, and first what kind of figure that is: red and green are only for money made or lost. */
+function Result({ trial }: Readonly<{ trial: Trial }>): JSX.Element | null {
+  const { result } = trial;
+  const label = resultLabel(trial);
+  if (label === null) return null;
+  if (result === null) return <span className="shrink-0 text-right text-xs text-zinc-500">{label}</span>;
+  const sign = resultSign(result);
+  const colour = sign === null ? 'text-zinc-200' : tone(sign);
   return (
     <span className="shrink-0 text-right">
-      <span className={cn('block text-lg font-semibold tabular-nums', tone(result.value))}>{result.text}</span>
+      <span className={cn('block text-xs font-medium', sign === null ? 'text-zinc-400' : colour)}>{label}</span>
+      <span className={cn('block text-lg font-semibold tabular-nums', colour)}>{result.text}</span>
       <span className="block text-xs text-zinc-500 tabular-nums">{result.note}</span>
     </span>
   );
@@ -46,7 +62,10 @@ function TrialCard({ trial }: Readonly<{ trial: Trial }>): JSX.Element {
       className="flex h-full flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900 sm:p-5"
     >
       <span className="flex items-start justify-between gap-3">
-        <span className="min-w-0 font-semibold text-zinc-100">{trial.name}</span>
+        <span className="min-w-0">
+          <span className="block font-semibold text-zinc-100">{trial.name}</span>
+          <span className="mt-0.5 block text-xs text-zinc-500">{trial.setup}</span>
+        </span>
         <Result trial={trial} />
       </span>
       <span className="text-sm text-zinc-400">{trial.guide.what}</span>

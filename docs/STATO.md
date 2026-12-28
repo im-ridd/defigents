@@ -108,7 +108,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
     rinnovo, pausa, ripresa e stop che chiude o lascia la posizione, avvisi. **Lab** (quarta scheda di Agents, solo operatore) con
     una pagina per ogni prova: a che punto è, bot, backtest; **scheda Bots** di Agents con catalogo, avvio e pagina di ogni bot.
   - **In prova, solo per l'operatore:** Trend following (4h, BTC ed ETH), Breakout e Support & resistance (1h, BTC, ETH e
-    SOL, solo in paper). Bot in paper accesi al 2026-12-23: uno per strategia, su BTC. Come seguirle:
+    SOL, solo in paper; dal 2026-12-28 si leggono **Breakout, 3-day high** e **Breakout, nearest level**, perché comprano
+    tutte e due una rottura). Bot in paper accesi al 2026-12-23: uno per strategia, su BTC. Come seguirle:
     [piano, "Le prove"](piani/fase-agents-4.md). Nessun bot live è mai partito: la prova con pochi fondi la decide
     l'utente (possibile dal 2026-12-30). Dal 2026-12-24 lo stop che segue il prezzo si muove in paper e nei backtest come nel
     live, solo a favore: **i backtest salvati prima vanno rifatti dal Lab**.
@@ -141,7 +142,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Riordino dell'app** ([piano](piani/riordino-app.md), confermato e finito il 2026-12-23): i soldi veri stanno in Overview,
   Wallets e Bots, le prove nel Lab. Gli indirizzi di prelievo stanno in Wallets e i bot si vedono anche sulla pagina del loro
   wallet; nel menu dell'account il registro è dentro Security e Telegram ha una pagina sua; Earn ha tre schede. **Lab più chiaro** (2026-12-25): riassunto in alto, tre gruppi per scopo, nomi e
-  spiegazioni semplici, giorno previsto di ogni risposta, un solo **New trial**.
+  spiegazioni semplici, giorno previsto di ogni risposta, un solo **New trial**. Dal 2026-12-28 ogni scheda dice se è in
+  guadagno, in perdita, un costo per i punti o solo un confronto, con la durata delle candele; in alto il totale dei soldi finti.
 
 ### Portfolio (home)
 - Valore totale con grafico (1D, 7D, 30D, 90D, 1Y, All); il passato è ricostruito dallo storico delle transazioni,

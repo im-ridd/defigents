@@ -30,7 +30,8 @@ export interface TrialGuide {
 }
 
 export interface TrialResult {
-  /** Its sign gives the colour. */
+  /** Money made or lost, what the points cost, or a comparison where no money moves: only the first is good or bad. */
+  readonly kind: 'gain' | 'cost' | 'comparison';
   readonly value: number;
   readonly text: string;
   /** What it is measured on: "+0.32% of $1,000", "a year". */
@@ -43,11 +44,11 @@ export interface Trial {
   readonly group: TrialGroup;
   readonly name: string;
   readonly guide: TrialGuide;
-  /** Where it runs: "Paper · BTC". */
+  /** Where it runs and how often it decides: "Paper · BTC · 1-hour candles". */
   readonly setup: string;
   readonly realFunds: boolean;
   readonly verdict: Pick<EventLook, 'label' | 'tone'>;
-  /** Null before there is one. */
+  /** Null before there is one: nothing was traded yet, or nothing ever is. */
   readonly result: TrialResult | null;
   /** Empty when nothing runs. */
   readonly goals: readonly Goal[];
@@ -89,11 +90,37 @@ export function roughTime(days: number): string {
 }
 
 /** What was made in dollars, next to its share of the money it uses. */
-export const moneyResult = (value: number, capital: number): TrialResult => ({
+export const moneyResult = (value: number, capital: number, kind: TrialResult['kind'] = 'gain'): TrialResult => ({
+  kind,
   value,
   text: signedUsd(value),
   note: `${signedPercent(percentOf(value, capital)) || '0%'} of ${formatPrice(String(capital))}`,
 });
+
+/** Under half a cent there is nothing to tell. */
+const EVEN = 0.005;
+
+const signOf = (value: number): -1 | 0 | 1 => {
+  if (Math.abs(value) < EVEN) return 0;
+  return value > 0 ? 1 : -1;
+};
+
+const GAIN_LABEL = { '-1': 'In loss', '0': 'Even', '1': 'In profit' } as const;
+
+/** What its figure is, in a word or two; null for a trial that does not run and never made one. */
+export function resultLabel({ result, group, goals }: Pick<Trial, 'result' | 'group' | 'goals'>): string | null {
+  if (result === null) {
+    if (group === 'swaps') return 'Quotes only';
+    return goals.length === 0 ? null : 'No trades yet';
+  }
+  if (result.kind === 'comparison') return 'Comparison';
+  const sign = signOf(result.value);
+  if (result.kind === 'gain') return GAIN_LABEL[sign];
+  return sign < 0 ? 'Cost so far' : 'No cost so far';
+}
+
+/** Its sign, for the colour: null when it is neither good nor bad. */
+export const resultSign = ({ kind, value }: TrialResult): number | null => (kind === 'gain' ? signOf(value) : null);
 
 /** The list of the trials: a tab of Agents, for the operator only. */
 export const LAB_HREF = '/agents?tab=lab';
@@ -117,9 +144,18 @@ export const trialsOf = (trials: readonly Trial[], group: TrialGroup): Trial[] =
     .filter((t) => t.group === group && !t.finished)
     .toSorted((a, b) => Number(b.needsYou !== null) - Number(a.needsYou !== null) || byAnswer(a, b));
 
+/** What the trials that try to earn made together, with simulated money. */
+export interface LabMoney {
+  readonly value: number;
+  readonly inProfit: number;
+  readonly inLoss: number;
+}
+
 export interface LabSummary {
   readonly running: number;
   readonly realFunds: number;
+  /** Null before one of them traded. */
+  readonly money: LabMoney | null;
   readonly needsYou: readonly Trial[];
   /** The first thing one of them does by itself. */
   readonly next: { readonly at: number; readonly text: string } | null;
@@ -130,6 +166,19 @@ export interface LabSummary {
 const soonest = <T extends { readonly at: number }>(dates: readonly T[]): T | null =>
   dates.toSorted((a, b) => a.at - b.at)[0] ?? null;
 
+/** The points' costs, the comparisons and the real funds are another matter. */
+function moneyOf(trials: readonly Trial[]): LabMoney | null {
+  const gains = trials.flatMap(({ result, realFunds }) =>
+    result?.kind === 'gain' && !realFunds ? [result.value] : [],
+  );
+  if (gains.length === 0) return null;
+  return {
+    value: gains.reduce((sum, v) => sum + v, 0),
+    inProfit: gains.filter((v) => signOf(v) > 0).length,
+    inLoss: gains.filter((v) => signOf(v) < 0).length,
+  };
+}
+
 /** What to know of all the trials at a glance. */
 export function labSummary(trials: readonly Trial[], now: number = Date.now()): LabSummary {
   const active = trials.filter((t) => !t.finished);
@@ -137,6 +186,7 @@ export function labSummary(trials: readonly Trial[], now: number = Date.now()): 
   return {
     running: running.length,
     realFunds: running.filter((t) => t.realFunds).length,
+    money: moneyOf(active),
     needsYou: active.filter((t) => t.needsYou !== null),
     next: soonest(
       active.flatMap(({ name, next }) =>
