@@ -25,6 +25,10 @@ export interface Method {
   trailing?: { after: number; width: number };
   /** From this gain, in times the risk, the stop is at the entry. */
   even?: number;
+  /** Research 21: everything closed at this many times the risk; `only` leaves no other way out but the stop. */
+  goal?: { times: number; only: boolean };
+  /** Research 21: enter only if the next turning point ahead is at least this many times the risk away. */
+  room?: number;
 }
 export interface Outcome {
   gross: Float64Array;
@@ -40,7 +44,27 @@ export const FIRST_DAY = Math.floor(Date.UTC(2010, 0, 1) / 86_400_000);
 export const DAYS = Math.floor(Date.UTC(2027, 0, 1) / 86_400_000) - FIRST_DAY;
 const [TRAIL, WAIT, MAKER] = [6, 12, 1.5e-4];
 
-export interface Ready { b: Bars; short: Short; open: Uint8Array; signals: Signals[] }
+export interface Ready { b: Bars; short: Short; open: Uint8Array; signals: Signals[]; ahead: { up: Float64Array; down: Float64Array } }
+/** Room to the nearest of the last turning points above and below each close, known only `strength` candles later; endless when there is none. */
+function room(b: Bars, strength = 40, keep = 24): { up: Float64Array; down: Float64Array } {
+  const [up, down] = [new Float64Array(b.n).fill(Infinity), new Float64Array(b.n).fill(Infinity)];
+  const [tops, lows]: [number[], number[]] = [[], []];
+  for (let i = 0; i < b.n; i++) {
+    const at = i - strength;
+    if (at >= strength) {
+      let [isTop, isLow] = [true, true];
+      for (let k = at - strength; k <= i && (isTop || isLow); k++) {
+        if (b.h[k]! > b.h[at]!) isTop = false;
+        if (b.l[k]! < b.l[at]!) isLow = false;
+      }
+      if (isTop && tops.push(b.h[at]!) > keep) tops.shift();
+      if (isLow && lows.push(b.l[at]!) > keep) lows.shift();
+    }
+    for (const x of tops) if (x > b.c[i]!) up[i] = Math.min(up[i]!, x - b.c[i]!);
+    for (const x of lows) if (x < b.c[i]!) down[i] = Math.min(down[i]!, b.c[i]! - x);
+  }
+  return { up, down };
+}
 export function ready(tag: string, limit = 1): Ready {
   const b = load(tag, '1h');
   const raw = new Float64Array(new Uint8Array(readFileSync(new URL(`../output/r18/bars/${tag}-fast.f64`, import.meta.url))).buffer);
@@ -49,12 +73,12 @@ export function ready(tag: string, limit = 1): Ready {
   const from = new Int32Array(b.n + 1).fill(n);
   for (let i = n - 1; i >= 0; i--) from[raw[i * 5]!] = i;
   const rules = new Rules(b);
-  return { b, open: gate(b, limit), signals: BOTS.map((bot) => rules.signals(bot.family, bot.p)), short: { from, size: tag.startsWith('coin') ? 15 : 5, o: column(1), h: column(2), l: column(3), c: column(4) } };
+  return { b, ahead: room(b), open: gate(b, limit), signals: BOTS.map((bot) => rules.signals(bot.family, bot.p)), short: { from, size: tag.startsWith('coin') ? 15 : 5, o: column(1), h: column(2), l: column(3), c: column(4) } };
 }
 
 interface Pending { side: number; signal: number; atr: number; until: number; best: number; back: number; armed: boolean; enter: boolean }
 
-export function run({ b, short: s, open, signals }: Ready, bot: number, m: Method): Outcome {
+export function run({ b, short: s, open, signals, ahead }: Ready, bot: number, m: Method): Outcome {
   const { long, short, leaveLong, leaveShort } = signals[bot]!;
   const out: Outcome = { gross: new Float64Array(DAYS), cost: new Float64Array(DAYS), paid: new Float64Array(DAYS), trades: [] };
   const maker = Math.min(MAKER, b.cost);
@@ -78,7 +102,8 @@ export function run({ b, short: s, open, signals }: Ready, bot: number, m: Metho
     [side, mark, entry, risk, opened, best, sofar] = [way, price, price, distance, j, 0, 0];
     units = (part * Math.min(3, (0.01 * base) / distance)) / base;
     level = base - way * distance;
-    target = m.partial ? price + way * m.partial.target * distance : 0;
+    const times = m.goal?.times ?? m.partial?.target;
+    target = times === undefined ? 0 : price + way * times * distance;
     pay(units * price, b.cost * rate);
   };
   const leaveAt = (price: number, j: number, rate: number) => {
@@ -92,7 +117,7 @@ export function run({ b, short: s, open, signals }: Ready, bot: number, m: Metho
 
   /** The stop for the hour that starts, from what was known at the last close. */
   const trail = (atr: number) => {
-    if (best === 0) return;
+    if (best === 0 || m.goal?.only) return;
     const gain = (side * (best - entry)) / risk;
     const width = m.trailing && gain >= m.trailing.after ? m.trailing.width : TRAIL;
     level = better(level, best - side * width * atr);
@@ -103,6 +128,7 @@ export function run({ b, short: s, open, signals }: Ready, bot: number, m: Metho
     const [top, low] = side > 0 ? [s.h[k]!, s.l[k]!] : [s.l[k]!, s.h[k]!];
     if (beyond(level, low, side)) return leaveAt(side > 0 ? Math.min(s.o[k]!, level) : Math.max(s.o[k]!, level), j, 1.5);
     if (target !== 0 && beyond(top, target * (1 + side * 1e-4), side)) {
+      if (m.goal) return leaveAt(target, j, maker / b.cost);
       look(target);
       pay(m.partial!.part * units * target, maker);
       units *= 1 - m.partial!.part;
@@ -184,7 +210,7 @@ export function run({ b, short: s, open, signals }: Ready, bot: number, m: Metho
       sofar -= units * b.c[j]! * rate;
     }
     const [up, down] = [long[j] === 1 && b.way[j]! > 0, short[j] === 1 && b.way[j]! < 0];
-    leave = (side > 0 && (leaveLong[j] === 1 || down)) || (side < 0 && (leaveShort[j] === 1 || up));
+    leave = !m.goal?.only && ((side > 0 && (leaveLong[j] === 1 || down)) || (side < 0 && (leaveShort[j] === 1 || up)));
     want = open[j] === 1 && b.atr[j]! > 0 ? decide(j) : 0;
   }
   return out;
@@ -192,6 +218,8 @@ export function run({ b, short: s, open, signals }: Ready, bot: number, m: Metho
   function decide(j: number): number {
     const up = long[j] === 1 && b.way[j]! > 0;
     const down = short[j] === 1 && b.way[j]! < 0;
-    return up && side <= 0 ? 1 : down && side >= 0 ? -1 : 0;
+    const way = up && side <= 0 ? 1 : down && side >= 0 ? -1 : 0;
+    if (way !== 0 && m.room !== undefined && (way > 0 ? ahead.up[j]! : ahead.down[j]!) < m.room * wide * b.atr[j]!) return 0;
+    return way;
   }
 }

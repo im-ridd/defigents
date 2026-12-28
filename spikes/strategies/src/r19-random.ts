@@ -16,7 +16,8 @@ for (const seed of process.argv[2]!.split(','))
     }));
   }
 all.forEach((v, i) => {
-  const x = kept[i]!;
+  // The two bots trade the same made-up history: together they count once.
+  const x = kept[i]!.flatMap((y, k, l) => (k % 2 === 0 ? [(y + l[k + 1]!) / 2] : []));
   const mean = x.reduce((s, y) => s + y, 0) / x.length;
   const se = Math.sqrt(x.reduce((s, y) => s + (y - mean) ** 2, 0) / (x.length - 1) / x.length);
   console.log(`${v.label.padEnd(34)} trades ${days[i]!.reduce((s, y) => s + y, 0)} gross per trade ${mean.toFixed(3)} (${(mean / se).toFixed(1)} errors)`);

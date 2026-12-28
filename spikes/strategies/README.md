@@ -133,3 +133,7 @@ Risultati in [docs/research/20-strategie-per-mercato-agitato.md](../../docs/rese
 - `python src/r20_fast.py`, `r19_bars.py majors` e `coins`, poi `node src/r20-fade.ts`: la scelta della regola B sui prezzi già usati.
 - `python src/r20_fetch.py list`, poi `0 3`, `1 3`, `2 3`: 1,3 GB di candele in `output/r20/unseen/`. **Usate il 2026-12-28: non sono più mai viste.**
 - `python src/r20_open.py known`, `random 1,2`, `scale 40 50`: controlli; `part <k> 3` e `verdict`: la verifica. `r20_after.py`: la regola B in soldi.
+
+## Ricerca 21: rischio rendimento sopra 1 a 3
+Risultati in [docs/research/21-rischio-rendimento.md](../../docs/research/21-rischio-rendimento.md). Con le candele di `r19_bars.py`: `node src/r19-judge.ts "room of 3R" "goal at 3R" "stop or 3R"` e `node src/r21-fade.ts`
+(prima `python src/r20_fast.py`).

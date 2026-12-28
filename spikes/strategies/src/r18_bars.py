@@ -39,7 +39,7 @@ def toss(m, seed):
     raw = m.raw
     x = np.log(raw[:, 1:5] / np.r_[raw[0, 1], raw[:-1, 4]][:, None])
     x = np.where((np.random.default_rng(seed).random(len(raw)) < .5)[:, None], x, -x[:, [0, 2, 1, 3]])
-    x = x - .5 * x[:, 3].var()
+    x = x - np.log(np.cosh(x[:, 3]))[:, None]      # each candle worth nothing on average: one shift for all left a drift in calm and in wild times
     base = np.r_[0., np.cumsum(x[:, 3])[:-1]]
     return Market(m.name, np.column_stack([raw[:, 0], 100 * np.exp(x + base[:, None]), raw[:, 5:]]), m.base, m.crypto, m.funding)
 
