@@ -1,11 +1,53 @@
 # Ricerca 16: rimbalzi dopo i movimenti bruschi (2026-12-28)
 
 ## In breve
-**Bocciata.** Comprare dopo un crollo (o vendere dopo un'impennata) vicino a una media mobile, con l'RSI estremo, perde su tutti i timeframe
-provati, **anche senza commissioni**. Su BTC, ETH e SOL nessuna delle 52 versioni guadagna. Le medie mobili vicine non migliorano il risultato.
+**Nessuna versione supera le prove, ma l'idea dell'utente è giusta a metà.** Tre giri:
+1. **Regole scelte da me** (movimento oltre 2,5 volte il normale, RSI, media vicina): 52 versioni, tutte in perdita su BTC, ETH e SOL.
+2. **Regole scelte dai dati** (circa 37.500 versioni, con panico, supporti, timeframe lunghi, obiettivi piccoli): nel **panico estremo** su BTC, ETH e SOL
+   qualcosa resta. La migliore a 5 minuti rende +0,22% a operazione nel 2024–2026 (115 operazioni, 91% vinte), ma t 1,96 invece di 2,2: non passa per poco.
+3. **Conferma su altre 27 monete:** nessuna delle cinque regole passa; nel 2024–2026 sono tutte a zero o in perdita.
 
-**Esempio:** con 1.000 dollari a operazione, la versione a 1 ora avrebbe fatto 437 operazioni in sette anni, chiuse in media a −4,3 dollari
-l'una: circa −1.890 dollari in tutto. Senza costi sarebbero stati circa −1.270.
+**Dov'è il problema:** si vince nove volte su dieci, poco, e si perde di rado, moltissimo. Il 10 ottobre 2025, in un solo giorno, la regola a 5 minuti
+ha perso l'equivalente di 92 operazioni vinte. La leva peggiora proprio quel giorno.
+
+**Esempio** (regola a 5 minuti su BTC, ETH e SOL, 1.000 dollari a operazione, 2024 – 22 dicembre 2026): 115 operazioni, +248 dollari in tutto in tre anni; vincita media
+5 dollari, perdita media 31, la peggiore 157 (5 agosto 2024). Con leva 10 quell'operazione da sola azzera il margine.
+
+## Secondo e terzo giro: risultati
+**Scelta sul 2020–23, verifica sul 2024 – 22 dicembre 2026** (BTC, ETH e SOL, una posizione alla volta, costi veri):
+
+| Timeframe | Versioni | La migliore | Operazioni | Vinte | 2020–23 | 2024–26 | Costi doppi | Senza costi | t | Esito |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5m | 16.668 | panico oltre 6, RSI sotto 20, volume triplo, RSI a 4 ore basso, compra a mercato | 138 + 115 | 91% | +0,58% | **+0,22%** | +0,13% | +0,31% | 1,96 | non passa (serviva 2,2) |
+| 15m | 13.644 | RSI sotto 20 su un supporto, trend lungo in salita, ordine limite | 85 + 64 | 83% | +0,43% | 0,00% | −0,04% | +0,04% | −0,01 | non passa |
+| 1h | 7.188 | movimento oltre 4 vicino a una media, contro il movimento | 103 + 51 | 80% | +0,60% | −0,34% | −0,44% | −0,24% | −0,75 | non passa |
+
+(Vinte, costi doppi, senza costi e t sono della verifica.)
+
+- **Le 100 migliori della scelta**, nel 2024–26: ancora positive 73 a 5m, 73 a 15m, 23 a 1h. Su prezzi a caso, a 5m e 15m, ne restano da 13 a 48. A 5m e 15m c'è più del caso.
+- **Supporti, resistenze e medie:** in media le versioni che li chiedono fanno peggio di quelle che non li chiedono, in tutti e tre i timeframe (2024–26: a 15m −0,14%
+  con i supporti, −0,02% senza). **Conferma dei timeframe lunghi:** l'RSI a 4 ore basso aiuta a 5m e 15m, non a 1h; il trend a 50 giorni quasi per niente, e a 1h peggiora.
+- **Obiettivi piccoli:** a 1h, movimento oltre 2,5 con RSI estremo vicino a un supporto, obiettivo 10% e stop 200%: 82% di operazioni vinte su 948, ma −0,28% in media.
+  La vincita media è 0,72%, la perdita media 4,88%.
+
+**Le cinque regole fisse sulle altre 27 monete** (34 periodi, 2021 – novembre 2026):
+
+| Regola | Operazioni | Vinte | Tutto | Costi doppi | Senza costi | 2021–23 | 2024–26 | t | Senza il giorno peggiore |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 (5m) | 472 | 92% | +0,39% | +0,29% | +0,50% | +0,77% | −0,01% | 1,13 | +0,70% |
+| 2 (15m) | 182 | 86% | +0,27% | +0,23% | +0,31% | +0,51% | −0,04% | 0,85 | +0,41% |
+| 3 (1h) | 383 | 84% | +0,15% | +0,03% | +0,26% | +0,71% | −0,61% | 0,46 | +0,26% |
+| 4 (15m) | 349 | 74% | −0,95% | −1,00% | −0,90% | −0,15% | −1,88% | −0,88 | +0,13% |
+| 5 (15m) | 305 | 81% | +0,23% | +0,19% | +0,28% | +1,66% | −1,74% | 0,17 | +1,58% |
+
+- **Il giorno peggiore** delle regole 1, 2, 4 e 5 è il 10 ottobre 2025: i giorni così capitano, e toglierli dal conto non è lecito.
+- **Leva sulla regola 1:** operazioni che perdono almeno il 90% del margine. BTC, ETH e SOL (253 operazioni dal 2020): 0 a leva 5, 3 a leva 10. Altre monete (472):
+  6 a leva 3, 9 a leva 5, 13 a leva 10. Contano solo le chiusure: durante l'operazione può andare peggio.
+- **Limiti:** in quei minuti lo scarto di prezzo vero è più alto di quello usato; il funding è ignorato (posizioni di poche ore); il controllo «prezzi a caso»
+  trova una migliore con t fino a 5,8, quindi un t alto nella scelta non prova nulla.
+- Script: `r16_search.py`, `r16_confirm.py`, `r16_explain.py` in `spikes/strategies/src`.
+
+# Primo giro
 
 ## Risultati della versione principale
 BTC, ETH e SOL, 2020 – 2026-12-22. Guadagno medio per operazione, in percento del valore della posizione.
@@ -92,3 +134,45 @@ operazioni dello stesso giorno contano come una); positivo a costi doppi; positi
 Un'altra versione scelta dopo deve superare t 3,3 (52 prove). La zona delle medie serve solo se fa meglio di «lontano dalle medie».
 
 **Controlli:** su prezzi a caso il guadagno senza costi deve essere circa zero; su un prezzo finto che rimbalza davvero la regola deve guadagnare.
+
+## Secondo giro: i parametri li sceglie il computer (regole scritte prima dei risultati)
+**Obiezione dell'utente:** i parametri erano sbagliati; bisogna entrare dove la gente va in panico, accontentarsi di rimbalzi anche minimi e
+cercare conferme sui timeframe lunghi, con supporti e resistenze.
+
+**Cosa cambia:** panico misurato con volumi e posizioni chiuse a forza, livelli dei timeframe lunghi, obiettivi piccoli, ordini limite in attesa
+sotto il prezzo con le commissioni più basse, e soglie scelte dai dati invece che da me.
+
+**Tutte le combinazioni di** (BTC, ETH e SOL, candele da 5m, 15m e 1h):
+- **movimento** in 4 candele: qualunque, oltre 2,5, 4 o 6 volte il normale; **RSI(14):** qualunque, 30/70, 20/80 (almeno uno dei due è richiesto);
+- **panico:** nessuno; volume delle 4 candele almeno 3 volte la media dei 30 giorni; open interest sceso di almeno il 2% nelle 4 candele;
+- **zona** entro un quinto dell'escursione giornaliera: nessuna; supporto o resistenza (ultimi 12 punti di svolta a 4 ore e a 1 giorno, 10 candele per
+  lato, noti solo 10 candele dopo); medie mobili del primo giro;
+- **conferma lunga:** nessuna; nel verso della media a 50 giorni; RSI a 4 ore sotto 35 o sopra 65;
+- **verso:** entrambi, o solo acquisti dopo i crolli;
+- **entrata:** a mercato; ordine limite più in là di un quarto del movimento, valido 4 candele; dopo la prima candela di rimbalzo;
+- **obiettivo:** 10%, 25%, 50% o 100% del movimento; **stop:** 50%, 100% o 200%; tempo massimo 24 candele.
+  Il movimento è il maggiore fra quello delle 4 candele e la distanza dall'estremo delle ultime 24.
+
+**Costi:** mercato 6,5 o 8,5 punti base; ordini limite (entrata in attesa e obiettivo) 1,5. Un ordine limite vale solo se il prezzo lo supera di 2 punti base.
+
+**Scelta** solo sul 2020–2023: per ogni timeframe la combinazione con il t più alto, almeno 100 operazioni. **Verifica** una volta sola sul 2024 – 22 dicembre
+2026, con una posizione alla volta. Passa se: almeno 60 operazioni, guadagno medio positivo con t sopra 2,2, positivo a costi doppi e su almeno 2 monete su 3.
+Si guarda anche come vanno, tutte insieme, le 100 migliori della scelta. **Controllo:** la stessa ricerca su prezzi a caso, per sapere
+quanto è bella la migliore per pura fortuna.
+
+## Terzo giro: conferma su altre monete (regole scritte dopo il secondo giro e prima di aprire questi dati)
+Nel secondo giro nessuna delle tre scelte passa. Però le versioni di **panico estremo** (oltre 4–6 volte il normale, solo acquisti, obiettivo piccolo, stop
+largo) restano spesso positive anche nel 2024–2026. Averlo visto brucia BTC, ETH e SOL: servono altre monete.
+
+**Dati:** candele da 5 minuti delle altre monete che ogni anno erano fra le dieci più scambiate dell'anno prima (ricerca 15), 2021 – novembre 2026,
+comprese quelle crollate (LUNA). Ogni moneta conta solo nei suoi anni. Non sono serviti a scegliere nulla nel secondo giro.
+
+**Cinque regole, nessuna modifica possibile dopo** (tempo massimo 24 candele, obiettivo e stop in parti del movimento):
+1. 5m: movimento oltre 6, RSI sotto 20, volume triplo, RSI a 4 ore sotto 35, solo acquisti, a mercato, obiettivo 10%, stop 200%.
+2. 15m: RSI sotto 20, vicino a un supporto, sopra la media a 50 giorni, solo acquisti, ordine limite, obiettivo 10%, stop 200%.
+3. 1h: movimento oltre 4, vicino a una media, entrambi i versi, a mercato, obiettivo 10%, stop 100%.
+4. 15m: movimento oltre 4, RSI a 4 ore sotto 35, solo acquisti, ordine limite, obiettivo 25%, stop 200%. **Scelta da me dopo la verifica.**
+5. 15m: movimento oltre 6, solo acquisti, ordine limite, obiettivo 25%, stop 200%. **Scelta da me dopo la verifica.**
+
+**Per passare, tutte:** almeno 60 operazioni; media positiva con t sopra 2,33 (cinque prove); positiva a costi doppi; positiva sia nel 2021–23 sia nel
+2024–26; più di metà delle monete positive; ancora positiva togliendo il giorno migliore.

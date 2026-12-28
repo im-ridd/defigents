@@ -101,3 +101,5 @@ Risultati in [docs/research/15-strategie-su-piu-mercati.md](../../docs/research/
 ## Ricerca 16: rimbalzi dopo i movimenti bruschi (2026-12-28)
 Risultati in [docs/research/16-rimbalzi-dopo-movimenti-bruschi.md](../../docs/research/16-rimbalzi-dopo-movimenti-bruschi.md). Usa i dati della ricerca 15.
 - `python src/r16_bounce.py majors <timeframe>`, `top <timeframe>`, `check`, `check more`: lo studio, la conferma sulle altre monete, i controlli.
+- `python src/r16_search.py <5m|15m|1h>` (con `random <seme>`: prezzi a caso; seme da 900: con un rimbalzo vero): i parametri li scelgono i dati.
+- `python src/r16_confirm.py fetch`, poi `5m`, `15m`, `1h`: cinque regole fisse su altre 27 monete. `r16_explain.py`: giorni peggiori e leva.
