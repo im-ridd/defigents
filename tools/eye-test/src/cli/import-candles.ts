@@ -1,10 +1,10 @@
 import { join } from 'node:path';
-import { CandleStore } from '../data/candle-store.ts';
-import { folders, REPO } from '../data/paths.ts';
-import { researchFiles } from '../data/research-files.ts';
+import { CandleStore } from '../candle-store.ts';
+import { CANDLES, REPO } from '../paths.ts';
+import { researchFiles } from '../research-files.ts';
 
 /** Copies here the candles the researches left on this PC. Usage: node src/cli/import-candles.ts [folder] */
-const store = new CandleStore(folders().candles);
+const store = new CandleStore(CANDLES);
 const files = researchFiles(process.argv[2] ?? join(REPO, 'spikes', 'strategies', 'output'));
 for (const { series, load } of files) store.write(series.id, load());
 store.writeIndex(files.map((x) => x.series));

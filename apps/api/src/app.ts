@@ -102,6 +102,8 @@ import { StrategyResultsRepository } from './operator/strategy-results.ts';
 import { StrategyService } from './operator/strategy-service.ts';
 import { noDepositSwapAsker, type DepositSwapAsker } from './deposit-swaps/deposit-swap-quoter.ts';
 import { DepositSwapService } from './deposit-swaps/deposit-swap-service.ts';
+import { EyeTestRepository } from './eye-test/eye-test-repository.ts';
+import { EyeTestService } from './eye-test/eye-test-service.ts';
 import { SwapComparisonService } from './operator/swap-comparison-service.ts';
 import { OperatorRepository } from './operator/operator-repository.ts';
 import { operatorRoutes } from './routes/operator-routes.ts';
@@ -109,6 +111,7 @@ import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.t
 import { YieldsRepository } from './portfolio/yields-repository.ts';
 import { ProtocolsRepository } from './portfolio/protocols-repository.ts';
 import { depositSwapRoutes } from './routes/deposit-swap-routes.ts';
+import { eyeTestRoutes } from './routes/eye-test-routes.ts';
 import { earnRoutes } from './routes/earn-routes.ts';
 import { PortfolioRepository } from './portfolio/portfolio-repository.ts';
 import { PortfolioService } from './portfolio/portfolio-service.ts';
@@ -612,6 +615,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     logos: (ids) => portfolioRepository.assetMeta(ids),
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
   });
+  const eyeTest = new EyeTestService({
+    repository: new EyeTestRepository(deps.db),
+    isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
+  });
   registerSessionResolution(app, auth);
 
   await app.register(authRoutes({ auth, deviceLinks }, config.authRateLimitPerMinute), { prefix: '/api' });
@@ -636,6 +643,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { prefix: '/api' },
   );
   await app.register(depositSwapRoutes(depositSwaps), { prefix: '/api' });
+  await app.register(eyeTestRoutes(eyeTest), { prefix: '/api' });
   await app.register(earnRoutes(earn, positions, suggestions), { prefix: '/api' });
   await app.register(manualRoutes(manualEntries), { prefix: '/api' });
   await app.register(exchangeRoutes(exchangeAccounts), { prefix: '/api' });

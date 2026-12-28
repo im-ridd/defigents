@@ -65,5 +65,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0058](0058-trailing-della-piattaforma.md) | Trailing stop: lo tiene il DEX quando lo sa fare (Hyperliquid, Pacifica, Imperial), un ordine solo invece di tanti stop spostati; resta del motore per i bot e quando il DEX lo rifiuta o lo toglie | Accettato |
 | [0059](0059-ichimoku-su-molte-monete.md) | Ichimoku su molte monete, solo in paper: ogni notte le 30 più scambiate, si apre il primo giorno in cui valgono tutte le condizioni e si chiude oltre la Kijun, stop di sicurezza fisso; conto e letture in comune con Crowded coins | Accettato |
 | [0060](0060-arch-nell-app.md) | Arch nell'app: terzo indirizzo (Taproot) dalla stessa frase, il denaro esce solo verso lo stesso wallet o la rubrica dei prelievi, deposito dal ponte con indirizzo salvato e confrontato, ARCH procurato prima di versare; prima si prova a entrare e uscire, poi gli ordini, con la chiave rinnovata dal motore | Accettato |
+| [0061](0061-prova-dell-occhio.md) | Eye test nel Lab: decisioni su grafici del passato senza moneta né data, mazzi che non cambiano più, risposte solo aggiunte, cinque condizioni lette dopo l'ultima domanda | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

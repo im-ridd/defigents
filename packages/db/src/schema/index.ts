@@ -83,3 +83,4 @@ export {
   venueSignatures,
 } from './trading.ts';
 export { botEquity, botEvents, bots, botState, botTrades } from './bots.ts';
+export { eyeTestDecks, eyeTestEntries, eyeTestQuestions } from './eye-test.ts';

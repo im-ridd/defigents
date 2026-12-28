@@ -2,11 +2,11 @@
   "name": "defigents-eye-test",
   "private": true,
   "type": "module",
-  "description": "Blind test of trading decisions on hidden past charts. Outside the workspace, no dependencies.",
+  "description": "Prepares the decks of the Eye test (ADR 0061): finds the moments in the candles on this PC and packs them for the app. Outside the workspace.",
   "scripts": {
     "import": "node src/cli/import-candles.ts",
-    "build-decks": "node src/cli/build-decks.ts",
-    "start": "node --disable-warning=ExperimentalWarning src/cli/serve.ts",
+    "draw": "node src/cli/draw-decks.ts",
+    "pack": "node src/cli/pack-deck.ts",
     "test": "node --test \"test/*.test.ts\""
   }
 }

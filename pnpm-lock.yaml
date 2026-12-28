@@ -46,6 +46,9 @@ importers:
       '@defigents/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@defigents/eye-test':
+        specifier: workspace:*
+        version: link:../../packages/eye-test
       '@defigents/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
@@ -238,6 +241,9 @@ importers:
       '@defigents/api-contract':
         specifier: workspace:*
         version: link:../../packages/api-contract
+      '@defigents/eye-test':
+        specifier: workspace:*
+        version: link:../../packages/eye-test
       '@simplewebauthn/browser':
         specifier: 14.0.0
         version: 14.0.0
@@ -899,6 +905,34 @@ importers:
       '@defigents/providers':
         specifier: workspace:*
         version: link:../providers
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@defigents/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      eslint:
+        specifier: 10.15.0
+        version: 10.15.0(jiti@2.7.0)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/eye-test:
+    dependencies:
+      '@defigents/core':
+        specifier: workspace:*
+        version: link:../core
+      '@defigents/strategies':
+        specifier: workspace:*
+        version: link:../strategies
       zod:
         specifier: 4.6.7
         version: 4.6.7

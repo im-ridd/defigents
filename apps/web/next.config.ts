@@ -25,7 +25,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   ...(standalone ? { output: 'standalone', outputFileTracingRoot: resolve(process.cwd(), '../..') } : {}),
   poweredByHeader: false,
-  transpilePackages: ['@defigents/api-contract'],
+  transpilePackages: ['@defigents/api-contract', '@defigents/eye-test'],
   rewrites() {
     return Promise.resolve([{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]);
   },
