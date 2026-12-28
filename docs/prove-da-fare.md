@@ -50,7 +50,8 @@ Il conto è vuoto: serve un nuovo versamento, 20 USDC bastano. Ogni ordine che a
       Senza risposta TxFlow resta fermo.
 
 ## Controlli che fa Claude
-- [ ] Notte del **2026-12-28, 00:08 UTC**: primo giro vero di Ichimoku; lo stesso giorno, primi ordini di *Crowded coins*.
+- [x] Notte del **2026-12-28, 00:08 UTC**: primo giro vero di Ichimoku (uno short su TRUMP) e primi ordini di *Crowded coins*
+  (6 monete comprate e 6 vendute allo scoperto): tutto regolare.
 - [ ] **2027-01-02**: secondo giro di Smart Money e fine della raccolta dei preventivi di swap (15:20 UTC).
 - [ ] Verso il **2027-01-20**: prove di funding e piano punti.
 - [ ] Verso il **2027-03-29** e il **2027-06-28**: *Crowded coins* e Ichimoku.
