@@ -102,3 +102,16 @@ Versione scelta sul 2022 – 2024 fra 32: previsione a 1 ora, segnale almeno 1,5
 - **Senza stop:** DOGE a fine ottobre 2022, short, −37%; il 10 ottobre 2025 tra −16% e −18%.
 - Le occasioni calano: su BTC, ETH e SOL 88 operazioni nel 2026 fino a novembre, contro 1.147 nel 2022.
 - I dati sono di Binance; i bot operano su Hyperliquid.
+
+## Terzo giro: quattro controlli (regole scritte il 2026-12-29, prima di eseguirli)
+Confermati dall'utente. La strategia resta quella scelta: previsione a 1 ora, segnale 1,5 volte i costi, uscita quando la previsione cambia segno.
+
+1. **Stop.** Sei stop: 4, 6, 8 e 12 volte l'oscillazione usuale di un'ora, oppure 5% e 10%. Si esce al prezzo dello stop, o all'apertura se il prezzo lo salta, più 10 punti base. Dopo uno stop si rientra solo quando la previsione è cambiata di segno.
+   Si sceglie su BTC, ETH e SOL 2022 – 2024: fra gli stop che tengono almeno l'80% del guadagno totale, quello con la discesa peggiore più piccola. Passa se nel 2025 – 2026 e sulle sette monete resta in utile anche a costi una volta e mezza.
+2. **Costi veri.** Su 36 operazioni estratte a caso (12 per moneta) si leggono gli scambi uno per uno di Binance e si calcola il prezzo pagato entrando e uscendo 20 secondi dopo la chiusura della candela. In più: i prezzi di Hyperliquid contro
+   quelli di Binance nelle ore agitate, e il book di Hyperliquid di oggi per ordini da 1.000 e 10.000 dollari. Passa se il costo medio per lato, commissione di Hyperliquid compresa (4,5 punti base), è entro 1,5 volte quello usato.
+3. **Book.** Il modello con il book, allenato dal 2023, contro lo stesso modello senza book sugli stessi giorni, dal 2024. Si adotta solo se il guadagno totale è maggiore sia nel 2024 sia nel 2025 – 2026.
+4. **Ultime monete.** Per ogni anno dal 2022 al 2026, 8 monete estratte a caso fra il 41º e il 70º posto per scambi, che abbiano spot, posizioni e premio su Binance: 40 blocchi moneta-anno. Si provano una volta sola, con lo stop scelto al punto 1.
+   Passa con t almeno 2, in utile a costi una volta e mezza, e almeno il 60% dei blocchi in utile.
+
+**Il bot con soldi finti si propone se passano i punti 1, 2 e 4.** Se manca solo il 4, la strategia vale al massimo per BTC, ETH e SOL, e va detto.
