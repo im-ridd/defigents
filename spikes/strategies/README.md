@@ -97,3 +97,7 @@ Risultati in [docs/research/15-strategie-su-piu-mercati.md](../../docs/research/
 - `python -W ignore src/r15_final.py floor`, `coins`, `single <k> <parti>`, `shares`, `trad <mercati>`, `ai-trad <mercati>`, `ai-spot <k> <parti>`; poi `r15_verdict.py coins`, `shares`, `trad`, `ai`,
   `trust`: la prova finale, **già usata il 2026-12-28: quei prezzi non sono più mai visti**. Con `rehearsal` in fondo gira sui dati di studio.
 - `r15_after.py` e `r15_enough.py`: spiegazioni cercate dopo la prova finale.
+
+## Ricerca 16: rimbalzi dopo i movimenti bruschi (2026-12-28)
+Risultati in [docs/research/16-rimbalzi-dopo-movimenti-bruschi.md](../../docs/research/16-rimbalzi-dopo-movimenti-bruschi.md). Usa i dati della ricerca 15.
+- `python src/r16_bounce.py majors <timeframe>`, `top <timeframe>`, `check`, `check more`: lo studio, la conferma sulle altre monete, i controlli.

@@ -141,6 +141,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Ricerca 15, strategie su più timeframe e mercati (2026-12-28):** 303 versioni su monete, indici, oro, valute e azioni, più tre esperimenti
   con l'AI; [risultati](research/15-strategie-su-piu-mercati.md). Niente di nuovo da mettere nel Lab. Ichimoku regge meglio di tutte sui
   prezzi mai visti, senza passare: la prova del Lab va avanti. I bot di breakout perdono fuori da BTC, ETH e SOL: non allargarli.
+- **Ricerca 16, rimbalzi dopo i movimenti bruschi (2026-12-28):** idea dell'utente (movimento brusco, RSI estremo, media mobile vicina),
+  [bocciata](research/16-rimbalzi-dopo-movimenti-bruschi.md): 52 versioni da 5 minuti a 4 ore, tutte in perdita su BTC, ETH e SOL.
 
 - **Riordino dell'app** ([piano](piani/riordino-app.md), confermato e finito il 2026-12-23): i soldi veri stanno in Overview,
   Wallets e Bots, le prove nel Lab. Gli indirizzi di prelievo stanno in Wallets e i bot si vedono anche sulla pagina del loro
