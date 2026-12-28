@@ -79,6 +79,17 @@ Decise dopo aver visto il blocco 2. Operazioni del motore vero dell'app; si entr
 | Bitcoin 2011 – 2019, rottura 55/20 a 1 giorno | Sharpe 2,47 | Sharpe 0,70 | sì | 98,0% |
 | Borsa USA dal 1926, rottura 55/20 a 1 giorno | — | — | **no** | 38,7% |
 
+**Su quali timeframe** (chiesto dall'utente dopo i risultati). Rottura 55/20 della ricerca 15 su BTC, ETH e SOL, 2020 – 2026, all'anno con i costi. Non è il bot: non ha
+stop, e la quantità cambia con l'oscillazione.
+
+| | 5m | 15m | 30m | 1h | 4h | 1g |
+|---|---:|---:|---:|---:|---:|---:|
+| Calmo | −75,6% | −5,7% | +14,4% (t 1,7) | +22,4% (t 2,5) | **+27,9% (t 3,3)** | +10,1% (t 1,3) |
+| Agitato | −77,2% | −33,5% | −29,2% | −25,4% | −8,6% | +11,5% (t 1,1) |
+
+I due bot decidono a 1 ora, con il trend a 4 ore; il filtro si calcola una volta al giorno. Il filtro serve da 15 minuti a 4 ore; sotto i 30 minuti i costi si mangiano tutto, a
+1 giorno non cambia niente. Metà delle operazioni di Breakout dura meno di 22 ore.
+
 Il filtro evita perdite, non crea guadagni: sulle altre monete il Breakout calmo resta debole, e **non va allargato oltre BTC, ETH e SOL**.
 
 ### Blocco 3: il cambio di strategia
