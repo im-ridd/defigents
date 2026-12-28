@@ -119,3 +119,10 @@ Risultati in [docs/research/18-parametri-per-fase.md](../../docs/research/18-par
   di `breakout` vanno unite in `grid-breakout.json`.
 - `node src/r18-choose.ts`: la scelta e la verifica. `r18-others.ts`: altre monete e mercati tradizionali. `r18-worth.ts`: quanto valgono filtro e numeri.
 - `python src/r18_bars.py fake <seme>` e `node src/r18-grid.ts <famiglia> <seme>`: le storie finte, pronte ma non eseguite.
+
+## Ricerca 19: ingressi e gestione della posizione
+Risultati in [docs/research/19-ingressi-e-gestione.md](../../docs/research/19-ingressi-e-gestione.md). Le candele vanno in `output/r18/bars/`, da cancellare dopo l'uso.
+- `python src/r19_bars.py majors`, `coins 0 2`, `coins 1 2`, `trad 0 2`, `trad 1 2`: candele da 1 ora con dentro quelle corte.
+- `node src/r19-look.ts` (vuole `r18_bars.py majors`): da dove vengono i guadagni di oggi. `r19-check.ts`: confronto con la ricerca 18.
+- `python src/r19_bars.py fake 1` e `node src/r19-random.ts 1`: prezzi casuali, nessun metodo deve guadagnare.
+- `node src/r19-judge.ts`: scelta e verifica; con dei nomi di varianti in fondo guarda quelle.

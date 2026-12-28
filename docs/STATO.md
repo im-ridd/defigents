@@ -150,6 +150,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
 - **Ricerca 18, parametri per fase (2026-12-28):** chiesta dall'utente, [risultati](research/18-parametri-per-fase.md). 43.392 prove da 15 minuti a 1 giorno: nessuna
   versione nuova passa, per Agents 12 restano i parametri di oggi. Il filtro del mercato calmo aiuta con quasi tutti i parametri; a mercato agitato i rimbalzi
   non funzionano.
+- **Ricerca 19, ingressi e gestione (2026-12-28):** chiesta dall'utente, [risultati](research/19-ingressi-e-gestione.md). Due tempi, ingresso a 5 minuti, incasso
+  parziale e trailing stop: nessuno passa. Si può vincere più spesso, ma guadagnando meno. Unico indizio: trailing più largo quando si è in guadagno.
 - **Prova dell'occhio (Eye test, [ADR 0061](adr/0061-prova-dell-occhio.md), 2026-12-28):** nel Lab, solo per l'operatore, anche dal telefono. Grafici del
   passato senza moneta né data, per sapere se le scelte a occhio dell'utente battono il caso. 200 domande sui rimbalzi e 200 sulle rotture; il
   verdetto si legge alla fine. Le prove si preparano con [tools/eye-test](../tools/eye-test/README.md). Pubblicato, tocca all'utente.

@@ -3,6 +3,7 @@
 - **Stato:** proposto il 2026-12-28, da confermare.
 - **Base:** [ricerca 17](../research/17-fasi-di-mercato.md): Breakout e Support & resistance guadagnano quando BTC è calmo e perdono quando è agitato.
   La [ricerca 18](../research/18-parametri-per-fase.md) ha cercato parametri migliori: nessuno passa, restano quelli di oggi.
+  La [ricerca 19](../research/19-ingressi-e-gestione.md) ha provato ingressi e gestione diversi, trailing compreso: nessuno passa, resta il metodo di oggi.
 - **Obiettivo:** vedere se succede anche su prezzi nuovi, senza soldi veri.
 - **Fuori da questa fase:** ordini veri, cambio automatico di strategia, altre monete, altri timeframe.
 

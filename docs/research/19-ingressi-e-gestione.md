@@ -4,7 +4,14 @@
 - **Domanda dell'utente:** come cambiare il metodo operativo per essere più precisi? Quattro metodi: ingresso in due tempi, ingresso a 5 minuti, incasso parziale, trailing stop.
 - **Base:** [ricerca 17](17-fasi-di-mercato.md) e [ricerca 18](18-parametri-per-fase.md): segnali di Breakout e Support & resistance a 1 ora, solo con BTC calmo, parametri di oggi.
 - **Codice:** `spikes/strategies/src/r19*`, solo dati già sul computer.
-- **Stato:** in corso. Le regole qui sotto sono fissate prima dei risultati.
+- **Stato:** finita il 2026-12-28. Le regole sono state fissate e salvate prima dei risultati (commit `63812fb5`).
+
+## In breve
+- **Nessuno dei quattro metodi passa.** Per regola resta il metodo di oggi, con il filtro del mercato calmo.
+- **Si può vincere più spesso, ma si guadagna meno.** Incassare metà posizione presto porta le vittorie dal 31% al 54% (Breakout) e riduce il guadagno a circa un terzo.
+- **Il trailing stop stretto è il peggiore:** chiude troppo presto le poche operazioni che pagano tutte le altre.
+- **Il trailing più largo quando si è in guadagno** (9 ATR invece di 6) è l'unico indizio buono, sulle monete. È stato guardato dopo la scelta e non raggiunge la soglia: non è una prova.
+- **Entrare meglio non aiuta:** due tempi e ingresso a 5 minuti sulle altre monete vanno peggio di oggi.
 
 ## Punto di partenza, già visto (`r19-look.ts`, 2020 – 2026, BTC, ETH, SOL, mercato calmo)
 | | Breakout | Support & resistance |
@@ -48,3 +55,44 @@ Se passa un metodo solo, entra nel piano Agents 12. Se ne passano di più, si pr
 operazioni vinte si mostrano, ma non decidono: si può vincere più spesso e guadagnare meno.
 
 **Limite noto:** i prezzi dal 2020 sono già stati usati in altre ricerche. Un metodo che passa vale una prova nel Lab, non soldi veri.
+
+## Controlli del simulatore
+- Con il metodo di oggi ritrova le stesse operazioni della ricerca 18 (3.400 su 3.400), con somme uguali entro l'1,7%.
+- Su 21 storie di prezzi casuali, senza costi, nessuna delle 44 varianti guadagna in modo ripetuto. Nelle prime tre l'ingresso a 5 minuti con stop vicino sembrava guadagnare; nelle altre 18 no.
+
+## Risultati
+### Le quattro varianti scelte sul 2020 – 2023
+Vinte e guadagno: 2024 – 2026, in percentuale del capitale di ogni bot, dopo costi e funding (Breakout / Support & resistance). "Altre monete" è il t della differenza con oggi, a pari oscillazioni.
+
+| Metodo | Variante scelta | Vinte | Guadagno | Altre monete (serve +2,25) | Anni migliori di oggi | Esito |
+|---|---|---:|---:|---:|---:|---|
+| **Oggi** | trailing 6 ATR | 31% / 27% | +60,5% / +64,9% | – | – | resta |
+| **Due tempi** | metà subito, metà a 0,5 ATR | 26% / 23% | +54,2% / +58,1% | −3,28 | 1 su 7 | no |
+| **Ingresso a 5 minuti** | 60 minuti, entro 4 ore, stop a 2 ATR | 29% / 27% | +43,1% / +66,8% | −2,36 | 4 su 7 | no |
+| **Incasso parziale** | 1/3 a 3 volte il rischio | 33% / 28% | +51,9% / +39,4% | +0,60 | 5 su 7 | no |
+| **Trailing stop** | stop al prezzo d'ingresso da 2 volte il rischio | 29% / 26% | +62,0% / +55,8% | −0,43 | 1 su 7 | no |
+
+- Nessun metodo batte oggi in tutti e due i bot nel 2024 – 2026, a pari oscillazioni.
+- Stop vicino con ingresso immediato (1 ATR): vinte 19% / 18%, molto peggio di oggi a pari oscillazioni. Lo stop vicino non è precisione: si viene chiusi più spesso.
+- Sugli 11 mercati tradizionali, senza costi, i due tempi (+2,6) e lo stop al prezzo d'ingresso (+1,9) vanno meglio di oggi, al contrario delle monete.
+
+### Guardato dopo: spiega, non prova
+Varianti non scelte dal metodo, guardate perché l'utente è interessato al trailing stop. Stesse misure.
+
+| Variante | Vinte | Guadagno 2024 – 26 | Altre monete, t della differenza |
+|---|---:|---:|---:|
+| Trailing stretto: 2 ATR da 1 volta il rischio | 49% / 46% | −3,1% / −27,6% | −2,28 |
+| Trailing medio: 3 ATR da 2 volte il rischio | 38% / 33% | +29,4% / +9,7% | −0,70 |
+| Metà incassata a 1 volta il rischio, stop al prezzo d'ingresso | 54% / 50% | +23,0% / +17,3% | −1,99 |
+| **Trailing largo: 9 ATR da 2 volte il rischio** | 30% / 24% | +74,8% / +86,4% | +1,46 |
+
+Il trailing largo guadagna di più anche a costi doppi, con una caduta massima simile nel 2024 – 2026 (14,0% / 21,3% contro 14,2% / 20,6%). Però a pari oscillazioni batte oggi solo in 3 anni
+su 7 e sui mercati tradizionali va un po' peggio. Con differenze così piccole nemmeno il Lab darebbe una risposta in tempi ragionevoli.
+
+**Sui mercati tradizionali il trailing stretto va meglio, prima dei costi:** lì i movimenti proseguono meno. Con quel numero di operazioni i costi contano molto, e dopo i costi non è stato misurato.
+
+## Cosa non è stato fatto
+- La combinazione di più metodi: era prevista solo se ne passavano almeno due.
+- Lo stop si sposta una volta all'ora, come fanno i bot. Un trailing seguito secondo per secondo dalla piattaforma non è stato provato.
+- Sulle altre monete l'ingresso "a 5 minuti" usa candele da 15 minuti, le uniche disponibili.
+- Tutti i prezzi dal 2020 erano già stati usati in altre ricerche.
