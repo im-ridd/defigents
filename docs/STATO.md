@@ -157,6 +157,8 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   sarebbe un'eccezione, da decidere.
 - **Ricerca 21, rischio rendimento sopra 1 a 3 (2026-12-28):** chiesta dall'utente, [risultati](research/21-rischio-rendimento.md). Non passa: i bot del mercato calmo hanno già circa 1 a 3,4
   nei fatti, e imporlo toglie guadagno.
+- **Ricerca 22, l'Eye test fatto da Claude (2026-12-28):** chiesta dall'utente, [risultati](research/22-occhio-di-claude.md). 224 grafici anonimi, 165 operazioni: circa come il caso. La regola
+  ricavata dalle risposte perde poco su 10.510 operazioni. Non passa. Seguire il movimento va meglio quando BTC è calmo, come nella ricerca 17.
 - **Prova dell'occhio (Eye test, [ADR 0061](adr/0061-prova-dell-occhio.md), 2026-12-28):** nel Lab, solo per l'operatore, anche dal telefono. Grafici del
   passato senza moneta né data, per sapere se le scelte a occhio dell'utente battono il caso. 200 domande sui rimbalzi e 200 sulle rotture; il
   verdetto si legge alla fine. Le prove si preparano con [tools/eye-test](../tools/eye-test/README.md). Pubblicato, tocca all'utente.

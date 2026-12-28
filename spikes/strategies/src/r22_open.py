@@ -1,5 +1,5 @@
-"""Research 22, second verdict: the tree of r22_rule.py on every similar moment of the prices already used, at least 72 hours from the questions; then, once, on coins never looked at.
-python src/r22_open.py check | known | fetch-list | fetch <k> <of> | unseen"""
+"""Research 22, second verdict: the tree of r22_rule.py on every similar moment of the prices already used, at least 72 hours from the questions.
+It lost there, so the coins never looked at stayed closed. python src/r22_open.py check | known | fake | phases"""
 import json, sys
 WHAT = sys.argv[1:]
 sys.argv = ['x']
@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import r15_lib as lib
 from r15_lib import HOUR, MAJORS, TF, Market, major
-from r20_open import atr_of, funding, t_of
+from r20_open import RATIO, atr_of, fair, funding, t_of
 from r22_rule import OUT, measures, say, turned
 from r22_score import LIMIT, PAST, PLANS
 from r22_sheets import questions, wilder
@@ -15,7 +15,6 @@ from r22_sheets import questions, wilder
 FAR = 72 * HOUR
 CUT = lib.ms('2024-01-01')
 END = lib.ms('2026-12-20')
-UNSEEN = OUT / 'unseen'
 TREE = json.loads((OUT / 'tree.json').read_text())
 
 
@@ -139,3 +138,13 @@ if __name__ == '__main__':
         got = [run(m, live, asked.get(m.name, ())) for m, live in known()]
         x = pd.concat([g[0] for g in got if len(g[0])], ignore_index=True)
         x.to_pickle(OUT / 'known.pkl'); report(x, sum(g[1] for g in got))
+    if WHAT[0] == 'fake':        # made-up prices: before costs nothing must be left
+        got = [run(fair(major(c), 2200 + 10 * k + n), (lib.ms('2021-01-01'), END)) for k in range(4) for n, c in enumerate(MAJORS)]
+        x = pd.concat([g[0] for g in got], ignore_index=True)
+        for w in sorted(x.say.unique()):
+            v = (x.gross / x.risk)[x.say == w]; print(f'{w}: {len(v)} trades, before costs {v.mean():+.3f} risks, t {v.mean() / v.std() * np.sqrt(len(v)):+.2f}')
+    if WHAT[0] == 'phases':      # after the verdict, a description only
+        x = pd.read_pickle(OUT / 'known.pkl')
+        wild = RATIO.reindex(x.t // lib.DAY).to_numpy() > 1
+        for n, on in (('calm', ~wild), ('agitated', wild)):
+            for w in sorted(x.say.unique()): show(f'{n}, {w}', x[on & (x.say == w)]); show('  2024-26', x[on & (x.say == w) & (x.t >= CUT)])

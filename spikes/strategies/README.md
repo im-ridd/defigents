@@ -137,3 +137,7 @@ Risultati in [docs/research/20-strategie-per-mercato-agitato.md](../../docs/rese
 ## Ricerca 21: rischio rendimento sopra 1 a 3
 Risultati in [docs/research/21-rischio-rendimento.md](../../docs/research/21-rischio-rendimento.md). Con le candele di `r19_bars.py`: `node src/r19-judge.ts "room of 3R" "goal at 3R" "stop or 3R"` e `node src/r21-fade.ts`
 (prima `python src/r20_fast.py`).
+
+## Ricerca 22: l'Eye test fatto da Claude
+Risultati in [docs/research/22-occhio-di-claude.md](../../docs/research/22-occhio-di-claude.md). `python src/r22_sheets.py` disegna i grafici anonimi, `r22_answers.txt` contiene le risposte, `r22_score.py` il primo
+verdetto, `r22_rule.py` l'albero (`r22_tree.json`), `r22_open.py check | known | fake | phases` il secondo.
