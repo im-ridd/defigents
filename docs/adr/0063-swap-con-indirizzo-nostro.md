@@ -1,0 +1,85 @@
+# 0063 — Swap con indirizzo di deposito nostro, scambiato dalla piattaforma
+
+- **Stato:** Proposto il 2026-12-29. La direzione è scelta dall'utente; il resto è da confermare con il [piano S-3](../piani/fase-swap-3.md).
+- **Data:** 2026-12-29
+- **Base:** [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) (misure) · [ADR 0056](0056-swap-con-indirizzo-di-deposito.md) (di cui
+  cambia le sezioni 1 e 9) · [ADR 0002](0002-capacita-e-registro-fornitori.md) (registro dei fornitori) ·
+  [ADR 0039](0039-wallet-gestiti-e-custodia-delle-chiavi.md) (chiavi e signer) · [ADR 0042](0042-esecuzione-di-agents.md) (swap di Agents)
+
+## Contesto
+Finora l'indirizzo di deposito lo genera il servizio scelto, e i fondi non passano da noi (ADR 0056). Gli aggregatori sulla catena
+(KyberSwap, Velora, Jupiter, Mayan, Across) restano fuori, perché non danno un indirizzo: preparano una transazione da firmare.
+
+Il 2026-12-29 l'utente ha deciso: l'indirizzo è nostro, firmiamo noi, la piattaforma scambia al tasso migliore del momento, e i fornitori si
+devono poter cambiare se una nuova analisi ne trova di migliori.
+
+## Decisione
+
+### 1. L'utente vede sempre un indirizzo; la piattaforma sceglie cosa c'è dietro
+Dietro l'indirizzo ci sono due tipi di strada, messe in fila con lo stesso criterio: **quanto arriva all'utente, tolti tutti i costi**, gas
+nostro e commissione compresi.
+
+| Strada | Di chi è l'indirizzo | Chi firma |
+|---|---|---|
+| Firmata da noi | nostro | il signer, con la transazione di un aggregatore o di un ponte |
+| Del servizio | del servizio (NEAR Intents, Relay, Chainflip) | nessuno di noi |
+
+La seconda non si butta: sulle reti dove noi non firmiamo è l'unica, e per Bitcoin è anche la più economica nelle misure. Il giro inverso,
+cioè ricevere noi e mandare al servizio, si usa solo dove il servizio lo permette: **NEAR Intents vieta wallet intermedi** che nascondano chi
+ha mandato i fondi, quindi con lui resta solo il suo indirizzo.
+
+### 2. Si sceglie due volte
+- **Quando si apre:** il preventivo decide il tipo di indirizzo e il minimo promesso.
+- **Quando il deposito è confermato**, se l'indirizzo è nostro: si richiede il prezzo a tutti e si usa il migliore di quel momento. Se nessuno
+  raggiunge il minimo promesso, si rimborsa.
+
+### 3. Un fornitore si aggiunge o si toglie senza toccare il resto
+- Ogni fornitore è un adapter dietro la stessa capacità, con la stessa suite di contract test. Chi sceglie non conosce i nomi.
+- L'elenco di quelli attivi è una configurazione dell'operatore. **Spegnerne uno vale subito**, senza un deploy.
+- Un fornitore che fallisce più volte di fila esce da solo dalla scelta, e l'operatore riceve un avviso.
+- Di ogni scambio si salva promesso e arrivato: chi consegna meno di quanto promette perde posti.
+- **Il confronto a tutti i servizi resta acceso**, con pochi scambi al giorno, anche per quelli che non usiamo: così si vede quando qualcuno
+  diventa migliore.
+- Limite: un fornitore *nuovo* da firmare richiede codice nel signer (punto 4). È voluto.
+
+### 4. Il signer firma solo tre cose
+Le chiavi di questi indirizzi sono separate dai wallet gestiti: un indirizzo nuovo per ogni scambio. Destinatario e indirizzo di rimborso
+si fissano all'apertura, con la passkey, e nessuno li può più cambiare. Da quell'indirizzo il signer accetta solo:
+1. lo scambio, verso un contratto dell'elenco ammesso, **con il destinatario fissato** e almeno il minimo promesso;
+2. il rimborso, verso l'indirizzo fissato;
+3. la nostra commissione, entro la percentuale salvata con lo scambio.
+
+Un worker compromesso quindi non può mandare i fondi altrove. È lo stesso schema degli swap di Agents.
+
+### 5. La commissione la tratteniamo noi
+Sulle strade firmate da noi resta intera a noi, senza conti presso i fornitori. Su quelle del servizio vale la sezione 8 dell'ADR 0056.
+
+### 6. Prima solo l'operatore, con i propri fondi
+Se i fondi sono dell'operatore non custodiamo niente di altri, e si può costruire e provare. **Aprire ad altri è un salto diverso da prima:**
+ricevere cripto di altre persone e scambiarle è custodia e scambio, cioè i servizi che il regolamento MiCA riserva a chi ha
+un'autorizzazione. Con l'indirizzo del servizio c'era un dubbio da chiarire; con l'indirizzo nostro il dubbio è molto più piccolo.
+Fino a un parere legale scritto l'apertura ad altri è bloccata nel codice, e la commissione resta a zero.
+
+## Rischi
+| Rischio | Cosa si fa |
+|---|---|
+| Furto delle chiavi | un indirizzo per scambio, fondi fermi solo per minuti, tetto per scambio e per giorno, pausa con un clic |
+| Scambio che fallisce a metà | ogni passo è salvato prima di essere inviato; dopo un riavvio si riparte da quello che dice la catena |
+| Ponte che si blocca (Mayan, Across) | tetto più basso, stato seguito, rimborso secondo le regole del ponte |
+| Signer bloccato dopo un riavvio | le strade firmate da noi non si offrono finché non è sbloccato; i depositi già arrivati aspettano, e l'operatore riceve un avviso |
+| Deposito sbagliato: altra coin, altra cifra, due volte | niente scambio automatico, rimborso |
+| Deposito in un token senza gas sull'indirizzo | il gas lo mandiamo noi e si conta nel costo |
+| Fondi di provenienza illecita | con l'indirizzo nostro arrivano a noi: prima di aprire ad altri serve un controllo degli indirizzi |
+
+## Alternative
+- **Solo indirizzi del servizio, come oggi.** Nessuna custodia, ma niente aggregatori, e NEAR Intents tiene metà della commissione.
+- **Solo indirizzi nostri.** Più uniforme, ma per Bitcoin, Litecoin e Tron aggiunge una transazione senza trovare prezzi migliori, e perde
+  NEAR Intents, l'unico buono per Litecoin.
+- **Firma dell'utente dal suo wallet.** Nessuna custodia e stessi prezzi, ma non è un indirizzo di deposito e non funziona da un exchange.
+  Resta possibile più avanti.
+- **LI.FI per tutto.** Un solo collegamento per molti servizi, ma trattiene lo 0,25% su ogni scambio.
+
+## Quando rivederla
+- Con il parere legale.
+- Se dopo cento scambi veri il guadagno delle strade firmate da noi non copre il lavoro e il rischio.
+- Quando si vuole firmare su una rete nuova.

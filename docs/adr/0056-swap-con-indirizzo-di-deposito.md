@@ -3,6 +3,8 @@
 - **Stato:** Accettato il 2026-12-26 (scelta dell'utente). Quali servizi usare davvero si decide dopo il
   [confronto dei preventivi](../piani/fase-swap.md).
 - **Data:** 2026-12-26
+- **Aggiornamento del 2026-12-29:** l'utente vuole anche indirizzi nostri, firmati da noi. L'[ADR 0063](0063-swap-con-indirizzo-nostro.md),
+  ancora proposto, cambierebbe le sezioni 1 e 9.
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) (capacità e registro) · [ADR 0003](0003-identificativi-e-importi.md)
   (importi) · [ADR 0007](0007-esecuzione-ibrida.md) (chi firma) · [ADR 0040](0040-sezione-agents-e-motore-delle-strategie.md)
   (condizioni legali) · [ADR 0042](0042-esecuzione-di-agents.md) (swap di Agents)
