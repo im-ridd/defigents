@@ -1,6 +1,7 @@
 # Swap S-3, l'indirizzo nostro — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione, S-3b sviluppato (non online), poi S-3c.
+- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione, S-3b e S-3c sviluppati (non online), manca solo il
+  rimborso a chi ha inviato.
 - **Base:** [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) ·
   [piano S-2](fase-swap-2.md).
 - **Bitcoin, Litecoin e Tron:** nessun indirizzo nostro, si va dal servizio. Nella ricerca 24 firmare noi non vince mai: ci sarebbero una transazione in
@@ -87,12 +88,12 @@ poi non più modificabile:
 - **Il gas di un deposito in ETH o SOL** esce dal deposito stesso: l'importo da scambiare va calcolato togliendolo.
 
 ### S-3c — Il giro completo, stessa rete
-**Piano da confermare.** Vale per Ethereum, Arbitrum e Solana, con le due coin sulla stessa rete. Solo operatore, commissione zero.
+**Confermato dall'utente il 2026-12-30.** Giro e pagine sviluppati, non online. Vale per Ethereum, Arbitrum e Solana, con le due coin sulla stessa rete. Solo operatore, commissione zero.
 
 **Cosa succede a uno scambio:**
 1. **Apertura, con la passkey.** Se la strada migliore è una delle nostre, la pagina mostra un indirizzo nostro, nuovo per ogni scambio. Il minimo
    garantito è l'1% sotto il prezzo mostrato, come per NEAR Intents e Relay.
-2. **Deposito.** Lo leggiamo dalla rete e aspettiamo che sia definitivo, così non può più sparire.
+2. **Deposito.** Lo leggiamo dalla rete e aspettiamo qualche secondo (vedi sotto, "Cambiato mentre si sviluppava").
 3. **Scambio.** Chiediamo di nuovo il prezzo a KyberSwap, Velora o Jupiter e usiamo il migliore. Se serve gas, arriva prima dal nostro wallet.
 4. **Consegna** a chi riceve, con gli stessi stati e gli stessi avvisi Telegram di oggi.
 
@@ -129,6 +130,29 @@ l'utente crea la frase, mette un po' di ETH e SOL nel wallet del gas e prova con
 rimborso con la spunta.
 
 **Non in questo blocco:** ponti tra reti diverse (S-3d), commissione e referral (S-3e), il gas avanzato che torna al wallet del gas.
+
+**Cambiato mentre si sviluppava:**
+- **L'attesa del deposito** è di 30 secondi su Ethereum e 8 su Arbitrum e Solana, non fino a quando è definitivo (circa un quarto d'ora su Ethereum).
+  Lo scambio spende proprio le coin del deposito: se la rete lo annullasse, cadrebbe anche lo scambio. Si rischia solo il gas.
+- **Su Solana la consegna è sempre in due passi**, anche per i token: la coin comprata arriva prima sul nostro indirizzo, dove il signer può
+  verificare che ci sia davvero, e poi va a chi riceve.
+- **Se arriva meno del dovuto** si aspetta il resto per 10 minuti, poi si rimborsa.
+- **Una coin sbagliata** si nota solo se è una di quelle che leggiamo: la coin comprata, oppure ETH o SOL. Le altre restano sull'indirizzo e si
+  recuperano con la frase.
+- **Se il signer è bloccato, in pausa o senza frase**, o se lo scambio supera i tetti, le nostre strade mostrano solo il prezzo e la pagina propone il
+  servizio migliore.
+
+**Quanto gas serve.** Solo per i depositi in un token: con ETH o SOL l'indirizzo paga da solo.
+- Mandiamo una stima prudente: pochi centesimi su Arbitrum, qualche decina su Ethereum ai prezzi di oggi. L'avanzo resta sull'indirizzo.
+- Su Solana circa 0,0036 SOL per scambio, e circa 0,003 restano sull'indirizzo. Con tanti scambi conviene farli tornare al wallet del gas: è una
+  firma in più da ammettere, da decidere dopo le prime prove.
+
+**Da decidere: il rimborso a chi ha inviato.** Il piano dice che l'indirizzo lo legge dalla rete il signer. Ma il signer oggi non ha nessuna uscita su
+internet (`compose.prod.yaml`, rete `signer`), ed è una delle sue difese. Le strade:
+- **Non farlo, per ora (consigliato).** Sulle nostre strade le due coin sono sempre sulla stessa rete, quindi la spunta che c'è già rimborsa
+  all'indirizzo di chi riceve, senza scriverne un secondo.
+- **Un passaggio stretto**, cioè un piccolo servizio che lascia al signer solo la lettura di tre reti. Un pezzo in più da tenere, e la difesa si indebolisce.
+- **L'indirizzo lo dice il worker.** Semplice, ma un worker compromesso potrebbe farsi mandare i rimborsi, fino ai tetti.
 
 **Rimborso sulle strade dei servizi:** a chi ha inviato non si può. NEAR Intents vuole un indirizzo scelto prima; Relay lo sa fare, ma pretende
 comunque un secondo indirizzo di riserva (provato il 2026-12-29), e non da Tron.

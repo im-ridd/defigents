@@ -77,6 +77,15 @@ Dal telefono e dal PC, senza fondi.
 - [ ] **NEAR, Starknet, XRP e Stellar** (online dal 2026-12-29): il campo riconosce il tuo indirizzo, se ne hai uno?
 - [ ] **È chiara?** Si capisce senza spiegazioni cosa mandi, cosa ricevi, quanto costa e in quanto tempo?
 
+## 3e. Lo scambio con un indirizzo nostro (non ancora online)
+Da fare dopo la pubblicazione di S-3b e S-3c, e dopo aver sbloccato il signer. Una prova alla volta, circa 20–30 $.
+- [ ] **La frase:** *Swap* → *Operator* → *Make the recovery phrase*. Scrivi le 24 parole su carta: non si vedono più.
+- [ ] **Il gas:** manda un po' di ETH su Arbitrum (circa 5 $) e di SOL (circa 5 $) agli indirizzi del pannello. Per Ethereum si può aspettare.
+- [ ] **Un token su Arbitrum:** USDC → ETH. In *Review the swap* deve esserci *Swapped by DeFiGents*.
+- [ ] **SOL → USDC su Solana:** qui il gas esce dal deposito.
+- [ ] **Un rimborso:** manda meno del dovuto. Dopo 10 minuti le coin devono tornare.
+- [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
+
 ## 4. Bot
 - [ ] **Primo bot live** su Hyperliquid, dal 2026-12-30 e solo se l'utente lo decide: [come farlo](piani/fase-agents-4.md), "Le prove".
       I bot live su Pacifica vengono dopo.

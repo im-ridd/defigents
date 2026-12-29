@@ -54,6 +54,8 @@ Dal **wallet del gas** accetta solo una cosa: un po' di gas verso un indirizzo d
 *Aggiunte con S-3b, confermate dall'utente il 2026-12-29:*
 - **La consegna in due passi:** chi compra SOL lo riceve prima sull'indirizzo di deposito, perché Jupiter non lo paga a un altro. Il signer ammette
   il secondo passo solo verso il destinatario fissato, e per almeno il minimo promesso.
+- *Con S-3c, dal 2026-12-30:* su Solana i due passi valgono per ogni coin, non solo per SOL. Nella stessa transazione dello scambio una riga in
+  più dimostra che il minimo è arrivato sul nostro indirizzo: senza, il signer rifiuta.
 - **Una sola frase di 24 parole** per tutti gli indirizzi di Swap, diversa da quelle di Agents. L'operatore la salva una volta, e con quella recupera
   i fondi senza l'app. *Alternativa scartata:* una chiave a caso per ogni scambio, che non chiede niente da salvare ma perde quello che arriva
   dopo l'ultimo backup.
