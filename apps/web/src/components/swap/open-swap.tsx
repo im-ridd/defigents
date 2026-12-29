@@ -6,7 +6,7 @@ import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
-import { amountOf, arrivalTime, contractOf, priceWarning } from '@/lib/deposit-swap.ts';
+import { amountOf, arrivalTime, contractOf, custodyNote, priceWarning, swappedBy } from '@/lib/deposit-swap.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { swapProvider } from '@/lib/swap-comparison.ts';
@@ -82,7 +82,7 @@ export function OpenSwapSheet({
           <Row label="Refund to">
             <SmallText value={refundTo} />
           </Row>
-          {route ? <Row label="Service">{swapProvider(route.provider)}</Row> : null}
+          {route ? <Row label="Swapped by">{swappedBy(route)}</Row> : null}
           {route ? <Row label="Arrives in">{arrivalTime(route.seconds)}</Row> : null}
         </dl>
         {route?.pricedOnArrival ? (
@@ -93,10 +93,7 @@ export function OpenSwapSheet({
         ) : null}
         {unsure === null ? null : <Alert tone="warning">{unsure}</Alert>}
         {warning === null ? null : <Alert tone="warning">{warning}</Alert>}
-        <Alert tone="warning">
-          Check both addresses: a swap cannot be undone. While it swaps, the service holds your coins, not DeFiGents,
-          and it may stop them for a check.
-        </Alert>
+        <Alert tone="warning">{custodyNote(route?.signed ?? false)}</Alert>
         {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
         <Button
           className="w-full"

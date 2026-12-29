@@ -355,9 +355,31 @@ const TROUBLES: Readonly<Record<DepositSwapTroubleName, string>> = {
   other: 'The service gave no clear reason.',
 };
 
+/** Where it reads differently when the address is ours. */
+const OUR_TROUBLES: Partial<Readonly<Record<DepositSwapTroubleName, string>>> = {
+  'price-moved': 'For ten minutes no price reached the least you were shown.',
+  'wrong-coin': 'Another coin was sent to this address. It is not lost: we send it back by hand.',
+  other: 'The network refused the swap more than once.',
+};
+
+/** Who holds the coins while they are swapped. */
+export const swappedBy = ({ provider, signed }: Pick<DepositSwapView, 'provider' | 'signed'>): string =>
+  signed ? 'DeFiGents' : swapProvider(provider);
+
+/** What to know before the address is made: who holds the coins meanwhile, and what can happen to them. */
+export const custodyNote = (signed: boolean): string =>
+  signed
+    ? 'Check both addresses: a swap cannot be undone. While it swaps, your coins are on an address of DeFiGents made for this swap alone. If no price reaches the least shown here, they come back.'
+    : 'Check both addresses: a swap cannot be undone. While it swaps, the service holds your coins, not DeFiGents, and it may stop them for a check.';
+
+/** What happens when an exchange takes its fee out of the amount. */
+export const shortfallNote = (signed: boolean): string =>
+  `From an exchange, check that its withdrawal fee is not taken out of the amount: if less arrives, it ${signed ? 'comes' : 'may come'} back instead of being swapped.`;
+
 /** The service has not answered for a while: what the page shows may be old. */
-function silence({ provider, status: { silent, readAt } }: DepositSwapView): string | null {
+function silence({ provider, signed, status: { silent, readAt } }: DepositSwapView): string | null {
   if (!silent) return null;
+  if (signed) return 'We have not been able to look at it for a while: it goes on by itself as soon as we can.';
   const service = swapProvider(provider);
   return readAt === null
     ? `${service} has not told us anything yet.`
@@ -371,7 +393,9 @@ function stageLine(swap: DepositSwapView, sell: DepositSwapCoinView, buy: Deposi
     case 'waiting':
       return swap.depositAddress === null ? 'No deposit seen, and the address is closed' : 'Waiting for your deposit';
     case 'incomplete':
-      return 'Less than agreed arrived: it goes back to your refund address, it can take a few days';
+      return swap.signed
+        ? 'Less than agreed arrived: send the rest within ten minutes, or it goes back to your refund address'
+        : 'Less than agreed arrived: it goes back to your refund address, it can take a few days';
     case 'received':
       return 'Deposit seen: waiting for the network to confirm it';
     case 'swapping':
@@ -383,7 +407,7 @@ function stageLine(swap: DepositSwapView, sell: DepositSwapCoinView, buy: Deposi
     case 'refunded':
       return refunded === null ? 'Refunded' : `Refunded: ${amountOf(refunded, sell)}`;
     case 'failed':
-      return `Stopped: write to ${swapProvider(swap.provider)} with the reference`;
+      return `Stopped: write to ${swappedBy(swap)} with the reference`;
     case 'expired':
       return 'Nothing arrived';
   }
@@ -402,18 +426,26 @@ function toneOf({ stage, late }: DepositSwapView['status']): SwapStatusText['ton
   return stage === 'received' || stage === 'swapping' ? 'moving' : 'quiet';
 }
 
+function lateNote({ signed, status: { late } }: DepositSwapView): string | null {
+  if (!late) return null;
+  return signed
+    ? 'Slower than expected. There is nothing to do: it goes on by itself, or your coins come back.'
+    : 'Slower than expected. If nothing arrives, write to the service with the reference.';
+}
+
+/** Why it went wrong, where that is still worth telling. */
+function troubleNote({ signed, status: { trouble, stage } }: DepositSwapView): string | null {
+  if (trouble === null || stage === 'delivered') return null;
+  return (signed ? OUR_TROUBLES[trouble] : undefined) ?? TROUBLES[trouble];
+}
+
 /** Where a swap stands, as the page tells it. */
 export function swapStatusText(
   swap: DepositSwapView,
   sell: DepositSwapCoinView,
   buy: DepositSwapCoinView,
 ): SwapStatusText {
-  const { trouble, late, stage } = swap.status;
-  const notes = [
-    trouble === null || stage === 'delivered' ? null : TROUBLES[trouble],
-    late ? 'Slower than expected. If nothing arrives, write to the service with the reference.' : null,
-    silence(swap),
-  ].filter((note) => note !== null);
+  const notes = [troubleNote(swap), lateNote(swap), silence(swap)].filter((note) => note !== null);
   return { line: stageLine(swap, sell, buy), tone: toneOf(swap.status), notes };
 }
 

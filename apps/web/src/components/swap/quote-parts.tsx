@@ -20,6 +20,7 @@ import { formatAmount, formatPercent } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { swapProvider } from '@/lib/swap-comparison.ts';
 import { OurFee } from './our-fee.tsx';
+import { OwnSwapsPanel } from './own-swaps-panel.tsx';
 import { SwapProviders } from './swap-providers.tsx';
 
 export const DETAILS = 'divide-y divide-zinc-800 rounded-xl border border-zinc-800 px-3 text-sm';
@@ -245,6 +246,7 @@ export function OperatorPanel({
         </p>
       ))}
       <SwapProviders onChosen={onChosen} />
+      <OwnSwapsPanel onChanged={onChosen} />
     </Fold>
   );
 }

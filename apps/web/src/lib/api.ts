@@ -121,6 +121,8 @@ import {
   depositSwapsResponse,
   depositSwapView,
   swapFeeResponse,
+  ownSwapPhraseResponse,
+  ownSwapsResponse,
   swapProvidersResponse,
   type DepositSwapAddressBody,
   type DepositSwapAddressResponse,
@@ -136,6 +138,9 @@ import {
   type DepositSwapView,
   type OpenDepositSwapBody,
   type SwapFeeResponse,
+  type ConfirmOwnSwapPhraseBody,
+  type OwnSwapPhraseResponse,
+  type OwnSwapsResponse,
   type SwapProvidersResponse,
   strategyCatalogResponse,
   operatorStrategy,
@@ -506,6 +511,13 @@ export const api = {
     request('GET', '/deposit-swaps/providers', swapProvidersResponse),
   chooseSwapProvider: (id: string, enabled: boolean): Promise<SwapProvidersResponse> =>
     request('PUT', `/deposit-swaps/providers/${encodeURIComponent(id)}`, swapProvidersResponse, { enabled }),
+  ownSwaps: (): Promise<OwnSwapsResponse> => request('GET', '/deposit-swaps/own', ownSwapsResponse),
+  createOwnSwapPhrase: (): Promise<OwnSwapPhraseResponse> =>
+    request('POST', '/deposit-swaps/own/phrase', ownSwapPhraseResponse, {}),
+  confirmOwnSwapPhrase: (body: ConfirmOwnSwapPhraseBody): Promise<OwnSwapsResponse> =>
+    request('POST', '/deposit-swaps/own/phrase/confirm', ownSwapsResponse, body),
+  pauseOwnSwaps: (paused: boolean): Promise<OwnSwapsResponse> =>
+    request('PUT', '/deposit-swaps/own/pause', ownSwapsResponse, { paused }),
   depositSwapAddress: (body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> =>
     request('POST', '/deposit-swaps/address', depositSwapAddressResponse, body),
   depositSwaps: (tenantId: string): Promise<DepositSwapsResponse> =>

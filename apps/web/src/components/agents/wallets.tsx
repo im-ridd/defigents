@@ -262,9 +262,8 @@ export function ManagedWallets({
       {open.kind === 'confirm' ? (
         <Sheet open onClose={close} title={`Confirm ${open.wallet.name}`}>
           <ConfirmWords
-            tenantId={tenantId}
-            walletId={open.wallet.id}
             positions={open.positions}
+            confirm={(answers) => api.confirmManagedWallet(tenantId, open.wallet.id, { answers })}
             onConfirmed={() => {
               close();
               onChanged().catch(() => undefined);

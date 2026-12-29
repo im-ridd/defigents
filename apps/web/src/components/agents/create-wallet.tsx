@@ -1,6 +1,11 @@
 'use client';
 
-import type { CreatedManagedWalletResponse, ManagedWalletView, WalletGoal } from '@defigents/api-contract';
+import type {
+  ConfirmManagedWalletBody,
+  CreatedManagedWalletResponse,
+  ManagedWalletView,
+  WalletGoal,
+} from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Field } from '@/components/ui.tsx';
@@ -10,16 +15,14 @@ import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { AddressLine, GoalSelect, PhraseGrid, SecretActions } from './parts.tsx';
 
 /** Types back the words at the given positions; the signer checks them against the stored phrase. */
-export function ConfirmWords({
-  tenantId,
-  walletId,
+export function ConfirmWords<T>({
   positions,
+  confirm,
   onConfirmed,
 }: Readonly<{
-  tenantId: string;
-  walletId: string;
   positions: readonly number[];
-  onConfirmed: (wallet: ManagedWalletView) => void;
+  confirm: (answers: ConfirmManagedWalletBody['answers']) => Promise<T>;
+  onConfirmed: (confirmed: T) => void;
 }>): JSX.Element {
   const [words, setWords] = useState<Readonly<Record<number, string>>>({});
   const [busy, setBusy] = useState(false);
@@ -29,8 +32,7 @@ export function ConfirmWords({
     setBusy(true);
     setError(null);
     const answers = positions.map((position) => ({ position, word: (words[position] ?? '').trim().toLowerCase() }));
-    api
-      .confirmManagedWallet(tenantId, walletId, { answers })
+    confirm(answers)
       .then(onConfirmed)
       .catch((failure: unknown) => {
         setError(errorMessage(failure));
@@ -131,19 +133,31 @@ function Details({
   );
 }
 
-function ShowPhrase({
-  created,
+/** A phrase shown this once, until the user says it is written down. */
+export function ShowPhrase({
+  phrase,
+  name,
+  backs,
+  note,
   onNext,
-}: Readonly<{ created: CreatedManagedWalletResponse; onNext: () => void }>): JSX.Element {
+}: Readonly<{
+  phrase: string;
+  /** Names the file it can be saved to. */
+  name: string;
+  /** What it is the only backup of. */
+  backs: string;
+  note: string;
+  onNext: () => void;
+}>): JSX.Element {
   const [saved, setSaved] = useState(false);
   return (
     <div className="space-y-4">
       <Alert tone="warning">
-        Write these 24 words on paper, in order, and keep them offline. They are the only backup of this wallet and they
-        are shown <strong>only now</strong>. Anyone with them controls the funds.
+        Write these 24 words on paper, in order, and keep them offline. They are the only backup of {backs} and they are
+        shown <strong>only now</strong>. Anyone with them controls the funds.
       </Alert>
-      <PhraseGrid phrase={created.phrase} />
-      <SecretActions walletName={created.wallet.name} secret={created.phrase} />
+      <PhraseGrid phrase={phrase} />
+      <SecretActions walletName={name} secret={phrase} />
       <label className="flex items-start gap-2 text-sm text-zinc-300">
         <input
           type="checkbox"
@@ -156,9 +170,7 @@ function ShowPhrase({
         I wrote down all 24 words, in order.
       </label>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-zinc-500">
-          Confirm within {String(minutesLeft(created.expiresAt))} minutes, or the wallet is discarded.
-        </p>
+        <p className="text-xs text-zinc-500">{note}</p>
         <Button disabled={!saved} onClick={onNext}>
           Continue
         </Button>
@@ -232,7 +244,10 @@ export function CreateWallet({
       ) : null}
       {step.kind === 'phrase' ? (
         <ShowPhrase
-          created={step.created}
+          phrase={step.created.phrase}
+          name={step.created.wallet.name}
+          backs="this wallet"
+          note={`Confirm within ${String(minutesLeft(step.created.expiresAt))} minutes, or the wallet is discarded.`}
           onNext={() => {
             setStep({ kind: 'confirm', created: step.created });
           }}
@@ -241,9 +256,8 @@ export function CreateWallet({
       {step.kind === 'confirm' ? (
         <div className="space-y-3">
           <ConfirmWords
-            tenantId={tenantId}
-            walletId={step.created.wallet.id}
             positions={step.created.confirmPositions}
+            confirm={(answers) => api.confirmManagedWallet(tenantId, step.created.wallet.id, { answers })}
             onConfirmed={(wallet) => {
               setStep({ kind: 'done', wallet });
             }}

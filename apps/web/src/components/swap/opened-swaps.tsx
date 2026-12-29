@@ -6,10 +6,16 @@ import { AddressPanel } from '@/components/agents/receive.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Card, cn, ShowMore } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
-import { amountOf, needsReference, swapStatusText, type SwapStatusText } from '@/lib/deposit-swap.ts';
+import {
+  amountOf,
+  needsReference,
+  shortfallNote,
+  swappedBy,
+  swapStatusText,
+  type SwapStatusText,
+} from '@/lib/deposit-swap.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatDateTime, formatTime } from '@/lib/format.ts';
-import { swapProvider } from '@/lib/swap-comparison.ts';
 import { DETAILS, Row, SmallText } from './quote-parts.tsx';
 
 type KnownSwap = Readonly<{ swap: DepositSwapView; sell: DepositSwapCoinView; buy: DepositSwapCoinView }>;
@@ -116,16 +122,13 @@ function DepositPanel({ swap, sell, buy }: KnownSwap): JSX.Element {
       <p className="text-center text-xs text-zinc-400">
         This page tells you when the deposit is seen: you can close it, and find the swap again below the form.
       </p>
-      <Alert tone="warning">
-        From an exchange, check that its withdrawal fee is not taken out of the amount: if less arrives, it may come
-        back instead of being swapped.
-      </Alert>
+      <Alert tone="warning">{shortfallNote(swap.signed)}</Alert>
       <dl className={DETAILS}>
         <Row label="You receive about">{amountOf(swap.expectedBuy, buy)}</Row>
         <Row label="At">
           <SmallText value={swap.recipient} />
         </Row>
-        <Row label="Service">{swapProvider(swap.provider)}</Row>
+        <Row label="Swapped by">{swappedBy(swap)}</Row>
         <Row label="Swap reference">
           <SmallText value={swap.reference} />
         </Row>
@@ -179,7 +182,7 @@ export function OpenedSwaps({
                 <StatusLine swap={swap} sell={sell} buy={buy} />
               </div>
               <p className="mt-1 text-xs text-zinc-500">
-                {formatDateTime(swap.createdAt)} · {swapProvider(swap.provider)}
+                {formatDateTime(swap.createdAt)} · {swappedBy(swap)}
               </p>
             </div>
             {swap.depositAddress === null ? null : (
