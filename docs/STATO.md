@@ -146,7 +146,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   manca la prova per poco e non si conferma sulle altre monete; i crolli come il 10 ottobre 2025 lo cancellano.
 - **Ricerca 17, fasi di mercato (2026-12-28):** idea dell'utente, [risultati](research/17-fasi-di-mercato.md) con la borsa dal 1926 e Bitcoin dal 2010. Cambiare
   strategia secondo la fase non passa. Regge invece un filtro: Breakout e Support & resistance guadagnano quando BTC è calmo e perdono quando è agitato. Prova nel
-  Lab proposta: [Agents 12](piani/fase-agents-12.md), confermata il 2026-12-29: filtro e due strategie nuove pronti ([ADR 0062](adr/0062-filtro-bitcoin-calmo.md)), da pubblicare.
+  Lab proposta: [Agents 12](piani/fase-agents-12.md), confermata il 2026-12-29: filtro e due strategie nuove pronti ([ADR 0062](adr/0062-filtro-bitcoin-calmo.md)), in produzione dal 2026-12-29; i bot li avvia l'utente. Proposta, da confermare: [Agents 13](piani/fase-agents-13.md), il modello a 69 dati, prima un diario delle previsioni sul PC e il bot solo se passa.
 - **Ricerca 18, parametri per fase (2026-12-28):** chiesta dall'utente, [risultati](research/18-parametri-per-fase.md). 43.392 prove da 15 minuti a 1 giorno: nessuna
   versione nuova passa, per Agents 12 restano i parametri di oggi. Il filtro del mercato calmo aiuta con quasi tutti i parametri; a mercato agitato i rimbalzi
   non funzionano.
@@ -487,10 +487,11 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    15:20 UTC, poi S-1c, il risultato. Nel Lab c'è la pagina che mette a confronto tutte le strade, anche quelle dai nostri wallet, con quanto
    paga l'utente e quanto resta a noi. **S-2a** ([piano](piani/fase-swap-2.md)) in produzione dal 2026-12-28: pagina
    **Swap** nel menu, solo per l'operatore, con preventivi veri e senza indirizzo di deposito. **S-2b**, l'indirizzo di deposito con NEAR Intents
-   e Relay, e **S-2c**, stato, rimborsi, avvisi su Telegram e percentuale scelta dall'operatore, sviluppate il 2026-12-29 e non ancora in
-   produzione; poi le prove con fondi veri. Commissione voluta dall'utente: 1% netto per noi, spenta fino al parere legale. Chiesto anche un **referral** sugli swap: si fa insieme alla commissione. Apertura ad altri e commissione solo dopo un parere legale.
-   **Prossimo passo, da confermare:** indirizzo nostro e firma nostra ([piano S-3](piani/fase-swap-3.md), [ADR 0063](adr/0063-swap-con-indirizzo-nostro.md)), chiesti
-   dall'utente il 2026-12-29 dopo la [ricerca 24](research/24-swap-e-aggregatori-onchain.md): 19 fornitori a confronto.
+   e Relay, e **S-2c**, stato, rimborsi, avvisi su Telegram e percentuale scelta dall'operatore, in produzione dal 2026-12-29
+   (10:47 UTC); mancano le prove dell'utente con fondi veri ([elenco](prove-da-fare.md)). Commissione scelta dall'operatore da 0 a 10%, ora all'1% netto per noi. Apertura ad altri e commissione solo dopo un parere legale.
+   **In corso:** indirizzo nostro e firma nostra ([piano S-3](piani/fase-swap-3.md), [ADR 0063](adr/0063-swap-con-indirizzo-nostro.md)), confermati
+   dall'utente il 2026-12-29 dopo la [ricerca 24](research/24-swap-e-aggregatori-onchain.md): 19 fornitori a confronto. Si parte da S-3a, i fornitori nuovi
+   solo con i prezzi. Il **referral**, una fetta della nostra commissione a chi porta un utente, è il blocco S-3e.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

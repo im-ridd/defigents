@@ -12,6 +12,7 @@
 - **L'ultima prova è bocciata,** quindi per le regole scritte prima non si propone un bot nel Lab. Provarlo in paper solo su BTC, ETH e SOL sarebbe un'eccezione, da decidere con l'utente.
 - **Lo stop non aiuta:** la strategia compra i cali, e lo stop chiude prima del rimbalzo. Senza, la perdita peggiore su BTC, ETH e SOL è del 30%.
 - **Il book aiuta:** a parità di giorni migliora il risultato in tutti e due i periodi.
+- **Nel 2026 la previsione si sta spegnendo:** nel secondo semestre è quasi zero (aggiunta in fondo).
 
 ## Cosa cambia rispetto alle ricerche di prima
 Finora si inventava una regola e la si provava. Qui si parte dalle informazioni: per ognuna si misura quanto anticipa il prezzo e per quanto tempo, e la si confronta con i costi. Il bot arriva dopo, e usa solo quello che serve.
@@ -147,6 +148,26 @@ book: rifatte. Il modello allenato dal 2021 senza book fa ancora meglio nel 2024
 | Senza stop | 12.301 | 50% | −0,02% | −0,10% | −0,37 | 16 su 39 |
 
 Prima dei costi il guadagno cala con la dimensione della moneta: +0,50% su BTC, ETH e SOL, +0,33% sulle sette grandi, +0,14% sulle piccole. Il modello è stato allenato solo sulle prime tre.
+
+## Aggiunta del 2026-12-29: quanto durerebbe una prova, e la previsione che si spegne
+Conto fatto per il piano della prova con soldi finti (`r23_length.py`), sulle stesse previsioni e con lo stop scelto. Non cambia nessuna regola, ma è una lettura fatta dopo i risultati.
+
+**Quanto la previsione a 1 ora segue il movimento vero** (0 = per niente; media delle monete, errore calcolato per settimane):
+
+| Semestre | BTC, ETH, SOL | Sette altre |
+|---|---:|---:|
+| 2022, primo – secondo | 0,043 – 0,048 | 0,031 – 0,038 |
+| 2023 | 0,045 – 0,029 | 0,025 – −0,007 |
+| 2024 | 0,045 – 0,045 | 0,020 – 0,019 |
+| 2025 | 0,050 – 0,036 | 0,025 – 0,023 |
+| 2026 | 0,023 – **0,011** | 0,017 – **0,001** |
+
+L'errore è circa 0,01: nel secondo semestre del 2026 (fino a novembre) non si distingue da zero. Il modello viene riallenato ogni trimestre, quindi non è un modello invecchiato.
+
+**Le operazioni sono poche:** nei quattro trimestri del 2026 sono 44, 19, 5 e 20. Insieme hanno reso +6,1% del capitale, con il primo trimestre a −4,1%.
+
+**Una prova con soldi finti non basterebbe a decidere.** Pescando a caso le settimane del 2025 – 2026, dopo 12 mesi un vantaggio vero chiude in perdita 16 volte su 100; senza alcun vantaggio si chiude in utile 51 volte su 100.
+La previsione si misura invece su ogni quarto d'ora, anche quando non si opera, e dice qualcosa in pochi mesi.
 
 ## Limiti
 - La versione è la migliore di 32 e l'idea del secondo giro è nata guardando il primo. Le prove fuori dalla scelta la confermano, ma sulle altre monete il margine è piccolo.

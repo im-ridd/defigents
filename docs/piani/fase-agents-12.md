@@ -1,6 +1,6 @@
 # Agents 12 — Bot che entrano solo a mercato calmo — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29, senza il bot per il mercato agitato. Blocchi 12-1 e 12-2 fatti; manca la pubblicazione.
+- **Stato:** confermato dall'utente il 2026-12-29, senza il bot per il mercato agitato. In produzione dal 2026-12-29, 10:47 UTC; i bot li avvia l'utente.
 - **Base:** [ricerca 17](../research/17-fasi-di-mercato.md): Breakout e Support & resistance guadagnano quando BTC è calmo e perdono quando è agitato.
   La [ricerca 18](../research/18-parametri-per-fase.md) ha cercato parametri migliori: nessuno passa, restano quelli di oggi.
   La [ricerca 19](../research/19-ingressi-e-gestione.md) ha provato ingressi e gestione diversi, trailing compreso: nessuno passa, resta il metodo di oggi.
@@ -38,7 +38,7 @@ basta il bot non entra. I numeri sono congelati: sono quelli della ricerca, non 
 Proposto dopo la [ricerca 20](../research/20-strategie-per-mercato-agitato.md), dove ha superato 6 condizioni su 7. L'utente non l'ha confermato: non si fa.
 
 ## Fatto (2026-12-29)
-- **12-1 e 12-2 pronti, non pubblicati.** Decisioni, controlli e limiti nell'[ADR 0062](../adr/0062-filtro-bitcoin-calmo.md).
+- **12-1, 12-2 e 12-3 fatti.** Sui dati di produzione BTC oscilla del 2,05% al giorno contro una mediana dell'1,35%: agitato, come previsto. Decisioni, controlli e limiti nell'[ADR 0062](../adr/0062-filtro-bitcoin-calmo.md).
 - **Le «versioni 2» sono due strategie a sé:** «Breakout, 3-day high, calm BTC only» e «Breakout, nearest level, calm BTC only». Una versione nuova avrebbe invitato a fermare
   i bot di oggi per passare alla nuova, e qui devono girare insieme.
 - **Adesso BTC è agitato, dal 16 novembre 2026** (si muove circa il doppio del solito): appena avviati, i bot nuovi non apriranno niente.
