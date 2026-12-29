@@ -1,7 +1,7 @@
 'use client';
 
 import type { DepositSwapCoinView, DepositSwapQuoteResponse, DepositSwapRouteView } from '@defigents/api-contract';
-import type { JSX, ReactNode } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import { cn, Fold } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { swapRate } from '@/lib/agents-swap.ts';
@@ -37,6 +37,30 @@ export function SmallText({ value }: Readonly<{ value: string }>): JSX.Element {
   return <span className="font-mono text-xs break-all">{value}</span>;
 }
 
+type Side = Readonly<{ units: string; coin: DepositSwapCoinView }>;
+
+/** "1 USDC ≈ 0.00065 ETH"; a tap turns it round: "1 ETH ≈ 1,538.69 USDC". */
+function Rate({ sent, received }: Readonly<{ sent: Side; received: Side }>): JSX.Element {
+  const [turned, setTurned] = useState(false);
+  const [one, other] = turned ? [received, sent] : [sent, received];
+  const rate = swapRate(one.units, one.coin.decimals, other.units, other.coin.decimals);
+  return (
+    <button
+      type="button"
+      title="Turn the rate round"
+      onClick={() => {
+        setTurned(!turned);
+      }}
+      className="cursor-pointer text-right hover:text-emerald-200"
+    >
+      {rate === null ? '—' : `1 ${one.coin.symbol} ≈ ${formatAmount(rate)} ${other.coin.symbol}`}
+      <span aria-hidden className="ml-2 text-emerald-300">
+        ⇄
+      </span>
+    </button>
+  );
+}
+
 /** The best route: how long it takes and what it costs, and a tap away the rate and the least that arrives. */
 export function QuoteSummary({
   route,
@@ -54,7 +78,6 @@ export function QuoteSummary({
   buy: DepositSwapCoinView;
   money: Money;
 }>): JSX.Element {
-  const rate = swapRate(amount, sell.decimals, route.expectedBuy, buy.decimals);
   return (
     <details className="group rounded-xl border border-zinc-800 px-3 text-sm">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-zinc-300 tabular-nums [&::-webkit-details-marker]:hidden">
@@ -64,7 +87,9 @@ export function QuoteSummary({
         </span>
       </summary>
       <dl className="divide-y divide-zinc-800 border-t border-zinc-800">
-        <Row label="Rate">{rate === null ? '—' : `1 ${sell.symbol} ≈ ${formatAmount(rate)} ${buy.symbol}`}</Row>
+        <Row label="Rate">
+          <Rate sent={{ units: amount, coin: sell }} received={{ units: route.expectedBuy, coin: buy }} />
+        </Row>
         <Row label="At least">
           {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
           <span className="block text-xs text-zinc-500">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
