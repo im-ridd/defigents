@@ -10,12 +10,8 @@ import {
   type PostExtraction,
   type ReadProject,
 } from '@defigents/core';
-import { ProviderError, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-
-export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta';
-/** Free tier, JSON bound to a schema, good enough on the channel's posts (A0 spike, ADR 0037). */
-export const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+import { GeminiJson, type GeminiOptions } from './gemini-json.ts';
 
 const STATUS_WORDS = ['farming', 'snapshot_announced', 'claim_open', 'tge_done', 'ended', 'unknown'] as const;
 const COST_WORDS = ['free', 'low', 'medium', 'high', 'unknown'] as const;
@@ -134,12 +130,6 @@ const ExtractionSchema = z.object({
   summary: z.string(),
 });
 
-const ResponseSchema = z.object({
-  candidates: z
-    .array(z.object({ content: z.object({ parts: z.array(z.object({ text: z.string().optional() })) }).optional() }))
-    .min(1),
-});
-
 /** Limits on what a model may put in a field. */
 const MAX_TEXT = 500;
 const MAX_ITEMS = 12;
@@ -192,46 +182,17 @@ function project(raw: z.infer<typeof ProjectSchema>): ReadProject {
  */
 export class GeminiAirdropExtractor implements AirdropExtractor {
   readonly id: string;
-  readonly #apiKey: string;
-  readonly #model: string;
-  readonly #http: HttpClient;
+  readonly #model: GeminiJson;
 
-  constructor(options: { readonly apiKey: string; readonly http: HttpClient; readonly model?: string }) {
-    this.#apiKey = options.apiKey;
-    this.#model = options.model ?? GEMINI_DEFAULT_MODEL;
-    this.#http = options.http;
-    this.id = `gemini:${this.#model}`;
+  constructor(options: GeminiOptions) {
+    this.#model = new GeminiJson(options);
+    this.id = this.#model.id;
   }
 
   async extract(request: ExtractionRequest): Promise<PostExtraction> {
     const known = request.knownProjects.length > 0 ? request.knownProjects.join(', ') : 'none';
     const prompt = `${INSTRUCTIONS}\n\nKnown projects: ${known}\n\nPost date: ${request.postedAt.toISOString().slice(0, 10)}\nPost:\n${request.text}`;
-    const answer = ResponseSchema.safeParse(
-      await this.#http.json({
-        url: `${GEMINI_API_URL}/models/${this.#model}:generateContent`,
-        method: 'POST',
-        headers: { 'x-goog-api-key': this.#apiKey },
-        body: {
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            responseJsonSchema: RESPONSE_JSON_SCHEMA,
-            temperature: 0,
-          },
-        },
-      }),
-    );
-    if (!answer.success) throw this.#invalid('answer');
-    const text = (answer.data.candidates[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('');
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      throw this.#invalid('answer is not JSON');
-    }
-    const extraction = ExtractionSchema.safeParse(parsed);
-    if (!extraction.success) throw this.#invalid('extraction');
-    const { kind, summary, projects } = extraction.data;
+    const { kind, summary, projects } = await this.#model.ask(prompt, RESPONSE_JSON_SCHEMA, ExtractionSchema);
     return {
       kind,
       summary: summary.trim().slice(0, MAX_TEXT),
@@ -240,9 +201,5 @@ export class GeminiAirdropExtractor implements AirdropExtractor {
         .filter((p) => p.name !== '')
         .slice(0, MAX_ITEMS),
     };
-  }
-
-  #invalid(what: string): ProviderError {
-    return new ProviderError(this.#http.service, 'invalid-response', what);
   }
 }

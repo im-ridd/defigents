@@ -20,6 +20,13 @@ const POST_ID = /data-post="[^"/]+\/(\d+)"/;
 const DATETIME = /<time datetime="([^"]+)"/;
 const REPLY = /class="tgme_widget_message_reply[^"]*" href="https:\/\/t\.me\/[^/"]+\/(\d+)"/;
 
+/** The images of a post, by how much they say about it: its photo, a video's still, the linked page's image. */
+const IMAGES = [
+  /tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/,
+  /tgme_widget_message_video_thumb[^>]*background-image:url\('([^']+)'\)/,
+  /link_preview(?:_right)?_image[^>]*background-image:url\('([^']+)'\)/,
+] as const;
+
 const POST_START = '<div class="tgme_widget_message_wrap';
 const TEXT_START = 'class="tgme_widget_message_text js-message_text';
 const DIV_END = '</div>';
@@ -84,6 +91,15 @@ function postText(block: string): string {
   return open < 0 || end < 0 ? '' : plainText(block.slice(open + 1, end));
 }
 
+/** The address of the post's image, https only; null for a post of text alone. */
+function postImage(block: string): string | null {
+  for (const image of IMAGES) {
+    const url = decodeEntities(image.exec(block)?.[1] ?? '');
+    if (url.startsWith('https://') && URL.canParse(url)) return url;
+  }
+  return null;
+}
+
 /** Whether the page is a channel preview at all (a login wall or an error page is not). */
 export function isChannelPage(html: string): boolean {
   return html.includes('tgme_channel_info') || html.includes(POST_START);
@@ -106,6 +122,7 @@ export function parsePosts(html: string, channel: string): FeedPost[] {
           text: postText(block),
           url: `https://t.me/${channel}/${id}`,
           replyTo: reply === undefined ? null : Number(reply),
+          imageUrl: postImage(block),
         },
       ];
     });

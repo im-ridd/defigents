@@ -1,0 +1,121 @@
+import type { FeedPost, NewsStoryDraft } from '@defigents/core';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { DatabaseHandle } from '../src/client.ts';
+import {
+  enabledNewsSources,
+  keepNewsPost,
+  leaveOutNewsPost,
+  newestNewsPost,
+  newsModelReads,
+  pendingNewsPosts,
+  recentNewsStories,
+  recordNewsFailure,
+  recordNewsPosts,
+} from '../src/news.ts';
+import { newsPosts, newsStories } from '../src/schema/index.ts';
+import { appDatabase, expectDbRefusal } from './helpers.ts';
+
+const SOURCE = 'telegram:cointelegraph';
+const DAY = 86_400_000;
+const at = (minutes: number): Date => new Date(Date.now() - DAY + minutes * 60_000);
+
+const post = (id: number, extra: Partial<FeedPost> = {}): FeedPost => ({
+  id,
+  postedAt: at(id),
+  text: `Post ${String(id)}`,
+  url: `https://t.me/cointelegraph/${String(id)}`,
+  replyTo: null,
+  imageUrl: null,
+  ...extra,
+});
+
+const STORY: NewsStoryDraft = {
+  title: 'Exchange reports a theft',
+  summary: 'An exchange says funds were stolen.',
+  topic: 'security',
+  reach: 'crypto',
+  importance: 2,
+  coins: ['BTC'],
+};
+
+let handle: DatabaseHandle;
+
+beforeAll(() => {
+  handle = appDatabase();
+});
+
+afterAll(async () => {
+  await handle.close();
+});
+
+const stored = async (id: number) =>
+  (await handle.db.select().from(newsPosts).where(eq(newsPosts.postId, id))).find((row) => row.source === SOURCE);
+
+describe('the news of the channels', () => {
+  it('starts from the four channels chosen by the user', async () => {
+    expect(await enabledNewsSources(handle.db)).toEqual([
+      'telegram:TheCryptoGateway',
+      'telegram:WatcherGuru',
+      'telegram:cointelegraph',
+      'telegram:news_crypto',
+    ]);
+  });
+
+  it('stores each post once, only of a known channel, without an image address that is not https', async () => {
+    const posts = [
+      post(1, { imageUrl: 'https://cdn.example/a.jpg' }),
+      post(2, { imageUrl: 'http://cdn.example/b.jpg' }),
+    ];
+    expect(await recordNewsPosts(handle.db, SOURCE, posts)).toBe(2);
+    expect(await recordNewsPosts(handle.db, SOURCE, [...posts, post(3)])).toBe(1);
+    expect(await recordNewsPosts(handle.db, 'telegram:unknown_channel', [post(9)])).toBe(0);
+    expect(await newestNewsPost(handle.db, SOURCE)).toBe(3);
+    expect((await stored(1))?.imageUrl).toBe('https://cdn.example/a.jpg');
+    expect((await stored(2))?.imageUrl).toBeNull();
+    expect((await pendingNewsPosts(handle.db, 10)).map((p) => p.id)).toEqual([1, 2, 3]);
+  });
+
+  it('joins the posts about the same fact: later date, more coins, higher importance, same words', async () => {
+    const first = await keepNewsPost(handle.db, { source: SOURCE, id: 1 }, null, STORY);
+    expect(first).not.toBeNull();
+    const again = { ...STORY, title: 'Another headline', importance: 3 as const, coins: ['ETH', 'BTC'] };
+    expect(await keepNewsPost(handle.db, { source: SOURCE, id: 2 }, first, again)).toBe(first);
+    const [story] = await handle.db.select().from(newsStories);
+    expect(story).toMatchObject({ title: STORY.title, importance: 3, coins: ['BTC', 'ETH'] });
+    expect(story?.lastPostedAt.getTime()).toBeGreaterThan(story?.firstPostedAt.getTime() ?? 0);
+    expect(await recentNewsStories(handle.db, new Date(Date.now() - 2 * DAY), 5)).toEqual([
+      { id: first, title: STORY.title, summary: STORY.summary },
+    ]);
+    expect(await recentNewsStories(handle.db, new Date(), 5)).toEqual([]);
+  });
+
+  it('reads a post once: nothing changes one already kept', async () => {
+    expect(await keepNewsPost(handle.db, { source: SOURCE, id: 1 }, null, STORY)).toBeNull();
+    await leaveOutNewsPost(handle.db, { source: SOURCE, id: 1 }, 'promotion', true);
+    expect((await stored(1))?.state).toBe('kept');
+  });
+
+  it('says why a post is left out, and counts only what the model read', async () => {
+    const before = await newsModelReads(handle.db, new Date(Date.now() - DAY));
+    await leaveOutNewsPost(handle.db, { source: SOURCE, id: 3 }, 'automatic', false);
+    expect(await stored(3)).toMatchObject({ state: 'left_out', reason: 'automatic', byModel: false });
+    expect(await newsModelReads(handle.db, new Date(Date.now() - DAY))).toBe(before);
+    expect(before).toBe(2);
+  });
+
+  it('gives up on a post after the attempts given', async () => {
+    await recordNewsPosts(handle.db, SOURCE, [post(4)]);
+    await recordNewsFailure(handle.db, { source: SOURCE, id: 4 }, 'invalid answer', 2);
+    expect(await stored(4)).toMatchObject({ state: 'pending', attempts: 1 });
+    await recordNewsFailure(handle.db, { source: SOURCE, id: 4 }, 'invalid answer', 2);
+    expect(await stored(4)).toMatchObject({ state: 'failed', attempts: 2, lastError: 'invalid answer' });
+  });
+
+  it('refuses a story that cannot be one, and any other way to write', async () => {
+    await recordNewsPosts(handle.db, SOURCE, [post(5)]);
+    const wrong = { ...STORY, topic: 'gossip' as 'market' };
+    await expectDbRefusal(keepNewsPost(handle.db, { source: SOURCE, id: 5 }, null, wrong), /news_stories_values/);
+    await expectDbRefusal(handle.db.delete(newsPosts), /permission denied/);
+  });
+});

@@ -47,6 +47,9 @@ const GLOBAL_TABLES = new Set([
   'eye_test_decks',
   'eye_test_questions',
   'trade_ideas',
+  'news_sources',
+  'news_stories',
+  'news_posts',
 ]);
 /**
  * Tables of the signer's own role only (ADR 0039, 0041): the app role has no privilege at all, the
@@ -138,6 +141,10 @@ const DEFINER_OWNERS: Record<string, string> = {
   invite_create: 'defigents_auth',
   invite_revoke: 'defigents_auth',
   invites_list: 'defigents_auth',
+  news_keep: 'defigents_curator',
+  news_leave_out: 'defigents_curator',
+  news_record_failure: 'defigents_curator',
+  news_record_posts: 'defigents_curator',
   open_trade_idea: 'defigents_strategist',
   operator_scans: 'defigents_operator',
   post_limit_probe: 'defigents_strategist',

@@ -1,4 +1,4 @@
-import type { ExtractionRequest } from '@defigents/core';
+import type { ExtractionRequest, NewsRequest } from '@defigents/core';
 
 /** Inputs of the recorded fixtures, shared by the recording script and the tests. */
 
@@ -16,6 +16,20 @@ Cosa fare:
 - check-in giornaliero sulla dashboard
 App: https://app.example-perp.xyz/ref?code=TAVERNA
 Snapshot della Season 1 il 2027-01-15.`,
+};
+
+/** A news post written for the fixture, about a story already told: no text of the channels is kept. */
+export const SAMPLE_NEWS: NewsRequest = {
+  postedAt: new Date('2026-12-29T10:00:00Z'),
+  recent: [
+    { id: 'story-rates', title: 'Central bank leaves rates unchanged', summary: 'Rates stay where they were.' },
+    { id: 'story-theft', title: 'Example Exchange investigates missing funds', summary: 'Withdrawals are paused.' },
+  ],
+  text: `🚨 JUST IN: Example Exchange confirms that $80 million in $BTC was stolen through a platform bug, now fixed.
+
+Customer funds are safe, and withdrawals are open again.
+
+@ExampleNews`,
 };
 
 /**

@@ -338,6 +338,11 @@ export const AIRDROP_VENUES_JOB_ID = 'refresh-airdrop-venues-on-request';
 /** One pending points reading on request: the API asks for one when a card read by address is tracked. */
 export const AIRDROP_POINTS_JOB_ID = 'refresh-airdrop-points-on-request';
 
+/** The news of the public channels (ADR 0066): their new posts, read by the language model. */
+export const NEWS_QUEUE = 'news';
+
+export const NEWS_JOB = { readNews: 'read-news' } as const;
+
 /**
  * Transfers of managed wallets (Agents 2, ADR 0039): the API asks the worker, which holds the RPC
  * keys, to build and simulate a transfer and to broadcast it once the signer signed it; then the

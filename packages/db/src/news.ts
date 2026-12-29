@@ -1,0 +1,119 @@
+import type { FeedPost, LeftOutReason, NewsStoryDraft, RecentStory } from '@defigents/core';
+import { and, asc, count, desc, eq, gte, max, sql } from 'drizzle-orm';
+import type { Database, Transaction } from './client.ts';
+import { newsPosts, newsSources, newsStories } from './schema/index.ts';
+
+/**
+ * The worker's side of the news (ADR 0066): the posts of the channels and the stories made of them.
+ * Global tables, written only through the definer functions of migration 0181.
+ */
+type Executor = Database | Transaction;
+
+/** The channels to read, e.g. `telegram:cointelegraph`. */
+export async function enabledNewsSources(db: Executor): Promise<string[]> {
+  const rows = await db
+    .select({ source: newsSources.source })
+    .from(newsSources)
+    .where(eq(newsSources.enabled, true))
+    .orderBy(asc(newsSources.source));
+  return rows.map((row) => row.source);
+}
+
+/** The number of the newest post stored from a source; null when none is. */
+export async function newestNewsPost(db: Executor, source: string): Promise<number | null> {
+  const [row] = await db
+    .select({ id: max(newsPosts.postId) })
+    .from(newsPosts)
+    .where(eq(newsPosts.source, source));
+  return row?.id ?? null;
+}
+
+/** Stores the posts not stored yet; returns how many. */
+export async function recordNewsPosts(db: Executor, source: string, posts: readonly FeedPost[]): Promise<number> {
+  if (posts.length === 0) return 0;
+  const payload = posts.map((p) => ({
+    id: p.id,
+    posted_at: p.postedAt.toISOString(),
+    text: p.text,
+    url: p.url,
+    image_url: p.imageUrl,
+  }));
+  const result = await db.execute<{ written: number }>(
+    sql`SELECT app.news_record_posts(${source}, ${JSON.stringify(payload)}::jsonb) AS written`,
+  );
+  return result.rows[0]?.written ?? 0;
+}
+
+export interface PendingNewsPost {
+  readonly source: string;
+  readonly id: number;
+  readonly postedAt: Date;
+  readonly text: string;
+}
+
+/** Posts waiting to be read, oldest first: a story is told by its first post. */
+export async function pendingNewsPosts(db: Executor, limit: number): Promise<PendingNewsPost[]> {
+  const p = newsPosts;
+  return db
+    .select({ source: p.source, id: p.postId, postedAt: p.postedAt, text: p.text })
+    .from(p)
+    .where(eq(p.state, 'pending'))
+    .orderBy(asc(p.postedAt), asc(p.source), asc(p.postId))
+    .limit(limit);
+}
+
+/** The stories told since a moment, newest first. */
+export async function recentNewsStories(db: Executor, since: Date, limit: number): Promise<RecentStory[]> {
+  const s = newsStories;
+  return db
+    .select({ id: s.id, title: s.title, summary: s.summary })
+    .from(s)
+    .where(gte(s.lastPostedAt, since))
+    .orderBy(desc(s.lastPostedAt))
+    .limit(limit);
+}
+
+/** How many posts the language model read since a moment. */
+export async function newsModelReads(db: Executor, since: Date): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(newsPosts)
+    .where(and(eq(newsPosts.byModel, true), gte(newsPosts.readAt, since)));
+  return row?.n ?? 0;
+}
+
+export interface NewsPostRef {
+  readonly source: string;
+  readonly id: number;
+}
+
+export async function leaveOutNewsPost(
+  db: Executor,
+  post: NewsPostRef,
+  reason: LeftOutReason,
+  byModel: boolean,
+): Promise<void> {
+  await db.execute(sql`SELECT app.news_leave_out(${post.source}, ${post.id}, ${reason}, ${byModel})`);
+}
+
+/** Keeps a post in the story given, or in a new one; the story's id, null when it was no longer waiting. */
+export async function keepNewsPost(
+  db: Executor,
+  post: NewsPostRef,
+  storyId: string | null,
+  story: NewsStoryDraft,
+): Promise<string | null> {
+  const result = await db.execute<{ story: string | null }>(
+    sql`SELECT app.news_keep(${post.source}, ${post.id}, ${storyId}, ${JSON.stringify(story)}::jsonb) AS story`,
+  );
+  return result.rows[0]?.story ?? null;
+}
+
+export async function recordNewsFailure(
+  db: Executor,
+  post: NewsPostRef,
+  error: string,
+  maxAttempts: number,
+): Promise<void> {
+  await db.execute(sql`SELECT app.news_record_failure(${post.source}, ${post.id}, ${error}, ${maxAttempts})`);
+}

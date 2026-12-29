@@ -29,7 +29,8 @@ import { Queue, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import { watchJobRuns } from './job-status.ts';
 import { refreshFacts, type FactsStore } from './jobs/airdrop-facts.ts';
-import { readChannel, readPendingPosts, type AirdropStore } from './jobs/airdrop-jobs.ts';
+import { FIRST_READ_MS, readPendingPosts, type AirdropStore } from './jobs/airdrop-jobs.ts';
+import { readChannel } from './jobs/channel-reading.ts';
 import { refreshPoints, type PointsStore } from './jobs/points-jobs.ts';
 import { refreshRewards, type RewardStore } from './jobs/reward-jobs.ts';
 import { refreshVenues, type VenueStore } from './jobs/venue-jobs.ts';
@@ -110,7 +111,8 @@ export async function runChannel(deps: ChannelJobDependencies): Promise<number> 
   let stored = 0;
   let failure: Error | undefined;
   try {
-    stored = await readChannel(deps);
+    const { feed, store, clock } = deps;
+    stored = await readChannel({ feed, store, clock, firstReadMs: FIRST_READ_MS });
   } catch (error) {
     failure = error instanceof Error ? error : new Error(String(error));
   }

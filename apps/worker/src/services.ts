@@ -44,6 +44,7 @@ import type {
   HistoryProvider,
   IncentiveProvider,
   FundingHistoryProvider,
+  NewsReader,
   LiveHoldingsReader,
   LiquidationStream,
   MarketCandleProvider,
@@ -212,6 +213,7 @@ import {
   DefiLlamaProjectFacts,
   DefiLlamaTokenQuotes,
   GeminiAirdropExtractor,
+  GeminiNewsReader,
   ImperialPoints,
   MerklRewards,
   PacificaVenue,
@@ -576,6 +578,11 @@ export interface WorkerServices extends PortfolioServices {
     readonly rewardChains: readonly ChainId[];
     /** The points programs public by address (A10). */
     readonly points: readonly AirdropPointsProvider[];
+  };
+  /** The news (ADR 0066): a reader for each public channel, and the model that sorts the posts (with its key). */
+  readonly news: {
+    readonly feedOf: (source: string) => CuratedFeedProvider;
+    readonly reader: NewsReader | undefined;
   };
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
   readonly followedEvm: FollowedEvmServices | undefined;
@@ -1412,6 +1419,16 @@ function smartTraderLists(ctx: BuildContext): SmartTraderListProvider[] {
   ];
 }
 
+/** A news source is `telegram:<channel>` (ADR 0066); the same model as the airdrops sorts the posts. */
+function newsServices(ctx: BuildContext): WorkerServices['news'] {
+  const key = ctx.config.keys.googleAi;
+  const http = ctx.http('telegram', { timeoutMs: 30_000 });
+  return {
+    feedOf: (source) => new TelegramChannelFeed({ channel: source.replace(/^telegram:/, ''), http }),
+    reader: key ? new GeminiNewsReader({ apiKey: key, http: ctx.http('gemini', { timeoutMs: 60_000 }) }) : undefined,
+  };
+}
+
 /** The curated airdrop channel (ADR 0037), and the free language model only with its key. */
 const AIRDROP_CHANNEL = 'tavernacacciatori';
 
@@ -1838,6 +1855,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     coinBaskets: { ...hyperliquidBasket, signal: binanceFunding },
     smartTraderLists: smartTraderLists(ctx),
     airdrops: airdropServices(ctx),
+    news: newsServices(ctx),
     followedEvm: followedEvmServices(ctx),
     chat: telegramBot(ctx),
     familyChains,

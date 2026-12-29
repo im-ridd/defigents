@@ -30,6 +30,19 @@ export {
   type AirdropReadingRecord,
   type PendingAirdropPost,
 } from './airdrops.ts';
+export {
+  enabledNewsSources,
+  keepNewsPost,
+  leaveOutNewsPost,
+  newestNewsPost,
+  newsModelReads,
+  pendingNewsPosts,
+  recentNewsStories,
+  recordNewsFailure,
+  recordNewsPosts,
+  type NewsPostRef,
+  type PendingNewsPost,
+} from './news.ts';
 export { recordAudit, verifyAuditChain, type AuditEvent, type AuditRecord } from './audit.ts';
 export {
   createDatabase,

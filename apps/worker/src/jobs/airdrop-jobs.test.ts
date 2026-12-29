@@ -14,9 +14,7 @@ import {
   adoptOrphanProposals,
   FIRST_READ_MS,
   MAX_ATTEMPTS,
-  MAX_PAGES,
   POSTS_PER_RUN,
-  readChannel,
   readPendingPosts,
   referencedPosts,
   type AirdropStore,
@@ -24,6 +22,7 @@ import {
   type PendingPost,
   type ProposalRecord,
 } from './airdrop-jobs.ts';
+import { MAX_PAGES, readChannel } from './channel-reading.ts';
 
 const SOURCE = 'telegram:example';
 const NOW = Date.UTC(2026, 11, 9);
@@ -37,6 +36,7 @@ function feedPost(id: number, ageMs = 0, replyTo: number | null = null): FeedPos
     text: `Post ${String(id)}`,
     url: `https://t.me/example/${String(id)}`,
     replyTo,
+    imageUrl: null,
   };
 }
 
@@ -165,7 +165,7 @@ describe('readChannel', () => {
     const store = new MemoryStore();
     store.stored.push(feedPost(4));
     const feed = channel([1, 2, 3, 4, 5, 6, 7, 8].map((id) => feedPost(id)));
-    expect(await readChannel({ feed, store, clock })).toBe(4);
+    expect(await readChannel({ feed, store, clock, firstReadMs: FIRST_READ_MS })).toBe(4);
     expect(store.stored.map((p) => p.id).sort((a, b) => a - b)).toEqual([4, 5, 6, 7, 8]);
     expect(feed.pages).toEqual([undefined, 6]);
   });
@@ -174,21 +174,21 @@ describe('readChannel', () => {
     const store = new MemoryStore();
     const old = FIRST_READ_MS + DAY;
     const feed = channel([feedPost(1, old), feedPost(2, old), feedPost(3, DAY), feedPost(4, 0)]);
-    expect(await readChannel({ feed, store, clock })).toBe(2);
+    expect(await readChannel({ feed, store, clock, firstReadMs: FIRST_READ_MS })).toBe(2);
     expect(store.stored.map((p) => p.id)).toEqual([4, 3]);
   });
 
   it('stops at the oldest post and at the page cap', async () => {
     const store = new MemoryStore();
     const feed = channel([1, 2].map((id) => feedPost(id)));
-    expect(await readChannel({ feed, store, clock })).toBe(2);
+    expect(await readChannel({ feed, store, clock, firstReadMs: FIRST_READ_MS })).toBe(2);
     expect(feed.pages).toEqual([undefined, 1]);
 
     const many = channel(
       Array.from({ length: (MAX_PAGES + 5) * 3 }, (_, i) => feedPost(i + 1)),
       3,
     );
-    await readChannel({ feed: many, store: new MemoryStore(), clock });
+    await readChannel({ feed: many, store: new MemoryStore(), clock, firstReadMs: FIRST_READ_MS });
     expect(many.pages).toHaveLength(MAX_PAGES);
   });
 
@@ -200,7 +200,7 @@ describe('readChannel', () => {
       ...feed,
       page: (before) => (++calls === 2 ? Promise.reject(new Error('down')) : feed.page(before)),
     };
-    await expect(readChannel({ feed: failing, store, clock })).rejects.toThrow('down');
+    await expect(readChannel({ feed: failing, store, clock, firstReadMs: FIRST_READ_MS })).rejects.toThrow('down');
     expect(store.stored).toEqual([]);
   });
 });

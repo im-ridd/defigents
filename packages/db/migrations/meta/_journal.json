@@ -1261,6 +1261,20 @@
       "when": 1798571609588,
       "tag": "0179_swap_coins_taken_save",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798579029346,
+      "tag": "0180_news",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1798579035690,
+      "tag": "0181_news_security",
+      "breakpoints": true
     }
   ]
 }

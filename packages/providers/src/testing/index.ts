@@ -1,6 +1,7 @@
 /** Test-only helpers: recorded fixtures, virtual clock and capability contract suites. */
 export {
   describeAirdropExtractorContract,
+  describeNewsReaderContract,
   describeCuratedFeedContract,
   describeProjectFactsContract,
   describeTokenQuoteContract,

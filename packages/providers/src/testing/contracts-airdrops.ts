@@ -4,9 +4,15 @@ import {
   AIRDROP_COSTS,
   AIRDROP_STATUSES,
   POST_KINDS,
+  NEWS_IMPORTANCES,
+  NEWS_REACHES,
+  NEWS_TOPICS,
+  NEWS_VERDICTS,
   type AirdropExtractor,
   type CuratedFeedProvider,
   type ExtractionRequest,
+  type NewsReader,
+  type NewsRequest,
   type ProjectFactsProvider,
   type TokenQuoteProvider,
 } from '@defigents/core';
@@ -88,6 +94,39 @@ export function describeAirdropExtractorContract(name: string, contract: Airdrop
         // A failure must throw: the post stays queued and is read again later.
         await expectCleanFailure(async () => {
           await extractor.extract(contract.request);
+          return { failedCount: 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface NewsReaderContract {
+  readonly create: AdapterFactory<NewsReader>;
+  /** Answers the recorded request. */
+  readonly fetch: FetchFn;
+  readonly request: NewsRequest;
+}
+
+/** A language model sorting the posts of the news channels (ADR 0066): answers within the schema. */
+export function describeNewsReaderContract(name: string, contract: NewsReaderContract): void {
+  describe(`NewsReader contract: ${name}`, () => {
+    it('answers within the schema, and names only a story it was told of', async () => {
+      const reading = await contract.create(contract.fetch, new ManualClock()).read(contract.request);
+      expect(NEWS_VERDICTS).toContain(reading.verdict);
+      expect(NEWS_REACHES).toContain(reading.reach);
+      expect(NEWS_TOPICS).toContain(reading.topic);
+      expect(NEWS_IMPORTANCES).toContain(reading.importance);
+      if (reading.sameAs !== null) expect(contract.request.recent.map((s) => s.id)).toContain(reading.sameAs);
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const reader = contract.create(scenario.fetch, new ManualClock());
+        // A failure must throw: the post keeps waiting and is read again later.
+        await expectCleanFailure(async () => {
+          await reader.read(contract.request);
           return { failedCount: 0, requested: 1 };
         }, scenario.kinds);
       },

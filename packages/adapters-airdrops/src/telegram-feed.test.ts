@@ -74,7 +74,18 @@ describe('Telegram preview HTML', () => {
       text: 'new text',
       url: 'https://t.me/chan/42',
       replyTo: 40,
+      imageUrl: null,
     });
+  });
+
+  it('reads the image: the photo first, then the one of the linked page, https only', () => {
+    const photo = `<a class="tgme_widget_message_photo_wrap 1" href="https://t.me/chan/42" style="width:800px;background-image:url('https://cdn.example/a.jpg?x=1&amp;y=2')"></a>`;
+    const linked = `<i class="link_preview_image" style="background-image:url('https://cdn.example/b.jpg')"></i>`;
+    const plain = `<i class="link_preview_right_image" style="background-image:url('http://cdn.example/c.jpg')"></i>`;
+    const image = (html: string) => parsePosts(post('text', html), 'chan')[0]?.imageUrl;
+    expect(image(linked + photo)).toBe('https://cdn.example/a.jpg?x=1&y=2');
+    expect(image(linked)).toBe('https://cdn.example/b.jpg');
+    expect(image(plain)).toBeNull();
   });
 
   it('skips blocks without a number or a date', () => {

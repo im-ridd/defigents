@@ -355,7 +355,14 @@ nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, co
 - Togliere l'override di `ws` quando viem dipende da ws 8.23 o più recente; togliere gli override di vite e
   @types/node quando le versioni nuove hanno 7 giorni.
 
+### Notizie dai canali Telegram ([ADR 0066](adr/0066-notizie-dai-canali-telegram.md))
+- **Lettura e filtro (passo 5a delle [sistemazioni](piani/fase-sistemazioni.md)), pubblicati il 2026-12-29:** quattro canali letti ogni 15 minuti; lo stesso modello degli
+  airdrop dice che cos'è ogni post, una regola nostra decide se tenerlo, e la stessa notizia da più canali diventa una sola. Ogni scarto ha il suo motivo.
+- La pagina arriva subito dopo (scelta dell'utente: la prova la fa lui dal vivo). Le immagini si copiano da noi con la pagina.
+
 ### Idee in cantiere
+- **Sistemazioni dopo l'analisi dell'app** ([piano](piani/fase-sistemazioni.md)): data della home, errori che non cancellano la pagina, Swap che conosce i
+  wallet, Smart Money come pagina del mercato, notizie dai canali Telegram. Piano pronto dal 2026-12-29, in attesa del via dell'utente.
 - **Smart moves** ([piano](piani/fase-agents-11.md)): un tasto che propone mosse in un click. Ferma dal 2026-12-28 per scelta dell'utente, finché le
   strategie non sono più affinate.
 

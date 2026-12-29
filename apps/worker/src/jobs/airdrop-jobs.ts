@@ -4,16 +4,13 @@ import {
   proposalsOf,
   type AirdropExtractor,
   type CardRef,
-  type CuratedFeedProvider,
-  type FeedPost,
   type PostExtraction,
 } from '@defigents/core';
-import { failureReason, ProviderError, type Clock } from '@defigents/providers';
+import { failureReason, type Clock } from '@defigents/providers';
+import { isPostFailure, type ChannelStore } from './channel-reading.ts';
 
 /** The first reading of the channel goes back this far: older airdrops are mostly over. */
 export const FIRST_READ_MS = 180 * 24 * 3_600_000;
-/** Pages read per run at most (about 20 posts each): a cap on the first reading and on a long pause. */
-export const MAX_PAGES = 40;
 /** Posts read by the model per run (the model's gate spaces the calls out to its free tier). */
 export const POSTS_PER_RUN = 20;
 /** A post the model failed to read this many times is left alone. */
@@ -47,11 +44,7 @@ export interface OrphanProposal {
   readonly replyTo: number | null;
 }
 
-export interface AirdropStore {
-  /** The number of the newest post stored from a source; null when none is. */
-  newestPost(source: string): Promise<number | null>;
-  /** Stores the posts not stored yet; returns how many. */
-  recordPosts(source: string, posts: readonly FeedPost[]): Promise<number>;
+export interface AirdropStore extends ChannelStore {
   /** Posts waiting for the model, oldest first. */
   pendingPosts(limit: number): Promise<PendingPost[]>;
   cards(): Promise<CardRef[]>;
@@ -71,34 +64,6 @@ export interface AirdropStore {
     proposals: ProposalRecord[],
   ): Promise<void>;
   recordFailure(source: string, postId: number, error: string, maxAttempts: number): Promise<void>;
-}
-
-export interface ChannelDependencies {
-  readonly feed: CuratedFeedProvider;
-  readonly store: AirdropStore;
-  readonly clock: Clock;
-}
-
-/**
- * The channel's new posts, back to the newest one stored (the first time, back to FIRST_READ_MS).
- * They are stored only once every page is read: a failure stores nothing and the next run starts
- * again, so no post is ever skipped. Returns the posts stored.
- */
-export async function readChannel(deps: ChannelDependencies): Promise<number> {
-  const { feed, store, clock } = deps;
-  const newest = await store.newestPost(feed.source);
-  const since = clock.now() - FIRST_READ_MS;
-  const isNew = (post: FeedPost): boolean => (newest === null ? post.postedAt.getTime() >= since : post.id > newest);
-  const fresh: FeedPost[] = [];
-  let before: number | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const posts = await feed.page(before);
-    const kept = posts.filter(isNew);
-    fresh.push(...kept);
-    if (posts.length === 0 || kept.length < posts.length) break;
-    before = Math.min(...posts.map((post) => post.id));
-  }
-  return store.recordPosts(feed.source, fresh);
 }
 
 export interface ReadingDependencies {
@@ -129,11 +94,6 @@ async function answeredCards(post: PendingPost, store: AirdropStore): Promise<st
   const cards = new Set<string>();
   for (const id of referencedPosts(post)) for (const card of await store.cardsOfPost(post.source, id)) cards.add(card);
   return [...cards];
-}
-
-/** Failures about the post itself, not about the model's service: the next post may well work. */
-function isPostFailure(error: unknown): boolean {
-  return error instanceof ProviderError && (error.kind === 'invalid-response' || error.kind === 'rejected');
 }
 
 /**

@@ -91,6 +91,7 @@ import { publishWorkerStatus } from './worker-status.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs, snapshotNow } from './queue.ts';
 import { startSmartMoney } from './smart-money.ts';
 import { postgresAirdropStore, postgresFactsStore, startAirdrops } from './airdrops.ts';
+import { postgresNewsStore, startNews } from './news.ts';
 import { PostgresRewardStore } from './reward-store.ts';
 import { PostgresPointsStore } from './points-store.ts';
 import { PostgresVenueMoveStore } from './venue-move-store.ts';
@@ -570,6 +571,12 @@ async function main(): Promise<void> {
     pointsStore: new PostgresPointsStore(database.db),
     clock: systemClock,
   });
+  // The news of the public Telegram channels (ADR 0066), sorted by the same language model.
+  const stopNews = await startNews(redis, database.db, {
+    ...services.news,
+    store: postgresNewsStore(database.db),
+    clock: systemClock,
+  });
   // The admin page (ADR 0031): how the external services are doing, and every finished job. A
   // provider whose budget is used up is also told to the operator (ADR 0043).
   const stopStatus = publishWorkerStatus(
@@ -641,6 +648,7 @@ async function main(): Promise<void> {
     await history.close();
     await stopSmartMoney();
     await stopAirdrops();
+    await stopNews();
     await historyQueue.close();
     await queue.close();
     await redis.quit();

@@ -5,14 +5,15 @@
  * `pnpm --filter @defigents/adapters-airdrops record-fixtures` (reads GOOGLE_AI_API_KEY from the root
  * .env), or `… record-fixtures facts` for DefiLlama only, `… record-fixtures venue` for Pacifica only
  * `… record-fixtures rewards` for Merkl only (no key), `… record-fixtures points` for Imperial only (no key)
- * and `… record-fixtures gemini` for Gemini only (needs the key).
+ * and `… record-fixtures gemini` for Gemini's reading of an airdrop post only, `… record-fixtures news` for its
+ * reading of a news post (both need the key).
  * The key travels in a header and is never saved; check the files anyway.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate } from '@defigents/providers';
 import { parsePreciseJson, preciseJson, recordingFetch } from '@defigents/providers/testing';
-import { GeminiAirdropExtractor } from '../src/index.ts';
+import { GeminiAirdropExtractor, GeminiNewsReader } from '../src/index.ts';
 import {
   FACTS_KNOWN,
   FACTS_UNKNOWN,
@@ -23,6 +24,7 @@ import {
   REWARDS_ACCOUNT,
   REWARDS_CHAINS,
   REWARDS_UNKNOWN,
+  SAMPLE_NEWS,
   SAMPLE_POST,
   VENUE_ACCOUNT,
   VENUE_UNKNOWN,
@@ -188,7 +190,26 @@ async function recordGemini(): Promise<void> {
   writeFileSync(resolve(dir, 'gemini-extract.json'), `${preciseJson({ exchanges: recorder.exchanges }, 2)}\n`);
 }
 
+/** Gemini's answer to the sample news post (ADR 0066). */
+async function recordNews(): Promise<void> {
+  const apiKey = process.env.GOOGLE_AI_API_KEY?.trim() ?? '';
+  if (apiKey.length === 0) throw new Error('GOOGLE_AI_API_KEY is missing');
+  const recorder = recordingFetch([apiKey]);
+  const gate = new ProviderGate('gemini', { ...DEFAULT_GATE_POLICY, maxAttempts: 1 });
+  const reading = await new GeminiNewsReader({
+    apiKey,
+    http: new HttpClient(gate, { fetch: recorder.fetch, timeoutMs: 90_000 }),
+  }).read(SAMPLE_NEWS);
+  console.warn(`gemini news: ${reading.verdict}, ${reading.title}`);
+  writeFileSync(resolve(dir, 'gemini-news.json'), `${preciseJson({ exchanges: recorder.exchanges }, 2)}\n`);
+}
+
 const only = process.argv[2];
+if (only === 'news') {
+  await recordNews();
+  console.warn('saved: check that no key is in it');
+  process.exit(0);
+}
 if (only === 'gemini') {
   await recordGemini();
   console.warn('saved: check that no key is in it');
@@ -217,4 +238,5 @@ writeFileSync(resolve(dir, 'telegram-before.txt'), `${String(oldest)}\n`);
 console.warn(`channel pages saved (before=${String(oldest)})`);
 
 await recordGemini();
+await recordNews();
 console.warn('saved fixtures: check that no key is in them');

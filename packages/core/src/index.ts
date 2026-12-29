@@ -333,6 +333,30 @@ export {
 } from './airdrops/model.ts';
 export { groupProposals, type GroupableProposal, type ProposalGroup } from './airdrops/groups.ts';
 export {
+  LEFT_OUT_REASONS,
+  NEWS_IMPORTANCES,
+  NEWS_REACHES,
+  NEWS_TOPICS,
+  NEWS_VERDICTS,
+  type LeftOutReason,
+  type NewsImportance,
+  type NewsReach,
+  type NewsReader,
+  type NewsReading,
+  type NewsRequest,
+  type NewsStoryDraft,
+  type NewsTopic,
+  type NewsVerdict,
+  type RecentStory,
+} from './news/model.ts';
+export {
+  couldBeSameStory,
+  inventedFigures,
+  isAutomaticPost,
+  newsDecision,
+  type NewsDecision,
+} from './news/decision.ts';
+export {
   matchingCard,
   nameKey,
   projectKey,

@@ -41,6 +41,8 @@ export interface FeedPost {
   readonly url: string;
   /** The post it answers, if any: the channel's author replies to a post to update it. */
   readonly replyTo: number | null;
+  /** The post's first image, or the one of the page it links to, on Telegram's servers (ADR 0066). */
+  readonly imageUrl: string | null;
 }
 
 /** A public channel whose posts are read in pages, newest first. */

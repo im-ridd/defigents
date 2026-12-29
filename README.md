@@ -86,7 +86,7 @@ apps/
   engine/        motore degli ordini di Agents (ADR 0042): lease per wallet, invio tramite il signer, riconciliazione,
                  uscite gestite, guardia della liquidazione, swap e ordini sugli swap
 packages/
-  adapters-airdrops/   fonti degli airdrop: canale Telegram curato, modello di linguaggio, fatti pubblici dei progetti
+  adapters-airdrops/   canali Telegram pubblici e modello di linguaggio che ne legge i post, per airdrop e notizie (ADR 0066); fatti pubblici dei progetti
   adapters-alerts/     canali degli avvisi: bot Telegram
   adapters-market/     contesto di mercato pubblico: Binance Futures, Bybit, Deribit, Fear & Greed, stablecoin, Polymarket
   adapters-portfolio/  saldi da Alchemy Portfolio, Helius DAS e Zerion; posizioni DeFi da Zerion (EVM) e dai protocolli di
