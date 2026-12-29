@@ -12,6 +12,7 @@ const portfolio = {
   rates: { eur: null, btc: null },
   ratesDayAgo: { eur: null, btc: null },
   asOf: null,
+  late: [],
   byChain: [],
   byWallet: [],
   assets: [],

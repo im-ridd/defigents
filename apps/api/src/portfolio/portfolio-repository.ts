@@ -2,6 +2,7 @@ import { decimal, type DecimalString } from '@defigents/core';
 import { schema, withTenant, type Database, type TenantContext, type Transaction } from '@defigents/db';
 import { inArray, sql, type SQL } from 'drizzle-orm';
 import { displayLogoUrl } from './logo-url.ts';
+import type { ChainReading } from './freshness.ts';
 import type { AssetMeta, ChainState, Holding } from './valuation.ts';
 import { pgArray } from './pg-array.ts';
 import { inScope, type WalletScope } from './wallet-scope.ts';
@@ -54,6 +55,9 @@ export interface BucketRow {
   readonly close: DecimalString;
 }
 
+/** Chains switched off for everyone: no longer read, so their last balances say nothing about today. */
+const OFF_CHAINS = sql`SELECT id FROM chains WHERE NOT enabled`;
+
 /** `<keyword>` and the condition on `r.wallet_id` that keeps the wallets in view. */
 const RUN_WALLET = sql`r.wallet_id`;
 function onlyScope(keyword: SQL, scope: WalletScope): SQL {
@@ -63,7 +67,8 @@ function onlyScope(keyword: SQL, scope: WalletScope): SQL {
 /**
  * For each (wallet, chain): the latest snapshot run that COVERED that chain (ADR 0008), and the
  * balances recorded at that instant for assets of that chain. A chain whose last run failed keeps
- * the previous values. LEFT JOIN: a covered chain without balances still counts (it holds nothing).
+ * the previous values; one switched off is left out (the charts keep its past). LEFT JOIN: a covered
+ * chain without balances still counts (it holds nothing).
  *
  * The balances are looked up run by run (LATERAL, and OFFSET 0 so that it stays one): joined
  * directly, the planner read every snapshot of the workspace, half a second for 23 wallets
@@ -74,7 +79,7 @@ function latestState(scope: WalletScope): SQL {
   WITH latest AS MATERIALIZED (
     SELECT r.wallet_id, c.chain, max(r.ts) AS ts
     FROM balance_snapshot_runs r CROSS JOIN LATERAL unnest(r.covered) AS c(chain)
-    ${onlyScope(sql`WHERE`, scope)}
+    ${onlyScope(sql`WHERE`, scope)} AND c.chain NOT IN (${OFF_CHAINS})
     GROUP BY 1, 2
   ), held AS MATERIALIZED (
     SELECT u.wallet_id, u.ts, s.asset_id, s.raw, s.decimals
@@ -92,8 +97,8 @@ function latestState(scope: WalletScope): SQL {
 
 export interface CurrentHoldings {
   holdings: Holding[];
-  /** Oldest of the latest snapshots across wallets and chains. */
-  asOf: Date | null;
+  /** When each network was last read, with or without balances: one entry per (wallet, chain). */
+  readings: ChainReading[];
 }
 
 export interface HistoryWindow {
@@ -177,10 +182,9 @@ export class PortfolioRepository {
   current(ctx: TenantContext, scope: WalletScope): Promise<CurrentHoldings> {
     return withTenant(this.#db, ctx, async (tx) => {
       const { rows } = await tx.execute<HoldingRow>(latestState(scope));
-      const asOf = rows.reduce<Date | null>((oldest, r) => {
-        const ts = toDate(r.ts);
-        return oldest === null || ts < oldest ? ts : oldest;
-      }, null);
+      const readings = new Map(
+        rows.map((r) => [`${r.wallet_id}|${r.chain}`, { chainId: r.chain, readAt: toDate(r.ts) }]),
+      );
       const holdings = rows.flatMap((r) =>
         r.asset_id === null || r.raw === null || r.decimals === null
           ? []
@@ -195,7 +199,7 @@ export class PortfolioRepository {
               },
             ],
       );
-      return { holdings, asOf };
+      return { holdings, readings: [...readings.values()] };
     });
   }
 

@@ -162,8 +162,13 @@ export const portfolioResponse = z.object({
   rates: exchangeRates,
   /** The rates about a day ago: the 24h change of each coin in euros or bitcoin. */
   ratesDayAgo: exchangeRates,
-  /** Oldest snapshot used for the total: the figure is at least this fresh. */
+  /**
+   * Oldest reading of the networks with funds, so the total is at least this fresh (without funds, the
+   * latest reading of any network). Holdings entered by hand are never read; null before the first reading.
+   */
   asOf: isoDate.nullable(),
+  /** Networks with funds not read for over three hours, the oldest first: their last amounts still count. */
+  late: z.array(z.object({ chainId: z.string(), name: z.string(), since: isoDate })),
   byChain: z.array(z.object({ chainId: z.string(), name: z.string(), valueUsd: decimalString })),
   byWallet: z.array(z.object({ walletId: uuid, label: z.string(), valueUsd: decimalString })),
   assets: z.array(assetHolding),

@@ -22,6 +22,7 @@ import {
   resolvedCandidate,
   type WalletCandidate,
 } from './detect.ts';
+import { freshness } from './freshness.ts';
 import type { PortfolioRepository } from './portfolio-repository.ts';
 import type { SnapshotTrigger } from './snapshot-trigger.ts';
 import { afterAnchors, pastValue, reasonsView } from './past-value.ts';
@@ -270,7 +271,7 @@ export class PortfolioService {
     const ctx = await this.#access(session, tenantId, false);
     const repo = this.#deps.portfolio;
     const wallets = await this.#walletsInView(ctx, options.scope);
-    const { holdings, asOf } = await repo.current(ctx, options.scope);
+    const { holdings, readings } = await repo.current(ctx, options.scope);
     const assetIds = [...new Set(holdings.map((h) => h.assetId))];
     // Power is shown in its native coin: that coin's price is needed even when none is held.
     const natives = assetIds.flatMap((id) => {
@@ -300,9 +301,11 @@ export class PortfolioService {
       includeHidden: options.includeHidden,
       units: POWER_UNITS,
     });
+    const { asOf, late } = freshness({ holdings, readings, prices, meta, chainNames, now: this.#now() });
     return {
       ...valued,
       asOf: asOf?.toISOString() ?? null,
+      late: late.map((c) => ({ ...c, since: c.since.toISOString() })),
       rates: ratesOf(prices),
       ratesDayAgo: ratesOf(pricesDayAgo),
       venues: venues.map((v) => ({

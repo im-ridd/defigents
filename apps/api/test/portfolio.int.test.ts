@@ -30,6 +30,8 @@ const VITALIK = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
 const ETH = 'eip155:1/slip44:60';
 const ETH_ARB = 'eip155:42161/slip44:60';
 const SCAM = 'eip155:1/erc20:0x000000000000000000000000000000000000dead';
+/** Gnosis is switched off for everyone (migration 0123). */
+const XDAI = 'eip155:100/slip44:700';
 
 const requested: WalletJobData[] = [];
 const refreshes: RefreshRequest[] = [];
@@ -230,6 +232,12 @@ describe('portfolio', () => {
        ON CONFLICT (id) DO UPDATE SET symbol = EXCLUDED.symbol, spam = false`,
       [ETH],
     );
+    await queryAsOwner(
+      owner,
+      `INSERT INTO assets (id, chain_id, symbol, decimals, spam, source) VALUES ($1, 'eip155:100', 'xDAI', 18, false, 'test')
+       ON CONFLICT (id) DO NOTHING`,
+      [XDAI],
+    );
     const now = Date.now();
     const day = (d: number): string => new Date(now - d * 86_400_000).toISOString();
     // Prices from before the 7-day window: the first snapshot is held flat back to its start.
@@ -237,6 +245,7 @@ describe('portfolio', () => {
       [ETH, '2000'],
       [ETH_ARB, '2000'],
       [SCAM, '1000'],
+      [XDAI, '1'],
     ] as const) {
       await queryAsOwner(owner, `INSERT INTO prices (asset_id, ts, usd, source) VALUES ($1, $2, $3, 'test')`, [
         asset,
@@ -248,14 +257,16 @@ describe('portfolio', () => {
       ETH,
       day(0.5),
     ]);
-    // Day 3: both chains covered. Day 1: Arbitrum failed (not covered), Ethereum covered.
+    // Day 3: every chain covered, one of which was switched off later: it is not in today's total nor late.
+    // Day 1: Arbitrum failed (not covered), Ethereum covered.
     await snapshot(
       vitalik.id,
       day(3),
-      ['eip155:1', 'eip155:42161'],
+      ['eip155:1', 'eip155:42161', 'eip155:100'],
       [
         [ETH, '1000000000000000000', 18],
         [ETH_ARB, '500000000000000000', 18],
+        [XDAI, '5000000000000000000', 18],
       ],
     );
     await snapshot(
@@ -278,7 +289,11 @@ describe('portfolio', () => {
       ['Ethereum', '6000'],
       ['Arbitrum One', '1000'],
     ]);
-    expect(new Date(portfolio.asOf ?? 0).toISOString()).toBe(day(3));
+    expect(portfolio.asOf).toBe(day(3));
+    expect(portfolio.late).toEqual([
+      { chainId: 'eip155:42161', name: 'Arbitrum One', since: day(3) },
+      { chainId: 'eip155:1', name: 'Ethereum', since: day(1) },
+    ]);
 
     // Hidden assets can be listed, but spam never counts.
     const withHidden = (await alice.client.get(`${base()}/portfolio?includeHidden=true`)).body as PortfolioResponse;
@@ -287,8 +302,9 @@ describe('portfolio', () => {
 
     const history = (await alice.client.get(`${base()}/portfolio/history?range=7d`)).body as HistoryResponse;
     expect(history.points.length).toBeGreaterThan(10);
-    expect(history.points.at(-1)?.totalUsd).toBe('7000');
-    expect(history.points[0]?.totalUsd).toBe('3000');
+    // The chart keeps the past as it was, the 5 dollars on the chain switched off included.
+    expect(history.points.at(-1)?.totalUsd).toBe('7005');
+    expect(history.points[0]?.totalUsd).toBe('3005');
 
     // Coins: ETH of Ethereum is one row (Arbitrum's ETH is priced apart in this test).
     expect(portfolio.coins.find((c) => c.key === 'ethereum')).toMatchObject({ assetIds: [ETH], valueUsd: '6000' });

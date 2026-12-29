@@ -182,7 +182,7 @@ function byValueDesc<T extends { valueUsd: string | null }>(a: T, b: T): number 
  */
 export function valuePortfolio(
   input: ValuationInput,
-): Omit<PortfolioResponse, 'asOf' | 'rates' | 'ratesDayAgo' | 'venues'> {
+): Omit<PortfolioResponse, 'asOf' | 'late' | 'rates' | 'ratesDayAgo' | 'venues'> {
   const assets: AssetHolding[] = [];
   const byChain = new Map<string, DecimalString[]>();
   const byWallet = new Map<string, DecimalString[]>();

@@ -66,6 +66,8 @@ describe('manual entries (ADR 0022)', () => {
 
     const portfolio = (await alice.client.get(`${base()}/portfolio`)).body as PortfolioResponse;
     expect(portfolio.totalUsd).toBe('750');
+    // Nothing is read for it: it has no date and is never late.
+    expect(portfolio).toMatchObject({ asOf: null, late: [] });
     expect(portfolio.byWallet.map((w) => [w.label, w.valueUsd])).toEqual([['Manual entries', '750']]);
 
     const history = (await alice.client.get(`${base()}/portfolio/history?range=30d`)).body as HistoryResponse;

@@ -1,0 +1,71 @@
+# Ristrutturazione grafica — piano breve
+
+- **Stato:** chiesto dall'utente il 2026-12-29. **Stile, piano e ordine dei lavori confermati dall'utente lo stesso giorno.** Si comincia in una chat nuova; nessun codice
+  dell'app è ancora stato scritto.
+- **Niente si perde:** tutto quello che c'è oggi è nell'[elenco delle funzioni](ristrutturazione-grafica-funzioni.md), da spuntare a ogni passo.
+- **Base:** analisi della grafica attuale e modello con i dati di produzione del 2026-12-29. Il modello contiene saldi veri: resta sul PC, fuori da git.
+- **Obiettivo:** cifre leggibili a colpo d'occhio, colori con un solo significato, e sul computer una pagina larga invece di una colonna da telefono.
+- **Non cambia:** cosa fa l'app, i dati, gli indirizzi delle pagine, i testi in inglese, le cinque voci del menu, la barra in basso sul telefono.
+
+## Che cosa non va oggi (misurato nel codice)
+| Problema | Misura |
+|---|---|
+| Testo secondario troppo scuro | il grigio più usato (466 volte) ha un contrasto di 3,7–4,1; il minimo consigliato è 4,5 |
+| Testo piccolo quasi ovunque | circa il 91% delle classi di dimensione sono le due più piccole |
+| Il verde vuol dire tutto | marchio, pulsanti, link, barre e guadagni insieme |
+| Tutto ha lo stesso peso | 135 riquadri quasi uguali, uno sotto l'altro |
+| Computer poco usato | contenuto fermo a 1152 px; il pannello dell'ordine è alto circa 1600 px |
+| Colori scritti a mano | circa 2.100 punti in 198 file: cambiarne uno oggi vuol dire cercarlo ovunque |
+
+## Le regole nuove
+- **Verde solo per guadagno e long, corallo per perdita e short, ambra per qualcosa da fare, azzurro per dati, link e voce scelta.** Il pulsante principale è quasi
+  bianco; solo quello che manda un ordine prende il colore del lato.
+- **Carattere Geist**, cifre allineate, testo da 13 px in su (12 px solo per assi dei grafici, etichette e menu del telefono).
+- **Pochi riquadri:** spazio, linee sottili e cifre grandi.
+- **Computer:** menu a sinistra, con le schede della sezione aperta sotto la voce. Selettore dei wallet in alto a destra, come oggi.
+- **Barra "dallo stop all'obiettivo":** per ogni posizione aperta, dove sta il prezzo fra lo stop, l'ingresso e l'obiettivo.
+- **Ordine accanto al grafico:** quanto si rischia e a quanto si punta, con il pulsante sempre in vista.
+- **Cifre che si toccano:** il totale passa da dollari a euro a bitcoin, le percentuali diventano importi, come oggi. Il puntatore e un fondo leggero dicono che si possono toccare.
+- **Movimento minimo:** le cifre scorrono quando cambiano, i pannelli si aprono tutti allo stesso modo. Fermo per chi ha chiesto meno animazioni al sistema.
+
+## I passi
+Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagine che non sono nel modello si disegnano e si fanno vedere.
+
+### 1 — Colori e carattere in un posto solo
+- I colori diventano nomi (*testo*, *linea*, *guadagno*…) definiti in un unico file; le classi scritte a mano si sostituiscono, grafici compresi. Geist servito da noi.
+- Un controllo automatico impedisce di tornare a scriverli a mano. Un ADR fissa le regole.
+- **Si vede:** stessa disposizione, colori e testo nuovi in tutta l'app. È il passo che tocca più file e meno comportamento.
+
+### 2 — Menu laterale e struttura della pagina
+- Menu a sinistra sopra i 900 px; sotto, barra in basso come oggi. Contenuto fino a circa 1700 px.
+- Componenti comuni: intestazione, tabella che su telefono diventa elenco, scelta a segmenti, cifre grandi, stati vuoti.
+
+### 3 — Portfolio
+- Overview come nel modello; poi Analytics, Activity, Wallets e la pagina di una coin.
+- Resta tutto quello che c'è oggi: euro e bitcoin con un tocco sul totale, profitto e perdita, monete piccole e spam nascosti, note sul grafico, avvisi degli airdrop.
+- Si aggiunge **NumberFlow** (gratuita, MIT, versione esatta) per le cifre che scorrono. È l'unica libreria nuova.
+
+### 4 — Agents e trading
+- **Wallets è l'elenco dei wallet**, anche quando è uno solo. Dentro ogni wallet si sceglie **Spot** o **Perp**; in Perp si sceglie il DEX, con grafico e ordine affiancati.
+- Su telefono l'ordine si apre con *Trade*, in un pannello dal basso.
+- Overview, Bots, Lab con tutte le sue prove.
+- L'ordine conserva ogni funzione di oggi: limite, più obiettivi, trailing stop, pareggio, orario di chiusura. Quelle meno usate stanno chiuse sotto.
+- *Pause all* e *Flatten all* restano in fondo a Wallets.
+- **È il passo delicato,** perché ci sono soldi veri: cambia solo l'aspetto, non il codice che prepara e manda gli ordini. Prima della pubblicazione, prova completa in locale;
+  dopo, un ordine piccolo dell'utente per DEX.
+
+### 5 — Earn, Smart Money, Swap e pagine dell'account
+- Swap per ultima, quando il lavoro in corso su quella pagina è finito.
+
+## Come si incastra con gli altri lavori
+- **[Sistemazioni](fase-sistemazioni.md), blocchi 1 e 2** (data della home, errori che cancellano la pagina): prima del passo 3, perché sono errori sulle stesse pagine.
+- **Sistemazioni, blocco 4** (Smart Money diventa *Market*): insieme al passo 5, per non rifare la pagina due volte.
+- **Ordine confermato dall'utente il 2026-12-29:** Swap S-4d pubblicato → sistemazioni 1 e 2 → passo 1 → passo 2 → passi 3 e 4 → passo 5, con *Market* fatta una volta sola nello stile nuovo.
+  S-4d è pubblicato. Tutto il resto, dalle sistemazioni 1 e 2 in poi, lo fa una sola chat nuova; quella di Swap va avanti con altro e i file di Swap restano suoi fino al passo 5.
+- **Swap S-4:** non si tocca finché non è pubblicato. Nel passo 1 i suoi file si sistemano per ultimi.
+
+## Finito quando
+- Per ogni pagina toccata: schermate prima e dopo a 390, 768, 1280 e 1920 px, senza testi tagliati né scorrimento laterale.
+- Contrasto di almeno 4,5 per tutto il testo; tutto si usa da tastiera; niente animazioni con "riduci movimento".
+- Nessun colore scritto a mano nelle pagine già passate.
+- Le stesse funzioni di prima: [elenco](ristrutturazione-grafica-funzioni.md) spuntato, e testi e comandi estratti dal codice confrontati prima e dopo. `pnpm check` verde.
