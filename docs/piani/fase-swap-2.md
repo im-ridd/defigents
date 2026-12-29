@@ -125,7 +125,7 @@ stato provato:
 | --- | --- |
 | [Relay](https://docs.relay.link/features/app-fees) | Sì: più destinatari nello stesso preventivo, solo indirizzi EVM. Ognuno ritira i suoi USDC |
 | [Chainflip](https://docs.chainflip.io/brokers/broker-affiliates) | Sì: chi invita si registra con un indirizzo Ethereum che poi non si cambia. Il ritiro, in USDC, lo avviamo noi. Al massimo 256 persone |
-| [NEAR Intents](https://docs.near-intents.org/integration/distribution-channels/1click-api/fee-config) | Non è scritto: da provare o da chiedere a loro |
+| [NEAR Intents](https://docs.near-intents.org/integration/distribution-channels/1click-api/fee-config) | Sì, provato il 2026-12-29 senza fondi: due destinatari, anche un indirizzo EVM, entro il 5% in tutto. Come si ritira è da provare |
 
 L'alternativa è incassare tutto e pagare
 noi chi invita: funziona con ogni servizio, ma dobbiamo tenere i conti e fare i pagamenti.

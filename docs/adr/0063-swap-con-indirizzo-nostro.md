@@ -42,12 +42,15 @@ ha mandato i fondi, quindi con lui resta solo il suo indirizzo.
   diventa migliore.
 - Limite: un fornitore *nuovo* da firmare richiede codice nel signer (punto 4). È voluto.
 
-### 4. Il signer firma solo tre cose
+### 4. Il signer firma solo quattro cose
 Le chiavi di questi indirizzi sono separate dai wallet gestiti: un indirizzo nuovo per ogni scambio. Destinatario e indirizzo di rimborso
 si fissano all'apertura, con la passkey, e nessuno li può più cambiare. Da quell'indirizzo il signer accetta solo:
 1. lo scambio, verso un contratto dell'elenco ammesso, **con il destinatario fissato** e almeno il minimo promesso;
 2. il rimborso, verso l'indirizzo fissato;
-3. la nostra commissione, entro la percentuale salvata con lo scambio.
+3. la commissione, entro la percentuale salvata con lo scambio, verso il wallet dell'operatore e, per la sua fetta, verso quello di chi ha
+   invitato: due indirizzi salvati all'apertura.
+
+Dal **wallet del gas** accetta solo una cosa: un po' di gas verso un indirizzo di deposito suo, entro un tetto al giorno.
 
 Un worker compromesso quindi non può mandare i fondi altrove. È lo stesso schema degli swap di Agents.
 
@@ -55,11 +58,9 @@ Un worker compromesso quindi non può mandare i fondi altrove. È lo stesso sche
 Sulle strade firmate da noi resta intera a noi, senza conti presso i fornitori. Su quelle del servizio vale la sezione 8 dell'ADR 0056.
 L'operatore la sceglie da 0 a 10%. Un servizio che non può lasciarci quella percentuale esce dalla scelta, e la pagina dice perché.
 
-**Referral.** Chi porta un utente a Swap riceve una fetta della nostra commissione, mai un sovrapprezzo. La segniamo noi in un registro
-nostro, invece di farla dividere al fornitore: così vale su ogni strada, e cambiare fornitore non tocca i conti di chi invita. Il signer non
-paga le fette dagli indirizzi degli scambi: da lì esce una sola commissione, verso il nostro conto.
-
-I wallet nostri (commissioni, gas, pagamento dei referral) sono separati: vedi il [piano S-3](../piani/fase-swap-3.md).
+**Referral** (scelto dall'utente il 2026-12-29). Chi porta un utente a Swap riceve una fetta della nostra commissione, mai un sovrapprezzo. Si
+paga subito, scambio per scambio, agli indirizzi che ha indicato: non teniamo soldi suoi né conti da saldare. Sulle strade dei servizi la
+divide il servizio, con due destinatari nello stesso preventivo.
 
 ### 6. Prima solo l'operatore, con i propri fondi
 Se i fondi sono dell'operatore non custodiamo niente di altri, e si può costruire e provare. **Aprire ad altri è un salto diverso da prima:**
@@ -82,8 +83,8 @@ Fino a un parere legale scritto l'apertura ad altri è bloccata nel codice, e la
 - **Solo indirizzi del servizio, come oggi.** Nessuna custodia, ma niente aggregatori, e NEAR Intents tiene metà della commissione.
 - **Solo indirizzi nostri.** Più uniforme, ma per Bitcoin, Litecoin e Tron aggiunge una transazione senza trovare prezzi migliori, e perde
   NEAR Intents, l'unico buono per Litecoin.
-- **Referral diviso dal fornitore.** Relay e Chainflip lo sanno fare, NEAR Intents non lo documenta: servirebbero comunque i conti nostri, e
-  ogni fornitore pagherebbe a modo suo.
+- **Referral segnato in un registro e pagato più avanti.** Un solo pagamento per tante fette, ma terremmo soldi di altri, con un wallet in più
+  da proteggere.
 - **Firma dell'utente dal suo wallet.** Nessuna custodia e stessi prezzi, ma non è un indirizzo di deposito e non funziona da un exchange.
   Resta possibile più avanti.
 - **LI.FI per tutto.** Un solo collegamento per molti servizi, ma trattiene lo 0,25% su ogni scambio.
