@@ -19,8 +19,15 @@ import {
 import { isValidSolanaAddress } from '@defigents/solana';
 import { isValidTronAddress } from '@defigents/tron';
 import { keccak_256 } from '@noble/hashes/sha3';
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
-import { isCardanoAddress, isMoveAddress, isTonAddress } from './address-formats.ts';
+import { utf8ToBytes } from '@noble/hashes/utils';
+import {
+  hasGoodCapitals,
+  isCardanoAddress,
+  isMoveAddress,
+  isNearAddress,
+  isStarknetAddress,
+  isTonAddress,
+} from './address-formats.ts';
 
 const chainOf = (asset: AssetId): ChainId => parseAssetId(asset).chainId;
 
@@ -38,27 +45,23 @@ const CHECKS: ReadonlyMap<ChainId, (address: string) => boolean> = new Map([
   [chainOf(SWAP_OWN_COINS.sui), isMoveAddress],
   [chainOf(SWAP_OWN_COINS.apt), isMoveAddress],
   [chainOf(SWAP_OWN_COINS.ada), isCardanoAddress],
+  [chainOf(SWAP_OWN_COINS.near), isNearAddress],
+  [chainOf(SWAP_OWN_COINS.strk), isStarknetAddress],
 ]);
 
 const ZERO_ADDRESS = `0x${'0'.repeat(40)}`;
 
-/** Capitals and small letters of an EVM address spell a checksum (EIP-55): mixed the wrong way, it is a typo. */
-function hasGoodChecksum(address: string): boolean {
-  const digits = address.slice(2);
-  const lower = digits.toLowerCase();
-  if (digits === lower || digits === digits.toUpperCase()) return true;
-  const hash = bytesToHex(keccak_256(utf8ToBytes(lower)));
-  const spelled = Array.from(lower, (c, i) => (Number.parseInt(hash.charAt(i), 16) >= 8 ? c.toUpperCase() : c));
-  return spelled.join('') === digits;
-}
-
+/** The capitals of an EVM address are a checksum (EIP-55). */
 function isEvmAddress(address: string): boolean {
   try {
     walletAddress('eip155', address);
   } catch {
     return false;
   }
-  return address.toLowerCase() !== ZERO_ADDRESS && hasGoodChecksum(address);
+  return (
+    address.toLowerCase() !== ZERO_ADDRESS &&
+    hasGoodCapitals(address.slice(2), (lower) => keccak_256(utf8ToBytes(lower)))
+  );
 }
 
 /** One TON address has several spellings, and a contract is known by ours. */

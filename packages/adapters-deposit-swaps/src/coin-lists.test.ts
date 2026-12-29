@@ -46,7 +46,15 @@ describe('the coins NEAR Intents lists', () => {
     expect(find(nearCoins, 'eip155:56/slip44:714')).toMatchObject({ symbol: 'BNB', name: 'nep141:bnb.omdep.near' });
     expect(nearCoins.filter((coin) => /deprecated|omni\)/iu.test(coin.symbol))).toEqual([]);
     expect(nearCoins.some((coin) => coin.name === 'nep141:xrp.omft.near')).toBe(false);
-    expect(nearCoins.some((coin) => coin.name === 'nep141:wrap.near')).toBe(false);
+  });
+
+  it('have NEAR as what arrives, never to be sent: only its token is taken', () => {
+    const { near, strk } = SWAP_OWN_COINS;
+    expect(find(nearCoins, near)).toMatchObject({ symbol: 'NEAR', name: 'nep141:wrap.near', takesDeposits: false });
+    expect(find(nearCoins, 'near:mainnet/nep141:usdt.tether-token.near')).toMatchObject({ takesDeposits: true });
+    expect(find(nearCoins, strk)).toMatchObject({ symbol: 'STRK', network: 'Starknet', takesDeposits: true });
+    const tokens = nearCoins.filter((coin) => coin.network === 'Starknet').map((coin) => coin.symbol);
+    expect(tokens).toEqual(expect.arrayContaining(['SOL', 'XRP', 'ZEC']));
   });
 
   it('are those of the networks that only it has too, with their tokens', () => {
@@ -212,7 +220,7 @@ describe('what Relay takes at a deposit address', () => {
     ]) {
       expect(find(relayCoins, asset), asset).toMatchObject({ takesDeposits: false });
     }
-    expect(nearCoins.every((coin) => coin.takesDeposits)).toBe(true);
+    expect(nearCoins.filter((coin) => !coin.takesDeposits).map((coin) => coin.symbol)).toEqual(['NEAR']);
   });
 
   it('is the only thing it quotes or opens a swap from', async () => {

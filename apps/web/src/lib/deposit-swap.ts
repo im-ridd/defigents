@@ -253,6 +253,8 @@ const ADDRESS_HINTS: ReadonlyMap<string, string> = new Map([
   ],
   ['bip122:000000000000000000651ef99cb9fcbe', 'In the new form, starting with q, p or bitcoincash:'],
   ['cip34:1-764824073', 'Starting with addr1.'],
+  ['near:mainnet', 'A name that already exists, ending in .near or .tg, or the 64 characters of an account.'],
+  ['starknet:SN_MAIN', 'All of it: 0x and 64 characters. Not the address of an Ethereum wallet.'],
   ['sui:mainnet', 'Aptos addresses look the same: check that this one is of a Sui wallet.'],
   ['aptos:1', 'Sui addresses look the same: check that this one is of an Aptos wallet.'],
 ]);

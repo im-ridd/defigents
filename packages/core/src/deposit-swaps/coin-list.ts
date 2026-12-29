@@ -180,6 +180,8 @@ const FIRST: readonly string[] = [
   SWAP_OWN_COINS.bch,
   SWAP_OWN_COINS.apt,
   SWAP_OWN_COINS.dash,
+  SWAP_OWN_COINS.near,
+  SWAP_OWN_COINS.strk,
 ];
 const PLACE: ReadonlyMap<string, number> = new Map(FIRST.map((asset, index) => [asset, index]));
 const placeOf = ({ asset }: DepositSwapCoin): number => PLACE.get(asset) ?? FIRST.length;

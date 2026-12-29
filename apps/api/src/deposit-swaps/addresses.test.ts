@@ -87,6 +87,8 @@ describe('which address can receive a coin', () => {
   const CARDANO_STAKING =
     'addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgse35a3x';
   const MOVE = `0x${'7d'.repeat(32)}`;
+  /** The example of starknet.js. */
+  const STARKNET = '0x02Fd23d9182193775423497fc0c472E156C57C69E4089A1967fb288A2d84e914';
 
   it.each([
     ['Cardano', SWAP_OWN_COINS.ada, [CARDANO, CARDANO_STAKING]],
@@ -95,6 +97,8 @@ describe('which address can receive a coin', () => {
     ['Bitcoin Cash', SWAP_OWN_COINS.bch, ['bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a']],
     ['Dash', SWAP_OWN_COINS.dash, ['XagqqFetxiDb9wbartKDrXgnqLah6SqX2S']],
     ['Zcash', SWAP_OWN_COINS.zec, ['t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs']],
+    ['NEAR', SWAP_OWN_COINS.near, ['alice.near', 'my-wallet_1.app.tg', '7d'.repeat(32)]],
+    ['Starknet', SWAP_OWN_COINS.strk, [STARKNET, STARKNET.toLowerCase()]],
   ])('knows the addresses of %s, and refuses all the others', (_name, asset, own) => {
     for (const address of own) expect(takes(asset, address), address).toBe(true);
     for (const address of [BITCOIN, LITECOIN, EVM, SOLANA, TRON]) expect(takes(asset, address), address).toBe(false);
@@ -111,6 +115,26 @@ describe('which address can receive a coin', () => {
       expect(takes(asset, MOVE.slice(0, -1))).toBe(false);
       expect(takes(asset, `0x${'2'.padStart(64, '0')}`)).toBe(false);
       expect(takes(asset, SUI_CONTRACT)).toBe(false);
+    }
+  });
+
+  it('refuses on NEAR what is not a name or an account', () => {
+    const bad = ['near', 'alice', 'Alice.near', '-a.near', 'a..near', 'a__b.near', 'alice.near.', 'x.near.com'];
+    for (const address of [...bad, EVM.toLowerCase(), MOVE, `${'a'.repeat(60)}.near`]) {
+      expect(takes(SWAP_OWN_COINS.near, address), address).toBe(false);
+    }
+  });
+
+  it('refuses on Starknet a typo, a short address, zero, and an account of Sui', () => {
+    const typo = STARKNET.replace('0x02F', '0x02f');
+    const bad = [
+      typo,
+      STARKNET.toLowerCase().replace('0x0', '0x'),
+      `0x${'0'.repeat(64)}`,
+      `0x${'1'.padStart(64, '0')}`,
+    ];
+    for (const address of [...bad, MOVE, `0x${EVM.slice(2).padStart(64, '0')}`]) {
+      expect(takes(SWAP_OWN_COINS.strk, address), address).toBe(false);
     }
   });
 });

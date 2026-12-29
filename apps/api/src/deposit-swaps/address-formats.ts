@@ -1,4 +1,6 @@
 import { normalizeTonAddress } from '@defigents/core';
+import { keccak_256 } from '@noble/hashes/sha3';
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
 import { bech32 } from '@scure/base';
 
 /** How the addresses of the networks without a package of their own are written (docs/piani/fase-swap-4.md). */
@@ -40,4 +42,41 @@ export function isCardanoAddress(address: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether the capitals of an address in hexadecimal are the ones its hash asks for: mixed the wrong way, it is a typo.
+ * All small or all capital letters say nothing, and are taken.
+ */
+export function hasGoodCapitals(digits: string, hashOf: (lower: string) => Uint8Array): boolean {
+  const lower = digits.toLowerCase();
+  if (digits === lower || digits === digits.toUpperCase()) return true;
+  const hash = bytesToHex(hashOf(lower));
+  const spelled = Array.from(lower, (c, i) => (Number.parseInt(hash.charAt(i), 16) >= 8 ? c.toUpperCase() : c));
+  return spelled.join('') === digits;
+}
+
+/**
+ * A name (`alice.near`, `alice.tg`), or the 64 digits of an account that has none. The service also takes the address
+ * of an EVM wallet, which on NEAR most wallets cannot open: it would be a slip.
+ */
+const NEAR_NAME = /^(?:[a-z\d]+(?:[-_][a-z\d]+)*\.)+(?:near|tg)$/u;
+const NEAR_LONGEST = 64;
+const NEAR_NAMELESS = /^[\da-f]{64}$/u;
+export const isNearAddress = (address: string): boolean =>
+  NEAR_NAMELESS.test(address) || (address.length <= NEAR_LONGEST && NEAR_NAME.test(address));
+
+/**
+ * All 64 digits, and less than 2^251: the service takes any number, also an EVM address or zero, and what is sent
+ * there is lost.
+ */
+const STARKNET_ACCOUNT = /^0x0[0-7][\da-f]{62}$/iu;
+/** No account starts with so many zeros: it is a number, or a shorter address filled up. */
+const STARKNET_RESERVED = /^0x0{16}/u;
+export function isStarknetAddress(address: string): boolean {
+  if (!STARKNET_ACCOUNT.test(address) || STARKNET_RESERVED.test(address)) return false;
+  return hasGoodCapitals(address.slice(2), (lower) => {
+    const short = lower.replace(/^0+/u, '');
+    return keccak_256(hexToBytes(short.length % 2 === 0 ? short : `0${short}`));
+  });
 }

@@ -13,6 +13,7 @@ import { RelayCoins } from '../src/relay-coins.ts';
 /** Enough of each kind of network; the whole lists are hundreds of kilobytes. */
 const NEAR_NETWORKS = new Set([
   'near',
+  'starknet',
   'eth',
   'arb',
   'bsc',

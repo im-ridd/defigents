@@ -510,7 +510,7 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    in produzione dal 2026-12-29 (19:18 UTC), 295 coin su 61 reti. S-4d, i token più usati (per esempio WBTC su Arbitrum) e la ricerca di tutti gli
    altri per nome o contratto; la pagina propone solo coppie che si scambiano davvero: fatto, da pubblicare. **Corregge anche un errore online da S-4b:** a un indirizzo di deposito Relay accetta solo
    poche coin per rete, e la pagina ne faceva mandare anche altre (per esempio POL su Polygon o AVAX su Avalanche), che si possono
-   perdere. Nessuno scambio aperto finora passava da Relay. Poi NEAR e Starknet, XRP e Stellar, e S-3b, il signer.
+   perdere. Nessuno scambio aperto finora passava da Relay. NEAR e Starknet: fatte, da pubblicare. Poi, nell'ordine scelto dall'utente: XRP e Stellar, S-3b (indirizzo e firma nostri), referral.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

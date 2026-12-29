@@ -49,6 +49,8 @@ const MARKETS: ReadonlyMap<AssetId, string> = new Map([
   [SWAP_OWN_COINS.sui, 'SUIUSD'],
   [SWAP_OWN_COINS.apt, 'APTUSD'],
   [SWAP_OWN_COINS.ada, 'ADAUSD'],
+  [SWAP_OWN_COINS.near, 'NEARUSD'],
+  [SWAP_OWN_COINS.strk, 'STRKUSD'],
 ]);
 /** The coins it can price. */
 export const KRAKEN_COINS: readonly AssetId[] = [...MARKETS.keys()];

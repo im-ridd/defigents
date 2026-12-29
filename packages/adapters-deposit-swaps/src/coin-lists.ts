@@ -84,6 +84,12 @@ export interface CoinListOptions {
   readonly quoterOf?: QuoterOf | undefined;
 }
 
+/**
+ * NEAR in the form of a token. What is withdrawn arrives as plain NEAR, but only the token is said to be taken as a
+ * deposit: plain NEAR sent there may not be seen, so it can only be received.
+ */
+const WRAPPED_NEAR = 'nep141:wrap.near';
+
 export class NearIntentsCoins implements SwapCoinLister {
   readonly id: string;
   readonly #http: HttpClient;
@@ -106,9 +112,10 @@ export class NearIntentsCoins implements SwapCoinLister {
     const entries = tokens.map(({ assetId: name, blockchain, symbol, decimals, contractAddress }): Entry => {
       const chain = nearIntentsNetwork(blockchain);
       const network = chain && networkName(chain);
-      const contract = contractAddress ?? null;
-      // It takes at a deposit address all that it lists.
-      return { chain, network, contract, symbol, decimals, name, logoUrl: null, takesDeposits: true, verified: true };
+      const told = { chain, network, decimals, name, logoUrl: null, verified: true };
+      if (name === WRAPPED_NEAR) return { ...told, contract: null, symbol: 'NEAR', takesDeposits: false };
+      // Of the others it takes at a deposit address all that it lists.
+      return { ...told, contract: contractAddress ?? null, symbol, takesDeposits: true };
     });
     const coins = coinsOf(service, entries);
     if (this.#quoterOf === undefined) return coins;

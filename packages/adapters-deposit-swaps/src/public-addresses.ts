@@ -47,6 +47,9 @@ const ADDRESSES_BY_NETWORK: readonly (readonly [prefix: string, address: string]
   [on(SWAP_OWN_COINS.dash), 'XagqqFetxiDb9wbartKDrXgnqLah6SqX2S'],
   // One of the public funds of Zcash.
   [on(SWAP_OWN_COINS.zec), 't3ev37Q2uL1sfTsiJQJiWJoFzQpDhmnUwYo'],
+  // The account all the others of NEAR come from, and the contract of Ekubo, an exchange on Starknet.
+  [on(SWAP_OWN_COINS.near), 'near'],
+  [on(SWAP_OWN_COINS.strk), '0x00000005dd3d2f4429af886cd1a3b08289dbcea99a294197e9eb43b0e0325b4b'],
   // The accounts of the networks themselves.
   [on(SWAP_OWN_COINS.sui), `0x${'2'.padStart(64, '0')}`],
   [on(SWAP_OWN_COINS.apt), `0x${'1'.padStart(64, '0')}`],

@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-29T20:05:19.174Z",
+  "recordedAt": "2026-12-29T21:09:24.803Z",
   "exchanges": [
     {
       "request": {
@@ -14,8 +14,8 @@
             "decimals": 24,
             "blockchain": "near",
             "symbol": "wNEAR",
-            "price": 2.26,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 2.27,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "wrap.near",
             "coingeckoId": "wrapped-near"
           },
@@ -24,8 +24,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "ETH",
-            "price": 1529.35,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1536.95,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "eth.bridge.near",
             "coingeckoId": "ethereum"
           },
@@ -34,8 +34,8 @@
             "decimals": 6,
             "blockchain": "near",
             "symbol": "USDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
             "coingeckoId": "usd-coin"
           },
@@ -44,8 +44,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "FRAX",
-            "price": 0.9915,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.991398,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "853d955acef822db058eb8505911ed77f175b99e.factory.bridge.near",
             "coingeckoId": "frax"
           },
@@ -54,8 +54,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "AURORA",
-            "price": 0.02292575,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.02281972,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "aaaaaa20d9e0e2461697782ef11675f668207961.factory.bridge.near",
             "coingeckoId": "aurora-near"
           },
@@ -64,8 +64,8 @@
             "decimals": 8,
             "blockchain": "near",
             "symbol": "wBTC",
-            "price": 47815,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48043,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "2260fac5e5542a773aa44fbcfedf7c193bc2c599.factory.bridge.near",
             "coingeckoId": "bitcoin"
           },
@@ -74,8 +74,8 @@
             "decimals": 24,
             "blockchain": "near",
             "symbol": "BLACKDRAGON",
-            "price": 5.486e-9,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 5.467e-9,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "blackdragon.tkn.near",
             "coingeckoId": "black-dragon"
           },
@@ -84,8 +84,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "SHITZU",
-            "price": 0.00116635,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00118174,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "token.0xshitzu.near",
             "coingeckoId": "shitzu"
           },
@@ -94,8 +94,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "ABG",
-            "price": 0.000058831751804285546,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.000059092069290145225,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "abg-966.meme-cooking.near",
             "coingeckoId": "custom:abg"
           },
@@ -104,8 +104,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "NOEAR",
-            "price": 0.00000406886485439377,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.000004086868681183124,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "noear-324.meme-cooking.near",
             "coingeckoId": "custom:noear"
           },
@@ -114,8 +114,8 @@
             "decimals": 6,
             "blockchain": "near",
             "symbol": "mpDAO",
-            "price": 0.00444465,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00456625,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "mpdao-token.near",
             "coingeckoId": "meta-pool"
           },
@@ -124,8 +124,8 @@
             "decimals": 8,
             "blockchain": "zec",
             "symbol": "ZEC",
-            "price": 841.5,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 856.2,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "zcash"
           },
           {
@@ -133,8 +133,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "JAMBO",
-            "price": 0.00013152980989206972,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00013211180020132666,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "jambo-1679.meme-cooking.near",
             "coingeckoId": "jambo-2"
           },
@@ -143,8 +143,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "NearKat",
-            "price": 0.00006327,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00006465,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "kat.token0.near",
             "coingeckoId": "nearkat"
           },
@@ -153,8 +153,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "GNEAR",
-            "price": 0.000006062732372583087,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.0000060895586220192956,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "gnear-229.meme-cooking.near",
             "coingeckoId": "custom:gnear"
           },
@@ -163,8 +163,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "RHEA",
-            "price": 0.02231663,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.02234454,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "token.rhealab.near",
             "coingeckoId": "rhea-2"
           },
@@ -173,8 +173,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "PUBLIC",
-            "price": 0.00167919,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00168461,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "token.publicailab.near",
             "coingeckoId": "publicai"
           },
@@ -183,8 +183,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "HAPI",
-            "price": 0.106342,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.106696,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "d9c2d319cd7e6177336b0a9c93c21cb48d84fb54.factory.bridge.near",
             "coingeckoId": "hapi"
           },
@@ -193,8 +193,8 @@
             "decimals": 24,
             "blockchain": "near",
             "symbol": "ITLX",
-            "price": 0.00014623566271689025,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00014688272317138978,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "itlx.intellex_xyz.near",
             "coingeckoId": "itlx"
           },
@@ -203,8 +203,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "CFI",
-            "price": 0.00033448,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00033526,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "cfi.consumer-fi.near",
             "coingeckoId": "consumerfi-protocol"
           },
@@ -213,8 +213,8 @@
             "decimals": 24,
             "blockchain": "near",
             "symbol": "NPRO",
-            "price": 0.1841268410718847,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.1849370206338798,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "npro.nearmobile.near",
             "coingeckoId": "npro"
           },
@@ -223,8 +223,8 @@
             "decimals": 6,
             "blockchain": "eth",
             "symbol": "USDT",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xdac17f958d2ee523a2206206994597c13d831ec7",
             "coingeckoId": "tether"
           },
@@ -233,8 +233,8 @@
             "decimals": 6,
             "blockchain": "eth",
             "symbol": "XAUT",
-            "price": 3531.33,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 3531.89,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x68749665ff8d2d112fa859aa293f07a622782f38",
             "coingeckoId": "tether-gold"
           },
@@ -243,8 +243,8 @@
             "decimals": 6,
             "blockchain": "eth",
             "symbol": "USDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
             "coingeckoId": "usd-coin"
           },
@@ -253,8 +253,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "AURORA",
-            "price": 0.02292575,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.02281972,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xaaaaaa20d9e0e2461697782ef11675f668207961",
             "coingeckoId": "aurora-near"
           },
@@ -263,8 +263,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "ETH",
-            "price": 1529.35,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1536.95,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "ethereum"
           },
           {
@@ -272,8 +272,8 @@
             "decimals": 9,
             "blockchain": "sui",
             "symbol": "SUI",
-            "price": 0.545687,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.546291,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "sui"
           },
           {
@@ -281,8 +281,8 @@
             "decimals": 8,
             "blockchain": "btc",
             "symbol": "BTC",
-            "price": 47815,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48043,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "bitcoin"
           },
           {
@@ -290,8 +290,8 @@
             "decimals": 8,
             "blockchain": "near",
             "symbol": "BTC",
-            "price": 47815,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48043,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "nbtc.bridge.near",
             "coingeckoId": "bitcoin"
           },
@@ -300,8 +300,8 @@
             "decimals": 8,
             "blockchain": "eth",
             "symbol": "cbBTC",
-            "price": 47834,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48015,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
             "coingeckoId": "coinbase-wrapped-btc"
           },
@@ -310,8 +310,8 @@
             "decimals": 9,
             "blockchain": "sol",
             "symbol": "SOL",
-            "price": 58.9,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 59.08,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "solana"
           },
           {
@@ -319,8 +319,8 @@
             "decimals": 18,
             "blockchain": "arb",
             "symbol": "ARB",
-            "price": 0.09444,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.094249,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x912ce59144191c1204e64559fe8253a0e49e6548",
             "coingeckoId": "arbitrum"
           },
@@ -329,8 +329,8 @@
             "decimals": 8,
             "blockchain": "doge",
             "symbol": "DOGE",
-            "price": 0.04588722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.04618834,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "dogecoin"
           },
           {
@@ -338,8 +338,8 @@
             "decimals": 6,
             "blockchain": "xrp",
             "symbol": "XRP",
-            "price": 0.746986,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.748214,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "ripple"
           },
           {
@@ -347,8 +347,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "KNC",
-            "price": 0.082562,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.082636,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xdefa4e8a7bcba345f687a2f1456f5edd9ce97202",
             "coingeckoId": "kyber-network-crystal"
           },
@@ -357,8 +357,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "TURBO",
-            "price": 0.00043233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.0004337,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xa35923162c49cf95e6bf26623385eb431ad920d3",
             "coingeckoId": "turbo"
           },
@@ -367,8 +367,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "$WIF",
-            "price": 0.113397,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.114139,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
             "coingeckoId": "dogwifcoin"
           },
@@ -377,8 +377,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "BOME",
-            "price": 0.00043294,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00044167,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
             "coingeckoId": "book-of-meme"
           },
@@ -387,8 +387,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "TRUMP",
-            "price": 0.754889,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.75475,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
             "coingeckoId": "official-trump"
           },
@@ -397,8 +397,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "DAI",
-            "price": 1,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999953,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x6b175474e89094c44da98b954eedeac495271d0f",
             "coingeckoId": "dai"
           },
@@ -407,8 +407,8 @@
             "decimals": 18,
             "blockchain": "gnosis",
             "symbol": "GNO",
-            "price": 65.45,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 65.48,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x9c58bacc331c9aa871afd802db6379a98e80cedb",
             "coingeckoId": "gnosis"
           },
@@ -417,8 +417,8 @@
             "decimals": 18,
             "blockchain": "gnosis",
             "symbol": "COW",
-            "price": 0.110037,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.110667,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x177127622c4a00f3d409b75571e12cb3c8973d3c",
             "coingeckoId": "cow-protocol"
           },
@@ -427,8 +427,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "SAFE",
-            "price": 0.054037,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.054084,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x5afe3855358e112b5647b952709e6165e1c1eeee",
             "coingeckoId": "safe"
           },
@@ -437,8 +437,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "AAVE",
-            "price": 91.26,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 91.29,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
             "coingeckoId": "aave"
           },
@@ -447,8 +447,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "UNI",
-            "price": 4.51,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 4.52,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
             "coingeckoId": "uniswap"
           },
@@ -457,18 +457,27 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "LINK",
-            "price": 7.38,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 7.39,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x514910771af9ca656af840dff83e8264ecf986ca",
             "coingeckoId": "chainlink"
+          },
+          {
+            "assetId": "nep141:starknet.omft.near",
+            "decimals": 18,
+            "blockchain": "starknet",
+            "symbol": "STRK",
+            "price": 0.058454,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
+            "coingeckoId": "starknet"
           },
           {
             "assetId": "nep245:v2_1.omni.hot.tg:56_11111111111111111111",
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "BNB(DEPRECATED)",
-            "price": 455.89,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 457.55,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "binancecoin"
           },
           {
@@ -476,8 +485,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "BNB",
-            "price": 455.89,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 457.55,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "binancecoin"
           },
           {
@@ -485,8 +494,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "ASTER(DEPRECATED)",
-            "price": 0.385734,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.387586,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x000ae314e2a2172a039b26378814c252734f556a",
             "coingeckoId": "aster-2"
           },
@@ -495,8 +504,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "ASTER",
-            "price": 0.385734,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.387586,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x000ae314e2a2172a039b26378814c252734f556a",
             "coingeckoId": "aster-2"
           },
@@ -505,8 +514,8 @@
             "decimals": 6,
             "blockchain": "tron",
             "symbol": "TRX",
-            "price": 0.28662,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.286744,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "tron"
           },
           {
@@ -514,8 +523,8 @@
             "decimals": 9,
             "blockchain": "ton",
             "symbol": "GRAM",
-            "price": 0.684781,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.681346,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "the-open-network"
           },
           {
@@ -523,8 +532,8 @@
             "decimals": 8,
             "blockchain": "eth",
             "symbol": "WBTC",
-            "price": 47852,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48031,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
             "coingeckoId": "wrapped-bitcoin"
           },
@@ -533,8 +542,8 @@
             "decimals": 6,
             "blockchain": "cardano",
             "symbol": "ADA",
-            "price": 0.122046,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.122485,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "cardano"
           },
           {
@@ -542,8 +551,8 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "APT",
-            "price": 0.324484,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.325719,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "aptos"
           },
           {
@@ -551,8 +560,8 @@
             "decimals": 8,
             "blockchain": "ltc",
             "symbol": "LTC",
-            "price": 39.58,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 39.56,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "litecoin"
           },
           {
@@ -560,8 +569,8 @@
             "decimals": 8,
             "blockchain": "eth",
             "symbol": "SPX",
-            "price": 0.262148,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.260642,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xe0f63a424a4439cbe457d80e4f4b51ad25b2c56c",
             "coingeckoId": "spx6900"
           },
@@ -570,8 +579,8 @@
             "decimals": 8,
             "blockchain": "bch",
             "symbol": "BCH",
-            "price": 178.5,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 179.02,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "bitcoin-cash"
           },
           {
@@ -580,7 +589,7 @@
             "blockchain": "eth",
             "symbol": "ADI",
             "price": 6.9,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x8b1484d57abbe239bb280661377363b03c89caea",
             "coingeckoId": "adi-token"
           },
@@ -589,8 +598,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "SHIB",
-            "price": 0.00000303,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00000305,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce",
             "coingeckoId": "shiba-inu"
           },
@@ -599,8 +608,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "PEPE",
-            "price": 0.00000372,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00000374,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x6982508145454ce325ddbe47a25d4ec3d2311933",
             "coingeckoId": "pepe"
           },
@@ -609,8 +618,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "INX",
-            "price": 0.00271809,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00273455,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xdef1b2d939edc0e4d35806c59b3166f790175afe",
             "coingeckoId": "infinex-2"
           },
@@ -619,8 +628,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "PENGU",
-            "price": 0.00322483,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00317631,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
             "coingeckoId": "pudgy-penguins"
           },
@@ -629,8 +638,8 @@
             "decimals": 8,
             "blockchain": "dash",
             "symbol": "DASH",
-            "price": 28.93,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 29.07,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "dash"
           },
           {
@@ -638,8 +647,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "USD1",
-            "price": 0.999049,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999077,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
             "coingeckoId": "usd1-wlfi"
           },
@@ -648,8 +657,8 @@
             "decimals": 6,
             "blockchain": "tron",
             "symbol": "USDT",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
             "coingeckoId": "tether"
           },
@@ -658,8 +667,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "USDT",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
             "coingeckoId": "tether"
           },
@@ -668,8 +677,8 @@
             "decimals": 8,
             "blockchain": "sol",
             "symbol": "xBTC",
-            "price": 47815,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48043,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn",
             "coingeckoId": "bitcoin"
           },
@@ -678,8 +687,8 @@
             "decimals": 6,
             "blockchain": "near",
             "symbol": "USDT",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "usdt.tether-token.near",
             "coingeckoId": "tether"
           },
@@ -688,8 +697,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "TURBO",
-            "price": 0.00043233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.0004337,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "a35923162c49cf95e6bf26623385eb431ad920d3.factory.bridge.near",
             "coingeckoId": "turbo"
           },
@@ -698,8 +707,8 @@
             "decimals": 18,
             "blockchain": "arb",
             "symbol": "ETH",
-            "price": 1529.35,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1536.95,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "ethereum"
           },
           {
@@ -707,8 +716,8 @@
             "decimals": 18,
             "blockchain": "arb",
             "symbol": "WETH",
-            "price": 1529.35,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1536.95,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
             "coingeckoId": "ethereum"
           },
@@ -717,8 +726,8 @@
             "decimals": 6,
             "blockchain": "arb",
             "symbol": "USDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
             "coingeckoId": "usd-coin"
           },
@@ -727,8 +736,8 @@
             "decimals": 6,
             "blockchain": "arb",
             "symbol": "USDT0",
-            "price": 0.999042,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999096,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
             "coingeckoId": "usdt0"
           },
@@ -737,8 +746,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "WETH",
-            "price": 1529.35,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1536.95,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
             "coingeckoId": "ethereum"
           },
@@ -747,8 +756,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "USDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
             "coingeckoId": "usd-coin"
           },
@@ -757,8 +766,8 @@
             "decimals": 8,
             "blockchain": "sol",
             "symbol": "TURBO",
-            "price": 0.00043233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.0004337,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "2Dyzu65QA9zdX1UeE7Gx71k7fiwyUK6sZdrvJ7auq5wm",
             "coingeckoId": "turbo"
           },
@@ -767,8 +776,8 @@
             "decimals": 18,
             "blockchain": "gnosis",
             "symbol": "xDAI",
-            "price": 0.999884,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999956,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "xdai"
           },
           {
@@ -776,8 +785,8 @@
             "decimals": 6,
             "blockchain": "gnosis",
             "symbol": "USDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x2a22f9c3b484c3629090feed35f17ff8f88f76f0",
             "coingeckoId": "usd-coin"
           },
@@ -786,8 +795,8 @@
             "decimals": 18,
             "blockchain": "gnosis",
             "symbol": "WETH",
-            "price": 1529.35,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1536.95,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x6a023ccd1ff6f2045c3309768ead9e68f978f6e1",
             "coingeckoId": "ethereum"
           },
@@ -796,8 +805,8 @@
             "decimals": 6,
             "blockchain": "gnosis",
             "symbol": "USDT",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x4ecaba5870353805a9f068101a40e0f32ed605c6",
             "coingeckoId": "tether"
           },
@@ -806,8 +815,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "USDC(DEPRECATED)",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
             "coingeckoId": "usd-coin"
           },
@@ -816,8 +825,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "USDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
             "coingeckoId": "usd-coin"
           },
@@ -826,8 +835,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "USDT(DEPRECATED)",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x55d398326f99059ff775485246999027b3197955",
             "coingeckoId": "tether"
           },
@@ -836,8 +845,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "USDT",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x55d398326f99059ff775485246999027b3197955",
             "coingeckoId": "tether"
           },
@@ -846,8 +855,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "PURGE",
-            "price": 0.00048635,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00048636,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "purge-558.meme-cooking.near",
             "coingeckoId": "forgive-me-father"
           },
@@ -856,8 +865,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "HAPI",
-            "price": 0.106342,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.106696,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xd9c2d319cd7e6177336b0a9c93c21cb48d84fb54",
             "coingeckoId": "hapi"
           },
@@ -866,8 +875,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "SWEAT",
-            "price": 0.0000231,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00002372,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xb4b9dc1c77bdbb135ea907fd5a08094d98883a35",
             "coingeckoId": "sweatcoin"
           },
@@ -876,8 +885,8 @@
             "decimals": 18,
             "blockchain": "arb",
             "symbol": "SWEAT",
-            "price": 0.0000231,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00002372,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xca7dec8550f43a5e46e3dfb95801f64280e75b27",
             "coingeckoId": "sweatcoin"
           },
@@ -886,8 +895,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "SWEAT(DEPRECATED)",
-            "price": 0.0000231,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00002372,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x510ad22d8c956dcc20f68932861f54a591001283",
             "coingeckoId": "sweatcoin"
           },
@@ -896,8 +905,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "SWEAT",
-            "price": 0.0000231,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00002372,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x510ad22d8c956dcc20f68932861f54a591001283",
             "coingeckoId": "sweatcoin"
           },
@@ -906,8 +915,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "SWEAT",
-            "price": 0.0000231,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00002372,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "token.sweat",
             "coingeckoId": "sweatcoin"
           },
@@ -916,8 +925,8 @@
             "decimals": 6,
             "blockchain": "aptos",
             "symbol": "USDT",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x357b0b74bc833e95a115ad22604854d6b0fca151cecd94111770e5d6ffc9dc2b",
             "coingeckoId": "tether"
           },
@@ -926,8 +935,8 @@
             "decimals": 6,
             "blockchain": "aptos",
             "symbol": "USDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b",
             "coingeckoId": "usd-coin"
           },
@@ -936,8 +945,8 @@
             "decimals": 6,
             "blockchain": "ton",
             "symbol": "USDT",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
             "coingeckoId": "tether"
           },
@@ -946,8 +955,8 @@
             "decimals": 6,
             "blockchain": "sui",
             "symbol": "USDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
             "coingeckoId": "usd-coin"
           },
@@ -956,8 +965,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "RHEA(DEPRECATED)",
-            "price": 0.02231663,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.02234454,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x4c067de26475e1cefee8b8d1f6e2266b33a2372e",
             "coingeckoId": "rhea-2"
           },
@@ -966,8 +975,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "RHEA",
-            "price": 0.02231663,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.02234454,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x4c067de26475e1cefee8b8d1f6e2266b33a2372e",
             "coingeckoId": "rhea-2"
           },
@@ -976,8 +985,8 @@
             "decimals": 9,
             "blockchain": "sol",
             "symbol": "PUBLIC",
-            "price": 0.00167919,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00168461,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "AXCp86262ZPfpcV9bmtmtnzmJSL5sD99mCVJD4GR9vS",
             "coingeckoId": "publicai"
           },
@@ -986,8 +995,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "NEAR(DEPRECATED)",
-            "price": 2.25,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 2.27,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x1fa4a73a3f0133f0025378af00236f3abdee5d63",
             "coingeckoId": "near"
           },
@@ -996,8 +1005,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "NEAR",
-            "price": 2.25,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 2.27,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x1fa4a73a3f0133f0025378af00236f3abdee5d63",
             "coingeckoId": "near"
           },
@@ -1006,8 +1015,8 @@
             "decimals": 8,
             "blockchain": "sol",
             "symbol": "SPX",
-            "price": 0.262148,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.260642,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
             "coingeckoId": "spx6900"
           },
@@ -1016,8 +1025,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "sUSDC",
-            "price": 0.999722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999734,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "3tMdx4g4grCgqHjELqALfTPnZnG1BLwsPntD3tGREgvp",
             "coingeckoId": "usd-coin"
           },
@@ -1026,8 +1035,8 @@
             "decimals": 18,
             "blockchain": "gnosis",
             "symbol": "SAFE",
-            "price": 0.054037,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.054084,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x4d18815d14fe5c3304e87b3fa18318baa5c23820",
             "coingeckoId": "safe"
           },
@@ -1036,18 +1045,28 @@
             "decimals": 24,
             "blockchain": "near",
             "symbol": "stNEAR",
-            "price": 3.43,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 3.48,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "meta-pool.near",
             "coingeckoId": "staked-near"
+          },
+          {
+            "assetId": "nep141:strk-0xe646ef2a705bf5147ceffc8dfbcc7bee4946b8f7.omdep.near",
+            "decimals": 8,
+            "blockchain": "starknet",
+            "symbol": "strkBTC",
+            "price": 48156,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
+            "contractAddress": "0xe646ef2a705bf5147ceffc8dfbcc7bee4946b8f7",
+            "coingeckoId": "strkbtc"
           },
           {
             "assetId": "nep141:sol-0xa69aa1bcb03a369e338156a8718ad60271145803.omdep.near",
             "decimals": 9,
             "blockchain": "sol",
             "symbol": "kV-gtSOLb",
-            "price": 62.53705387508841,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 62.72816881053011,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "5EBsGgVTubrd7ShJgE89k6nC2bnLzqGCjXb2ejrhtdBK"
           },
           {
@@ -1055,8 +1074,8 @@
             "decimals": 18,
             "blockchain": "arb",
             "symbol": "GMX",
-            "price": 6.61,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 6.65,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xfc5a1a6eb076a2c7ad06ed22c90d7e710e35ad0a",
             "coingeckoId": "gmx"
           },
@@ -1065,8 +1084,8 @@
             "decimals": 8,
             "blockchain": "eth",
             "symbol": "TLO",
-            "price": 1.0352668247548702,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1.035285776576104,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x0f38f1ce62776d4a0038bc6cac66877a5687383b"
           },
           {
@@ -1074,8 +1093,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "steakUSDC",
-            "price": 0.000001152728403391622,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.0000011527478354902322,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xaf08e292d62df255f7953665a44ed65f0380aa60"
           },
           {
@@ -1083,8 +1102,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "MOG",
-            "price": 4.9616e-8,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 4.9334e-8,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xaaee1a9723aadb7afa2810263653a34ba2c21c7a",
             "coingeckoId": "mog-coin"
           },
@@ -1093,8 +1112,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "MELANIA",
-            "price": 0.04079701,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.04090825,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "FUAfBo2jgks6gB4Z4LfZkqSZgzNucisEHqnNebaRxM1P",
             "coingeckoId": "melania-meme"
           },
@@ -1103,8 +1122,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "LOUD",
-            "price": 0.00012554,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00012121,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "EJZJpNa4tDZ3kYdcRZgaAtaKm3fLJ5akmyPkCaKmfWvd",
             "coingeckoId": "loud"
           },
@@ -1113,8 +1132,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "NEARKAT",
-            "price": 0.00073458,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00073699,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "6UtY9iTZMQQ5QZVrbzFnNaJntV7oySm9k97mvwnuZcxr",
             "coingeckoId": "nearkat-2"
           },
@@ -1123,8 +1142,8 @@
             "decimals": 6,
             "blockchain": "sol",
             "symbol": "wNEARKAT",
-            "price": 0.00073458,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.00073699,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "415bGhU9GtBPPnbtz9csVfcEvFSkVMWJKxQQYAggCUBQ",
             "coingeckoId": "nearkat-2"
           },
@@ -1133,8 +1152,8 @@
             "decimals": 18,
             "blockchain": "gnosis",
             "symbol": "EURe",
-            "price": 1.062,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1.061,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x420ca0f9b9b604ce0fd9c18ef134c705e5fa3430",
             "coingeckoId": "monerium-eur-money-2"
           },
@@ -1144,7 +1163,7 @@
             "blockchain": "gnosis",
             "symbol": "GBPe",
             "price": 1.38,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x5cb9073902f2035222b9749f8fb0c9bfe5527108",
             "coingeckoId": "monerium-gbp-emoney"
           },
@@ -1153,8 +1172,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "USDf",
-            "price": 0.995383,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.995413,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xfa2b947eec368f42195f24f36d2af29f7c24cec2",
             "coingeckoId": "falcon-finance"
           },
@@ -1163,8 +1182,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "USD1",
-            "price": 0.999049,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999077,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
             "coingeckoId": "usd1-wlfi"
           },
@@ -1191,8 +1210,8 @@
             "decimals": 18,
             "blockchain": "near",
             "symbol": "nrUsdt",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "lsd-usdt.rhealab.near",
             "coingeckoId": "tether"
           },
@@ -1201,8 +1220,8 @@
             "decimals": 8,
             "blockchain": "eth",
             "symbol": "hemiBTC",
-            "price": 47816,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48043,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x06ea695b91700071b161a434fed42d1dcbad9f00",
             "coingeckoId": "hemi-bitcoin"
           },
@@ -1211,8 +1230,8 @@
             "decimals": 18,
             "blockchain": "eth",
             "symbol": "wstETH",
-            "price": 1915.34,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1924.08,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
             "coingeckoId": "wrapped-steth"
           },
@@ -1221,8 +1240,8 @@
             "decimals": 24,
             "blockchain": "near",
             "symbol": "cNEAR",
-            "price": 2.260953381,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 2.2709575995,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "cnear.assetize.near"
           },
           {
@@ -1239,8 +1258,8 @@
             "decimals": 8,
             "blockchain": "near",
             "symbol": "nZHIPU",
-            "price": 50.91493928587766,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 50.77836391271076,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "nzhipu.rwa.assetize.near"
           },
           {
@@ -1248,8 +1267,8 @@
             "decimals": 8,
             "blockchain": "near",
             "symbol": "nTTWO",
-            "price": 207.6362740339189,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 208.49333956175388,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "nttwo.rwa.assetize.near"
           },
           {
@@ -1257,9 +1276,19 @@
             "decimals": 8,
             "blockchain": "sol",
             "symbol": "ZEC",
-            "price": 841.5,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 856.2,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+            "coingeckoId": "zcash"
+          },
+          {
+            "assetId": "1cs_v1:starknet:erc20:0x05ce53b9b68fb8e9ecab9283a96d97948914733fd6ed8d9a53a276a419497841",
+            "decimals": 8,
+            "blockchain": "starknet",
+            "symbol": "ZEC",
+            "price": 856.2,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
+            "contractAddress": "0x05ce53b9b68fb8e9ecab9283a96d97948914733fd6ed8d9a53a276a419497841",
             "coingeckoId": "zcash"
           },
           {
@@ -1267,18 +1296,28 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "ZEC",
-            "price": 841.5,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 856.2,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x261c85bc1bb5acc3ffcf769530c732d4182c3bbd84936d427125fcd4732e9879",
             "coingeckoId": "zcash"
+          },
+          {
+            "assetId": "1cs_v1:starknet:erc20:0x07bc19585817a78f2304b2f3b31f954d80e8a1eff6e8d81a84eb5cedb7267728",
+            "decimals": 6,
+            "blockchain": "starknet",
+            "symbol": "XRP",
+            "price": 0.748214,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
+            "contractAddress": "0x07bc19585817a78f2304b2f3b31f954d80e8a1eff6e8d81a84eb5cedb7267728",
+            "coingeckoId": "ripple"
           },
           {
             "assetId": "1cs_v1:aptos:aptos-fa:0x692a35763b3715e910bd7207937d3695c185cde7292f3d89a4d36a907b22dca4",
             "decimals": 6,
             "blockchain": "aptos",
             "symbol": "XRP",
-            "price": 0.746986,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.748214,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x692a35763b3715e910bd7207937d3695c185cde7292f3d89a4d36a907b22dca4",
             "coingeckoId": "ripple"
           },
@@ -1287,8 +1326,8 @@
             "decimals": 8,
             "blockchain": "near",
             "symbol": "ZEC",
-            "price": 841.5,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 856.2,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "zec.omft.near",
             "coingeckoId": "zcash"
           },
@@ -1297,8 +1336,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "nrUsdt",
-            "price": 0.999233,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.999204,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x5382555840ef9f54ef6d3ee5da60f12bcabf4b87",
             "coingeckoId": "tether"
           },
@@ -1307,8 +1346,8 @@
             "decimals": 8,
             "blockchain": "btc",
             "symbol": "BTC(OMNI)",
-            "price": 47815,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48043,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "coingeckoId": "bitcoin"
           },
           {
@@ -1316,8 +1355,8 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "BTC",
-            "price": 47815,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 48043,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x0b0b819dcf8d9517ed14195a95adfae6a49bfdb49de33a532ca0aa7ee588e8e0",
             "coingeckoId": "bitcoin"
           },
@@ -1326,8 +1365,8 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "ETH",
-            "price": 1529.35,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1536.95,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xb07cf73714a0980fd589e1602ea98fc9c18b8c9c82b828ad3662ee873629be1d",
             "coingeckoId": "ethereum"
           },
@@ -1336,8 +1375,8 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "LINK",
-            "price": 7.38,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 7.39,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x71dbd0b8854d5fe062988570d8ba5d0f046a8e91bbd4ddf2890ab291bad86e22",
             "coingeckoId": "chainlink"
           },
@@ -1346,8 +1385,8 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "UNI",
-            "price": 4.51,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 4.52,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x3c521aac00b811b330a2bc168544fc7ceab8a6546c9ed5abfead2c628642a0d3",
             "coingeckoId": "uniswap"
           },
@@ -1356,8 +1395,8 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "AAVE",
-            "price": 91.26,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 91.29,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x74303480a6caa440a5f328dc76037840cc02378e77f60f7e75bd3c4ab4941cbb",
             "coingeckoId": "aave"
           },
@@ -1366,8 +1405,8 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "DOGE",
-            "price": 0.04588722,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.04618834,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0xc4f728166326df289538e70a91d3cea6ed451812ac6941d26f8309022b850393",
             "coingeckoId": "dogecoin"
           },
@@ -1376,8 +1415,8 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "LTC",
-            "price": 39.58,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 39.56,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x09b9c9075b83d724a1439675e10af6012e25f36f0eabc1f77ee0236dc8229365",
             "coingeckoId": "litecoin"
           },
@@ -1386,9 +1425,19 @@
             "decimals": 8,
             "blockchain": "aptos",
             "symbol": "SOL",
-            "price": 58.9,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 59.08,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x0d829a23c3a3760e2fed60ca24d83cee8943f7c61859608ae0726fdb2e4f2784",
+            "coingeckoId": "solana"
+          },
+          {
+            "assetId": "1cs_v1:starknet:erc20:0x0752c64c8430f1a81a8f87e6252a8853cb9428352d585d90b4151cfe3702dcfe",
+            "decimals": 9,
+            "blockchain": "starknet",
+            "symbol": "SOL",
+            "price": 59.08,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
+            "contractAddress": "0x0752c64c8430f1a81a8f87e6252a8853cb9428352d585d90b4151cfe3702dcfe",
             "coingeckoId": "solana"
           },
           {
@@ -1396,8 +1445,8 @@
             "decimals": 9,
             "blockchain": "sol",
             "symbol": "wNEAR",
-            "price": 2.26,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 2.27,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
             "coingeckoId": "wrapped-near"
           },
@@ -1406,8 +1455,8 @@
             "decimals": 18,
             "blockchain": "bsc",
             "symbol": "AURORA",
-            "price": 0.02292575,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.02281972,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "0x1a6659d434482a2b1694098c6757a62a8619cf12",
             "coingeckoId": "aurora-near"
           },
@@ -1416,8 +1465,8 @@
             "decimals": 9,
             "blockchain": "sol",
             "symbol": "STRK",
-            "price": 0.059023,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.058454,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
             "coingeckoId": "starknet"
           },
@@ -1426,8 +1475,8 @@
             "decimals": 9,
             "blockchain": "sol",
             "symbol": "RHEA",
-            "price": 0.02231663,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 0.02234454,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "8SMMso8Muv8d6i4WmMDthKt6TN1ysN6937sx3DKLXZqB",
             "coingeckoId": "rhea-2"
           },
@@ -1436,8 +1485,8 @@
             "decimals": 12,
             "blockchain": "near",
             "symbol": "QTC",
-            "price": 16.116301926503365,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 16.01616783567468,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "qtc.omft.near",
             "coingeckoId": "custom:qtc"
           },
@@ -1446,8 +1495,8 @@
             "decimals": 9,
             "blockchain": "sol",
             "symbol": "QTC",
-            "price": 16.116301926503365,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 16.01616783567468,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "Bn9oW3GVKQdgNJG5w5P53dbuZfUtAehwFAniZYry68T8",
             "coingeckoId": "custom:qtc"
           },
@@ -1456,8 +1505,8 @@
             "decimals": 8,
             "blockchain": "near",
             "symbol": "PRL",
-            "price": 1.4182242472593247,
-            "priceUpdatedAt": "2026-12-29T20:04:31.687Z",
+            "price": 1.4343574649325015,
+            "priceUpdatedAt": "2026-12-29T21:08:31.086Z",
             "contractAddress": "prl.omft.near",
             "coingeckoId": "custom:prl"
           }
@@ -2930,19 +2979,6 @@
             }
           },
           {
-            "chainId": 8453,
-            "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-            "symbol": "USDC",
-            "name": "USD Coin",
-            "decimals": 6,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/6319/large/usdc.png?1696506694",
-              "verified": true,
-              "isStablecoin": true
-            }
-          },
-          {
             "chainId": 1,
             "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
             "symbol": "USDT",
@@ -2951,6 +2987,19 @@
             "vmType": "evm",
             "metadata": {
               "logoURI": "https://coin-images.coingecko.com/coins/images/39963/large/usdt.png?1724952731",
+              "verified": true,
+              "isStablecoin": true
+            }
+          },
+          {
+            "chainId": 8453,
+            "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+            "symbol": "USDC",
+            "name": "USD Coin",
+            "decimals": 6,
+            "vmType": "evm",
+            "metadata": {
+              "logoURI": "https://coin-images.coingecko.com/coins/images/6319/large/usdc.png?1696506694",
               "verified": true,
               "isStablecoin": true
             }
@@ -3034,14 +3083,14 @@
             }
           },
           {
-            "chainId": 137,
-            "address": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-            "symbol": "USDC",
-            "name": "USD Coin",
-            "decimals": 6,
+            "chainId": 1,
+            "address": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+            "symbol": "USDe",
+            "name": "USDe",
+            "decimals": 18,
             "vmType": "evm",
             "metadata": {
-              "logoURI": "https://ethereum-optimism.github.io/data/USDC/logo.png",
+              "logoURI": "https://assets.relay.link/icons/currencies/usde.png",
               "verified": true,
               "isStablecoin": true
             }
@@ -3055,6 +3104,19 @@
             "vmType": "evm",
             "metadata": {
               "logoURI": "https://coin-images.coingecko.com/coins/images/39963/large/usdt.png?1724952731",
+              "verified": true,
+              "isStablecoin": true
+            }
+          },
+          {
+            "chainId": 137,
+            "address": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+            "symbol": "USDC",
+            "name": "USD Coin",
+            "decimals": 6,
+            "vmType": "evm",
+            "metadata": {
+              "logoURI": "https://ethereum-optimism.github.io/data/USDC/logo.png",
               "verified": true,
               "isStablecoin": true
             }
@@ -3096,19 +3158,6 @@
               "logoURI": "https://coin-images.coingecko.com/coins/images/102172745/large/cirbtc.jpg?1775204071",
               "verified": true,
               "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 1,
-            "address": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
-            "symbol": "USDe",
-            "name": "USDe",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://assets.relay.link/icons/currencies/usde.png",
-              "verified": true,
-              "isStablecoin": true
             }
           },
           {
@@ -3552,14 +3601,14 @@
             }
           },
           {
-            "chainId": 1,
-            "address": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
-            "symbol": "wstETH",
-            "name": "Wrapped liquid staked Ether 2.0",
-            "decimals": 18,
-            "vmType": "evm",
+            "chainId": 792703809,
+            "address": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+            "symbol": "WBTC",
+            "name": "Wrapped BTC (Wormhole)",
+            "decimals": 8,
+            "vmType": "svm",
             "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/18834/large/wstETH.png?1696518295",
+              "logoURI": "https://coin-images.coingecko.com/coins/images/23004/large/WBTC_wh_small.png?1696522299",
               "verified": true,
               "isStablecoin": false
             }
@@ -3578,19 +3627,6 @@
             }
           },
           {
-            "chainId": 792703809,
-            "address": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-            "symbol": "WBTC",
-            "name": "Wrapped BTC (Wormhole)",
-            "decimals": 8,
-            "vmType": "svm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/23004/large/WBTC_wh_small.png?1696522299",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
             "chainId": 1,
             "address": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
             "symbol": "UNI",
@@ -3599,6 +3635,19 @@
             "vmType": "evm",
             "metadata": {
               "logoURI": "https://coin-images.coingecko.com/coins/images/12504/large/uniswap-logo.png?1720676669",
+              "verified": true,
+              "isStablecoin": false
+            }
+          },
+          {
+            "chainId": 1,
+            "address": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+            "symbol": "wstETH",
+            "name": "Wrapped liquid staked Ether 2.0",
+            "decimals": 18,
+            "vmType": "evm",
+            "metadata": {
+              "logoURI": "https://coin-images.coingecko.com/coins/images/18834/large/wstETH.png?1696518295",
               "verified": true,
               "isStablecoin": false
             }
@@ -3630,19 +3679,6 @@
             }
           },
           {
-            "chainId": 43114,
-            "address": "0x152b9d0fdc40c096757f570a51e494bd4b943e50",
-            "symbol": "BTC.b",
-            "name": "Bitcoin",
-            "decimals": 8,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/26115/large/btcb.png?1696525205",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
             "chainId": 1,
             "address": "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c",
             "symbol": "EUROC",
@@ -3653,6 +3689,19 @@
               "logoURI": "https://assets.coingecko.com/coins/images/26045/thumb/euro-coin.png?1655394420",
               "verified": true,
               "isStablecoin": true
+            }
+          },
+          {
+            "chainId": 43114,
+            "address": "0x152b9d0fdc40c096757f570a51e494bd4b943e50",
+            "symbol": "BTC.b",
+            "name": "Bitcoin",
+            "decimals": 8,
+            "vmType": "evm",
+            "metadata": {
+              "logoURI": "https://coin-images.coingecko.com/coins/images/26115/large/btcb.png?1696525205",
+              "verified": true,
+              "isStablecoin": false
             }
           },
           {
@@ -4778,6 +4827,19 @@
           },
           {
             "chainId": 42161,
+            "address": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "symbol": "USDT",
+            "name": "Tether USD",
+            "decimals": 6,
+            "vmType": "evm",
+            "metadata": {
+              "logoURI": "https://coin-images.coingecko.com/coins/images/39963/large/usdt.png?1724952731",
+              "verified": true,
+              "isStablecoin": true
+            }
+          },
+          {
+            "chainId": 42161,
             "address": "0x0000000000000000000000000000000000000000",
             "symbol": "ETH",
             "name": "Ether",
@@ -4800,19 +4862,6 @@
               "logoURI": "https://coin-images.coingecko.com/coins/images/39810/large/weth.png",
               "verified": true,
               "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 42161,
-            "address": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
-            "symbol": "USDT",
-            "name": "Tether USD",
-            "decimals": 6,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/39963/large/usdt.png?1724952731",
-              "verified": true,
-              "isStablecoin": true
             }
           },
           {
@@ -4947,22 +4996,7 @@
             "1:0xa35923162c49cf95e6bf26623385eb431ad920d3",
             "792703809:ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
             "100:0x9c58bacc331c9aa871afd802db6379a98e80cedb",
-            "100:0x177127622c4a00f3d409b75571e12cb3c8973d3c",
-            "1:0x5afe3855358e112b5647b952709e6165e1c1eeee",
-            "56:0x0000000000000000000000000000000000000000",
-            "56:0x000ae314e2a2172a039b26378814c252734f556a",
-            "1:0xe0f63a424a4439cbe457d80e4f4b51ad25b2c56c",
-            "1:0x8b1484d57abbe239bb280661377363b03c89caea",
-            "1:0xdef1b2d939edc0e4d35806c59b3166f790175afe",
-            "792703809:2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
-            "792703809:USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
-            "792703809:CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn",
-            "792703809:2Dyzu65QA9zdX1UeE7Gx71k7fiwyUK6sZdrvJ7auq5wm",
-            "100:0x6a023ccd1ff6f2045c3309768ead9e68f978f6e1",
-            "100:0x4ecaba5870353805a9f068101a40e0f32ed605c6",
-            "56:0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
-            "56:0x55d398326f99059ff775485246999027b3197955",
-            "1:0xd9c2d319cd7e6177336b0a9c93c21cb48d84fb54"
+            "100:0x177127622c4a00f3d409b75571e12cb3c8973d3c"
           ],
           "limit": 100
         }
@@ -4970,45 +5004,6 @@
       "response": {
         "status": 200,
         "body": [
-          {
-            "chainId": 56,
-            "address": "0x55d398326f99059ff775485246999027b3197955",
-            "symbol": "USDT",
-            "name": "Tether USD",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/39963/large/usdt.png?1724952731",
-              "verified": true,
-              "isStablecoin": true
-            }
-          },
-          {
-            "chainId": 56,
-            "address": "0x0000000000000000000000000000000000000000",
-            "symbol": "BNB",
-            "name": "Binance Coin",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://assets.relay.link/icons/currencies/bnb.png",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 56,
-            "address": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
-            "symbol": "USDC",
-            "name": "USDCoin",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://ethereum-optimism.github.io/data/USDC/logo.png",
-              "verified": true,
-              "isStablecoin": true
-            }
-          },
           {
             "chainId": 1,
             "address": "0x68749665ff8d2d112fa859aa293f07a622782f38",
@@ -5028,19 +5023,6 @@
           },
           {
             "chainId": 792703809,
-            "address": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
-            "symbol": "PENGU",
-            "name": "Pudgy Penguins",
-            "decimals": 6,
-            "vmType": "svm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/52622/large/PUDGY_PENGUINS_PENGU_PFP.png?1733809110",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 792703809,
             "address": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
             "symbol": "BOME",
             "name": "BOOK OF MEME",
@@ -5048,45 +5030,6 @@
             "vmType": "svm",
             "metadata": {
               "logoURI": "https://coin-images.coingecko.com/coins/images/36071/large/bome.png?1710407255",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 56,
-            "address": "0x000ae314e2a2172a039b26378814c252734f556a",
-            "symbol": "ASTER",
-            "name": "Aster",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/69040/large/_ASTER.png?1757326782",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 1,
-            "address": "0xe0f63a424a4439cbe457d80e4f4b51ad25b2c56c",
-            "symbol": "SPX",
-            "name": "SPX6900",
-            "decimals": 8,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/31401/large/sticker_%281%29.jpg?1702371083",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 100,
-            "address": "0x6a023ccd1ff6f2045c3309768ead9e68f978f6e1",
-            "symbol": "WETH",
-            "name": "Wrapped Ether on xDai",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/39731/large/weth.png?1723759168",
               "verified": true,
               "isStablecoin": false
             }
@@ -5100,19 +5043,6 @@
             "vmType": "evm",
             "metadata": {
               "logoURI": "https://coin-images.coingecko.com/coins/images/662/large/logo_square_simple_300px.png?1696501854",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 1,
-            "address": "0x5afe3855358e112b5647b952709e6165e1c1eeee",
-            "symbol": "SAFE",
-            "name": "Safe Token",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/27032/large/Artboard_1_copy_8circle-1.png?1696526084",
               "verified": true,
               "isStablecoin": false
             }
@@ -5144,19 +5074,6 @@
             }
           },
           {
-            "chainId": 100,
-            "address": "0x4ecaba5870353805a9f068101a40e0f32ed605c6",
-            "symbol": "USDT",
-            "name": "Tether USD on xDai",
-            "decimals": 6,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/35072/large/logo.png?1707292488",
-              "verified": true,
-              "isStablecoin": true
-            }
-          },
-          {
             "chainId": 1,
             "address": "0xdefa4e8a7bcba345f687a2f1456f5edd9ce97202",
             "symbol": "KNC",
@@ -5179,84 +5096,6 @@
             "metadata": {
               "logoURI": "https://coin-images.coingecko.com/coins/images/30117/large/TurboMark-QL_200.png?1708079597",
               "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 1,
-            "address": "0xd9c2d319cd7e6177336b0a9c93c21cb48d84fb54",
-            "symbol": "HAPI",
-            "name": "HAPI",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://assets.coingecko.com/coins/images/14298/large/R9i2HjAL_400x400.jpg?1615332438",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 792703809,
-            "address": "CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn",
-            "symbol": "xBTC",
-            "name": "OKX Wrapped BTC",
-            "decimals": 8,
-            "vmType": "svm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/66627/large/xbtc.png?1750067602",
-              "verified": false,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 792703809,
-            "address": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
-            "symbol": "USD1",
-            "name": "World Liberty Financial USD",
-            "decimals": 6,
-            "vmType": "svm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/54977/large/USD1_1000x1000_transparent.png?1749297002",
-              "verified": false,
-              "isStablecoin": true
-            }
-          },
-          {
-            "chainId": 1,
-            "address": "0x8b1484d57abbe239bb280661377363b03c89caea",
-            "symbol": "ADI",
-            "name": "ADI",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/68846/large/ADI_Token-min.png?1765296433",
-              "verified": false,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 1,
-            "address": "0xdef1b2d939edc0e4d35806c59b3166f790175afe",
-            "symbol": "INX",
-            "name": "Infinex",
-            "decimals": 18,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/70868/large/infinex.png?1764322875",
-              "verified": false,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 792703809,
-            "address": "2Dyzu65QA9zdX1UeE7Gx71k7fiwyUK6sZdrvJ7auq5wm",
-            "symbol": "TURBO",
-            "name": "Turbo (Wormhole)",
-            "decimals": 8,
-            "vmType": "svm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/30117/large/TurboMark-QL_200.png?1708079597",
-              "verified": false,
               "isStablecoin": false
             }
           }
@@ -5669,19 +5508,6 @@
           },
           {
             "chainId": 1,
-            "address": "0xf5e3479c876711a64f26838024875128d3b2c0ab",
-            "symbol": "PEPENODE",
-            "name": "PepeNode",
-            "decimals": 9,
-            "vmType": "evm",
-            "metadata": {
-              "logoURI": "https://coin-images.coingecko.com/coins/images/69063/large/logo.jpg?1757411380",
-              "verified": true,
-              "isStablecoin": false
-            }
-          },
-          {
-            "chainId": 1,
             "address": "0x2a173b37d88f7cd83fad568c40ec30e1c09dde88",
             "symbol": "PepeX",
             "name": "BlazingPepe",
@@ -5702,6 +5528,19 @@
             "metadata": {
               "logoURI": "https://coin-images.coingecko.com/coins/images/38225/large/pepega_logo.png?1716827655",
               "verified": true
+            }
+          },
+          {
+            "chainId": 1,
+            "address": "0x6bf765c43030387a983f429c1438e9d2025b7e12",
+            "symbol": "PEPES",
+            "name": "McPepes",
+            "decimals": 18,
+            "vmType": "evm",
+            "metadata": {
+              "logoURI": "https://coin-images.coingecko.com/coins/images/29265/large/pepes-logo_%282%29.png?1696528218",
+              "verified": true,
+              "isStablecoin": false
             }
           }
         ]

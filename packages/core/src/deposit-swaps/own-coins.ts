@@ -17,4 +17,6 @@ export const SWAP_OWN_COINS = {
   apt: own('aptos', '1', 637),
   /** Named by CIP-34: network 1, and the number of the main one. */
   ada: own('cip34', '1-764824073', 1815),
+  near: own('near', 'mainnet', 397),
+  strk: own('starknet', 'SN_MAIN', 9004),
 } as const satisfies Record<string, AssetId>;
