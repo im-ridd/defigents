@@ -61,7 +61,7 @@ previsto. Nel secondo *The price moved* si ripeteva: era il preventivo di Relay,
 - [ ] **I fornitori** (online dal 2026-12-29): *Operator* → *Choose providers*. Spegnine uno: deve sparire dal confronto e finire in
       *Turned off*. Per riaccenderlo serve la passkey.
 
-## 3d. La pagina Swap nuova (S-4a, dopo la pubblicazione)
+## 3d. La pagina Swap nuova (online dal 2026-12-29)
 Dal telefono e dal PC, senza fondi.
 - [ ] **Scelta della coin:** cerca "usdc", poi tocca una rete. L'elenco deve restringersi.
 - [ ] **Rimborso:** da USDC su Arbitrum a ETH la spunta è già attiva e basta un indirizzo. Con BTC → ETH ne chiede due.
