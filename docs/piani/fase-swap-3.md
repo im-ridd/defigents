@@ -46,9 +46,32 @@ provare in S-3d. Per Bitcoin il conto serve.
 - **Finito quando** la pagina sceglie tra tutte le strade e una raccolta di qualche giorno conferma la ricerca 24.
 
 ### S-3b — Il signer
-- Indirizzi per scambio, separati dai wallet gestiti, su Ethereum, Arbitrum e Solana.
-- Le firme ammesse dall'ADR 0063: scambio verso il destinatario fissato, rimborso, commissione verso il wallet dell'utente, gas. Tetto per scambio e per giorno.
-- Prove con transazioni costruite apposta per rubare: devono essere rifiutate tutte.
+**Proposta del 2026-12-29, da confermare.** Nessun fondo vero in questo blocco: si costruisce chi firma e si prova a ingannarlo.
+
+**Cosa può firmare.** Il signer rilegge da solo ogni transazione e la confronta con la riga dello scambio, scritta all'apertura con la passkey e
+poi non più modificabile:
+
+| Da dove | Cosa | Verso chi |
+| --- | --- | --- |
+| Indirizzo di deposito | lo scambio, con KyberSwap, Velora o Jupiter, e l'approvazione che serve | chi riceve, con almeno il minimo promesso |
+| Indirizzo di deposito | la consegna in due passi, dove l'aggregatore non sa pagare un altro (SOL) | chi riceve, solo la coin comprata |
+| Indirizzo di deposito | il rimborso | l'indirizzo di rimborso, solo la coin depositata |
+| Indirizzo di deposito | la commissione, entro la percentuale salvata (oggi zero) | il wallet dell'operatore |
+| Wallet del gas | un po' di ETH o SOL | un indirizzo di deposito con uno scambio aperto in un token |
+
+La consegna in due passi non è nell'ADR 0063: se il piano è confermato va aggiunta.
+
+- **Reti:** Ethereum, Arbitrum e Solana, scambi sulla stessa rete. I ponti arrivano con S-3d.
+- **Tetti, controllati dal signer:** 500 $ per scambio e 2.000 $ al giorno (già decisi), 20 $ al giorno di gas (proposta).
+- **Le chiavi:** una sola frase di 24 parole per Swap, diversa da quelle dei wallet di Agents. Da lì nascono il wallet del gas e un indirizzo nuovo per ogni
+  scambio. L'operatore la salva una volta: se il server si rompe, con quella si recupera tutto, anche un deposito arrivato in ritardo.
+  - *Alternativa:* una chiave a caso per ogni scambio. Non c'è niente da salvare, ma ciò che arriva dopo l'ultimo backup si può perdere.
+  - *Il rischio della frase unica:* chi la ruba prende tutti gli indirizzi. Dentro però restano solo i depositi in corso e il gas.
+- **Pausa con un clic** per tutti gli scambi firmati da noi. I rimborsi restano possibili.
+- **Prove:** per ogni riga della tabella, transazioni costruite per rubare (altro destinatario, altra coin, minimo più basso, contratto sconosciuto,
+  commissione gonfiata, firma ripetuta, scambio scaduto). Devono essere rifiutate tutte. Qui serve `pnpm check` completo, perché muove soldi.
+- **Online insieme a S-3c:** da solo non mostra niente, e ogni versione nuova del signer va sbloccata a mano. Fino allo sblocco i bot stanno fermi.
+- **Non c'è ancora:** il giro automatico, le pagine e il rimborso a chi ha inviato. Sono S-3c.
 
 ### S-3c — Il giro completo, stessa rete
 - Deposito visto e confermato, prezzo richiesto a tutti, scambio, consegna, rimborso se non si raggiunge il minimo.
