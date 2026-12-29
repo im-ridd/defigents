@@ -26,13 +26,15 @@ const savedFacts = z.object({
   // The ideas of the first hours have none.
   btcDay: z.number().nullable().default(null),
 });
-const savedProgress = z.object({ stop: z.number() });
+const savedProgress = z.object({ stop: z.number(), atr: z.number().nullable() });
 
 export type SavedIdea = Omit<TradeIdeaRow, 'signal' | 'side' | 'facts' | 'progress'> & {
   readonly signal: IdeaSignal;
   readonly side: 'long' | 'short';
   readonly facts: IdeaFacts;
   readonly stopNow: number;
+  /** How far behind the best price its stop follows; null when it stays. */
+  readonly trail: number | null;
 };
 
 export type Outcome = Omit<TradeIdeaOutcome, 'signal' | 'choice'> & {
@@ -43,13 +45,17 @@ export type Outcome = Omit<TradeIdeaOutcome, 'signal' | 'choice'> & {
 const signalSchema = z.enum(IDEA_SIGNALS);
 const choiceOf = (value: string | null): IdeaChoice | null => (value === 'take' || value === 'pass' ? value : null);
 
-const savedIdea = ({ progress, ...row }: TradeIdeaRow): SavedIdea => ({
-  ...row,
-  signal: signalSchema.parse(row.signal),
-  side: row.side === 'long' ? 'long' : 'short',
-  facts: savedFacts.parse(row.facts),
-  stopNow: savedProgress.parse(progress).stop,
-});
+function savedIdea({ progress, ...row }: TradeIdeaRow): SavedIdea {
+  const { stop, atr } = savedProgress.parse(progress);
+  return {
+    ...row,
+    signal: signalSchema.parse(row.signal),
+    side: row.side === 'long' ? 'long' : 'short',
+    facts: savedFacts.parse(row.facts),
+    stopNow: stop,
+    trail: row.trailing === null || atr === null ? null : row.trailing * atr,
+  };
+}
 
 /** The trade ideas, the same for everyone, and what a person chose on them (Agents 14, ADR 0064). */
 export class TradeIdeaRepository {

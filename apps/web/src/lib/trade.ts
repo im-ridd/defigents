@@ -61,6 +61,15 @@ export interface TicketDraft {
   exits: ExitDraft;
 }
 
+/** What a ticket opens with when it comes from somewhere else (a trade idea): an order at the market, still to confirm. */
+export interface TicketStart {
+  readonly market: string;
+  readonly side: 'buy' | 'sell';
+  /** Its value in USDC. */
+  readonly amount: string;
+  readonly exits: ExitDraft;
+}
+
 export interface TicketEstimate {
   /** The price the order may pay or take at worst: the limit, or the mark moved by the slippage. */
   price: number;

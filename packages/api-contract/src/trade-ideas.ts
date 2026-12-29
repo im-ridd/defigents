@@ -87,8 +87,13 @@ export const tradeIdeaDetail = z.object({
   candles: z.array(venueCandleView),
   /** The price now; null when it cannot be read, or once the idea ended. */
   price: decimalString.nullable(),
-  /** `open`: it takes a choice. `moved`: the price has gone too far from the entry. `over`: the time is up, or it ended. */
-  decision: z.enum(['open', 'moved', 'over', 'made']),
+  /** How far behind the best price its stop follows, in dollars; null when the stop stays where it is. */
+  trail: decimalString.nullable(),
+  /**
+   * `open`: it can still be traded as it was measured, and takes a choice if there is none. `moved`: the price has
+   * gone too far from the entry. `over`: the time is up, or it ended.
+   */
+  timing: z.enum(['open', 'moved', 'over']),
 });
 export type TradeIdeaDetail = z.infer<typeof tradeIdeaDetail>;
 

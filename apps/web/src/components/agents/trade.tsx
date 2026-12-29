@@ -26,6 +26,7 @@ import {
   ticketProblem,
   type TicketDraft,
   type TicketEstimate,
+  type TicketStart,
 } from '@/lib/trade.ts';
 import { withLiveClose, type ChartLevel } from '@/lib/price-chart.ts';
 import { maxTicketValue, shareOfValue, ticketOutcome, type TicketOutcome } from '@/lib/ticket-outcome.ts';
@@ -480,6 +481,7 @@ export function TradeSheet({
   positions,
   orders,
   loadCandles,
+  start,
   onClose,
   onPlace,
 }: Readonly<{
@@ -492,6 +494,8 @@ export function TradeSheet({
   positions: readonly VenuePositionView[];
   /** The wallet's orders: the exits of the open positions are among them. */
   orders: readonly TradeOrderView[];
+  /** What it is filled in with at first; every field can still be changed. */
+  start?: TicketStart;
   onClose: () => void;
   onPlace: (body: PlaceOrderBody) => Promise<void>;
 }>): JSX.Element {
@@ -507,6 +511,7 @@ export function TradeSheet({
     postOnly: false,
     leverage: null,
     exits: EMPTY_EXITS,
+    ...start,
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

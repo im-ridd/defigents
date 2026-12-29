@@ -110,7 +110,8 @@ describe('trade ideas (Agents 14, ADR 0064)', () => {
       what: 'Range 3,000 – 3,200, held for 6 days. Closed at 2,985.',
       range: { top: 3200, bottom: 3000 },
       price: '2980',
-      decision: 'open',
+      trail: null,
+      timing: 'open',
     });
     // BNB, of the test before.
     expect(detail.against).toContain('1 other short idea is open: together they are almost one bet');
@@ -122,25 +123,48 @@ describe('trade ideas (Agents 14, ADR 0064)', () => {
   it('take a choice once, only while the price is still near', async () => {
     const id = await suggested('SOL');
     price = '2900';
-    expect((await read(id)).decision).toBe('moved');
+    expect((await read(id)).timing).toBe('moved');
     const late = await choose(id, 'take');
     expect([late.status, errorCode(late)]).toEqual([409, 'IDEA_CLOSED']);
     price = null;
-    expect(await read(id)).toMatchObject({ candles: [], price: null, decision: 'open' });
+    expect(await read(id)).toMatchObject({ candles: [], price: null, timing: 'open' });
     expect(errorCode(await choose(id, 'take'))).toBe('IDEA_PRICE_UNKNOWN');
     price = '2990';
     // Two devices at once: one choice is made.
     const both = await Promise.all([choose(id, 'take'), choose(id, 'pass')]);
     expect(both.map((r) => r.status).toSorted((a, b) => a - b)).toEqual([200, 409]);
-    const { idea, decision } = await read(id);
-    expect(decision).toBe('made');
+    const { idea, timing } = await read(id);
+    // Taken, it can still be ordered.
+    expect(timing).toBe('open');
     expect((await choose(id, idea.choice === 'take' ? 'pass' : 'take')).status).toBe(409);
     expect((await read(id)).idea.choice).toBe(idea.choice);
+    price = '2900';
+    expect((await read(id)).timing).toBe('moved');
+    price = '2990';
+  });
+
+  it('tell how far behind the price their stop follows', async () => {
+    const { db } = t.database;
+    await openTradeIdea(db, {
+      signal: 'breakout',
+      coin: 'BTC',
+      side: 'long',
+      at: new Date(AT),
+      entry: '3000',
+      stop: '2960',
+      target: null,
+      until: null,
+      trailing: 6,
+      facts: { range: null, volume: 2, btcSwings: 'calm', btcDay: 0.01 },
+      progress: { through: AT, stop: 2960, best: 3000, atr: 20 },
+    });
+    const id = (await allOpenTradeIdeas(db)).find((r) => r.signal === 'breakout')?.id ?? '';
+    expect(await read(id)).toMatchObject({ trail: '120', idea: { target: null, until: null } });
   });
 
   it('take none after a candle, and go on being followed', async () => {
     const id = await suggested('XRP', 'long', AT - H4);
-    expect((await read(id)).decision).toBe('over');
+    expect((await read(id)).timing).toBe('over');
     expect(errorCode(await choose(id, 'pass'))).toBe('IDEA_CLOSED');
   });
 
@@ -172,7 +196,7 @@ describe('trade ideas (Agents 14, ADR 0064)', () => {
       needs: { ended: 200, each: 60 },
     });
     expect(signals[0]).toMatchObject({ name: 'Out of a sideways range', timeframe: '4h', coins: 30, count: 3 });
-    expect(await read(taken)).toMatchObject({ price: null, decision: 'made' });
-    expect((await read(missed)).decision).toBe('over');
+    expect(await read(taken)).toMatchObject({ price: null, timing: 'over' });
+    expect((await read(missed)).timing).toBe('over');
   });
 });

@@ -1,6 +1,6 @@
 # 0064 — Avvisi di trading: l'app propone, l'utente decide, il registro è uguale per tutti
 
-- **Stato:** Accettato (piano confermato dall'utente il 2026-12-29). Nessun ordine: per quelli serve il blocco 14-3.
+- **Stato:** Accettato (piano confermato dall'utente il 2026-12-29). L'app non ordina mai da sola: l'ordine del blocco 14-3 lo conferma l'utente.
 - **Data:** 2026-12-29
 - **Base:** piano [Agents 14](../piani/fase-agents-14.md) · [ricerca 25](../research/25-figure-del-grafico.md) (uscita da un canale laterale) ·
   [ADR 0062](0062-filtro-bitcoin-calmo.md) (breakout a Bitcoin calmo)
@@ -38,6 +38,17 @@ L'utente vuole avvisi che propongono un'operazione e decidere a mano. Per sapere
 - **A favore e contro sono solo informazioni,** ricavate dai fatti salvati con l'avviso: volume, Bitcoin calmo o agitato e quanto si è mosso in un giorno,
   lato, altri avvisi aperti nello stesso verso.
 - **Solo per l'operatore della piattaforma,** come il resto del Lab. Grafico e prezzo vengono da Hyperliquid.
+
+**Con il blocco 14-3 (l'ordine già compilato):**
+- **Si apre il modulo d'ordine di sempre,** riempito con il piano dell'avviso: nessuna strada nuova verso gli exchange, stessa passkey, stessi limiti, signer
+  invariato. Ogni campo si può ancora cambiare.
+- **L'importo viene dal rischio:** quanto si accetta di perdere allo stop (10 $ se non si tocca), diviso per la distanza fra il prezzo di adesso e lo
+  stop. Se supera il massimo per ordine si taglia, e la pagina lo dice.
+- **Solo dopo *I'd take it*, e finché l'avviso vale** (stesso tempo e stessa distanza della scelta). La distanza si ricontrolla sul prezzo dell'exchange scelto:
+  così si scarta anche un contratto con lo stesso nome ma un'altra unità.
+- **Uscite:** stop, obiettivo e ora di chiusura per il canale; stop e trailing stop in dollari per i breakout. L'uscita propria dei breakout (il prezzo
+  che rompe dall'altra parte) non si può mettere in un ordine: la pagina avverte che resta all'utente.
+- **Il registro non cambia:** il risultato è sempre quello del piano, anche se l'ordine vero va diversamente o non c'è.
 
 ## Verificato
 - **Canale, stessi segnali della ricerca:** 1.217 su 1.217 e nessuno in più, 1.208 finiti nella stessa candela. Uguali anche leggendo solo le ultime

@@ -132,10 +132,10 @@ export class TradeIdeaService {
   /** Makes the choice, once, while the idea can still be traded as it was measured. */
   async choose({ userId }: SessionContext, id: string, choice: TradeIdeaChoice): Promise<TradeIdeaDetail> {
     await this.#operatorOnly(userId);
-    const { idea, price, decision } = await this.#read(userId, id);
-    if (decision === 'made') throw new IdeaClosedError('You already chose on this idea');
-    if (decision === 'moved') throw new IdeaClosedError('The price has moved too far from the entry of this idea');
-    if (decision === 'over') throw new IdeaClosedError();
+    const { idea, price, timing } = await this.#read(userId, id);
+    if (idea.choice !== null) throw new IdeaClosedError('You already chose on this idea');
+    if (timing === 'moved') throw new IdeaClosedError('The price has moved too far from the entry of this idea');
+    if (timing === 'over') throw new IdeaClosedError();
     if (price === null) throw new IdeaPriceUnknownError();
     if (!(await this.#deps.repository.choose(userId, idea.id, choice, price))) throw new IdeaClosedError();
     return this.#read(userId, id);
@@ -165,12 +165,12 @@ export class TradeIdeaService {
       stopNow: decimalFromNumber(idea.stopNow),
       candles,
       price,
-      decision: this.#decision(view, price),
+      trail: idea.trail === null ? null : decimalFromNumber(idea.trail),
+      timing: this.#timing(view, price),
     };
   }
 
-  #decision(idea: TradeIdeaView, price: string | null): TradeIdeaDetail['decision'] {
-    if (idea.choice !== null) return 'made';
+  #timing(idea: TradeIdeaView, price: string | null): TradeIdeaDetail['timing'] {
     if (idea.end !== null || this.#now().getTime() >= Date.parse(idea.decideBy)) return 'over';
     const plan = { entry: Number(idea.entry), stop: Number(idea.stop) };
     return price !== null && hasMovedAway(plan, Number(price)) ? 'moved' : 'open';

@@ -105,7 +105,7 @@ export function TradeIdeas(): JSX.Element {
   return (
     <Page
       title="Trade ideas"
-      description="Trades worth a look, by fixed rules. You see the chart and decide by hand: nothing is ordered. Each idea is followed to its end the same way, taken or not."
+      description="Trades worth a look, by fixed rules. You see the chart and decide by hand: nothing is ordered without your passkey. Each idea is followed to its end the same way, taken or not."
       actions={
         <Link href={LAB_HREF} className="text-sm text-zinc-400 hover:text-zinc-100">
           ← Lab

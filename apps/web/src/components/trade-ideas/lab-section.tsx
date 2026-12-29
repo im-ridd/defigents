@@ -24,7 +24,10 @@ export function TradeIdeasSection(): JSX.Element | null {
   const { waiting } = splitIdeas(data.open);
   return (
     <section>
-      <SectionTitle title="Your call" hint="Trades worth a look: you see the chart and decide. Nothing is ordered." />
+      <SectionTitle
+        title="Your call"
+        hint="Trades worth a look: you see the chart and decide. Nothing is ordered by itself."
+      />
       <Link
         href={IDEAS_HREF}
         className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900 sm:p-5"

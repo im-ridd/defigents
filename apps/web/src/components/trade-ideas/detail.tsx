@@ -22,6 +22,7 @@ import {
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useKeyedAction, type KeyedAction } from '@/lib/use-keyed-action.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { OrderFromIdea } from './order.tsx';
 import { Made } from './parts.tsx';
 
 const POLL_MS = 30_000;
@@ -85,22 +86,19 @@ const CLOSED: Readonly<Record<'moved' | 'over', string>> = {
 };
 
 function Decision({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action: KeyedAction }>): JSX.Element {
-  const { idea, decision } = detail;
+  const { idea, timing } = detail;
   const choose = (choice: TradeIdeaChoice): void => {
     action.act(choice, () => api.chooseTradeIdea(idea.id, choice));
   };
-  if (decision === 'made') {
+  if (idea.choice !== null) {
     return (
       <p className="text-sm text-zinc-300">
         <span className="font-medium text-zinc-100">{choiceText(idea)}.</span>{' '}
-        {idea.end === null ? 'It is followed to its end either way.' : null}
-        {idea.end === null && idea.choice === 'take'
-          ? ' The app orders nothing: a real trade is yours to place.'
-          : null}
+        {idea.end === null ? 'It is followed to its end, with or without a real order.' : null}
       </p>
     );
   }
-  if (decision !== 'open') return <p className="text-sm text-zinc-400">{CLOSED[decision]}</p>;
+  if (timing !== 'open') return <p className="text-sm text-zinc-400">{CLOSED[timing]}</p>;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:max-w-md">
@@ -125,7 +123,8 @@ function Decision({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action
         </Button>
       </div>
       <p className="text-xs text-zinc-500">
-        {timeLeft(idea.decideBy)} left. It cannot be changed later, and nothing is ordered.
+        {timeLeft(idea.decideBy)} left. It cannot be changed later. If you take it, you can then order it for real, or
+        not.
       </p>
     </div>
   );
@@ -156,6 +155,7 @@ function Idea({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action: Ke
         {action.error === null ? null : <Alert tone="error">{action.error}</Alert>}
         <Decision detail={detail} action={action} />
       </Card>
+      {idea.choice === 'take' && idea.end === null ? <OrderFromIdea detail={detail} /> : null}
       <Plan detail={detail} />
       <Card>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -165,8 +165,10 @@ function Idea({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action: Ke
         <p className="mt-4 text-sm text-zinc-400">In the past: {past}.</p>
         {idea.end === null ? (
           <p className="mt-1 text-sm text-zinc-400">
-            To risk $10 the position is about {formatUsd(sizeForTen(idea).toFixed(0), true)}.
-            {idea.until === null ? null : ` Closed anyway on ${formatDateTime(idea.until)}.`}
+            {idea.choice === null
+              ? `To risk $10 the position is about ${formatUsd(sizeForTen(idea).toFixed(0), true)}. `
+              : null}
+            {idea.until === null ? null : `Closed anyway on ${formatDateTime(idea.until)}.`}
           </p>
         ) : null}
       </Card>

@@ -1,6 +1,6 @@
 # Agents 14 — Avvisi di trading, decide l'utente — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. **14-1 in produzione** dal 2026-12-29 alle 13:35 UTC ([ADR 0064](../adr/0064-avvisi-di-trading.md)); **14-2 in produzione** dallo stesso giorno alle 14:37 UTC; il prossimo è 14-3.
+- **Stato:** confermato dall'utente il 2026-12-29. **14-1 in produzione** dal 2026-12-29 alle 13:35 UTC ([ADR 0064](../adr/0064-avvisi-di-trading.md)); **14-2 in produzione** dallo stesso giorno alle 14:37 UTC; **14-3 fatto, da pubblicare**; il prossimo è 14-4.
 - **Chiesto dall'utente:** un avviso che propone un'operazione con i dati a favore e contro; poi guarda il grafico e decide a mano.
 - **Base:** ricerche [14](../research/14-canali.md), [16](../research/16-rimbalzi-dopo-movimenti-bruschi.md), [17](../research/17-fasi-di-mercato.md), [20](../research/20-strategie-per-mercato-agitato.md) e [25](../research/25-figure-del-grafico.md).
 - **Obiettivo:** sapere se la scelta dell'utente migliora i segnali. Ogni avviso si registra con com'è finito, preso o saltato.
@@ -58,6 +58,12 @@ In inglese nell'app e su Telegram. Per esempio:
 - **Troppo lontano** vuol dire mezzo stop: con lo stop al 4%, la scelta si chiude quando il prezzo si è mosso del 2% dall'ingresso.
 - **Provata** con gli avvisi veri delle ultime tre settimane, su telefono (390 px) e PC, senza database e con scelte finte.
 - **Da vedere in produzione:** il primo messaggio su Telegram e la prima scelta dell'utente.
+
+## 14-3, com'è andata
+- **Dopo *I'd take it*** compare *Trade it for real*: exchange, rischio in dollari e il modulo d'ordine già compilato. Si conferma con la passkey.
+- **Gli exchange che non hanno quella moneta** finiscono in fondo, con il motivo. Compaiono solo i conti con il trading acceso.
+- **Provata** su telefono e PC con l'avviso vero su MORPHO e un exchange finto: l'ordine che parte ha lato, quantità, stop, obiettivo e ora di chiusura del piano.
+- **Da vedere in produzione:** il primo ordine vero, piccolo, se l'utente vuole farlo.
 
 ## Rischi
 - **I segnali hanno un vantaggio piccolo o incerto.** Il canale ha superato la conferma di poco e rende soprattutto verso il basso.
