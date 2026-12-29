@@ -185,3 +185,13 @@ ace05e576e4435ca0bff3130dadd9eddb8bc32bc:packages/core/src/trading/imperial.ts:g
 58ed9375c8b2ea5bc068710412f441373f0ba153:packages/arch/src/network.ts:generic-api-key:14
 58ed9375c8b2ea5bc068710412f441373f0ba153:packages/arch/src/network.ts:generic-api-key:15
 58ed9375c8b2ea5bc068710412f441373f0ba153:packages/core/src/trading/arch.ts:generic-api-key:40
+
+# Swap routes to sign (checked 2026-12-29, one by one): the public USDC contracts on Ethereum, Arbitrum and Solana.
+# No secrets.
+93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/fixtures/across.json:generic-api-key:16
+93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/fixtures/across.json:generic-api-key:22
+93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/src/across.ts:generic-api-key:25
+93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/src/across.ts:generic-api-key:27
+93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/src/mayan.ts:generic-api-key:31
+93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/src/mayan.ts:generic-api-key:33
+93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/src/mayan.ts:generic-api-key:35
