@@ -162,7 +162,12 @@ describe('backtests on the operator page', () => {
   it('leaves retired versions out, and refuses to backtest them', async () => {
     const retired = service({ stages: { 'trend-following': 'retired' } });
     const { strategies } = await retired.overview(session(OPERATOR));
-    expect(strategies.map((s) => s.id)).toEqual(['breakout', 'support-resistance']);
+    expect(strategies.map((s) => s.id)).toEqual([
+      'breakout',
+      'breakout-calm',
+      'support-resistance',
+      'support-resistance-calm',
+    ]);
     await expect(retired.launch(session(OPERATOR), BODY)).rejects.toThrow('was retired');
   });
 

@@ -25,6 +25,7 @@ import {
   type PlannedEntry,
   type ProtectedPosition,
   type StrategyState,
+  type SwingsState,
 } from '@defigents/strategies';
 import { z } from 'zod';
 import type { BotRow, MandateRow } from './bots-repository.ts';
@@ -46,6 +47,8 @@ export interface BotMarkets {
   readonly trades: ListedMarket | undefined;
   /** The one whose candles it decides on: the same, unless it trades on another venue (ADR 0054). */
   readonly signals: ListedMarket | undefined;
+  /** Whether Bitcoin is calm or agitated now; null when it is not known. */
+  readonly btcSwings: SwingsState | null;
 }
 
 const savedPrice = z.string().transform((text) => decimal(text));
@@ -188,7 +191,7 @@ const optionalPrice = (price: number | null): DecimalString | null =>
   price === null ? null : decimalFromNumber(price);
 
 const entryView = (entry: PlannedEntry | null): BotPlannedEntry | null =>
-  entry === null ? null : { price: optionalPrice(entry.price), clear: entry.clear };
+  entry === null ? null : { ...entry, price: optionalPrice(entry.price) };
 
 type BotSides = BotView['params']['sides'];
 
@@ -197,11 +200,12 @@ function planView(
   strategy: CompiledStrategy | null,
   price: DecimalString | null,
   sides: BotSides,
+  btcSwings: SwingsState | null,
 ): BotPlanView | null {
   const saved = savedStrategy.safeParse(row.state);
   if (strategy === null || price === null || row.status === 'stopped' || !saved.success) return null;
   try {
-    const plan = strategyPlan(strategy, saved.data.strategy as unknown as StrategyState, Number(price));
+    const plan = strategyPlan(strategy, saved.data.strategy as unknown as StrategyState, Number(price), btcSwings);
     if (plan === null) return null;
     return {
       long: sides === 'short' ? null : entryView(plan.long),
@@ -249,7 +253,7 @@ export function botView(row: BotRow, markets: BotMarkets, standing: VersionStand
     position: withResult(live ? livePosition(row) : paperPosition(row.state, market?.instrument), price),
     timeframe: strategy?.definition.timeframe ?? '',
     price,
-    plan: planView(row, strategy, markets.signals?.price ?? null, params.sides),
+    plan: planView(row, strategy, markets.signals?.price ?? null, params.sides, markets.btcSwings),
     trades: row.trades,
     closeOnStop: row.closeOnStop,
     mandate: mandateView(row.mandate),

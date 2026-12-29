@@ -10,11 +10,20 @@ import type {
   OperatorStrategy,
   StrategyCatalogResponse,
 } from '@defigents/api-contract';
-import { createTelegramLinkCode, dueAlerts, linkTelegramChat, schema, withTenant, withUser } from '@defigents/db';
+import {
+  createTelegramLinkCode,
+  dueAlerts,
+  linkTelegramChat,
+  recordMarketCandles,
+  schema,
+  withTenant,
+  withUser,
+} from '@defigents/db';
 import { decimal, HYPERLIQUID, hyperliquidPriceRule, lotOfDecimals, perpAssetId } from '@defigents/core';
 import { bindStrategy, catalogStrategy, parseBotParams, strategyPlan, type StrategyState } from '@defigents/strategies';
 import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { BtcSwingsReader } from '../src/agents/btc-swings.ts';
 import { MAX_PAPER_BOTS } from '../src/agents/bots-repository.ts';
 import type { EngineWaker } from '../src/agents/trading.ts';
 import { FakeVenueGateway } from './support/fake-network.ts';
@@ -284,6 +293,43 @@ describe('bots in paper (Agents 4-6)', () => {
       { slug: 'pacifica', modes: ['paper'] },
     ]);
     expect(body.bots).toEqual([]);
+    // No daily candles stored yet.
+    expect(body.btcSwings).toBeNull();
+  });
+
+  it('does not start the strategies for a calm Bitcoin before their backtests', async () => {
+    const early = await start({ strategy: 'breakout-calm' });
+    expectStatus(early, 403);
+    expect(errorCode(early)).toBe('FORBIDDEN');
+  });
+
+  it('knows from the stored daily candles whether Bitcoin is calm, and since when', async () => {
+    const DAY = 86_400_000;
+    const now = new Date(Date.UTC(2026, 11, 20, 15));
+    const today = Date.UTC(2026, 11, 20);
+    // Small moves for 500 days, large ones in the last ten.
+    const days = Array.from({ length: 500 }, (_, i) => {
+      const close = String(1000 + (i % 2) * (i < 490 ? 10 - i / 1000 : 200));
+      return { start: new Date(today - (500 - i) * DAY), open: close, high: close, low: close, close, volume: '1' };
+    });
+    const read = () => new BtcSwingsReader(t.database.db).now(now);
+    const store = (from: number, to: number) =>
+      recordMarketCandles(
+        t.database.db,
+        { market: perpAssetId(HYPERLIQUID, 'BTC'), interval: '1d', source: 'hyperliquid' },
+        days.slice(from, to),
+      );
+    await store(0, 390);
+    expect(await read()).toBeNull();
+    await store(390, 500);
+    const swings = await read();
+    expect(swings).toMatchObject({ state: 'agitated' });
+    expect(swings?.ratio).toBeGreaterThan(5);
+    const agitatedFor = (today - Date.parse(swings?.since ?? '')) / DAY;
+    expect(agitatedFor).toBeGreaterThanOrEqual(0);
+    expect(agitatedFor).toBeLessThan(10);
+    const known = new BtcSwingsReader(t.database.db);
+    expect(await known.now(now)).toEqual(await known.now(new Date(now.getTime() + 60_000)));
   });
 
   it('starts paper bots side by side on a wallet and wakes the engine', async () => {
@@ -483,7 +529,9 @@ describe('a strategy from paper to live (Agents 4-8)', () => {
     expect(strategies.map((s) => [s.id, s.stage, s.modes, s.changed])).toEqual([
       ['trend-following', 'paper', ['paper'], false],
       ['breakout', 'paper', ['paper'], false],
+      ['breakout-calm', 'draft', [], false],
       ['support-resistance', 'paper', ['paper'], false],
+      ['support-resistance-calm', 'draft', [], false],
     ]);
     // Twenty paper bots and one more were stopped above; one closed a trade.
     expect(strategies[0]?.results.paper).toMatchObject({ trades: 1, wins: 1 });

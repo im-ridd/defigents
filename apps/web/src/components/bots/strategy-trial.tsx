@@ -31,7 +31,7 @@ import {
   type StartChoice,
   type TrackStep,
 } from '@/lib/strategies.ts';
-import { botsOf, evidenceNote, strategyTrial } from '@/lib/strategy-trials.ts';
+import { botsOf, btcSwingsLine, evidenceNote, needsCalm, strategyTrial } from '@/lib/strategy-trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { StrategyRuns } from './backtests.tsx';
@@ -298,6 +298,7 @@ export function StrategyTrialPage({
   const missing = strategies.data !== undefined && strategy === undefined ? 'This strategy does not exist.' : null;
   const own = strategy === undefined ? [] : botsOf(strategy, bots.data?.bots ?? []);
   const ready = strategy !== undefined && bots.data !== undefined;
+  const btc = bots.data?.btcSwings ?? null;
   return (
     <TrialPage
       trial={ready ? strategyTrial(strategy, own) : undefined}
@@ -311,6 +312,7 @@ export function StrategyTrialPage({
               Its definition changed since it was put on trial: these results are of another one.
             </Alert>
           ) : null}
+          {needsCalm(strategy) && btc !== null ? <p className="text-sm text-zinc-300">{btcSwingsLine(btc)}</p> : null}
           <Bots
             bots={own}
             onStart={

@@ -1,6 +1,6 @@
 import type { BotView, OperatorStrategy } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { backtestPace, candlesText, evidenceNote, strategyTrial } from './strategy-trials.ts';
+import { backtestPace, btcSwingsLine, candlesText, evidenceNote, strategyTrial } from './strategy-trials.ts';
 import { progressShare, progressText, statusText } from './trials.ts';
 
 const NOW = Date.parse('2026-12-26T12:00:00.000Z');
@@ -190,5 +190,24 @@ describe('a strategy under test', () => {
       what: 'Buys new highs.',
       example: null,
     });
+  });
+
+  it('waits longer for the ones on trial beside the same strategy without a filter', () => {
+    const calm = { ...STRATEGY, id: 'breakout-calm' };
+    const trial = strategyTrial(calm, [{ ...BOT, strategy: 'breakout-calm', trades: 20 }], NOW);
+    expect(progressText(trial.goals)).toBe('3 of 270 days · 20 of 100 trades');
+    expect(trial.question).toContain('better than “Breakout, 3-day high”');
+    expect(trial.guide.what).toContain('only while Bitcoin is calm');
+    expect(trial.verdict.label).toBe('Too early');
+  });
+
+  it('says whether Bitcoin is calm, since when, and what that means', () => {
+    const since = '2026-11-16T12:00:00.000Z';
+    expect(btcSwingsLine({ state: 'agitated', since, ratio: 2.018 })).toBe(
+      'Bitcoin has been agitated since Nov 16 (it moves 2 times its usual): the “calm BTC only” trials open nothing until it is calm again.',
+    );
+    expect(btcSwingsLine({ state: 'calm', since, ratio: 0.84 })).toBe(
+      'Bitcoin has been calm since Nov 16 (it moves 0.8 times its usual): the “calm BTC only” trials may open.',
+    );
   });
 });

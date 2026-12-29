@@ -39,8 +39,8 @@ const BOT: BotView = {
   timeframe: '1h',
   price: '100000',
   plan: {
-    long: { price: '102000', clear: true },
-    short: { price: '98000', clear: false },
+    long: { price: '102000', clear: true, waitsForBtc: null },
+    short: { price: '98000', clear: false, waitsForBtc: null },
     exitLong: '97000',
     exitShort: '103000',
   },
@@ -148,10 +148,21 @@ describe('what a bot waits for', () => {
     expect(awayPercent('102000', null)).toBeNull();
   });
 
+  it('says when Bitcoin must calm down first, whatever the trend', () => {
+    const waits = { price: '102000', clear: false, waitsForBtc: 'calm' as const };
+    const plan = { long: waits, short: null, exitLong: null, exitShort: null };
+    expect(waitingEntries({ ...BOT, plan })[0]?.note).toBe('Opens nothing until Bitcoin is calm');
+  });
+
   it('says when the price is already past the entry, and when no single price decides', () => {
     const [past] = waitingEntries({ ...BOT, price: '102500' });
     expect(past?.note).toBe('Reached: it opens if the candle closes there');
-    const crossing = { long: { price: null, clear: null }, short: null, exitLong: null, exitShort: null };
+    const crossing = {
+      long: { price: null, clear: null, waitsForBtc: null },
+      short: null,
+      exitLong: null,
+      exitShort: null,
+    };
     expect(waitingEntries({ ...BOT, plan: crossing })).toEqual([
       { side: 'long', price: null, away: null, note: 'Checked at each close' },
     ]);

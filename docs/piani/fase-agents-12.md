@@ -1,6 +1,6 @@
 # Agents 12 — Bot che entrano solo a mercato calmo — piano breve
 
-- **Stato:** proposto il 2026-12-28, da confermare.
+- **Stato:** confermato dall'utente il 2026-12-29, senza il bot per il mercato agitato. Blocchi 12-1 e 12-2 fatti; manca la pubblicazione.
 - **Base:** [ricerca 17](../research/17-fasi-di-mercato.md): Breakout e Support & resistance guadagnano quando BTC è calmo e perdono quando è agitato.
   La [ricerca 18](../research/18-parametri-per-fase.md) ha cercato parametri migliori: nessuno passa, restano quelli di oggi.
   La [ricerca 19](../research/19-ingressi-e-gestione.md) ha provato ingressi e gestione diversi, trailing compreso: nessuno passa, resta il metodo di oggi.
@@ -34,10 +34,13 @@ basta il bot non entra. I numeri sono congelati: sono quelli della ricerca, non 
 - **La strategia è bocciata** se la versione 2 è in perdita dopo i costi.
 - Finché BTC resta agitato le versioni 2 non aprono niente: è quello che devono fare.
 
-## Aggiunta proposta: un bot per il mercato agitato
-Chiesta dall'utente, da confermare. **È un'eccezione:** la strategia non ha superato la [ricerca 20](../research/20-strategie-per-mercato-agitato.md) (6 condizioni su 7), quindi si prova solo con soldi finti.
-- **Regola, congelata:** BTC agitato e oscillazione a 7 giorni almeno 0,8 volte quella a 30; alla chiusura di un'ora oltre il massimo o il minimo di 72 ore si entra al contrario. Obiettivo a 2 ATR con ordine limite, stop
-  a 6 ATR, uscita dopo 48 ore, rischio 1%.
-- **Tre bot in più** su BTC, ETH e SOL: 15 in tutto, il limite è 20.
-- **Cosa serve:** la seconda misura di BTC nel filtro del blocco 12-1 e una strategia nuova nel catalogo, solo in paper.
-- **Verdetto:** dopo circa 140 operazioni, da uno a due anni. **Bocciata** se è in perdita dopo i costi.
+## Lasciato fuori: il bot per il mercato agitato
+Proposto dopo la [ricerca 20](../research/20-strategie-per-mercato-agitato.md), dove ha superato 6 condizioni su 7. L'utente non l'ha confermato: non si fa.
+
+## Fatto (2026-12-29)
+- **12-1 e 12-2 pronti, non pubblicati.** Decisioni, controlli e limiti nell'[ADR 0062](../adr/0062-filtro-bitcoin-calmo.md).
+- **Le «versioni 2» sono due strategie a sé:** «Breakout, 3-day high, calm BTC only» e «Breakout, nearest level, calm BTC only». Una versione nuova avrebbe invitato a fermare
+  i bot di oggi per passare alla nuova, e qui devono girare insieme.
+- **Adesso BTC è agitato, dal 16 novembre 2026** (si muove circa il doppio del solito): appena avviati, i bot nuovi non apriranno niente.
+- **Per avviarle dal Lab**, una alla volta: *Stage and results saved* → passo ai backtest; un backtest su BTC, ETH e SOL; passo a paper; *Start a bot* su ogni moneta.
+- **Nel Lab** il verdetto di ciascuna arriva dopo 270 giorni e 100 operazioni.

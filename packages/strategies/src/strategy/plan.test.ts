@@ -53,8 +53,8 @@ describe('the plan of a strategy', () => {
   it('gives the prices the next close must pass, counting the candle that just closed', () => {
     // Highs and lows are one above and below the closes: the last three bars are 103, 110 and 104.
     expect(planAfter([101, 102, 103, 110, 104], 105)).toEqual({
-      long: { price: 111, clear: true },
-      short: { price: 102, clear: false },
+      long: { price: 111, clear: true, waitsForBtc: null },
+      short: { price: 102, clear: false, waitsForBtc: null },
       exitLong: 102,
       exitShort: null,
     });
@@ -62,8 +62,8 @@ describe('the plan of a strategy', () => {
 
   it('has no price for an entry on averages crossing, and nothing during the warm-up', () => {
     expect(planAfter([100, 100, 100, 100, 100], 100, {})).toMatchObject({
-      long: { price: null, clear: true },
-      short: { price: null, clear: true },
+      long: { price: null, clear: true, waitsForBtc: null },
+      short: { price: null, clear: true, waitsForBtc: null },
     });
     expect(planAfter([101, 102], 102)).toBeNull();
     expect(planAfter([], 102)).toBeNull();
@@ -79,8 +79,9 @@ describe('the plan of a strategy', () => {
 
   it('says whether Bitcoin is calm as the entry asks, when it is told', () => {
     const calmOnly = { ...CHANNEL, entry: { long: { op: 'btc-swings', is: 'calm' } } } as const;
-    const clear = (swings: SwingsState | null) =>
-      planAfter([101, 102, 103, 110, 104], 105, calmOnly, swings)?.long?.clear;
-    expect([clear('calm'), clear('agitated'), clear(null)]).toEqual([true, false, null]);
+    const long = (swings: SwingsState | null) => planAfter([101, 102, 103, 110, 104], 105, calmOnly, swings)?.long;
+    expect(long('calm')).toEqual({ price: null, clear: true, waitsForBtc: null });
+    expect(long('agitated')).toEqual({ price: null, clear: false, waitsForBtc: 'calm' });
+    expect(long(null)).toEqual({ price: null, clear: null, waitsForBtc: 'calm' });
   });
 });

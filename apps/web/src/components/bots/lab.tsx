@@ -13,7 +13,7 @@ import { ichimokuOf } from '@/lib/ichimoku.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { tone } from '@/lib/pnl.ts';
 import { pointsPlanOf } from '@/lib/points-plans.ts';
-import { strategyTrial } from '@/lib/strategy-trials.ts';
+import { btcSwingsLine, strategyTrial } from '@/lib/strategy-trials.ts';
 import { swapTrial } from '@/lib/swap-comparison.ts';
 import { count, labSummary, trialsOf, type Trial, type TrialGroup } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -40,6 +40,8 @@ interface LabData {
   /** Something was not read yet, and may still come. */
   readonly loading: boolean;
   readonly failure: unknown;
+  /** Whether Bitcoin is calm, in a line; null while it is not known. */
+  readonly btc: string | null;
   /** Null until all that a new trial needs is there. */
   readonly forms: TrialForms | null;
 }
@@ -100,6 +102,7 @@ function useLab(tenantId: string): LabData {
   usePoll(reload, POLL_MS, useContext(SectionShown));
   const sources = [bots, strategies, funding, orders, plans, baskets, ichimoku, swaps];
   const ownBots = bots.data?.bots;
+  const btc = bots.data?.btcSwings ?? null;
   const swapWays = swaps.data === undefined ? undefined : swapTrial(swaps.data);
   const fundingTrials = funding.data?.trials ?? [];
   return {
@@ -115,6 +118,7 @@ function useLab(tenantId: string): LabData {
     ],
     loading: sources.some((s) => s.data === undefined && s.error === undefined),
     failure: sources.find((s) => s.error !== undefined)?.error,
+    btc: btc === null ? null : btcSwingsLine(btc),
     forms: formsOf(funding.data, baskets.data, plans.data, ichimoku.data),
   };
 }
@@ -173,12 +177,21 @@ function Summary({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Elemen
 function Group({
   title,
   hint,
+  note,
   trials,
   loading,
-}: Readonly<{ title: string; hint: string; trials: readonly Trial[]; loading: boolean }>): JSX.Element {
+}: Readonly<{
+  title: string;
+  hint: string;
+  /** What the trials of the group depend on now. */
+  note: string | null;
+  trials: readonly Trial[];
+  loading: boolean;
+}>): JSX.Element {
   return (
     <section>
       <SectionTitle title={title} hint={hint} />
+      {note === null ? null : <p className="-mt-1 mb-3 text-sm text-zinc-300">{note}</p>}
       {trials.length > 0 ? (
         <TrialCards trials={trials} />
       ) : (
@@ -193,7 +206,7 @@ function Group({
  * 0045, 0047, 0048, 0059), by what it is for and told in one way. Each trial opens its page.
  */
 export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
-  const { trials, loading, failure, forms } = useLab(tenantId);
+  const { trials, loading, failure, btc, forms } = useLab(tenantId);
   const [starting, setStarting] = useState(false);
   const close = useCallback(() => {
     setStarting(false);
@@ -218,7 +231,14 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
       {failure === undefined ? null : <Alert tone="error">{errorMessage(failure)}</Alert>}
       {loading ? null : <Summary trials={trials} />}
       {GROUPS.map(({ group, title, hint }) => (
-        <Group key={group} title={title} hint={hint} trials={trialsOf(trials, group)} loading={loading} />
+        <Group
+          key={group}
+          title={title}
+          hint={hint}
+          note={group === 'trading' ? btc : null}
+          trials={trialsOf(trials, group)}
+          loading={loading}
+        />
       ))}
       <EyeTestSection />
       {finished.length === 0 ? null : (

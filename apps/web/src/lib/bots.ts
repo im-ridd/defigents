@@ -129,6 +129,7 @@ export interface WaitingEntry {
 }
 
 function entryNote(side: 'long' | 'short', entry: BotPlannedEntry, away: number | null): string {
+  if (entry.waitsForBtc !== null) return `Opens nothing until Bitcoin is ${entry.waitsForBtc}`;
   if (entry.clear === false) return 'The trend is against it';
   const passed = away !== null && (side === 'long' ? away < 0 : away > 0);
   if (entry.price !== null && passed) return 'Reached: it opens if the candle closes there';

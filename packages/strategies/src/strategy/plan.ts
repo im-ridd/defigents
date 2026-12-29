@@ -16,6 +16,8 @@ export interface PlannedEntry {
   readonly price: number | null;
   /** Whether its other conditions (the trend filter) hold now; null when that cannot be told here. */
   readonly clear: boolean | null;
+  /** What Bitcoin's swings must become before it may open; null when they already are, or do not matter. */
+  readonly waitsForBtc: SwingsState | null;
 }
 
 export interface StrategyPlan {
@@ -80,7 +82,12 @@ function plannedEntry(now: Now, condition: Condition | undefined): PlannedEntry 
   // A crossing is what the entry waits for, not a condition that already holds or not.
   const gates = parts(condition).filter((c) => !isPriceTrigger(c) && !c.op.startsWith('crosses'));
   const states = gates.map((gate) => holds(now, gate));
-  return { price: triggerPrice(now.compiled, condition, now.values), clear: allHold(states) };
+  const btc = gates.find((gate) => gate.op === 'btc-swings');
+  return {
+    price: triggerPrice(now.compiled, condition, now.values),
+    clear: allHold(states),
+    waitsForBtc: btc === undefined || btc.is === now.btcSwings ? null : btc.is,
+  };
 }
 
 /** The plan at `price` and with Bitcoin's swings as they are now, or null while the strategy warms up. */

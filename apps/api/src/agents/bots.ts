@@ -7,6 +7,7 @@ import {
   type BotDetailResponse,
   type BotsResponse,
   type BotView,
+  type BtcSwingsView,
   type StartBotBody,
   type StopBotBody,
   type StrategyCatalogResponse,
@@ -77,6 +78,12 @@ const ORDERS_SHOWN = 50;
 
 type Listed = ReadonlyMap<string, ListedMarket>;
 
+/** What the bots' pages show of the markets now. */
+interface MarketNow {
+  readonly listed: Listed;
+  readonly btcSwings: BtcSwingsView | null;
+}
+
 /** The venues as the start of a bot offers them: those where bots trade. */
 const VENUE_CHOICES: BotsResponse['venues'] = accountVenue.options
   .map((slug) => ({ slug, modes: [...servedVenue(slug).botModes] }))
@@ -112,6 +119,8 @@ export interface BotServiceDeps {
   readonly venue: BotVenue;
   /** The strategies' versions and where each stands. */
   readonly catalog: Pick<StrategyCatalog, 'entries'>;
+  /** Whether Bitcoin is calm or agitated (ADR 0062). */
+  readonly btcSwings: { now(now: Date): Promise<BtcSwingsView | null> };
   /** The workspaces of the platform's operator (undefined for anyone else). */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   readonly now?: () => Date;
@@ -167,11 +176,20 @@ function accountsOf(wallet: BotWalletRow): AccountVenueSlug[] {
 }
 
 /** A bot as the pages show it, with what became of its strategy's version. */
-function shown(row: BotRow, markets: Listed, entries: readonly CatalogEntry[], operator: boolean): BotView {
+function shown(
+  row: BotRow,
+  { listed, btcSwings }: MarketNow,
+  entries: readonly CatalogEntry[],
+  operator: boolean,
+): BotView {
   const mode = row.mode === 'live' ? 'live' : 'paper';
   return botView(
     row,
-    { trades: markets.get(row.market), signals: markets.get(signalMarket(coinOf(row))) },
+    {
+      trades: listed.get(row.market),
+      signals: listed.get(signalMarket(coinOf(row))),
+      btcSwings: btcSwings?.state ?? null,
+    },
     versionStanding(entries, { strategy: row.strategy, version: row.version, mode }, operator),
   );
 }
@@ -202,6 +220,7 @@ export class BotService {
         venues: accountsOf(w),
       })),
       bots: rows.map((row) => shown(row, markets, entries, platform)),
+      btcSwings: markets.btcSwings,
       maxOrderNotional: MAX_ORDER_NOTIONAL,
     };
   }
@@ -444,7 +463,7 @@ export class BotService {
       this.#deps.catalog.entries(),
       ctx.userId === undefined ? false : this.#platform({ userId: ctx.userId }, ctx.tenantId),
     ]);
-    return shown(row, new Map(), entries, platform);
+    return shown(row, { listed: new Map(), btcSwings: null }, entries, platform);
   }
 
   /** Refuses a new bot the version's stage does not allow in this workspace and mode. */
@@ -465,12 +484,13 @@ export class BotService {
    * The markets of the venues these bots trade on and of their signals; the bots are shown without
    * prices when a venue does not answer.
    */
-  async #markets(rows: readonly BotRow[]): Promise<Listed> {
+  async #markets(rows: readonly BotRow[]): Promise<MarketNow> {
     const venues = new Set([SIGNAL_VENUE, ...rows.map((row) => marketVenue(row.market).venue)]);
-    const lists = await Promise.all(
-      [...venues].map((venue) => this.#deps.venue.listed(venue).catch(() => new Map<string, ListedMarket>())),
-    );
-    return new Map(lists.flatMap((list) => [...list]));
+    const [btcSwings, ...lists] = await Promise.all([
+      this.#deps.btcSwings.now(this.#now()),
+      ...[...venues].map((venue) => this.#deps.venue.listed(venue).catch(() => new Map<string, ListedMarket>())),
+    ]);
+    return { listed: new Map(lists.flatMap((list) => [...list])), btcSwings };
   }
 
   /** Refuses a market the venue does not list, or where too little is traded to open a position. */

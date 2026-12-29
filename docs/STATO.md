@@ -146,7 +146,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   manca la prova per poco e non si conferma sulle altre monete; i crolli come il 10 ottobre 2025 lo cancellano.
 - **Ricerca 17, fasi di mercato (2026-12-28):** idea dell'utente, [risultati](research/17-fasi-di-mercato.md) con la borsa dal 1926 e Bitcoin dal 2010. Cambiare
   strategia secondo la fase non passa. Regge invece un filtro: Breakout e Support & resistance guadagnano quando BTC è calmo e perdono quando è agitato. Prova nel
-  Lab proposta: [Agents 12](piani/fase-agents-12.md), da confermare.
+  Lab proposta: [Agents 12](piani/fase-agents-12.md), confermata il 2026-12-29: filtro e due strategie nuove pronti ([ADR 0062](adr/0062-filtro-bitcoin-calmo.md)), da pubblicare.
 - **Ricerca 18, parametri per fase (2026-12-28):** chiesta dall'utente, [risultati](research/18-parametri-per-fase.md). 43.392 prove da 15 minuti a 1 giorno: nessuna
   versione nuova passa, per Agents 12 restano i parametri di oggi. Il filtro del mercato calmo aiuta con quasi tutti i parametri; a mercato agitato i rimbalzi
   non funzionano.

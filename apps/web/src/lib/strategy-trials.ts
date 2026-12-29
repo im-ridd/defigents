@@ -1,4 +1,5 @@
-import type { BotView, OperatorStrategy, StrategyBacktestResult } from '@defigents/api-contract';
+import type { BotView, BtcSwingsView, OperatorStrategy, StrategyBacktestResult } from '@defigents/api-contract';
+import { formatDay } from './format.ts';
 import { percentFormat, percentOf, signedPercent } from './pnl.ts';
 import { STAGE_LABEL, strategyKey, strategyTrialHref } from './strategies.ts';
 import {
@@ -19,6 +20,22 @@ import {
 /** Before both, a strategy's result is mostly luck. */
 export const TO_JUDGE = { days: 30, trades: 10 } as const;
 
+/** These are compared with the same strategy without their filter (Agents 12): a small gap takes many trades to show. */
+const TO_COMPARE = { days: 270, trades: 100 } as const;
+
+type Target = Readonly<Record<'days' | 'trades', number>>;
+
+/** The strategies on trial beside one of the others, by their id, with what that one is called. */
+const BESIDE: Readonly<Record<string, string>> = {
+  'breakout-calm': 'Breakout, 3-day high',
+  'support-resistance-calm': 'Breakout, nearest level',
+};
+
+const targetOf = ({ id }: Pick<OperatorStrategy, 'id'>): Target => (id in BESIDE ? TO_COMPARE : TO_JUDGE);
+
+/** Whether the strategy opens only while Bitcoin is calm. */
+export const needsCalm = ({ id }: Pick<OperatorStrategy, 'id'>): boolean => id in BESIDE;
+
 /** The strategies in plain words, by their id: what they do and an example. Their own summary has the exact rules. */
 const PLAIN: Readonly<Record<string, Pick<TrialGuide, 'what' | 'example'>>> = {
   'trend-following': {
@@ -35,6 +52,16 @@ const PLAIN: Readonly<Record<string, Pick<TrialGuide, 'what' | 'example'>>> = {
     what: 'Buys a break too, but of a nearer level: the last one where the price turned around. It does not buy the support and sell the resistance.',
     example:
       'BTC stopped at $100,000 and turned back: that is a resistance. When it closes above it with the trend up, it buys. In the same way it sells short when a level that held the price from below gives way.',
+  },
+  'breakout-calm': {
+    what: 'Like “Breakout, 3-day high”, but it opens only while Bitcoin is calm. In the past it lost when Bitcoin was agitated.',
+    example:
+      'ETH goes above its highest price of the last 3 days with the trend up. If Bitcoin has been moving less than usual in the last month it buys; if it has been moving more it does nothing.',
+  },
+  'support-resistance-calm': {
+    what: 'Like “Breakout, nearest level”, but it opens only while Bitcoin is calm. In the past it lost when Bitcoin was agitated.',
+    example:
+      'SOL closes above the last price where it turned back, with the trend up. If Bitcoin has been moving less than usual in the last month it buys; if it has been moving more it does nothing.',
   },
 };
 
@@ -158,15 +185,18 @@ function notReady({ next }: OperatorStrategy): string {
   return missing.length > 0 ? `${missing.join('. ')}.` : 'Moving it on, to start a bot in paper.';
 }
 
-const daysLeft = (run: Run): number => Math.max(0, TO_JUDGE.days - Math.floor(run.days));
-const tradesLeft = (run: Run): number => Math.max(0, TO_JUDGE.trades - run.trades);
+const daysLeft = (run: Run, target: Target): number => Math.max(0, target.days - Math.floor(run.days));
+const tradesLeft = (run: Run, target: Target): number => Math.max(0, target.trades - run.trades);
 
 /** Days until there is enough to decide, at the pace of the backtests; null when they do not tell. */
-function waitOf({ results }: OperatorStrategy, run: Run): number | null {
-  const trades = tradesLeft(run);
-  if (trades === 0) return daysLeft(run);
+function waitOf(strategy: OperatorStrategy, run: Run): number | null {
+  const { results } = strategy;
+  const target = targetOf(strategy);
+  const trades = tradesLeft(run, target);
+  const days = daysLeft(run, target);
+  if (trades === 0) return days;
   const pace = backtestPace(results.backtests, run.markets);
-  return pace === null || pace === 0 ? null : Math.max(daysLeft(run), (trades / pace) * DAYS_A_MONTH);
+  return pace === null || pace === 0 ? null : Math.max(days, (trades / pace) * DAYS_A_MONTH);
 }
 
 function strategyMissing(strategy: OperatorStrategy, run: Run, goals: readonly Goal[]): string {
@@ -174,8 +204,8 @@ function strategyMissing(strategy: OperatorStrategy, run: Run, goals: readonly G
   if (!STARTED.has(strategy.stage)) return notReady(strategy);
   if (run.active === 0) return 'A running bot: start one in paper.';
   if (reached(goals)) return 'Nothing: there is enough to decide.';
-  const days = daysLeft(run);
-  const trades = tradesLeft(run);
+  const days = daysLeft(run, targetOf(strategy));
+  const trades = tradesLeft(run, targetOf(strategy));
   const left = [
     ...(days > 0 ? [count(days, 'more day')] : []),
     ...(trades > 0 ? [count(trades, 'more closed trade')] : []),
@@ -193,12 +223,26 @@ function strategyNeeds(strategy: OperatorStrategy, run: Run, goals: readonly Goa
   return reached(goals) ? READY : null;
 }
 
+function questionOf({ id }: OperatorStrategy): string {
+  const other = BESIDE[id];
+  const money = 'Does it make money after costs, on prices it has never seen?';
+  return other === undefined ? money : `${money} And does it do better than “${other}”, which opens at any time?`;
+}
+
+/** Whether Bitcoin is calm or agitated, since when, and what it means for the trials that ask for calm. */
+export function btcSwingsLine({ state, since, ratio }: BtcSwingsView): string {
+  const moves = `it moves ${percentFormat(1).format(ratio)} times its usual`;
+  const effect = state === 'calm' ? 'may open' : 'open nothing until it is calm again';
+  return `Bitcoin has been ${state} since ${formatDay(since)} (${moves}): the “calm BTC only” trials ${effect}.`;
+}
+
 /** A strategy's version under test, from its stage, its backtests and the bots that run it now. */
 export function strategyTrial(strategy: OperatorStrategy, bots: readonly BotView[], now: number = Date.now()): Trial {
   const run = runOf(strategy, bots, now);
+  const target = targetOf(strategy);
   const goals: Goal[] = [
-    { label: 'days', done: Math.min(Math.floor(run.days), TO_JUDGE.days), of: TO_JUDGE.days },
-    { label: 'trades', done: Math.min(run.trades, TO_JUDGE.trades), of: TO_JUDGE.trades },
+    { label: 'days', done: Math.min(Math.floor(run.days), target.days), of: target.days },
+    { label: 'trades', done: Math.min(run.trades, target.trades), of: target.trades },
   ];
   const running = run.active > 0;
   const needsYou = strategyNeeds(strategy, run, goals);
@@ -224,7 +268,7 @@ export function strategyTrial(strategy: OperatorStrategy, bots: readonly BotView
     needsYou,
     answerAt: wait === null ? null : now + wait * DAY,
     next: null,
-    question: `Does it make money after costs, on prices it has never seen?`,
+    question: questionOf(strategy),
     soFar: strategySoFar(strategy, run),
     missing: strategyMissing(strategy, run, goals),
     decision: strategy.paperOnly

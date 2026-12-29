@@ -60,12 +60,24 @@ export const botMandateView = z.object({
 });
 export type BotMandateView = z.infer<typeof botMandateView>;
 
+/** How much Bitcoin moves, against its usual: some strategies open only in one of the two (ADR 0062). */
+export const btcSwingsState = z.enum(['calm', 'agitated']);
+export const btcSwingsView = z.object({
+  state: btcSwingsState,
+  since: isoDate,
+  /** Its daily moves of the last 30 days over their usual size: calm up to 1. */
+  ratio: z.number().nonnegative(),
+});
+export type BtcSwingsView = z.infer<typeof btcSwingsView>;
+
 /** An entry the bot waits for: the candle must close past `price`, with the other conditions `clear`. */
 export const botPlannedEntry = z.object({
   /** Null when no single price decides it (two averages crossing). */
   price: decimalString.nullable(),
   /** Whether the strategy's other conditions hold now; null when unknown. */
   clear: z.boolean().nullable(),
+  /** What Bitcoin must become before it may open at all (ADR 0062); null when it already is, or does not matter. */
+  waitsForBtc: btcSwingsState.nullable(),
 });
 export type BotPlannedEntry = z.infer<typeof botPlannedEntry>;
 
@@ -162,6 +174,8 @@ export const botsResponse = z.object({
   venues: z.array(botVenueChoice),
   wallets: z.array(botWalletChoice),
   bots: z.array(botView),
+  /** Null when the history does not tell. */
+  btcSwings: btcSwingsView.nullable(),
   /** The platform's cap on one order with real funds, in USDC: a live bot refuses an entry above it. */
   maxOrderNotional: decimalString,
 });

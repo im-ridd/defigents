@@ -57,6 +57,7 @@ import { noTransferNetwork, type TransferNetwork } from './agents/transfer-netwo
 import { TransferService } from './agents/transfers.ts';
 import { BotService } from './agents/bots.ts';
 import { StrategyCatalog } from './agents/strategy-catalog.ts';
+import { BtcSwingsReader } from './agents/btc-swings.ts';
 import { BotsRepository } from './agents/bots-repository.ts';
 import { LiveWalletService, noWalletLooker, type WalletLooker } from './agents/live-wallets.ts';
 import { ValkeyEngineWaker } from './agents/engine-waker.ts';
@@ -543,6 +544,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     waker: engineWaker,
     venue: trading,
     catalog: strategyCatalog,
+    btcSwings: new BtcSwingsReader(deps.db),
     operatorWorkspaces,
     ...clock,
   });
