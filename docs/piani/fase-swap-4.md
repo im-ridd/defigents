@@ -1,0 +1,40 @@
+# Swap S-4, tutte le coin e una pagina più semplice — piano breve
+
+- **Stato:** proposto il 2026-12-29, da confermare. Chiesto dall'utente lo stesso giorno.
+- **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [piano S-3](fase-swap-3.md).
+- **Obiettivo:** tutte le reti e le coin che NEAR Intents e Relay sanno scambiare, con i loghi, e una pagina che si usa senza spiegazioni.
+
+## Quante sono (elenchi pubblici dei due servizi, letti il 2026-12-29)
+| | Coin | Reti |
+| --- | --- | --- |
+| Oggi nell'app | 9 | 6 |
+| Reti con indirizzi che sappiamo già controllare, più TON | circa 280 | 57 |
+| Altre reti (Sui, Aptos, XRP, Cardano, Stellar, Zcash…) | circa 80 | 19 |
+
+Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Relay. Relay scambia anche molti altri token, che si trovano solo cercandoli.
+
+## Blocchi
+### S-4a — La pagina nuova, con le coin di oggi
+- In vista solo: cosa mandi, cosa ricevi, dove riceverlo, il pulsante. Sotto, una riga: quanto arriva, in quanto tempo, quanto costa.
+- **Scelta della coin:** ricerca in alto, reti con il logo da toccare per filtrare, coin più usate per prime.
+- **Rimborso:** se le due reti hanno lo stesso tipo di indirizzo, per esempio Ethereum e Arbitrum, una spunta già attiva usa lo stesso
+  indirizzo. Altrimenti si chiede.
+- Fee, fornitori ed elenco di tutte le strade vanno in un riquadro chiuso, solo per l'operatore.
+
+### S-4b — L'elenco delle coin letto dai servizi
+- Il worker legge gli elenchi una volta al giorno: una coin nuova compare da sola, una tolta sparisce. Se un elenco non risponde resta l'ultimo buono.
+- Si comincia dalle reti di cui sappiamo controllare gli indirizzi, più TON. Un indirizzo che non sappiamo controllare non si accetta.
+- La stessa coin su due servizi si riconosce dal contratto, mai dal nome: due token diversi possono chiamarsi uguale.
+- Loghi di coin e reti dai servizi e da CoinGecko, serviti da noi.
+- Il confronto nel Lab resta sulle coin di oggi, per non moltiplicare le richieste.
+
+### S-4c — Le altre reti
+- Un controllo dell'indirizzo per ogni tipo di rete, a gruppi, dalle più usate.
+- Per ultime le reti dove serve anche un codice (*memo*, *tag*), come XRP e Stellar: chi lo dimentica può perdere i soldi.
+
+### S-4d — Cercare un token qualsiasi
+- Si incolla il contratto o si scrive il nome, e si cerca tra i token che Relay segna come verificati. Per gli altri la pagina avvisa.
+
+## Limiti da sapere
+- Molte coin le ha un solo servizio: niente confronto, e il prezzo può essere peggiore. La pagina mostra sempre la differenza dal mercato.
+- Gli indirizzi nostri (S-3) restano solo su Ethereum, Arbitrum e Solana.

@@ -47,7 +47,7 @@ provare in S-3d. Per Bitcoin il conto serve.
 
 ### S-3b — Il signer
 - Indirizzi per scambio, separati dai wallet gestiti, su Ethereum, Arbitrum e Solana.
-- Le firme ammesse dall'ADR 0063: scambio verso il destinatario fissato, rimborso, commissione divisa tra noi e chi ha invitato, gas. Tetto per scambio e per giorno.
+- Le firme ammesse dall'ADR 0063: scambio verso il destinatario fissato, rimborso, commissione verso il wallet dell'utente, gas. Tetto per scambio e per giorno.
 - Prove con transazioni costruite apposta per rubare: devono essere rifiutate tutte.
 
 ### S-3c — Il giro completo, stessa rete
@@ -67,22 +67,17 @@ Chiesto dall'utente il 2026-12-28 e di nuovo il 2026-12-29: chi porta qualcuno a
   tocca gli scambi già fatti.
 - **La fetta esce dalla nostra commissione**, mai dal prezzo: chi arriva dal link paga come tutti, e vede che chi lo ha invitato guadagna.
 - **Un solo livello**, e nessuno guadagna dai propri scambi.
-- **Si paga subito, scambio per scambio** (scelto dall'utente il 2026-12-29): dopo lo scambio, dallo stesso indirizzo partono la nostra parte
-  verso il wallet dell'utente e la fetta verso quello di chi ha invitato. Niente conti da tenere e niente soldi di altri fermi da noi. Un
-  rimborso non paga nessuno.
-- **Chi invita indica dove ricevere:** un indirizzo per Ethereum e Arbitrum, uno per Solana. Li cambia solo con la sua passkey. La fetta
-  arriva nella coin depositata.
-- **Sulle strade dei servizi** la dividono loro, con due destinatari nello stesso preventivo. Provato il 2026-12-29 senza fondi con NEAR Intents
-  e Relay; Chainflip lo documenta. I soldi però restano sul conto di chi invita presso il servizio, che li ritira da lì. Come si ritira va
-  provato prima di prometterlo.
+- **La fee arriva tutta a noi e i referral si pagano a mano** (scelto dall'utente il 2026-12-29, al posto del pagamento automatico a ogni scambio).
+  Vale su tutte le strade. L'app tiene il conto, non manda soldi.
+- **Pagina dell'operatore:** per ogni persona che invita, quanto le spetta, quanto è già stato pagato, il suo indirizzo e gli scambi da cui viene. Dopo il
+  pagamento l'operatore lo segna, con la transazione. Chi invita vede solo il suo conto.
+- **La fetta si calcola su quanto ci arriva davvero**, in dollari al momento dello scambio: dove NEAR Intents tiene metà della fee, è il 25% dell'altra
+  metà. Un rimborso non dà niente a nessuno.
 - **Dove finisce la commissione sulle strade dei servizi** (documentazione letta il 2026-12-29, mai provato con soldi): NEAR Intents la toglie dalla coin
   depositata, ne tiene metà e accredita il resto su un conto dentro NEAR Intents; Relay accredita USDC a un indirizzo EVM, che li ritira con una
-  firma pagando il costo di rete, e sulla stessa rete non prende niente sotto 0,025 $; Chainflip accredita sul conto broker, e la fetta di chi invita in USDC.
-- **Fette piccolissime:** il costo di rete dell'invio esce dalla fetta. Se la supera non si manda niente, e chi invita lo sa prima. Oggi
-  l'invio costa circa un centesimo. Su Solana chi riceve USDC deve avere già il suo conto USDC aperto.
-- **Un invio della fetta che fallisce non ferma lo scambio:** prima arriva l'utente, poi le due parti.
-- Una pagina per chi invita: link, scambi arrivati (senza indirizzi né nomi), fette ricevute con la transazione.
-- **Finito quando** su scambi di prova la somma tra fetta e parte nostra è sempre uguale alla commissione, e tutto resta spento.
+  firma pagando il costo di rete, e sulla stessa rete non prende niente sotto 0,025 $; Chainflip accredita sul conto broker.
+- Una pagina per chi invita: link, scambi arrivati (senza indirizzi né nomi), quanto gli spetta e quanto ha ricevuto.
+- **Finito quando** su scambi di prova il conto di ogni persona torna con le fee ricevute, e tutto resta spento.
 - **Si accende insieme alla commissione**, dopo il parere legale: va chiesto anche se si possono pagare persone che portano clienti, e con
   quali documenti fiscali.
 
@@ -93,7 +88,7 @@ Partenza, confermata dall'utente il 2026-12-29:
 | Quanto prende chi invita | 25% della nostra commissione, modificabile dall'operatore | su 1.000 $ con l'1% sono 2,50 $ a chi invita e 7,50 $ a noi; con lo 0,3% sono 0,75 $ e 2,25 $ |
 | Per quanto tempo | 12 mesi dal primo scambio | abbastanza per interessare chi invita, senza un costo per sempre |
 | Quale link | uno a parte, diverso dall'invito che apre un conto nell'app | serve anche se Swap si potrà usare senza conto |
-| Quando si paga | subito, a ogni scambio | niente conti e niente soglia: sostituisce i 20 $ proposti prima |
+| Quando si paga | a mano, quando decide l'operatore | un solo modo per tutte le strade |
 
 ## I nostri wallet (deciso con l'utente il 2026-12-29)
 **L'unico da ricaricare è il wallet del gas.** Il resto non chiede manutenzione:
@@ -103,7 +98,7 @@ Partenza, confermata dall'utente il 2026-12-29:
 | Wallet del gas, uno per Ethereum e Arbitrum e uno per Solana | il signer | un po' di ETH e SOL messi da noi, con un tetto al giorno |
 | Indirizzi di deposito, uno nuovo per ogni scambio | il signer | il deposito, per pochi minuti |
 | Wallet dell'utente che riceve la commissione | solo l'utente | la nostra parte: l'app conosce l'indirizzo e non può spendere |
-| Wallet di chi invita | chi invita | la sua fetta |
+| Wallet di chi invita | chi invita | la sua fetta, mandata a mano dall'utente |
 
 - **Un indirizzo per scambio e non uno solo per tutti:** si sa sempre di chi è un deposito, un rimborso torna alla persona giusta, e una chiave
   rubata tocca un solo scambio.

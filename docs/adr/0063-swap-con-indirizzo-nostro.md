@@ -47,8 +47,7 @@ Le chiavi di questi indirizzi sono separate dai wallet gestiti: un indirizzo nuo
 si fissano all'apertura, con la passkey, e nessuno li può più cambiare. Da quell'indirizzo il signer accetta solo:
 1. lo scambio, verso un contratto dell'elenco ammesso, **con il destinatario fissato** e almeno il minimo promesso;
 2. il rimborso, verso l'indirizzo fissato;
-3. la commissione, entro la percentuale salvata con lo scambio, verso il wallet dell'operatore e, per la sua fetta, verso quello di chi ha
-   invitato: due indirizzi salvati all'apertura.
+3. la commissione, entro la percentuale salvata con lo scambio, verso il wallet dell'operatore, salvato all'apertura.
 
 Dal **wallet del gas** accetta solo una cosa: un po' di gas verso un indirizzo di deposito suo, entro un tetto al giorno.
 
@@ -58,9 +57,10 @@ Un worker compromesso quindi non può mandare i fondi altrove. È lo stesso sche
 Sulle strade firmate da noi resta intera a noi, senza conti presso i fornitori. Su quelle del servizio vale la sezione 8 dell'ADR 0056.
 L'operatore la sceglie da 0 a 10%. Un servizio che non può lasciarci quella percentuale esce dalla scelta, e la pagina dice perché.
 
-**Referral** (scelto dall'utente il 2026-12-29). Chi porta un utente a Swap riceve una fetta della nostra commissione, mai un sovrapprezzo. Si
-paga subito, scambio per scambio, agli indirizzi che ha indicato: non teniamo soldi suoi né conti da saldare. Sulle strade dei servizi la
-divide il servizio, con due destinatari nello stesso preventivo.
+**Referral** (scelto dall'utente il 2026-12-29). Chi porta un utente a Swap riceve una fetta della nostra commissione, mai un sovrapprezzo.
+La commissione arriva tutta all'operatore. L'app scrive quanto spetta a chi invita, e l'operatore paga a mano e lo segna. La prima idea, pagare
+la fetta da sola a ogni scambio, è stata tolta lo stesso giorno: sulle strade dei servizi sarebbe rimasta su un conto presso il servizio.
+Il signer quindi non manda mai niente a chi invita.
 
 ### 6. Prima solo l'operatore, con i propri fondi
 Se i fondi sono dell'operatore non custodiamo niente di altri, e si può costruire e provare. **Aprire ad altri è un salto diverso da prima:**
