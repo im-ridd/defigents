@@ -19,20 +19,43 @@ export interface SwapDraft {
   /** Who receives the coin bought, and who gets the coin sold back when the swap fails. */
   readonly recipient: string;
   readonly refundTo: string;
+  /** A refund goes where the swap would arrive, when both coins can use that address. */
+  readonly sameRefund: boolean;
 }
+
+const chainOf = (asset: string): string => asset.slice(0, asset.indexOf('/'));
+
+/** Whether one address can hold both coins: on the same network, or on two EVM ones. */
+export function shareAddress(sell: string, buy: string): boolean {
+  const [from, to] = [chainOf(sell), chainOf(buy)];
+  return from === to || (from.startsWith('eip155:') && to.startsWith('eip155:'));
+}
+
+const refundsToRecipient = ({ sell, buy, sameRefund }: SwapDraft): boolean => sameRefund && shareAddress(sell, buy);
+
+/** Where a refund goes, as the form stands. */
+export const refundOf = (draft: SwapDraft): string => (refundsToRecipient(draft) ? draft.recipient : draft.refundTo);
 
 /** The first two coins, for a start. */
 export function firstDraft(coins: readonly DepositSwapCoinView[]): SwapDraft {
-  return { sell: coins[0]?.asset ?? '', buy: coins[1]?.asset ?? '', typed: '', recipient: '', refundTo: '' };
+  return {
+    sell: coins[0]?.asset ?? '',
+    buy: coins[1]?.asset ?? '',
+    typed: '',
+    recipient: '',
+    refundTo: '',
+    sameRefund: true,
+  };
 }
 
 /** The other way round. The amount goes: it was in the other coin. */
-export const flipped = ({ sell, buy, recipient, refundTo }: SwapDraft): SwapDraft => ({
-  sell: buy,
-  buy: sell,
+export const flipped = (draft: SwapDraft): SwapDraft => ({
+  ...draft,
+  sell: draft.buy,
+  buy: draft.sell,
   typed: '',
-  recipient: refundTo,
-  refundTo: recipient,
+  recipient: refundOf(draft),
+  refundTo: draft.recipient,
 });
 
 /** A coin picked for one side; picking the coin of the other side turns the swap round. */
@@ -40,6 +63,25 @@ export function withCoin(draft: SwapDraft, side: 'sell' | 'buy', asset: string):
   if (asset === draft[side]) return draft;
   if (asset === (side === 'sell' ? draft.buy : draft.sell)) return flipped(draft);
   return side === 'sell' ? { ...draft, sell: asset, typed: '' } : { ...draft, buy: asset };
+}
+
+/** The coins of one network, or of all, whose symbol or network has what is searched. */
+export function coinsLike(
+  coins: readonly DepositSwapCoinView[],
+  search: string,
+  chain: string | null,
+): DepositSwapCoinView[] {
+  const words = search.toLowerCase().split(/\s+/u).filter(Boolean);
+  return coins.filter((coin) => {
+    const name = `${coin.symbol} ${coin.network}`.toLowerCase();
+    return (chain === null || coin.chain === chain) && words.every((word) => name.includes(word));
+  });
+}
+
+/** The networks of the coins, each once, in the order they come. */
+export function networksOf(coins: readonly DepositSwapCoinView[]): { chain: string; network: string }[] {
+  const names = new Map(coins.map(({ chain, network }) => [chain, network]));
+  return Array.from(names, ([chain, network]) => ({ chain, network }));
 }
 
 /** "40 s", "12 min". */
@@ -74,6 +116,20 @@ export function marketGapUsd(cost: string, sentUsd: string | null, format: (usd:
   if (usd === null) return null;
   const sign = Number(cost) > 0 ? '−' : '+';
   return Math.abs(Number(cost)) < SAME ? format('0') : `${sign}${format(usd)}`;
+}
+
+/** How long a swap takes and what it costs, in one line: "Arrives in about 14 min · costs $1.24". */
+export function shortSummary(
+  { cost, seconds }: Pick<DepositSwapRouteView, 'cost' | 'seconds'>,
+  sentUsd: string | null,
+  format: (usd: string) => string,
+): string {
+  const time = seconds === null ? 'Time not estimated' : `Arrives in about ${shortTime(seconds)}`;
+  if (cost === null) return `${time} · cost unknown`;
+  if (Math.abs(Number(cost)) < SAME) return `${time} · at the market price`;
+  const usd = shareUsd(cost, sentUsd);
+  const amount = usd === null ? formatPercent(String(Math.abs(Number(cost)))) : format(usd);
+  return Number(cost) > 0 ? `${time} · costs ${amount}` : `${time} · ${amount} better than the market`;
 }
 
 const REASONS: Readonly<Record<DepositSwapMissingView['reason'], string>> = {
@@ -111,7 +167,7 @@ export function noRouteText(missing: readonly DepositSwapMissingView[]): string 
   if (has('too-large')) return 'This amount is too large right now: try a smaller one.';
   if (has('fee-too-high')) return 'No service leaves us this much on this swap: lower our fee.';
   if (has('unavailable') || has('paused')) return 'The swap services did not answer: this page asks again in a minute.';
-  if (has('off')) return 'The providers of these two coins are turned off: choose them in All routes.';
+  if (has('off')) return 'The providers of these two coins are turned off: choose them in Operator.';
   return 'Nobody swaps these two coins right now.';
 }
 

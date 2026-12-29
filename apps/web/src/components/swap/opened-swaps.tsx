@@ -4,7 +4,7 @@ import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contra
 import { useEffect, useState, type JSX } from 'react';
 import { AddressPanel } from '@/components/agents/receive.tsx';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Button, Card, cn } from '@/components/ui.tsx';
+import { Alert, Button, Card, cn, ShowMore } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { amountOf, needsReference, swapStatusText, type SwapStatusText } from '@/lib/deposit-swap.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
@@ -144,7 +144,10 @@ export function DepositSheet({ onClose, ...known }: KnownSwap & Readonly<{ onClo
   );
 }
 
-/** The last swaps opened, each with where it stands. */
+/** How many finished swaps show before the rest is asked for. */
+const RECENT = 3;
+
+/** The last swaps opened, each with where it stands: the ones still going always, the others only the latest. */
 export function OpenedSwaps({
   swaps,
   coins,
@@ -159,12 +162,14 @@ export function OpenedSwaps({
     const buy = coins.find((c) => c.asset === swap.buy);
     return sell && buy ? [{ swap, sell, buy }] : [];
   });
+  const [all, setAll] = useState(false);
   if (known.length === 0) return null;
+  const listed = all ? known : known.filter(({ swap }, index) => index < RECENT || !swap.status.over);
   return (
     <Card>
       <h2 className="font-medium text-zinc-100">Your swaps</h2>
       <ul className="mt-2 divide-y divide-zinc-800 text-sm">
-        {known.map(({ swap, sell, buy }) => (
+        {listed.map(({ swap, sell, buy }) => (
           <li key={swap.id} className="flex items-center justify-between gap-3 py-3">
             <div className="min-w-0">
               <p className="text-zinc-100 tabular-nums">
@@ -189,6 +194,13 @@ export function OpenedSwaps({
           </li>
         ))}
       </ul>
+      <ShowMore
+        hidden={known.length - listed.length}
+        open={all}
+        onToggle={() => {
+          setAll(!all);
+        }}
+      />
     </Card>
   );
 }

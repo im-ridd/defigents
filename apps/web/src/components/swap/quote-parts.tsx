@@ -6,13 +6,13 @@ import { cn, Fold } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { swapRate } from '@/lib/agents-swap.ts';
 import {
-  arrivalTime,
   bestRoute,
   leastNote,
   marketGap,
   marketGapUsd,
   missingLines,
   shareUsd,
+  shortSummary,
   shortTime,
 } from '@/lib/deposit-swap.ts';
 import { formatAmount, formatPercent } from '@/lib/format.ts';
@@ -37,8 +37,8 @@ export function SmallText({ value }: Readonly<{ value: string }>): JSX.Element {
   return <span className="font-mono text-xs break-all">{value}</span>;
 }
 
-/** The best route read back: the rate, the least that arrives, what it costs and when it arrives. */
-export function QuoteDetails({
+/** The best route: how long it takes and what it costs, and a tap away the rate and the least that arrives. */
+export function QuoteSummary({
   route,
   amount,
   sentUsd,
@@ -56,20 +56,27 @@ export function QuoteDetails({
 }>): JSX.Element {
   const rate = swapRate(amount, sell.decimals, route.expectedBuy, buy.decimals);
   return (
-    <dl className={DETAILS}>
-      <Row label="Rate">{rate === null ? '—' : `1 ${sell.symbol} ≈ ${formatAmount(rate)} ${buy.symbol}`}</Row>
-      <Row label="At least">
-        {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
-        <span className="block text-xs text-zinc-500">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
-      </Row>
-      <Row label="Vs market price">
-        {route.cost === null ? 'Unknown' : (marketGapUsd(route.cost, sentUsd, money.format) ?? marketGap(route.cost))}
-        {route.cost === null ? null : (
-          <span className="block text-xs text-zinc-500">{marketGap(route.cost)}, all costs in</span>
-        )}
-      </Row>
-      <Row label="Arrives in">{arrivalTime(route.seconds)}</Row>
-    </dl>
+    <details className="group rounded-xl border border-zinc-800 px-3 text-sm">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-zinc-300 tabular-nums [&::-webkit-details-marker]:hidden">
+        {shortSummary(route, sentUsd, money.format)}
+        <span aria-hidden className="shrink-0 text-zinc-500 transition group-open:rotate-90">
+          ›
+        </span>
+      </summary>
+      <dl className="divide-y divide-zinc-800 border-t border-zinc-800">
+        <Row label="Rate">{rate === null ? '—' : `1 ${sell.symbol} ≈ ${formatAmount(rate)} ${buy.symbol}`}</Row>
+        <Row label="At least">
+          {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
+          <span className="block text-xs text-zinc-500">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
+        </Row>
+        <Row label="Vs market price">
+          {route.cost === null ? 'Unknown' : (marketGapUsd(route.cost, sentUsd, money.format) ?? marketGap(route.cost))}
+          {route.cost === null ? null : (
+            <span className="block text-xs text-zinc-500">{marketGap(route.cost)}, all costs in</span>
+          )}
+        </Row>
+      </dl>
+    </details>
   );
 }
 
@@ -116,8 +123,8 @@ function RouteRow({
   );
 }
 
-/** For the operator: every route, what it delivers and what would stay with us (ADR 0056, section 9). */
-export function AllRoutes({
+/** For the operator: our fee, the providers, and every route with what it delivers and leaves us (ADR 0056, section 9). */
+export function OperatorPanel({
   quote,
   buy,
   sentUsd,
@@ -140,11 +147,7 @@ export function AllRoutes({
 }>): JSX.Element {
   const offered = quote && bestRoute(quote.routes);
   return (
-    <Fold
-      title="All routes"
-      count={quote?.routes.length}
-      hint="Only you see this: what each one delivers and leaves us."
-    >
+    <Fold title="Operator" hint="Only you see this: our fee, the providers and every route.">
       <OurFee withFee={withFee} onFee={onFee} onChosen={onChosen} />
       {quote === undefined || quote.routes.length === 0 ? null : (
         <table className="w-full text-left text-sm text-zinc-200">

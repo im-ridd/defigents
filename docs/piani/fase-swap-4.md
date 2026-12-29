@@ -1,6 +1,6 @@
 # Swap S-4, tutte le coin e una pagina più semplice — piano breve
 
-- **Stato:** proposto il 2026-12-29, da confermare. Chiesto dall'utente lo stesso giorno.
+- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a sviluppata lo stesso giorno, da pubblicare.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [piano S-3](fase-swap-3.md).
 - **Obiettivo:** tutte le reti e le coin che NEAR Intents e Relay sanno scambiare, con i loghi, e una pagina che si usa senza spiegazioni.
 
@@ -19,7 +19,9 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
 - **Scelta della coin:** ricerca in alto, reti con il logo da toccare per filtrare, coin più usate per prime.
 - **Rimborso:** se le due reti hanno lo stesso tipo di indirizzo, per esempio Ethereum e Arbitrum, una spunta già attiva usa lo stesso
   indirizzo. Altrimenti si chiede.
-- Fee, fornitori ed elenco di tutte le strade vanno in un riquadro chiuso, solo per l'operatore.
+  Va tolta se l'indirizzo è di un exchange o di uno smart wallet come Safe, che sull'altra rete può non esistere: la pagina lo scrive.
+- Fee, fornitori ed elenco di tutte le strade vanno in un riquadro chiuso, *Operator*, solo per l'operatore.
+- Un pulsante per incollare l'indirizzo; degli scambi finiti si vedono gli ultimi tre, gli altri con un tocco.
 
 ### S-4b — L'elenco delle coin letto dai servizi
 - Il worker legge gli elenchi una volta al giorno: una coin nuova compare da sola, una tolta sparisce. Se un elenco non risponde resta l'ultimo buono.

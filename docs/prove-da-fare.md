@@ -43,7 +43,7 @@ il tetto di 20 è tolto con la 9-6c, e dopo il suo deploy vale quello di 500.
 
 ## 3b. Pagina Swap e Airdrops dentro Earn (online dal 2026-12-28)
 Per queste tre non servono fondi.
-- [ ] **Swap:** scrivi un importo e due coin. Dopo pochi secondi compare quanto arriva, e *All routes* mostra ogni strada.
+- [ ] **Swap:** scrivi un importo e due coin. Dopo pochi secondi compare quanto arriva, e *Operator* mostra ogni strada.
 - [ ] **Indirizzi:** incolla un indirizzo di una rete sbagliata. La pagina deve dirlo.
 - [ ] **Earn → Airdrops:** ci sono tutte le schede di prima, e dal telefono si trovano facilmente.
 
@@ -56,10 +56,16 @@ previsto. Nel secondo *The price moved* si ripeteva: era il preventivo di Relay,
 - [ ] **Con l'altro servizio:** la pagina sceglie da sola il migliore, quindi serve un'altra coppia. LTC passa solo da NEAR Intents.
 - [ ] **Un rimborso:** su uno scambio di NEAR Intents manda meno del dovuto. Le coin devono tornare all'indirizzo di rimborso: può volerci
       fino a tre giorni, e la rete si tiene il suo costo.
-- [ ] **La percentuale:** *All routes* → *Change %*. Si va da 0 a 10. Il confronto deve cambiare; gli
+- [ ] **La percentuale:** *Operator* → *Change %*. Si va da 0 a 10. Il confronto deve cambiare; gli
       scambi restano senza commissione. Sopra il 2,5% NEAR Intents esce dall'elenco, con il motivo accanto al nome.
-- [ ] **I fornitori** (online dal 2026-12-29): *All routes* → *Choose providers*. Spegnine uno: deve sparire dal confronto e finire in
+- [ ] **I fornitori** (online dal 2026-12-29): *Operator* → *Choose providers*. Spegnine uno: deve sparire dal confronto e finire in
       *Turned off*. Per riaccenderlo serve la passkey.
+
+## 3d. La pagina Swap nuova (S-4a, dopo la pubblicazione)
+Dal telefono e dal PC, senza fondi.
+- [ ] **Scelta della coin:** cerca "usdc", poi tocca una rete. L'elenco deve restringersi.
+- [ ] **Rimborso:** da USDC su Arbitrum a ETH la spunta è già attiva e basta un indirizzo. Con BTC → ETH ne chiede due.
+- [ ] **È chiara?** Si capisce senza spiegazioni cosa mandi, cosa ricevi, quanto costa e in quanto tempo?
 
 ## 4. Bot
 - [ ] **Primo bot live** su Hyperliquid, dal 2026-12-30 e solo se l'utente lo decide: [come farlo](piani/fase-agents-4.md), "Le prove".

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   arrivalTime,
   bestRoute,
+  coinsLike,
   feeBps,
   firstDraft,
   flipped,
@@ -10,9 +11,13 @@ import {
   marketGap,
   marketGapUsd,
   needsReference,
+  networksOf,
   noRouteText,
   notReady,
+  refundOf,
+  shareAddress,
   shareUsd,
+  shortSummary,
   shortTime,
   swapStatusText,
   withCoin,
@@ -26,7 +31,14 @@ const coin = (asset: string): DepositSwapCoinView => ({
   decimals: 18,
   logoUrl: null,
 });
-const DRAFT = { sell: 'btc', buy: 'eth', typed: '0.5', recipient: 'my-eth', refundTo: 'my-btc' };
+const DRAFT = {
+  sell: 'btc',
+  buy: 'eth',
+  typed: '0.5',
+  recipient: 'my-eth',
+  refundTo: 'my-btc',
+  sameRefund: false,
+};
 
 describe('the pair of a swap', () => {
   it('starts on the first two coins', () => {
@@ -34,7 +46,7 @@ describe('the pair of a swap', () => {
   });
 
   it('turns round with its addresses, and without the amount of the other coin', () => {
-    const other = { sell: 'eth', buy: 'btc', typed: '', recipient: 'my-btc', refundTo: 'my-eth' };
+    const other = { ...DRAFT, sell: 'eth', buy: 'btc', typed: '', recipient: 'my-btc', refundTo: 'my-eth' };
     expect(flipped(DRAFT)).toEqual(other);
     expect(withCoin(DRAFT, 'sell', 'eth')).toEqual(other);
     expect(withCoin(DRAFT, 'buy', 'btc')).toEqual(other);
@@ -47,7 +59,58 @@ describe('the pair of a swap', () => {
   });
 });
 
+describe('where a refund goes', () => {
+  const btc = 'bip122:000000000019d6689c085ae165831e93/slip44:0';
+  const ltc = 'bip122:12a765e31ffd4059bada1e25190f6e98/slip44:2';
+  const eth = 'eip155:1/slip44:60';
+  const usdc = 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831';
+
+  it('knows which coins can share an address', () => {
+    expect([shareAddress(eth, usdc), shareAddress(btc, btc)]).toEqual([true, true]);
+    expect([shareAddress(btc, eth), shareAddress(btc, ltc)]).toEqual([false, false]);
+  });
+
+  it('follows the recipient only when asked, and when the address fits', () => {
+    const draft = { ...DRAFT, sell: eth, buy: usdc, recipient: 'mine', refundTo: 'other', sameRefund: true };
+    expect(refundOf(draft)).toBe('mine');
+    expect(refundOf({ ...draft, sameRefund: false })).toBe('other');
+    expect(refundOf({ ...draft, sell: btc })).toBe('other');
+  });
+
+  it('keeps the only address when the swap turns round', () => {
+    const turned = flipped({ ...DRAFT, sell: eth, buy: usdc, recipient: 'mine', refundTo: '', sameRefund: true });
+    expect(turned).toMatchObject({ sell: usdc, buy: eth, recipient: 'mine' });
+    expect(refundOf(turned)).toBe('mine');
+  });
+});
+
+describe('the choice of a coin', () => {
+  const on = (symbol: string, network: string): DepositSwapCoinView => ({ ...coin(symbol), chain: network, network });
+  const coins = [on('ETH', 'Ethereum'), on('USDC', 'Ethereum'), on('USDC', 'Arbitrum')];
+
+  it('searches the symbol and the network, together too', () => {
+    expect(coinsLike(coins, '', null)).toEqual(coins);
+    expect(coinsLike(coins, 'usdc arb', null)).toEqual([coins[2]]);
+    expect(coinsLike(coins, 'Eth', 'Arbitrum')).toEqual([]);
+    expect(coinsLike(coins, ' ', 'Ethereum')).toEqual([coins[0], coins[1]]);
+  });
+
+  it('names every network once', () => {
+    expect(networksOf(coins).map(({ network }) => network)).toEqual(['Ethereum', 'Arbitrum']);
+  });
+});
+
 describe('how a quote reads', () => {
+  it('sums up time and cost in one line', () => {
+    const line = (cost: string | null, seconds: number | null, sentUsd: string | null = '1000'): string =>
+      shortSummary({ cost, seconds }, sentUsd, (usd) => `$${usd}`);
+    expect(line('0.5', 840)).toBe('Arrives in about 14 min · costs $5');
+    expect(line('-0.5', 840)).toBe('Arrives in about 14 min · $5 better than the market');
+    expect(line('0.001', 9)).toBe('Arrives in about 9 s · at the market price');
+    expect(line('0.5', null, null)).toMatch(/^Time not estimated · costs 0\.50?%$/);
+    expect(line(null, 9)).toContain('cost unknown');
+  });
+
   it('tells the time in seconds, then in minutes', () => {
     expect([arrivalTime(27.4), arrivalTime(719), arrivalTime(null)]).toEqual([
       'About 27 seconds',

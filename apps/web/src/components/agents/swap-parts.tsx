@@ -85,7 +85,10 @@ export function TokenList({
   );
 }
 
-function TokenMark({ row }: Readonly<{ row: Pick<TokenRow, 'logoUrl' | 'symbol' | 'chain' | 'chainName'> }>) {
+/** The logo of a token with its network on the corner. */
+export function TokenMark({
+  row,
+}: Readonly<{ row: Pick<TokenRow, 'logoUrl' | 'symbol' | 'chain' | 'chainName'> }>): JSX.Element {
   return (
     <span className="relative shrink-0">
       <TokenLogo url={row.logoUrl} symbol={row.symbol} />

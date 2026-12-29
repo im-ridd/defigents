@@ -46,7 +46,9 @@ describe('avatarSeed', () => {
 describe('the logo of a network', () => {
   it('is one of our files, for the networks managed wallets live on', () => {
     const solana = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
-    for (const id of ['eip155:1', 'eip155:8453', 'eip155:42161', solana]) {
+    const bitcoin = 'bip122:000000000019d6689c085ae165831e93';
+    const litecoin = 'bip122:12a765e31ffd4059bada1e25190f6e98';
+    for (const id of ['eip155:1', 'eip155:8453', 'eip155:42161', solana, bitcoin, litecoin, 'tron:728126428']) {
       const path = chainLogo(id);
       expect(existsSync(new URL(`../../public${path ?? '/missing'}`, import.meta.url))).toBe(true);
     }

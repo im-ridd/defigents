@@ -493,7 +493,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    dall'utente il 2026-12-29 dopo la [ricerca 24](research/24-swap-e-aggregatori-onchain.md): 19 fornitori a confronto. S-3a, i fornitori nuovi
    solo con i prezzi: prima parte in produzione dal 2026-12-29 (11:55 UTC); seconda parte (fornitori da accendere e spegnere, esclusione di chi non
    risponde, confronto senza data di fine) in produzione dal 2026-12-29 (13:25 UTC), con il prezzo di Relay corretto. I primi due scambi veri dell'utente sono arrivati lo stesso giorno.
-   Prossimo: S-3b, il signer. Il **referral**, una fetta della nostra commissione a chi porta un utente, è il blocco S-3e.
+   Il **referral**, una fetta della nostra commissione a chi porta un utente, è il blocco S-3e: l'app tiene il conto, l'operatore paga a mano.
+   **Adesso:** tutte le reti e le coin dei servizi e una pagina più semplice ([piano S-4](piani/fase-swap-4.md)), confermato dall'utente il
+   2026-12-29. S-4a, la pagina nuova, sviluppata e non ancora pubblicata; prossimo S-4b, l'elenco delle coin. Poi S-3b, il signer.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

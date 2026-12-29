@@ -29,7 +29,14 @@ export function avatarSeed(wallet: Pick<ManagedWalletView, 'id' | 'evmAddress' |
   return wallet.evmAddress ?? wallet.solanaAddress ?? wallet.id;
 }
 
-/** The networks managed wallets live on, whose logos are ours to serve (`public/chains`). */
+/** The logos named after their network, not after its id. */
+const NAMED_CHAIN_LOGOS: ReadonlyMap<string, string> = new Map([
+  ['bip122:000000000019d6689c085ae165831e93', 'bitcoin'],
+  ['bip122:12a765e31ffd4059bada1e25190f6e98', 'litecoin'],
+  ['tron:728126428', 'tron'],
+]);
+
+/** The EVM networks whose logos are ours to serve (`public/chains`). */
 const CHAIN_LOGOS: ReadonlySet<string> = new Set([
   'eip155:1',
   'eip155:10',
@@ -53,7 +60,8 @@ const CHAIN_LOGOS: ReadonlySet<string> = new Set([
 /** The path of a network's logo, or undefined when there is none: its initials show instead. */
 export function chainLogo(chainId: string): string | undefined {
   if (chainId.startsWith('solana:')) return '/chains/solana.webp';
-  return CHAIN_LOGOS.has(chainId) ? `/chains/${chainId.replace(':', '-')}.webp` : undefined;
+  const name = NAMED_CHAIN_LOGOS.get(chainId) ?? (CHAIN_LOGOS.has(chainId) ? chainId.replace(':', '-') : undefined);
+  return name === undefined ? undefined : `/chains/${name}.webp`;
 }
 
 /** The initials of a network without a logo. */
