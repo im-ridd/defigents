@@ -179,6 +179,7 @@ export class KyberSwapRoutes implements SwapRouteProvider {
   async build(request: SwapRequest, quote: SwapQuote): Promise<BuiltSwap> {
     const slug = this.#slug(request.chain);
     const wallet = request.wallet.toLowerCase();
+    const recipient = request.recipient?.toLowerCase() ?? wallet;
     const body = await this.#http.json({
       url: `${KYBERSWAP_API}/${slug}/api/v1/route/build`,
       method: 'POST',
@@ -186,7 +187,7 @@ export class KyberSwapRoutes implements SwapRouteProvider {
       body: {
         routeSummary: quote.raw,
         sender: wallet,
-        recipient: wallet,
+        recipient,
         slippageTolerance: request.slippageBps,
         deadline: Math.floor(this.#clock.now() / 1000) + DEADLINE_SECONDS,
         enableGasEstimation: false,
@@ -202,7 +203,7 @@ export class KyberSwapRoutes implements SwapRouteProvider {
     const fits =
       call.srcToken.toLowerCase() === sell &&
       call.dstToken.toLowerCase() === evmToken(request.chain, request.buy) &&
-      call.dstReceiver.toLowerCase() === wallet &&
+      call.dstReceiver.toLowerCase() === recipient &&
       call.amount === request.amount &&
       BigInt(data.amountIn) === request.amount &&
       call.feeReceivers.length === 0 &&

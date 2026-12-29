@@ -5,8 +5,12 @@ import {
   divideDecimals,
   feeToAskBps,
   formatUnits,
+  isOwnSwapChain,
+  isSignedRoute,
   keepsPromise,
   keptFeeBps,
+  ownSwapCoin,
+  parseAssetId,
   rankDepositSwapQuotes,
   type SwapOutages,
   type SwapRequestKind,
@@ -17,13 +21,13 @@ import {
   type DepositSwapQuote,
   type DepositSwapQuoter,
   type DepositSwapRequest,
-  type OpenedDepositSwap,
   type Price,
   type PriceProvider,
 } from '@defigents/core';
 import {
   openDepositSwapData,
   quoteDepositSwapData,
+  type AgreeOwnSwapResult,
   type OpenDepositSwapResult,
   type QuoteDepositSwapResult,
 } from '@defigents/jobs';
@@ -54,6 +58,8 @@ export interface DepositSwapServices {
   readonly outages: SwapOutages;
   /** Told once when one starts being left out. */
   readonly onPaused?: (provider: string, kind: SwapRequestKind) => void;
+  /** Writes the prices down for the signer, which values a swap on its own before it gives an address. */
+  readonly keepPrices?: (prices: readonly Price[]) => Promise<void>;
   /** Milliseconds a service has to answer; for the tests. */
   readonly patienceMs?: number;
 }
@@ -159,6 +165,16 @@ function pricesOf(
   };
 }
 
+/** The route of a swap we would sign, where an address of ours can take the deposit (ADR 0063). */
+function ownQuoterOf(
+  { quoters }: Pick<DepositSwapServices, 'quoters'>,
+  { provider, sell, buy }: { readonly provider: string; readonly sell: AssetId; readonly buy: AssetId },
+): DepositSwapQuoter | undefined {
+  const { chainId } = parseAssetId(sell);
+  if (!isSignedRoute(provider) || !isOwnSwapChain(chainId) || parseAssetId(buy).chainId !== chainId) return undefined;
+  return quoters.find((quoter) => quoter.id === provider && quoter.supports(sell, buy));
+}
+
 export async function quoteDepositSwap(services: DepositSwapServices, data: unknown): Promise<QuoteDepositSwapResult> {
   const { keepBps, off, ...asked } = quoteDepositSwapData.parse(data);
   const [sell, buy] = [asked.sell as AssetId, asked.buy as AssetId];
@@ -180,7 +196,8 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
     new Date(services.clock.now()),
   );
   const opens = (provider: string): boolean =>
-    services.openers.some((opener) => opener.id === provider && opener.supports(sell, buy));
+    services.openers.some((opener) => opener.id === provider && opener.supports(sell, buy)) ||
+    ownQuoterOf(services, { provider, sell, buy }) !== undefined;
   return {
     quotes: ranked.map(({ provider, expectedBuy, minBuy, seconds }) => ({
       provider,
@@ -202,10 +219,54 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
 class LessThanShownError extends Error {}
 
 /** The offer, when it is still the one the user agreed to. */
-async function offerAsShown(opening: Promise<OpenedDepositSwap>, shown: bigint): Promise<OpenedDepositSwap> {
+async function offerAsShown<T extends DepositSwapQuote>(opening: Promise<T>, shown: bigint): Promise<T> {
   const swap = await opening;
   if (!keepsPromise(shown, swap.expectedBuy)) throw new LessThanShownError('it gives less than its own price');
   return swap;
+}
+
+type RefusedOpening = Extract<OpenDepositSwapResult, { status: 'refused' }>;
+
+/** What the user confirmed, and the price they were `shown`. */
+function confirmedSwap(data: unknown): {
+  readonly provider: string;
+  readonly shown: bigint;
+  readonly request: DepositSwapRequest;
+} {
+  const { provider, sell, buy, amount, expectedBuy, recipient, refundTo } = openDepositSwapData.parse(data);
+  return {
+    provider,
+    shown: BigInt(expectedBuy),
+    request: {
+      sell: sell as AssetId,
+      buy: buy as AssetId,
+      amount: BigInt(amount),
+      recipient,
+      refundTo,
+      appFeeBps: 0,
+    },
+  };
+}
+
+/** The offer of a provider, when it is still what the user agreed to; an outage throws. */
+async function offered<T extends DepositSwapQuote, R>(
+  services: DepositSwapServices,
+  { provider, shown, opening }: { readonly provider: string; readonly shown: bigint; readonly opening: Promise<T> },
+  accept: (offer: T, minBuy: bigint) => Promise<R>,
+): Promise<R | RefusedOpening> {
+  let offer: T;
+  try {
+    const answer = offerAsShown(within(services.patienceMs ?? OPENING_PATIENCE_MS, opening), shown);
+    offer = await counted(services, { provider, kind: 'open' }, answer);
+  } catch (error) {
+    if (error instanceof DepositSwapRefusedError) return { status: 'refused', reason: error.reason };
+    log.warn('deposit swap not opened', { provider, error: errorText(error) });
+    if (error instanceof LessThanShownError) return { status: 'refused', reason: 'price-moved' };
+    throw error;
+  }
+  // Without a minimum the user would not know what they agree to (ADR 0056, section 3).
+  if (offer.minBuy === null || offer.minBuy <= 0n) return { status: 'refused', reason: 'rejected' };
+  return accept(offer, offer.minBuy);
 }
 
 /**
@@ -213,37 +274,41 @@ async function offerAsShown(opening: Promise<OpenedDepositSwap>, shown: bigint):
  * that keeps offering less than its price counts as one that does not open, and the user gets the next best.
  */
 export async function openDepositSwap(services: DepositSwapServices, data: unknown): Promise<OpenDepositSwapResult> {
-  const { provider, sell, buy, amount, expectedBuy, recipient, refundTo } = openDepositSwapData.parse(data);
+  const { provider, shown, request } = confirmedSwap(data);
   const opener = services.openers.find((o) => o.id === provider);
   if (opener === undefined) return { status: 'refused', reason: 'unsupported' };
-  const request: DepositSwapRequest = {
-    sell: sell as AssetId,
-    buy: buy as AssetId,
-    amount: BigInt(amount),
-    recipient,
-    refundTo,
-    appFeeBps: 0,
-  };
-  try {
-    const opening = within(services.patienceMs ?? OPENING_PATIENCE_MS, opener.open(request));
-    const offer = offerAsShown(opening, BigInt(expectedBuy));
-    const swap = await counted(services, { provider, kind: 'open' }, offer);
-    // Without a minimum the user would not know what they agree to (ADR 0056, section 3).
-    if (swap.minBuy === null || swap.minBuy <= 0n) return { status: 'refused', reason: 'rejected' };
-    return {
-      status: 'opened',
+  return offered(services, { provider, shown, opening: opener.open(request) }, (swap, minBuy) =>
+    Promise.resolve({
+      status: 'opened' as const,
       depositAddress: swap.depositAddress,
       reference: swap.reference,
       proof: swap.proof,
       expectedBuy: swap.expectedBuy.toString(),
-      minBuy: swap.minBuy.toString(),
+      minBuy: minBuy.toString(),
       seconds: swap.seconds,
       depositBefore: swap.depositBefore.toISOString(),
+    }),
+  );
+}
+
+/**
+ * What a swap through an address of ours would give now (ADR 0063), before the signer makes the address. The prices
+ * of its coins, and of the one that pays the network, are written down first: the signer reads them there.
+ */
+export async function agreeOwnSwap(services: DepositSwapServices, data: unknown): Promise<AgreeOwnSwapResult> {
+  const { provider, shown, request } = confirmedSwap(data);
+  const { sell, buy } = request;
+  const quoter = ownQuoterOf(services, { provider, sell, buy });
+  if (quoter === undefined) return { status: 'refused', reason: 'unsupported' };
+  const native = ownSwapCoin(parseAssetId(sell).chainId);
+  const prices = marketPrices(services, [...new Set([sell, buy, ...(native === undefined ? [] : [native])])]);
+  return offered(services, { provider, shown, opening: quoter.quote(request) }, async (quote, minBuy) => {
+    await services.keepPrices?.(await prices);
+    return {
+      status: 'agreed',
+      expectedBuy: quote.expectedBuy.toString(),
+      minBuy: minBuy.toString(),
+      seconds: quote.seconds,
     };
-  } catch (error) {
-    if (error instanceof DepositSwapRefusedError) return { status: 'refused', reason: error.reason };
-    log.warn('deposit swap not opened', { provider, error: errorText(error) });
-    if (error instanceof LessThanShownError) return { status: 'refused', reason: 'price-moved' };
-    throw error;
-  }
+  });
 }

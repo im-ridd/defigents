@@ -250,7 +250,7 @@ export const ROUTES: readonly Route[] = [
     venueRef.extend({ kind: z.enum(['withdraw', 'trading-key']), transaction: venueTransaction }),
     (vault, body) => vault.venues.call(body),
   ),
-  route('GET', '/deposits/status', z.undefined(), (vault) => vault.deposits.status()),
+  route('GET', '/deposits/status', z.undefined(), (vault) => vault.deposits.status(), TRADING),
   route('POST', '/deposits/phrase', z.object({}), (vault) => vault.deposits.createPhrase()),
   route('POST', '/deposits/phrase/confirm', z.object({ answers: confirmationAnswers }), async (vault, body) => ({
     confirmed: await vault.deposits.confirmPhrase(body.answers),

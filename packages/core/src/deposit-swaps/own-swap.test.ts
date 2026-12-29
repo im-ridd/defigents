@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { DEPOSIT_SWAP_COINS } from './coins.ts';
+import {
+  canSendGas,
+  isOwnSwapChain,
+  lookAtOwnSwapIn,
+  nextOwnSwapStep,
+  OWN_SWAP_SOLANA,
+  type OwnHoldings,
+  type OwnSwap,
+  type OwnTransaction,
+} from './own-swap.ts';
+
+const { usdcArbitrum, ethArbitrum, usdcSolana, sol } = DEPOSIT_SWAP_COINS;
+const START = Date.UTC(2026, 11, 30, 10);
+const at = (minutes: number): Date => new Date(START + minutes * 60_000);
+const NOTHING: OwnHoldings = { sell: 0n, buy: 0n, native: 0n };
+
+const swapOf = (over: Partial<OwnSwap> = {}): OwnSwap => ({
+  chain: 'eip155:42161' as OwnSwap['chain'],
+  sell: usdcArbitrum.asset,
+  buy: ethArbitrum.asset,
+  sellAmount: 30_000_000n,
+  expiresAt: at(60),
+  watchUntil: at(60 * 24 * 30),
+  seenAt: null,
+  missedAt: null,
+  ignored: 0n,
+  transactions: [],
+  ...over,
+});
+const sent = (over: Partial<OwnTransaction>): OwnTransaction => ({
+  purpose: 'swap',
+  status: 'confirmed',
+  amount: 30_000_000n,
+  fee: 0n,
+  before: null,
+  hash: '0x1',
+  sentAt: at(2),
+  endedAt: over.status === 'pending' ? null : at(2),
+  ...over,
+});
+const holds = (sell: bigint, over: Partial<OwnHoldings> = {}): OwnHoldings => ({ ...NOTHING, sell, ...over });
+const FULL = holds(30_000_000n);
+
+describe('the next step of a swap through an address of ours', () => {
+  it('waits for the deposit, then for it to settle, then swaps', () => {
+    expect(nextOwnSwapStep(swapOf(), NOTHING, at(1))).toEqual({ do: 'wait', stage: 'waiting' });
+    const seen = swapOf({ seenAt: at(5) });
+    expect(nextOwnSwapStep(seen, FULL, at(5.1))).toEqual({ do: 'wait', stage: 'received' });
+    expect(nextOwnSwapStep(seen, FULL, at(5.2))).toEqual({ do: 'swap' });
+    expect(nextOwnSwapStep(seen, holds(31_000_000n), at(5.2))).toEqual({ do: 'swap' });
+  });
+
+  it('gives a deposit that is too small ten minutes, then sends back what arrived', () => {
+    const short = swapOf({ seenAt: at(5) });
+    expect(nextOwnSwapStep(short, holds(29_999_999n), at(14.9))).toEqual({ do: 'wait', stage: 'incomplete' });
+    expect(nextOwnSwapStep(short, holds(29_999_999n), at(15))).toEqual({ do: 'refund', trouble: 'wrong-amount' });
+    expect(nextOwnSwapStep(short, FULL, at(14.9))).toEqual({ do: 'swap' });
+  });
+
+  it('looks for the minimum for ten minutes, then sends the deposit back', () => {
+    const missed = swapOf({ seenAt: at(5), missedAt: at(6) });
+    expect(nextOwnSwapStep(missed, FULL, at(15.9))).toEqual({ do: 'swap' });
+    expect(nextOwnSwapStep(missed, FULL, at(16))).toEqual({ do: 'refund', trouble: 'price-moved' });
+  });
+
+  it('never swaps what arrives too late', () => {
+    expect(nextOwnSwapStep(swapOf(), NOTHING, at(60))).toEqual({ do: 'rest', stage: 'expired' });
+    expect(nextOwnSwapStep(swapOf({ seenAt: at(59.9) }), FULL, at(60))).toEqual({ do: 'refund', trouble: 'too-late' });
+  });
+
+  it('decides nothing while a transaction is on its way, whatever the address holds', () => {
+    const pending = sent({ status: 'pending' });
+    const swap = swapOf({ seenAt: at(1), transactions: [sent({ purpose: 'gas' }), pending] });
+    for (const held of [NOTHING, FULL]) {
+      expect(nextOwnSwapStep(swap, held, at(90))).toEqual({ do: 'follow', transaction: pending });
+    }
+  });
+
+  it('swaps again after a transaction that failed, and never after one that went through', () => {
+    const failed = swapOf({ seenAt: at(1), transactions: [sent({ status: 'failed' })] });
+    expect(nextOwnSwapStep(failed, FULL, at(3))).toEqual({ do: 'swap' });
+    const thrice = { ...failed, transactions: [1, 2, 3].map(() => sent({ status: 'failed' })) };
+    expect(nextOwnSwapStep(thrice, FULL, at(3))).toEqual({ do: 'refund', trouble: 'other' });
+    const done = swapOf({ seenAt: at(1), transactions: [sent({})] });
+    // The balance may still be the one of before: it is not a new deposit.
+    expect(nextOwnSwapStep(done, FULL, at(2.05))).toEqual({ do: 'wait', stage: 'swapping' });
+    expect(nextOwnSwapStep(done, NOTHING, at(3))).toEqual({ do: 'rest', stage: 'delivered' });
+    // What is there later was sent on top: it goes back, it is not swapped.
+    expect(nextOwnSwapStep(done, FULL, at(3))).toEqual({ do: 'refund', trouble: null });
+  });
+
+  it('leaves what is not worth sending, until something is added to it', () => {
+    const done = swapOf({ seenAt: at(1), ignored: 5n, transactions: [sent({})] });
+    expect(nextOwnSwapStep(done, holds(5n), at(3))).toEqual({ do: 'rest', stage: 'delivered' });
+    expect(nextOwnSwapStep(done, holds(6n), at(3))).toEqual({ do: 'refund', trouble: null });
+    const dust = swapOf({ seenAt: at(1), ignored: 5n });
+    expect(nextOwnSwapStep(dust, holds(5n), at(20))).toEqual({ do: 'wait', stage: 'waiting' });
+  });
+
+  it('sends back also what arrives after a refund', () => {
+    const back = swapOf({ seenAt: at(61), transactions: [sent({ purpose: 'refund', endedAt: at(62) })] });
+    expect(nextOwnSwapStep(back, FULL, at(62.05))).toEqual({ do: 'rest', stage: 'refunded' });
+    expect(nextOwnSwapStep(back, NOTHING, at(70))).toEqual({ do: 'rest', stage: 'refunded' });
+    expect(nextOwnSwapStep(back, FULL, at(70))).toEqual({ do: 'refund', trouble: null });
+  });
+
+  it('asks again of its own transactions when the deposit is gone and none explains it', () => {
+    const gone = swapOf({ seenAt: at(1), transactions: [sent({ status: 'dropped' })] });
+    expect(nextOwnSwapStep(gone, NOTHING, at(3))).toEqual({ do: 'recheck' });
+  });
+
+  it('delivers on Solana in a second step: a token whole, and SOL without the gas that was there', () => {
+    const chain = OWN_SWAP_SOLANA as OwnSwap['chain'];
+    const swapped = sent({ before: 4_000_000n, fee: 20_000n });
+    const token = swapOf({ chain, sell: sol.asset, buy: usdcSolana.asset, seenAt: at(1), transactions: [swapped] });
+    expect(nextOwnSwapStep(token, NOTHING, at(3))).toEqual({ do: 'wait', stage: 'swapping' });
+    expect(nextOwnSwapStep(token, holds(9n, { buy: 7n }), at(3))).toEqual({ do: 'deliver', amount: undefined });
+    const coin = { ...token, sell: usdcSolana.asset, buy: sol.asset };
+    const held = { sell: 0n, buy: 203_980_000n, native: 203_980_000n };
+    expect(nextOwnSwapStep(coin, held, at(3))).toEqual({ do: 'deliver', amount: 200_000_000n });
+    const delivered = { ...coin, transactions: [swapped, sent({ purpose: 'deliver' })] };
+    expect(nextOwnSwapStep(delivered, { ...held, native: 3_000_000n, buy: 3_000_000n }, at(3))).toEqual({
+      do: 'rest',
+      stage: 'delivered',
+    });
+  });
+
+  it('looks often while something may happen, seldom after, and not for ever', () => {
+    const step = (swap: OwnSwap, now: Date) => lookAtOwnSwapIn(swap, nextOwnSwapStep(swap, NOTHING, now), now);
+    expect(step(swapOf(), at(1))).toBe(15_000);
+    expect(step(swapOf(), at(61))).toBe(600_000);
+    expect(step(swapOf(), at(60 * 48))).toBe(3_600_000);
+    expect(step(swapOf(), at(60 * 24 * 30))).toBeNull();
+    // A deposit is never left behind, however late it is.
+    const late = swapOf({ seenAt: at(60 * 24 * 30) });
+    const now = at(60 * 24 * 30);
+    expect(lookAtOwnSwapIn(late, nextOwnSwapStep(late, FULL, now), now)).toBe(5000);
+  });
+
+  it('stops sending gas to an address that keeps asking for it', () => {
+    const gas = (status: OwnTransaction['status'], times: number) =>
+      swapOf({ transactions: Array.from({ length: times }, () => sent({ purpose: 'gas', status })) });
+    expect(canSendGas(gas('confirmed', 3))).toBe(true);
+    expect(canSendGas(gas('confirmed', 4))).toBe(false);
+    expect(canSendGas(gas('dropped', 9))).toBe(true);
+  });
+
+  it('knows the networks of the signer', () => {
+    expect(['eip155:1', 'eip155:42161', OWN_SWAP_SOLANA].every(isOwnSwapChain)).toBe(true);
+    expect(isOwnSwapChain('eip155:8453')).toBe(false);
+  });
+});

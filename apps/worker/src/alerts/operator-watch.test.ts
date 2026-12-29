@@ -1,6 +1,6 @@
 import type { GateStatus } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
-import { FAILURE_STREAK, FailureStreaks, quotaAlerts, swapPausedAlert } from './operator-watch.ts';
+import { FAILURE_STREAK, FailureStreaks, quotaAlerts, swapGasAlert, swapPausedAlert } from './operator-watch.ts';
 
 const run = (ok: boolean, job = 'snapshot') => ({ job, queue: 'portfolio', ok, error: ok ? null : 'boom' });
 
@@ -52,6 +52,15 @@ describe('quotaAlerts', () => {
 
   it('ignores providers without a budget', () => {
     expect(quotaAlerts([gate([{ period: 'day', used: 0, limit: 0 }])])).toEqual([]);
+  });
+});
+
+describe('swapGasAlert', () => {
+  it('tells each network once, and again when the wallet can no longer pay', () => {
+    const { alert, once } = swapGasAlert('Arbitrum', false);
+    expect(alert).toEqual({ kind: 'operator.swap.gas', data: { network: 'Arbitrum', empty: false } });
+    expect(swapGasAlert('Arbitrum', true).once.dedupKey).not.toBe(once.dedupKey);
+    expect(swapGasAlert('Ethereum', false).once.dedupKey).not.toBe(once.dedupKey);
   });
 });
 

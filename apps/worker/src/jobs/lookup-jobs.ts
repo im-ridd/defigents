@@ -15,7 +15,7 @@ import {
   type TraderAccountResult,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
-import { openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
+import { agreeOwnSwap, openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
 import { findSwapTokens, keepSwapToken, type SwapTokenSearch } from './swap-coins.ts';
 
 /** Capabilities that answer a user who is waiting: adding a wallet (ADR 0016), a trader's page, the Swap page. */
@@ -109,6 +109,8 @@ export function createLookupProcessor(services: LookupServices): (job: Job) => P
         return quoteDepositSwap(given(services.depositSwaps, 'deposit swap services'), job.data);
       case LOOKUP_JOB.openDepositSwap:
         return openDepositSwap(given(services.depositSwaps, 'deposit swap services'), job.data);
+      case LOOKUP_JOB.agreeOwnSwap:
+        return agreeOwnSwap(given(services.depositSwaps, 'deposit swap services'), job.data);
       case LOOKUP_JOB.findSwapTokens:
         return findSwapTokens(given(services.swapTokens, 'swap token search'), job.data);
       case LOOKUP_JOB.keepSwapToken:

@@ -31,6 +31,8 @@ const ROUTES = new Map([
   ['d19853937cfed8e9', { name: 'shared_accounts_route_v2', offset: 9, walletAccounts: [1, 2, 5] }],
 ]);
 const BPS = 10_000n;
+/** `Transfer` of the token programs. */
+const TRANSFER = 3;
 
 const Integer = z.string().regex(/^\d+$/u);
 const Address = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/u);
@@ -86,6 +88,25 @@ function swapFields(
     slippage: view.readUInt16LE(route.offset + 16),
     fees: view.readUInt16LE(route.offset + 18) + view.readUInt16LE(route.offset + 20),
   };
+}
+
+/**
+ * A transfer of `least` from the account that receives the swap to itself, right after it: it moves nothing, and fails
+ * the whole transaction when the account holds less. The route's own word is not enough: Jupiter lets its pools pay an
+ * account other than the one it names (simulated on mainnet, 2026-12-30), and the signer asks for this proof.
+ */
+function arrivalProof(wallet: string, setup: readonly SolanaInstruction[], least: bigint, destination?: string) {
+  const opened = setup.find((i) => i.accounts[1]?.address === destination && i.accounts.length === 6);
+  const program = opened?.accounts[5]?.address;
+  if (destination === undefined || program === undefined) {
+    throw new SwapRefusedError('no-route', 'Jupiter did not say which account receives the swap');
+  }
+  const data = Buffer.alloc(9);
+  data.writeUInt8(TRANSFER);
+  data.writeBigUInt64LE(least, 1);
+  const account = { address: destination, signer: false, writable: true };
+  const accounts = [account, account, { address: wallet, signer: true, writable: false }];
+  return { program, accounts, data: data.toString('base64') };
 }
 
 /**
@@ -184,6 +205,10 @@ export class JupiterRoutes implements SwapRouteProvider {
     const swap = instruction(answer.swapInstruction);
     const route = ROUTES.get(Buffer.from(answer.swapInstruction.data, 'base64').subarray(0, 8).toString('hex'));
     const routeAccounts = (route?.walletAccounts ?? []).flatMap((i) => swap.accounts[i]?.address ?? []);
+    const proof =
+      request.recipient === undefined
+        ? []
+        : [arrivalProof(request.wallet, setup, minBuy, swap.accounts[route?.walletAccounts[2] ?? -1]?.address)];
     const staticAccounts = [
       ...new Set([...[...setup, ...cleanup].flatMap((i) => i.accounts.map((a) => a.address)), ...routeAccounts]),
     ];
@@ -196,7 +221,7 @@ export class JupiterRoutes implements SwapRouteProvider {
       approval: null,
       call: {
         family: 'solana',
-        instructions: [...setup, swap, ...cleanup],
+        instructions: [...setup, swap, ...proof, ...cleanup],
         lookupTables: tables,
         staticAccounts,
       },

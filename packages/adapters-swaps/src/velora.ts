@@ -146,6 +146,7 @@ export class VeloraRoutes implements SwapRouteProvider {
     const network = this.#network(request.chain);
     const route = readAnswer(this.#http.service, PriceRoute, quote.raw, 'kept route');
     const wallet = request.wallet.toLowerCase();
+    const receiver = request.recipient?.toLowerCase() ?? wallet;
     const sell = evmToken(request.chain, request.sell);
     const buy = evmToken(request.chain, request.buy);
     const body = await this.#http.json({
@@ -160,14 +161,14 @@ export class VeloraRoutes implements SwapRouteProvider {
         slippage: request.slippageBps,
         priceRoute: quote.raw,
         userAddress: wallet,
-        receiver: wallet,
+        receiver,
         partner: PARTNER,
       },
     });
     this.#refusal(body);
     const answer = readAnswer(this.#http.service, TransactionAnswer, body, 'transaction');
     const value = BigInt(answer.value);
-    const minBuy = this.#checkCall(answer.data, { sell, buy, wallet, amount: request.amount });
+    const minBuy = this.#checkCall(answer.data, { sell, buy, receiver, amount: request.amount });
     const fits =
       answer.to.toLowerCase() === VELORA_ROUTER && value === (sell === NATIVE_PLACEHOLDER ? request.amount : 0n);
     if (!fits) throw new ProviderError(this.#http.service, 'invalid-response', 'the built call is not the swap asked');
@@ -184,7 +185,7 @@ export class VeloraRoutes implements SwapRouteProvider {
   }
 
   /** The least output of the call, once it is known to swap exactly what was asked for the wallet. */
-  #checkCall(data: string, asked: { sell: string; buy: string; wallet: string; amount: bigint }): bigint {
+  #checkCall(data: string, asked: { sell: string; buy: string; receiver: string; amount: bigint }): bigint {
     let decoded;
     try {
       decoded = decodeFunctionData({ abi: VELORA_ABI, data: data as Hex });
@@ -195,7 +196,7 @@ export class VeloraRoutes implements SwapRouteProvider {
     const fits =
       swap.srcToken.toLowerCase() === asked.sell &&
       swap.destToken.toLowerCase() === asked.buy &&
-      swap.beneficiary.toLowerCase() === asked.wallet &&
+      swap.beneficiary.toLowerCase() === asked.receiver &&
       swap.fromAmount === asked.amount &&
       swap.toAmount > 0n &&
       partnerAndFee >> PARTNER_SHIFT === 0n &&

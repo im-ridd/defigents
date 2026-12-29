@@ -444,6 +444,8 @@ describe('swapping from a deposit address on Solana', () => {
   interface Route {
     source: string;
     destination: string;
+    /** What the message proves to be in it after the route; nothing when null. */
+    proven?: bigint | null;
     /** For whom the account of the coin bought is created. */
     accountOf?: string;
     amount?: bigint;
@@ -452,7 +454,15 @@ describe('swapping from a deposit address on Solana', () => {
     after?: TestInstruction[];
   }
 
+  const proofOf = (account: string, owner: string, amount: bigint): TestInstruction => ({
+    program: SPL_CLASSIC_PROGRAM,
+    accounts: [account, account, owner],
+    data: data.transfer(amount),
+  });
+
   function route(wallet: string, r: Route): string {
+    const quoted = r.quoted ?? 149_000_000n;
+    const proven = r.proven === undefined ? quoted : r.proven;
     const create = (owner: string): TestInstruction => ({
       program: ASSOCIATED_TOKEN_PROGRAM,
       accounts: [wallet, ata(owner, SOLANA_USDC_MINT), owner, SOLANA_USDC_MINT, SYSTEM_PROGRAM, SPL_CLASSIC_PROGRAM],
@@ -476,10 +486,11 @@ describe('swapping from a deposit address on Solana', () => {
           ],
           data: jupiterRouteData(false, {
             inAmount: r.amount ?? 10n ** 9n,
-            quoted: r.quoted ?? 149_000_000n,
+            quoted,
             slippage: 0,
           }),
         },
+        ...(proven === null ? [] : [proofOf(r.destination, wallet, proven)]),
         ...(r.after ?? []),
       ]),
     );
@@ -496,7 +507,7 @@ describe('swapping from a deposit address on Solana', () => {
   const sellSol = (wallet: string, over: Partial<Route> = {}): string =>
     route(wallet, {
       source: ata(wallet, WRAPPED_SOL),
-      destination: ata(SOL_RECIPIENT, SOLANA_USDC_MINT),
+      destination: ata(wallet, SOLANA_USDC_MINT),
       before: wrap(wallet, 10n ** 9n),
       ...over,
     });
@@ -508,13 +519,33 @@ describe('swapping from a deposit address on Solana', () => {
       ]),
     );
 
-  it('pays a token straight into the recipient’s own account, creating it if needed', async () => {
+  it('swaps for a token into the deposit address’s own account, creating it if needed', async () => {
     const { address } = await vault.deposits.open(solTerms());
-    const transaction = sellSol(address, { accountOf: SOL_RECIPIENT });
+    const transaction = sellSol(address, { accountOf: address });
     const { signed, hash } = await vault.deposits.swap({ ticketId: ticketId(1), transaction });
     const wire = Buffer.from(signed, 'base64');
     expect(base58.encode(wire.subarray(1, 65))).toBe(hash);
     expect(ed25519.verify(wire.subarray(1, 65), Buffer.from(transaction, 'base64'), base58.decode(address))).toBe(true);
+  });
+
+  it('refuses a route that does not prove what it paid: its own word is not enough', async () => {
+    const { address } = await vault.deposits.open(solTerms());
+    const swap = (over: Partial<Route>) =>
+      vault.deposits.swap({ ticketId: ticketId(1), transaction: sellSol(address, over) });
+    const own = ata(address, SOLANA_USDC_MINT);
+    await expect(swap({ proven: null })).rejects.toThrow(/does not prove/u);
+    await expect(swap({ proven: 148_999_999n })).rejects.toThrow(/does not prove/u);
+    // Before the route it only says what was there already.
+    const early = [...wrap(address, 10n ** 9n), proofOf(own, address, 149_000_000n)];
+    await expect(swap({ proven: null, before: early })).rejects.toBeInstanceOf(TransactionRefusedError);
+    const others = ata(SOL_THIEF, SOLANA_USDC_MINT);
+    await expect(swap({ proven: null, after: [proofOf(others, address, 149_000_000n)] })).rejects.toBeInstanceOf(
+      TransactionRefusedError,
+    );
+    const moved = { ...proofOf(own, address, 149_000_000n), accounts: [own, others, address] };
+    await expect(swap({ after: [moved] })).rejects.toBeInstanceOf(TransactionRefusedError);
+    expect(store.tickets.signed).toEqual([]);
+    await expect(swap({})).resolves.toBeDefined();
   });
 
   it('refuses to pay anyone else, to create an account for them, or to give less', async () => {
@@ -522,7 +553,7 @@ describe('swapping from a deposit address on Solana', () => {
     const swap = (over: Partial<Route>) =>
       vault.deposits.swap({ ticketId: ticketId(1), transaction: sellSol(address, over) });
     await expect(swap({ destination: ata(SOL_THIEF, SOLANA_USDC_MINT) })).rejects.toThrow(/pair/u);
-    await expect(swap({ destination: ata(address, SOLANA_USDC_MINT) })).rejects.toThrow(/pair/u);
+    await expect(swap({ destination: ata(SOL_RECIPIENT, SOLANA_USDC_MINT) })).rejects.toThrow(/pair/u);
     await expect(swap({ accountOf: SOL_THIEF })).rejects.toBeInstanceOf(TransactionRefusedError);
     await expect(swap({ quoted: 148_999_999n })).rejects.toThrow(/worse-price/u);
     await expect(swap({ amount: 10n ** 9n + 1n, before: [] })).rejects.toThrow(/amount/u);
@@ -564,6 +595,28 @@ describe('swapping from a deposit address on Solana', () => {
     await expect(
       vault.deposits.refund({ ticketId: ticketId(1), transaction: solTransfer(address, SOL_REFUND, 1n) }),
     ).rejects.toThrow(/pair/u);
+  });
+
+  it('delivers a token to the recipient alone, and only the one bought', async () => {
+    const { address } = await vault.deposits.open(solTerms());
+    const deliver = (owner: string, amount: bigint, mint = SOLANA_USDC_MINT) =>
+      vault.deposits.deliver({
+        ticketId: ticketId(1),
+        transaction: base64(
+          legacyMessage(address, [
+            {
+              program: SPL_CLASSIC_PROGRAM,
+              accounts: [ata(address, mint), mint, ata(owner, mint), address],
+              data: data.transferChecked(amount, 6),
+            },
+          ]),
+        ),
+      });
+    await expect(deliver(SOL_THIEF, 149_000_000n)).rejects.toBeInstanceOf(TransactionRefusedError);
+    await expect(deliver(SOL_REFUND, 149_000_000n)).rejects.toBeInstanceOf(TransactionRefusedError);
+    await expect(deliver(SOL_RECIPIENT, 148_999_999n)).rejects.toThrow(/amount/u);
+    await expect(deliver(SOL_RECIPIENT, 149_000_000n, WRAPPED_SOL)).rejects.toThrow(/pair/u);
+    await expect(deliver(SOL_RECIPIENT, 149_900_000n)).resolves.toBeDefined();
   });
 
   it('refunds SOL and tokens to the refund address alone', async () => {

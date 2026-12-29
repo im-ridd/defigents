@@ -24,6 +24,7 @@ import type { Job } from 'bullmq';
 import { runArchStep } from './arch-jobs.ts';
 import { firstAnswer } from './chain-answer.ts';
 import type { LiveWallets } from './live-wallets.ts';
+import { prepareOwnStep, readHoldings, type OwnSwapJobDeps } from './own-swap-jobs.ts';
 import { chainTransactionStatus, prepareSwap, quoteSwap, type SwapJobDeps } from './swap-jobs.ts';
 import { FIRST_ARRIVAL_LOOK_MS, trackArrival, type VenueArrivalDeps, type VenueMoveStore } from './venue-arrivals.ts';
 import { readVenueAccount, readVenueCandles, readVenueMarkets, submitVenueAction } from './venue-account-jobs.ts';
@@ -68,6 +69,8 @@ export interface TransferJobDeps {
   readonly refresh: (tenantId: string) => Promise<void>;
 }
 
+type OwnSwapReads = Omit<OwnSwapJobDeps, 'routes' | 'transfers'>;
+
 export interface AgentsJobDeps extends TransferJobDeps {
   /** Accounts on venues (Agents 3-5), one adapter per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
@@ -81,6 +84,8 @@ export interface AgentsJobDeps extends TransferJobDeps {
   readonly arch: ArchMoneyProvider;
   /** Swap routes and the chains' calls (Agents 3-8). */
   readonly swaps: Omit<SwapJobDeps, 'transfers'>;
+  /** Swaps through addresses of ours (ADR 0063); undefined where the price of gas is not known. */
+  readonly ownSwaps: OwnSwapReads | undefined;
   /** The managed wallets whose page is open (ADR 0052). */
   readonly liveWallets: Pick<LiveWallets, 'look'>;
   /** USDC on its way to a venue or back (ADR 0052). */
@@ -160,6 +165,11 @@ export async function trackTransfer(deps: TransferJobDeps, data: unknown): Promi
   return status;
 }
 
+function ownSwapDeps(deps: AgentsJobDeps): OwnSwapJobDeps {
+  if (deps.ownSwaps === undefined) throw new Error('no swaps through our own addresses here');
+  return { ...deps.ownSwaps, routes: deps.swaps, transfers: deps.providers };
+}
+
 /** BullMQ processor of the agents queue: validates job data at the boundary. */
 export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promise<unknown> {
   return async (job) => {
@@ -188,6 +198,10 @@ export function createAgentsProcessor(deps: AgentsJobDeps): (job: Job) => Promis
         return prepareSwap({ ...deps.swaps, transfers: deps.providers }, job.data);
       case AGENTS_JOB.chainTransactionStatus:
         return chainTransactionStatus({ ...deps.swaps, transfers: deps.providers }, job.data);
+      case AGENTS_JOB.readHoldings:
+        return readHoldings(ownSwapDeps(deps), job.data);
+      case AGENTS_JOB.prepareOwnStep:
+        return prepareOwnStep(ownSwapDeps(deps), job.data);
       case AGENTS_JOB.balancesChanged:
         return deps.refresh(balancesChangedData.parse(job.data).tenantId);
       case AGENTS_JOB.archStep:

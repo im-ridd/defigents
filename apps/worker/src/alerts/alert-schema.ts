@@ -300,6 +300,10 @@ const AlertSchema = z.discriminatedUnion('kind', [
     data: z.object({ provider: Text, opening: z.boolean() }),
   }),
   z.object({
+    kind: z.literal('operator.swap.gas'),
+    data: z.object({ network: Text, empty: z.boolean() }),
+  }),
+  z.object({
     kind: z.literal('operator.backup.stale'),
     data: z.object({
       lastAt: z.iso.datetime({ offset: true }).nullable(),

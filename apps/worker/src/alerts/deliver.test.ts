@@ -244,6 +244,7 @@ describe('parseAlert', () => {
         data: { provider: 'zerion', period: 'month', used: 10, limit: 10 },
       },
       'operator.swap.paused': { kind: 'operator.swap.paused', data: { provider: 'relay', opening: false } },
+      'operator.swap.gas': { kind: 'operator.swap.gas', data: { network: 'Arbitrum', empty: false } },
       'operator.backup.stale': {
         kind: 'operator.backup.stale',
         data: { lastAt: '2026-12-16T03:15:00.000Z', hours: 30 },

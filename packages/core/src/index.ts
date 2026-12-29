@@ -443,6 +443,7 @@ export {
   type PauseChangedAlert,
   type PauseChannel,
   type ProviderQuotaAlert,
+  type SwapGasAlert,
   type SwapProviderPausedAlert,
   type BackupStaleAlert,
   type SignerLockedAlert,
@@ -789,7 +790,26 @@ export {
   type FollowedDepositSwap,
   type FollowedTimes,
 } from './deposit-swaps/progress.ts';
-export { type DepositSwapAlert } from './alerts/deposit-swap-alert.ts';
+export {
+  canSendGas,
+  isOwnSwapChain,
+  lookAtOwnSwapIn,
+  nextOwnSwapStep,
+  OWN_SWAP_LIFE_MS,
+  OWN_SWAP_SHOWN_MS,
+  OWN_SWAP_SOLANA,
+  OWN_SWAP_WATCHED_MS,
+  ownSwapCoin,
+  ownSwapSeconds,
+  type OwnHoldings,
+  type OwnSwap,
+  type OwnSwapPurpose,
+  type OwnSwapStep,
+  type OwnTransaction,
+  type OwnTransactionStatus,
+} from './deposit-swaps/own-swap.ts';
+export { ownSwapGas, type OwnSwapGas } from './deposit-swaps/own-swap-gas.ts';
+export { depositSwapAlert, type DepositSwapAlert, type ToldDepositSwap } from './alerts/deposit-swap-alert.ts';
 export {
   mandateMinimum,
   rankSwapQuotes,

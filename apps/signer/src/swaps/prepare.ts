@@ -60,20 +60,23 @@ export function prepareEvmSwap(transaction: string, chainId: bigint, recipient: 
 export interface SolanaPair {
   sellAsset: string;
   buyAsset: string;
-  /** Whose account must receive what is bought: SOL can only go to the wallet that swaps. */
-  receiver: string;
+  /** Whether the message must prove that the least promised reached the wallet: the route's word is not enough. */
+  proven: boolean;
 }
 
-/** Undefined when it does not go from the wallet's account of one coin to the receiver's account of the other. */
+/** Undefined when it does not go from the wallet's account of one coin to its account of the other. */
 export function prepareSolanaSwap(transaction: string, pair: SolanaPair, key: SolanaKey): PreparedSwap | undefined {
-  const { sellAsset, buyAsset, receiver } = pair;
+  const { sellAsset, buyAsset } = pair;
   const message = Uint8Array.from(Buffer.from(transaction, 'base64'));
-  const swap = decodeJupiterSwap(message, key.address, receiver);
+  const swap = decodeJupiterSwap(message, key.address);
   const sellMint = solanaMintOf(sellAsset);
   const buyMint = solanaMintOf(buyAsset);
   if (sellMint === undefined || buyMint === undefined) return undefined;
   if (!isOwnAccount(swap.source, key.address, sellMint)) return undefined;
-  if (!isOwnAccount(swap.destination, receiver, buyMint)) return undefined;
+  if (!isOwnAccount(swap.destination, key.address, buyMint)) return undefined;
+  if (pair.proven && swap.proven < swap.minOut) {
+    throw new TransactionRefusedError('the message does not prove that what is bought arrives');
+  }
   if (swap.wrapped > 0n && sellAsset !== SOL_ASSET) {
     throw new TransactionRefusedError('SOL is wrapped but the swap does not sell SOL');
   }

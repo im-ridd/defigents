@@ -1,14 +1,8 @@
 import {
   advanceDepositSwap,
-  amount,
-  decimal,
-  depositSwapNews,
-  formatUnits,
+  depositSwapAlert,
   hasDeposit,
-  isLateDepositSwap,
   lookAgainIn,
-  roundDecimal,
-  swapServiceName,
   type AssetId,
   type DepositSwapCoin,
   type DepositSwapAlert,
@@ -70,36 +64,6 @@ const ROUND = 20;
 const PATIENCE_MS = 15_000;
 /** A service that did not answer is given a moment. */
 const AFTER_FAILURE_MS = 60_000;
-/** More places than anybody reads in a message. */
-const SHOWN_DECIMALS = 8;
-
-function money(coin: DepositSwapCoin | undefined, units: bigint, withNetwork: boolean): string {
-  if (coin === undefined) return 'some coins';
-  const whole = roundDecimal(decimal(formatUnits(amount(units, coin.decimals))), SHOWN_DECIMALS);
-  const short = `${whole} ${coin.symbol}`;
-  return withNetwork ? `${short} on ${coin.network}` : short;
-}
-
-function alertOf(swap: SwapToFollow, step: SwapStep, coin: CoinOf): DepositSwapAlert | undefined {
-  const { progress, seenAt, at } = step;
-  const { stage, delivered, refunded, trouble } = progress;
-  const news =
-    depositSwapNews(swap.known.stage, stage) ?? (isLateDepositSwap(stage, seenAt, swap.seconds, at) ? 'late' : null);
-  if (news === null) return undefined;
-  const [sold, bought] = [coin(swap.sell), coin(swap.buy)];
-  return {
-    kind: 'swap.progress',
-    data: {
-      news,
-      service: swapServiceName(swap.provider),
-      sent: money(sold, swap.sellAmount, true),
-      promised: money(bought, swap.expectedBuy, true),
-      arrived: delivered === null ? null : money(bought, delivered, false),
-      refunded: refunded === null ? null : money(sold, refunded, false),
-      trouble,
-    },
-  };
-}
 
 /** The step after a look; without an answer only time went by. */
 function stepOf(swap: SwapToFollow, seen: DepositSwapProgress | undefined, at: Date): SwapStep {
@@ -132,7 +96,7 @@ async function lookAt(deps: FollowDeps, ref: DepositSwapRef): Promise<boolean> {
     log.warn('deposit swap not followed', { swap: ref.swapId, provider: swap.provider, error: errorText(error) });
   }
   const step = stepOf(swap, seen, new Date(deps.clock.now()));
-  await deps.store.save(ref, step, alertOf(swap, step, deps.coin));
+  await deps.store.save(ref, step, depositSwapAlert(swap, swap.known.stage, step, deps.coin));
   return seen !== undefined;
 }
 

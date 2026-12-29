@@ -1,4 +1,16 @@
-import type { DepositSwapNews, DepositSwapTrouble } from '../deposit-swaps/progress.ts';
+import { amount, formatUnits } from '../amount.ts';
+import { roundDecimal } from '../decimal-math.ts';
+import { decimal } from '../decimal.ts';
+import { swapServiceName, type DepositSwapCoin } from '../deposit-swaps/coins.ts';
+import {
+  isLate,
+  newsOf,
+  type DepositSwapNews,
+  type DepositSwapProgress,
+  type DepositSwapStage,
+  type DepositSwapTrouble,
+} from '../deposit-swaps/progress.ts';
+import type { AssetId } from '../ids/caip.ts';
 import { escapeHtml } from './html.ts';
 
 /** A swap with a deposit address moved on (ADR 0056). Amounts and names only: never an address. */
@@ -75,4 +87,50 @@ export function depositSwapLines(data: DepositSwapAlert['data']): readonly strin
     ...why,
     `Service: ${escapeHtml(service)}. ${next}`.trimEnd(),
   ];
+}
+
+/** A swap as its messages tell it. */
+export interface ToldDepositSwap {
+  readonly provider: string;
+  readonly sell: AssetId;
+  readonly buy: AssetId;
+  readonly sellAmount: bigint;
+  readonly expectedBuy: bigint;
+  /** As it was estimated, from the deposit to the delivery. */
+  readonly seconds: number | null;
+}
+
+/** More places than anybody reads in a message. */
+const SHOWN_DECIMALS = 8;
+
+function money(coin: DepositSwapCoin | undefined, units: bigint, withNetwork: boolean): string {
+  if (coin === undefined) return 'some coins';
+  const whole = roundDecimal(decimal(formatUnits(amount(units, coin.decimals))), SHOWN_DECIMALS);
+  const short = `${whole} ${coin.symbol}`;
+  return withNetwork ? `${short} on ${coin.network}` : short;
+}
+
+/** The message for a swap that went from one stage to where it is now; undefined when there is nothing to say. */
+export function depositSwapAlert(
+  swap: ToldDepositSwap,
+  before: DepositSwapStage,
+  now: { readonly progress: DepositSwapProgress; readonly seenAt: Date | null; readonly at: Date },
+  coin: (asset: AssetId) => DepositSwapCoin | undefined,
+): DepositSwapAlert | undefined {
+  const { stage, delivered, refunded, trouble } = now.progress;
+  const news = newsOf(before, stage) ?? (isLate(stage, now.seenAt, swap.seconds, now.at) ? 'late' : null);
+  if (news === null) return undefined;
+  const [sold, bought] = [coin(swap.sell), coin(swap.buy)];
+  return {
+    kind: 'swap.progress',
+    data: {
+      news,
+      service: swapServiceName(swap.provider),
+      sent: money(sold, swap.sellAmount, true),
+      promised: money(bought, swap.expectedBuy, true),
+      arrived: delivered === null ? null : money(bought, delivered, false),
+      refunded: refunded === null ? null : money(sold, refunded, false),
+      trouble,
+    },
+  };
 }

@@ -110,6 +110,7 @@ describe('Jupiter swaps', () => {
       // quoted − quoted × 50 / 10,000, rounded as Jupiter does: the API's otherAmountThreshold.
       minOut: 5_506_388n,
       wrapped: 100_000_000n,
+      proven: 0n,
     });
     expect(isOwnAccount(swap.destination, WALLET, USDC)).toBe(true);
     expect(isOwnAccount(swap.destination, STRANGER, USDC)).toBe(false);

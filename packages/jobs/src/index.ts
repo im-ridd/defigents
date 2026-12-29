@@ -62,6 +62,8 @@ export const LOOKUP_JOB = {
   quoteDepositSwap: 'quote-deposit-swap',
   /** Makes the deposit address of a swap the user confirmed (ADR 0056). */
   openDepositSwap: 'open-deposit-swap',
+  /** What a swap through an address of ours would give, before the signer opens one (ADR 0063). */
+  agreeOwnSwap: 'agree-own-swap',
   /** Tokens that no list of the Swap page has, searched by name or contract (docs/piani/fase-swap-4.md). */
   findSwapTokens: 'find-swap-tokens',
   /** Keeps the one the user picked among the coins of the page. */
@@ -370,6 +372,10 @@ export const AGENTS_JOB = {
   quoteSwap: 'quote-swap',
   /** Agents 3-8: the next transaction of a swap (its approval, or the swap), built and simulated. */
   prepareSwap: 'prepare-swap',
+  /** What an address holds of a few coins, for a swap through an address of ours (ADR 0063). */
+  readHoldings: 'read-holdings',
+  /** The next transaction of such a swap, to be signed. */
+  prepareOwnStep: 'prepare-own-step',
   /** Agents 3-8: where a sent transaction stands. */
   chainTransactionStatus: 'chain-transaction-status',
   /** Agents 3-10i: a swap of the workspace changed its balances: its wallets are read again now. */
@@ -798,6 +804,21 @@ export const openDepositSwapData = z.object({
 });
 export type OpenDepositSwapData = z.infer<typeof openDepositSwapData>;
 
+const refusedOpening = z.object({
+  status: z.literal('refused'),
+  /** `price-moved`: it now gives less than what the user was shown. */
+  reason: z.enum([
+    'unsupported',
+    'too-small',
+    'too-large',
+    'no-route',
+    'fee-too-high',
+    'blocked',
+    'rejected',
+    'price-moved',
+  ]),
+});
+
 export const openDepositSwapResult = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('opened'),
@@ -811,22 +832,21 @@ export const openDepositSwapResult = z.discriminatedUnion('status', [
     /** ISO: until when the address may be shown. */
     depositBefore: z.iso.datetime(),
   }),
-  z.object({
-    status: z.literal('refused'),
-    /** `price-moved`: it now gives less than what the user was shown. */
-    reason: z.enum([
-      'unsupported',
-      'too-small',
-      'too-large',
-      'no-route',
-      'fee-too-high',
-      'blocked',
-      'rejected',
-      'price-moved',
-    ]),
-  }),
+  refusedOpening,
 ]);
 export type OpenDepositSwapResult = z.infer<typeof openDepositSwapResult>;
+
+/** The same question for a route we sign: the address is the signer's to give, so only the terms come back. */
+export const agreeOwnSwapResult = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('agreed'),
+    expectedBuy: baseUnits,
+    minBuy: baseUnits,
+    seconds: z.number().int().nonnegative().nullable(),
+  }),
+  refusedOpening,
+]);
+export type AgreeOwnSwapResult = z.infer<typeof agreeOwnSwapResult>;
 
 /** `minimum`: the least the swap must give, from its mandate. */
 export const prepareSwapData = swapRequest.extend({ minimum: baseUnits });
@@ -854,6 +874,61 @@ export const prepareSwapResult = z.discriminatedUnion('status', [
   refusedSwap,
 ]);
 export type PrepareSwapResult = z.infer<typeof prepareSwapResult>;
+
+export const readHoldingsData = z.object({
+  chain: z.string().min(3).max(100),
+  address: z.string().min(1).max(100),
+  /** Besides the network's own coin, which is always read. */
+  assets: z.array(swapAsset).max(2),
+});
+export type ReadHoldingsData = z.infer<typeof readHoldingsData>;
+
+export const readHoldingsResult = z.object({
+  /** The network's own coin. */
+  native: baseUnits,
+  /** In the order they were asked. */
+  held: z.array(baseUnits),
+});
+export type ReadHoldingsResult = z.infer<typeof readHoldingsResult>;
+
+/**
+ * The next transaction of a swap through an address of ours (ADR 0063). `purpose` in the answer may differ from
+ * what was asked: the address may need gas first, or the router its approval.
+ */
+export const prepareOwnStepData = z.object({
+  step: z.enum(['swap', 'deliver', 'refund']),
+  chain: z.string().min(3).max(100),
+  /** The deposit address, and the wallet that sends it gas. */
+  address: z.string().min(1).max(100),
+  gasWallet: z.string().min(1).max(100),
+  sell: swapAsset,
+  buy: swapAsset,
+  /** Of what is swapped at most, delivered or sent back; `max` for all there is. */
+  amount: z.union([baseUnits, z.literal('max')]),
+  /** The least a swap must give. */
+  minimum: baseUnits,
+  /** Who receives: the recipient, or the refund address. */
+  to: z.string().min(1).max(100),
+});
+export type PrepareOwnStepData = z.infer<typeof prepareOwnStepData>;
+
+export const prepareOwnStepResult = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('ready'),
+    purpose: z.enum(['gas', 'approve', 'swap', 'deliver', 'refund']),
+    /** The route of a swap. */
+    provider: z.string().max(64).nullable(),
+    amount: baseUnits,
+    ...unsignedCall,
+  }),
+  z.object({
+    status: z.literal('refused'),
+    /** `no-gas`: the gas wallet has too little; `not-worth`: sending it costs more than it is worth. */
+    reason: z.enum([...refusedSwap.shape.reason.options, 'no-gas', 'not-worth']),
+    message: z.string().max(300),
+  }),
+]);
+export type PrepareOwnStepResult = z.infer<typeof prepareOwnStepResult>;
 
 export const chainTransactionStatusData = z.object({
   chain: z.string().min(3).max(100),

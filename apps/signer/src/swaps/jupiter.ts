@@ -28,6 +28,7 @@ export const MAX_SWAP_COMPUTE_UNITS = 1_400_000n;
 
 const TOKEN_PROGRAMS = new Set([SPL_CLASSIC_PROGRAM, SPL_2022_PROGRAM]);
 const SYSTEM_TRANSFER = 2;
+const TRANSFER = 3;
 const CLOSE_ACCOUNT = 9;
 const SYNC_NATIVE = 17;
 const BPS = 10_000n;
@@ -52,20 +53,26 @@ export interface SolanaSwap {
   minOut: bigint;
   /** Lamports moved into the wallet's wrapped-SOL account to be sold. */
   wrapped: bigint;
+  /**
+   * What the message proves to be in `destination` after the route, or zero. The route alone proves nothing: Jupiter
+   * lets its pools pay an account other than the one it names (simulated on mainnet, 2026-12-30).
+   */
+  proven: bigint;
 }
 
 const refuse = (message: string): never => {
   throw new TransactionRefusedError(message);
 };
 
+type Route = Omit<SolanaSwap, 'wrapped' | 'proven'>;
+
 interface Scan {
   wallet: string;
-  /** Who receives what is bought: the wallet itself, unless a deposit address swaps for someone (ADR 0063). */
-  receiver: string;
   wrappedSol: string;
   budget: Budget;
   wrapped: bigint;
-  route: Omit<SolanaSwap, 'wrapped'> | undefined;
+  route: Route | undefined;
+  proven: bigint;
 }
 
 function u16(data: Uint8Array, at: number): number {
@@ -76,7 +83,7 @@ function u64(data: Uint8Array, at: number): bigint {
   return Buffer.from(data).readBigUInt64LE(at);
 }
 
-function route(instruction: ReadInstruction, wallet: string): Omit<SolanaSwap, 'wrapped'> {
+function route(instruction: ReadInstruction, wallet: string): Route {
   const { data, accounts } = instruction;
   const layout = ROUTES.get(Buffer.from(data.subarray(0, 8)).toString('hex'));
   if (layout === undefined) return refuse('the Jupiter instruction is not an exact-input route');
@@ -98,8 +105,8 @@ function route(instruction: ReadInstruction, wallet: string): Omit<SolanaSwap, '
   return { source: source ?? '', destination: destination ?? '', amountIn, minOut };
 }
 
-/** A token account of the wallet or of who receives, created idempotently and paid by the wallet. */
-function neededAccount(instruction: ReadInstruction, { wallet, receiver }: Scan): void {
+/** The wallet's own token account, created idempotently and paid by the wallet. */
+function ownAccount(instruction: ReadInstruction, wallet: string): void {
   const { data, accounts } = instruction;
   if (data.length > 1 || (data.length === 1 && data[0] !== 1))
     refuse('only the creation of a token account is allowed');
@@ -107,10 +114,10 @@ function neededAccount(instruction: ReadInstruction, { wallet, receiver }: Scan)
   const fits =
     accounts.length === 6 &&
     funder === wallet &&
-    (owner === wallet || owner === receiver) &&
+    owner === wallet &&
     system === SYSTEM_PROGRAM &&
     TOKEN_PROGRAMS.has(program ?? '');
-  if (!fits) refuse('a token account may be created only for who receives, paid by this wallet');
+  if (!fits) refuse('a token account may be created only for this wallet, paid by it');
 }
 
 /** SOL moved from the wallet into its own wrapped-SOL account, to be sold. */
@@ -123,6 +130,20 @@ function wrap(instruction: ReadInstruction, scan: Scan): void {
     refuse('SOL may move only into the wallet’s own wrapped-SOL account');
   }
   scan.wrapped += u64(data, 4);
+}
+
+/**
+ * A transfer from the account the route names to itself: it moves nothing, and the token program refuses the whole
+ * message when the account holds less than that. What an account proves only counts after the route.
+ */
+function proof(instruction: ReadInstruction, scan: Scan): boolean {
+  const { data, accounts } = instruction;
+  const [from, to, owner] = accounts;
+  const destination = scan.route?.destination;
+  if (data.length !== 9 || data[0] !== TRANSFER || destination === undefined) return false;
+  if (accounts.length !== 3 || from !== destination || to !== destination || owner !== scan.wallet) return false;
+  scan.proven = u64(data, 1);
+  return true;
 }
 
 /** `SyncNative` of, or `CloseAccount` back to the wallet of, its own wrapped-SOL account. */
@@ -146,13 +167,16 @@ function scanInstruction(instruction: ReadInstruction, scan: Scan): void {
       readBudget(instruction, scan.budget);
       return;
     case ASSOCIATED_TOKEN_PROGRAM:
-      neededAccount(instruction, scan);
+      ownAccount(instruction, scan.wallet);
       return;
     case SYSTEM_PROGRAM:
       wrap(instruction, scan);
       return;
     case SPL_CLASSIC_PROGRAM:
-      wrappedSolAccount(instruction, scan);
+      if (!proof(instruction, scan)) wrappedSolAccount(instruction, scan);
+      return;
+    case SPL_2022_PROGRAM:
+      if (!proof(instruction, scan)) refuse('the token program may only prove what the wallet received');
       return;
     case JUPITER_PROGRAM:
       if (scan.route !== undefined) refuse('the message holds more than one swap');
@@ -163,26 +187,23 @@ function scanInstruction(instruction: ReadInstruction, scan: Scan): void {
   }
 }
 
-/**
- * Reads a legacy or v0 message signed only by `wallet` that holds one Jupiter swap and what it needs. Whose account
- * it pays is for the caller to check: `receiver` only may have one created here.
- */
-export function decodeJupiterSwap(message: Uint8Array, wallet: string, receiver = wallet): SolanaSwap {
+/** Reads a legacy or v0 message signed only by `wallet` that holds one Jupiter swap and what it needs. */
+export function decodeJupiterSwap(message: Uint8Array, wallet: string): SolanaSwap {
   const { signers, keys, instructions } = readSolanaMessage(message);
   if (signers !== 1 || keys[0] !== wallet) refuse('the message must be paid and signed by this wallet alone');
   const scan: Scan = {
     wallet,
-    receiver,
     wrappedSol: associatedTokenAccount(wallet, WRAPPED_SOL, SPL_CLASSIC_PROGRAM),
     budget: { limit: undefined, price: 0n },
     wrapped: 0n,
     route: undefined,
+    proven: 0n,
   };
   for (const instruction of instructions) scanInstruction(instruction, scan);
   checkBudget(scan.budget, MAX_SWAP_COMPUTE_UNITS);
   const found = scan.route ?? refuse('the message holds no swap');
   if (scan.wrapped > found.amountIn) refuse('more SOL is wrapped than the swap sells');
-  return { ...found, wrapped: scan.wrapped };
+  return { ...found, wrapped: scan.wrapped, proven: scan.proven };
 }
 
 /** Whether `account` is the wallet's associated account for `mint`, under either token program. */

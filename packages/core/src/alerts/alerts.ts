@@ -253,6 +253,13 @@ export interface SwapProviderPausedAlert {
   readonly data: { readonly provider: string; readonly opening: boolean };
 }
 
+/** The wallet that sends gas to the deposit addresses of ours is running out on a network (ADR 0063). */
+export interface SwapGasAlert {
+  readonly kind: 'operator.swap.gas';
+  /** `empty`: a swap is already waiting for it. */
+  readonly data: { readonly network: string; readonly empty: boolean };
+}
+
 /** The nightly database backup is late or was never made (ADR 0013, Agents 4-1). */
 export interface BackupStaleAlert {
   readonly kind: 'operator.backup.stale';
@@ -284,6 +291,7 @@ export type Alert =
   | JobFailingAlert
   | ProviderQuotaAlert
   | SwapProviderPausedAlert
+  | SwapGasAlert
   | BackupStaleAlert;
 export type AlertKind = Alert['kind'];
 
@@ -312,6 +320,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'operator.job.failing',
   'operator.provider.quota',
   'operator.swap.paused',
+  'operator.swap.gas',
   'operator.backup.stale',
 ];
 
@@ -536,6 +545,15 @@ function lines(alert: Alert): readonly string[] {
         `It ${opening ? 'could not open a swap' : 'did not answer'} ${SWAP_OUTAGES_TO_PAUSE} times in a row. It is tried again after ${SWAP_PAUSE_MINUTES} minutes, and meanwhile the others are used.`,
       ];
     }
+    case 'operator.swap.gas': {
+      const { network, empty } = alert.data;
+      return [
+        `<b>⛽ The gas wallet of the swaps is ${empty ? 'empty' : 'running out'} on ${e(network)}</b>`,
+        empty
+          ? 'A swap of a token is waiting for it: send some gas to the address on the Swap page.'
+          : 'Swaps of tokens stop when it ends: send some gas to the address on the Swap page.',
+      ];
+    }
     case 'operator.backup.stale':
       return backupLines(alert.data);
   }
@@ -545,7 +563,7 @@ function lines(alert: Alert): readonly string[] {
 function path(alert: Alert): string {
   if (alert.kind === 'ideas.new') return ideaPath(alert.data.id);
   if (alert.kind.startsWith('paper.')) return '/agents?tab=lab';
-  if (alert.kind.startsWith('swap.') || alert.kind === 'operator.swap.paused') return '/swap';
+  if (alert.kind.startsWith('swap.') || alert.kind.startsWith('operator.swap.')) return '/swap';
   return alert.kind.startsWith('agents.') ? '/agents' : '/admin';
 }
 

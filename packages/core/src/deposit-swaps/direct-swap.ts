@@ -1,5 +1,6 @@
 import { parseAssetId, type AssetId, type ChainId } from '../ids/caip.ts';
 import { rankSwapQuotes, SwapRefusedError, type SwapQuote, type SwapRouteProvider } from '../trading/swap.ts';
+import { ownSwapSeconds } from './own-swap.ts';
 import {
   DepositSwapRefusedError,
   type DepositSwapQuote,
@@ -21,6 +22,11 @@ export interface DirectSwapOptions {
   readonly routes: readonly SwapRouteProvider[];
   /** Milliseconds, as the clock of the caller tells them. */
   readonly now: () => number;
+  /**
+   * What stays out of a swap that sells the network's own coin, to pay for it (`ownSwapGas`). Without it the costs are
+   * taken from what arrives, as if somebody else paid them.
+   */
+  readonly reserve?: ((chain: ChainId) => Promise<bigint>) | undefined;
 }
 
 /**
@@ -35,11 +41,13 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
   readonly takesAppFee = true;
   readonly #routes: readonly SwapRouteProvider[];
   readonly #now: () => number;
+  readonly #reserve: DirectSwapOptions['reserve'];
 
   constructor(options: DirectSwapOptions) {
     this.id = options.id ?? DIRECT_SWAP;
     this.#routes = options.routes;
     this.#now = options.now;
+    this.#reserve = options.reserve;
   }
 
   supports(sell: AssetId, buy: AssetId): boolean {
@@ -57,8 +65,11 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
     const { sell, buy, amount, appFeeBps } = request;
     const chain = this.#chainOf(sell, buy);
     if (chain === undefined) throw new DepositSwapRefusedError('unsupported', 'No direct swap for this pair');
-    const best = await this.#best(request, chain);
-    const costs = transactions(sell) * networkCost(best, chain) + (best.expectedBuy * BigInt(appFeeBps)) / BPS;
+    const kept = await this.#keptFor(sell, chain);
+    if (kept >= amount) throw new DepositSwapRefusedError('too-small', 'The costs would take all of it');
+    const best = await this.#best({ ...request, amount: amount - kept }, chain);
+    const network = kept > 0n ? 0n : transactions(sell) * networkCost(best, chain);
+    const costs = network + (best.expectedBuy * BigInt(appFeeBps)) / BPS;
     const expectedBuy = best.expectedBuy - costs;
     const minBuy = best.minBuy - costs;
     if (minBuy <= 0n) throw new DepositSwapRefusedError('too-small', 'The costs would take all of it');
@@ -70,9 +81,14 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
       expectedBuy,
       minBuy,
       appFeeBps,
-      seconds: null,
+      seconds: ownSwapSeconds(chain),
       expiresAt: best.expiresAt,
     };
+  }
+
+  async #keptFor(sell: AssetId, chain: ChainId): Promise<bigint> {
+    if (this.#reserve === undefined || parseAssetId(sell).assetNamespace !== 'slip44') return 0n;
+    return this.#reserve(chain);
   }
 
   /** The route that leaves the most; a provider that is down counts only when no other answers. */

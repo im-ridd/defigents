@@ -86,9 +86,12 @@ import {
   DirectSwapQuotes,
   evmChainId,
   exchangeOfAddress,
+  isOwnSwapChain,
   MarketNetworkCosts,
+  ownSwapGas,
   SignedRouteQuotes,
   SwapOutages,
+  type DirectSwapOptions,
 } from '@defigents/core';
 import {
   BinanceExchangeCandles,
@@ -371,6 +374,7 @@ import type { WorkerConfig } from './config.ts';
 import type { BasketSources } from './jobs/basket-market.ts';
 import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
+import type { OwnSwapJobDeps } from './jobs/own-swap-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 import type { SwapCoinSources } from './jobs/swap-coins.ts';
 import { swapPrices } from './jobs/swap-prices.ts';
@@ -503,6 +507,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly calls: readonly ChainCallProvider[];
   /** Swap routes (Agents 3-8): Jupiter on Solana, KyberSwap and Velora on the EVM chains. */
   readonly swapRoutes: readonly SwapRouteProvider[];
+  /** What a swap through an address of ours reads (ADR 0063); undefined where the price of gas is not known. */
+  readonly ownSwaps: OwnSwapReads | undefined;
   /** The swap services under comparison (ADR 0056); undefined when it is off. */
   readonly swapComparison: SwapComparison | undefined;
   /** Where the swaps opened with a deposit address stand (ADR 0056). */
@@ -867,17 +873,44 @@ function depositSwapQuoters(ctx: BuildContext, coins?: SwapCoinBook): DepositSwa
   ];
 }
 
+/** What a unit of gas costs on an EVM network now; undefined without the key of its nodes. */
+function networkGasPrice(ctx: BuildContext): ((chain: ChainId) => Promise<bigint>) | undefined {
+  const { alchemy } = ctx.config.keys;
+  if (alchemy === undefined) return undefined;
+  return evmGasPrice(ctx.http('alchemy', { rpc: true }), alchemyRpcUrl(alchemy));
+}
+
+function ownSwapReserve(ctx: BuildContext): DirectSwapOptions['reserve'] {
+  const gasPrice = networkGasPrice(ctx);
+  if (gasPrice === undefined) return undefined;
+  return async (chain) => (isOwnSwapChain(chain) ? (await ownSwapGas(chain, gasPrice)).reserve : 0n);
+}
+
+type OwnSwapReads = Omit<OwnSwapJobDeps, 'routes' | 'transfers' | 'onLowGas'>;
+
+/** What a swap through an address of ours reads (ADR 0063); undefined where the price of gas is not known. */
+function ownSwapReads(
+  ctx: BuildContext,
+  coins: SwapCoinBook,
+  prices: OwnSwapReads['prices'],
+): OwnSwapReads | undefined {
+  const gasPrice = networkGasPrice(ctx);
+  if (gasPrice === undefined) return undefined;
+  return { readers: liveHoldingsReaders(ctx), gasPrice, prices, coin: (asset) => coins.coin(asset) };
+}
+
 /**
- * The same swaps signed by us, from an address of ours (ADR 0063): prices only until the signer is ready. On one
- * network the routes Agents uses; between networks the bridges, whose gas we must know to compare them.
+ * The same swaps signed by us, from an address of ours (ADR 0063). On one network the routes Agents uses; between networks the bridges, whose gas we must know to compare them. `reserve`: what
+ * stays out of a deposit that pays for its own swap; the hourly comparison counts the costs alone.
  */
-function signedRouteQuoters(ctx: BuildContext): DepositSwapQuoter[] {
+function signedRouteQuoters(ctx: BuildContext, reserve?: DirectSwapOptions['reserve']): DepositSwapQuoter[] {
   const { clock } = ctx;
   const now = (): number => clock.now();
-  const oneNetwork = swapRoutes(ctx).map((route) => new DirectSwapQuotes({ id: route.id, routes: [route], now }));
-  const { alchemy } = ctx.config.keys;
-  if (alchemy === undefined) return oneNetwork;
-  const gasPrice = evmGasPrice(ctx.http('alchemy', { rpc: true }), alchemyRpcUrl(alchemy));
+  const gasPrice = networkGasPrice(ctx);
+  const oneNetwork = swapRoutes(ctx).map(
+    (route) => new DirectSwapQuotes({ id: route.id, routes: [route], now, reserve }),
+  );
+  if (gasPrice === undefined) return oneNetwork;
   const costs = new MarketNetworkCosts({ gasPrice, prices: krakenPrices(ctx), now });
   const bridges = [
     new AcrossRoutes({ http: ctx.http('across', { answered: ACROSS_ANSWERED_STATUSES }), clock }),
@@ -1802,6 +1835,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   const trackedPrices = priceRouter(freePrices, clock);
   const livePrices = priceRouter(freePrices, clock, LIVE_PRICE_TTL_MS);
   const swapCoins = new SwapCoinBook();
+  const pagePrices = swapPrices(krakenPrices(ctx), livePrices);
   const {
     market: hyperliquidMarket,
     history: hyperliquidHistory,
@@ -1875,9 +1909,9 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       directories: families.flatMap((f) => f.directories ?? []),
       perpAccounts: hyperliquid.perpAccounts,
       depositSwaps: {
-        quoters: [...depositSwapQuoters(ctx, swapCoins), ...signedRouteQuoters(ctx)],
+        quoters: [...depositSwapQuoters(ctx, swapCoins), ...signedRouteQuoters(ctx, ownSwapReserve(ctx))],
         openers: depositSwapOpeners(ctx, swapCoins),
-        prices: swapPrices(krakenPrices(ctx), livePrices),
+        prices: pagePrices,
         addressFor: quoteAddress,
         coin: (asset) => swapCoins.coin(asset),
         clock,
@@ -1887,6 +1921,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     transfers,
     calls: transfers,
     swapRoutes: swapRoutes(ctx),
+    ownSwaps: ownSwapReads(ctx, swapCoins, pagePrices),
     swapComparison: swapComparison(ctx),
     depositSwapFollowers: depositSwapFollowers(ctx, swapCoins),
     swapCoins: { book: swapCoins, ...swapCoinSources(ctx) },

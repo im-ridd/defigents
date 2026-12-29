@@ -99,7 +99,7 @@ function prepareSolana(
   const key = solanaKey(keys);
   if (mandate === undefined) throw new MandateRefusedError('outside the mandate: no-mandate');
   const { sellAsset, buyAsset } = mandate;
-  const prepared = prepareSolanaSwap(request.transaction, { sellAsset, buyAsset, receiver: key.address }, key);
+  const prepared = prepareSolanaSwap(request.transaction, { sellAsset, buyAsset, proven: false }, key);
   if (prepared === undefined) throw new MandateRefusedError('outside the mandate: market');
   return prepared;
 }

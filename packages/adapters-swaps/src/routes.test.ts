@@ -131,6 +131,71 @@ async function rejection(run: () => Promise<unknown>): Promise<unknown> {
   );
 }
 
+/** The fixture as if the swap had been asked, and built, for `receiver`. */
+function payingInstead(exchanges: readonly RecordedExchange[], field: string, receiver: string): FetchFn {
+  return replayFetch(
+    exchanges.map((exchange, i) => {
+      if (i !== 1) return exchange;
+      const body = { ...(exchange.request.body as object), [field]: receiver };
+      const paid = JSON.stringify(exchange.response.body).toLowerCase().replaceAll(EVM_TAKER.slice(2), OTHER);
+      const { data } = exchange.response.body as { data: string | object };
+      const answer = JSON.parse(paid) as { data: string | { data: string } };
+      const response =
+        typeof data === 'string'
+          ? { ...(exchange.response.body as object), data: answer.data }
+          : {
+              ...(exchange.response.body as object),
+              data: { ...data, data: (answer.data as { data: string }).data },
+            };
+      return {
+        ...exchange,
+        request: { ...exchange.request, body },
+        response: { ...exchange.response, body: response },
+      };
+    }),
+  );
+}
+
+describe('a swap that pays somebody else', () => {
+  const receiver = `0x${OTHER}`;
+  const request = { ...evmRequest, recipient: receiver };
+
+  it('goes to the recipient asked, and to nobody else', async () => {
+    const at = {
+      kyber: new ManualClock(Date.parse(kyber.recordedAt)),
+      velora: new ManualClock(Date.parse(velora.recordedAt)),
+    };
+    const routes = [
+      kyberRoutes(payingInstead(kyber.exchanges, 'recipient', receiver), at.kyber),
+      veloraRoutes(payingInstead(velora.exchanges, 'receiver', receiver), at.velora),
+    ];
+    for (const route of routes) {
+      const built = await route.build(request, await route.quote(request));
+      if (built.call.family !== 'eip155') throw new Error('expected an EVM call');
+      expect(built.call.data).toContain(OTHER);
+      // The approval stays the wallet's: it is the one that sells.
+      expect(built.approval).toMatchObject({ token: ARBITRUM_USDC, amount: 10_000_000n });
+    }
+  });
+
+  it('is refused when the route still pays the wallet', async () => {
+    const asked = (exchanges: readonly RecordedExchange[], field: string): FetchFn =>
+      replayFetch(
+        exchanges.map((e, i) =>
+          i === 1 ? { ...e, request: { ...e.request, body: { ...(e.request.body as object), [field]: receiver } } } : e,
+        ),
+      );
+    const routes = [
+      kyberRoutes(asked(kyber.exchanges, 'recipient'), new ManualClock(Date.parse(kyber.recordedAt))),
+      veloraRoutes(asked(velora.exchanges, 'receiver'), new ManualClock(Date.parse(velora.recordedAt))),
+    ];
+    for (const route of routes) {
+      const quote = await route.quote(request);
+      expect(await rejection(() => route.build(request, quote))).toBeInstanceOf(ProviderError);
+    }
+  });
+});
+
 describe('KyberSwapRoutes', () => {
   const clock = new ManualClock(Date.parse(kyber.recordedAt));
 
@@ -215,6 +280,28 @@ describe('JupiterRoutes', () => {
     for (const account of walletAccounts) expect(built.call.staticAccounts).toContain(account.address);
     const loaded = new Set(built.call.lookupTables.flatMap((t) => t.addresses));
     expect(built.call.staticAccounts.length).toBeLessThan(loaded.size);
+  });
+
+  it('proves that what is bought arrived, for an address of ours that delivers it later', async () => {
+    const routes = jupiterRoutes(replayFetch(jupiter.exchanges), clock);
+    const request = { ...solanaRequest, recipient: 'the user, paid in a second step' };
+    const [plain, proven] = [
+      await routes.build(solanaRequest, await routes.quote(solanaRequest)),
+      await routes.build(request, await routes.quote(request)),
+    ];
+    if (plain.call.family !== 'solana' || proven.call.family !== 'solana') throw new Error('expected Solana calls');
+    const known = new Set(plain.call.instructions.map((i) => i.data));
+    const added = proven.call.instructions.filter(({ data }) => !known.has(data));
+    expect(added).toHaveLength(1);
+    const [proof] = added;
+    const bytes = Buffer.from(proof?.data ?? '', 'base64');
+    // A token transfer of the least output, from the account of the swap to itself, right after the route.
+    expect([bytes.readUInt8(0), bytes.readBigUInt64LE(1)]).toEqual([3, proven.minBuy]);
+    const [from, to, owner] = proof?.accounts ?? [];
+    expect(from?.address).toBe(to?.address);
+    expect(owner).toEqual({ address: SOLANA_TAKER, signer: true, writable: false });
+    const programs = proven.call.instructions.map((i) => i.program);
+    expect(proven.call.instructions.indexOf(proof!)).toBe(programs.indexOf(JUPITER_PROGRAM) + 1);
   });
 
   it('refuses a route whose least output is not what its instruction guarantees', async () => {

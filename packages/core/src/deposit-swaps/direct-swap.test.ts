@@ -85,7 +85,7 @@ describe('a direct swap of the deposits', () => {
       expectedBuy: 995_960_000n,
       minBuy: 985_960_000n,
       appFeeBps: 40,
-      seconds: null,
+      seconds: 60,
       expiresAt: new Date(NOW + 30_000),
     });
     expect(best.asked[0]).toMatchObject({ wallet: 'the user', amount: REQUEST.amount, slippageBps: 100 });

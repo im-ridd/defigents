@@ -1,0 +1,206 @@
+import type { AssetId, ChainId } from '../ids/caip.ts';
+import { nativeAssetId, parseAssetId } from '../ids/caip.ts';
+import type { DepositSwapStage, DepositSwapTrouble } from './progress.ts';
+
+/**
+ * A swap through a deposit address of ours (ADR 0063), as a decision: what was agreed, what was sent so far and what
+ * the address holds now give the next step. Nothing is remembered but what is written down, so whoever takes over
+ * after a restart decides the same.
+ */
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+export const OWN_SWAP_SOLANA = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+
+/**
+ * How long a deposit must have been there before it is swapped, and a balance settled after a transaction of ours. A
+ * swap spends the very coins of its deposit: if the network took them back, the swap would fall with them, so nobody
+ * waits for the last word of the network (a quarter of an hour on Ethereum and Arbitrum).
+ */
+const SETTLE_MS: Readonly<Record<string, number>> = {
+  'eip155:1': 30 * SECOND,
+  'eip155:42161': 8 * SECOND,
+  [OWN_SWAP_SOLANA]: 8 * SECOND,
+};
+/** From the deposit to the delivery, in seconds: told to the user, and nothing hangs on it. */
+const USUAL_SECONDS: Readonly<Record<string, number>> = {
+  'eip155:1': 120,
+  'eip155:42161': 60,
+  [OWN_SWAP_SOLANA]: 60,
+};
+
+/** The networks where an address of ours can take a deposit: the signer has the same list. */
+export const isOwnSwapChain = (chain: string): boolean => Object.hasOwn(SETTLE_MS, chain);
+/** The coin those networks are paid with. */
+export function ownSwapCoin(chain: ChainId): AssetId | undefined {
+  if (!isOwnSwapChain(chain)) return undefined;
+  return nativeAssetId(chain, chain === OWN_SWAP_SOLANA ? 501 : 60);
+}
+export const ownSwapSeconds = (chain: string): number | null => USUAL_SECONDS[chain] ?? null;
+
+/** How long the address is shown, and how long after that a deposit may still be swapped. */
+export const OWN_SWAP_SHOWN_MS = 30 * MINUTE;
+export const OWN_SWAP_LIFE_MS = HOUR;
+/** A deposit that comes later still goes back by itself. */
+export const OWN_SWAP_WATCHED_MS = 30 * DAY;
+/** Confirmed with the user on 2026-12-29: this long we look for a price, or for the rest of a deposit. */
+export const OWN_SWAP_PATIENCE_MS = 10 * MINUTE;
+
+export type OwnSwapPurpose = 'gas' | 'approve' | 'swap' | 'deliver' | 'refund';
+/** `dropped`: the network never took it, or refused it when it was sent. */
+export type OwnTransactionStatus = 'pending' | 'confirmed' | 'failed' | 'dropped';
+
+/** A transaction signed for a swap, written down before it was sent. */
+export interface OwnTransaction {
+  readonly purpose: OwnSwapPurpose;
+  readonly status: OwnTransactionStatus;
+  /** Base units of what it moves. */
+  readonly amount: bigint;
+  /** What it costs in the network's coin, as estimated. */
+  readonly fee: bigint;
+  /** What whoever is paid held just before, in base units of what they are paid; null when it was not read. */
+  readonly before: bigint | null;
+  readonly hash: string;
+  readonly sentAt: Date;
+  /** When its end was seen; null while pending. */
+  readonly endedAt: Date | null;
+}
+
+export interface OwnSwap {
+  readonly chain: ChainId;
+  readonly sell: AssetId;
+  readonly buy: AssetId;
+  readonly sellAmount: bigint;
+  /** After this it is no longer swapped: what is there goes back. */
+  readonly expiresAt: Date;
+  /** After this nobody looks at the address any more. */
+  readonly watchUntil: Date;
+  /** When something was first seen on the address. */
+  readonly seenAt: Date | null;
+  /** Since when no route gives the minimum; null while one does. */
+  readonly missedAt: Date | null;
+  /** What is left there because sending it costs more than it is worth. */
+  readonly ignored: bigint;
+  /** Oldest first. */
+  readonly transactions: readonly OwnTransaction[];
+}
+
+/** What the address holds now, in base units. */
+export interface OwnHoldings {
+  readonly sell: bigint;
+  readonly buy: bigint;
+  /** The network's own coin; the same as `sell` or `buy` when that is the one. */
+  readonly native: bigint;
+}
+
+export type OwnSwapStep =
+  /** A transaction is on its way: ask the network where it stands. */
+  | { readonly do: 'follow'; readonly transaction: OwnTransaction }
+  | { readonly do: 'wait'; readonly stage: DepositSwapStage }
+  | { readonly do: 'swap' }
+  /** Undefined: everything it holds of the coin bought. */
+  | { readonly do: 'deliver'; readonly amount: bigint | undefined }
+  | { readonly do: 'refund'; readonly trouble: DepositSwapTrouble | null }
+  /** The deposit is gone and nothing of ours explains it: ask again of what the network seemed to refuse. */
+  | { readonly do: 'recheck' }
+  /** It came to its end: only what arrives later is looked for. */
+  | { readonly do: 'rest'; readonly stage: DepositSwapStage };
+
+/** Times a swap may fail on the network before the deposit goes back: each one costs gas. */
+export const OWN_SWAP_ATTEMPTS = 3;
+/** How many times gas is sent to one address: more would mean that something else is wrong. */
+export const OWN_SWAP_GAS_TOP_UPS = 4;
+
+const failuresOf = (swap: OwnSwap, purpose: OwnSwapPurpose): number =>
+  swap.transactions.filter((t) => t.purpose === purpose && t.status === 'failed').length;
+/** Whether the address may still be sent gas. */
+export const canSendGas = (swap: OwnSwap): boolean =>
+  swap.transactions.filter((t) => t.purpose === 'gas' && t.status !== 'dropped').length < OWN_SWAP_GAS_TOP_UPS;
+
+const isNative = (asset: AssetId): boolean => parseAssetId(asset).assetNamespace === 'slip44';
+const isSolana = (chain: ChainId): boolean => chain === OWN_SWAP_SOLANA;
+
+const confirmed = (swap: OwnSwap, purpose: OwnSwapPurpose): OwnTransaction | undefined =>
+  swap.transactions.findLast((t) => t.purpose === purpose && t.status === 'confirmed');
+
+const since = (at: Date | null, now: Date): number => (at === null ? 0 : now.getTime() - at.getTime());
+
+/** Balances may lag behind a transaction that has just gone through. */
+function isSettling(swap: OwnSwap, now: Date): boolean {
+  const ended = Math.max(0, ...swap.transactions.map((t) => t.endedAt?.getTime() ?? 0));
+  return now.getTime() - ended < (SETTLE_MS[swap.chain] ?? MINUTE);
+}
+
+/** SOL bought lands among the SOL that pays the network: what came with the swap, and nothing of ours. */
+function boughtSol(swapped: OwnTransaction, held: OwnHoldings): bigint | undefined {
+  if (swapped.before === null) return undefined;
+  const bought = held.native - swapped.before + swapped.fee;
+  return bought > 0n ? bought : undefined;
+}
+
+/** On Solana what is bought stays on the address, and is delivered in a second step. */
+function deliveryOf(swap: OwnSwap, swapped: OwnTransaction, held: OwnHoldings): OwnSwapStep | undefined {
+  if (!isSolana(swap.chain) || confirmed(swap, 'deliver') !== undefined) return undefined;
+  const waiting: OwnSwapStep = { do: 'wait', stage: 'swapping' };
+  if (isNative(swap.buy)) {
+    const amount = boughtSol(swapped, held);
+    return amount === undefined ? waiting : { do: 'deliver', amount };
+  }
+  return held.buy > 0n ? { do: 'deliver', amount: undefined } : waiting;
+}
+
+/** What to do with a deposit that is there, and was not swapped yet. */
+function depositStep(swap: OwnSwap, left: bigint, now: Date): OwnSwapStep {
+  if (now.getTime() >= swap.expiresAt.getTime()) return { do: 'refund', trouble: 'too-late' };
+  const age = since(swap.seenAt, now);
+  if (age < (SETTLE_MS[swap.chain] ?? MINUTE)) return { do: 'wait', stage: 'received' };
+  if (left < swap.sellAmount) {
+    // The rest may be on its way.
+    if (age < OWN_SWAP_PATIENCE_MS) return { do: 'wait', stage: 'incomplete' };
+    return { do: 'refund', trouble: 'wrong-amount' };
+  }
+  if (since(swap.missedAt, now) >= OWN_SWAP_PATIENCE_MS) return { do: 'refund', trouble: 'price-moved' };
+  if (failuresOf(swap, 'swap') >= OWN_SWAP_ATTEMPTS) return { do: 'refund', trouble: 'other' };
+  return { do: 'swap' };
+}
+
+/** What is bought goes to who receives it, then what was not swapped goes back. */
+function afterSwap(swap: OwnSwap, swapped: OwnTransaction, held: OwnHoldings, left: bigint, now: Date): OwnSwapStep {
+  if (isSettling(swap, now)) return { do: 'wait', stage: 'swapping' };
+  const delivery = deliveryOf(swap, swapped, held);
+  if (delivery !== undefined) return delivery;
+  return left > 0n ? { do: 'refund', trouble: null } : { do: 'rest', stage: 'delivered' };
+}
+
+/** What arrives after a refund goes back as well. */
+function afterRefund(swap: OwnSwap, left: bigint, now: Date): OwnSwapStep {
+  if (isSettling(swap, now) || left === 0n) return { do: 'rest', stage: 'refunded' };
+  return { do: 'refund', trouble: null };
+}
+
+/** The next step of a swap. One transaction at a time: while one is on its way, nothing else is decided. */
+export function nextOwnSwapStep(swap: OwnSwap, held: OwnHoldings, now: Date): OwnSwapStep {
+  const pending = swap.transactions.find((t) => t.status === 'pending');
+  if (pending !== undefined) return { do: 'follow', transaction: pending };
+  const swapped = confirmed(swap, 'swap');
+  // What was left as not worth sending counts as nothing until something is added to it.
+  const left = held.sell > swap.ignored ? held.sell : 0n;
+  if (swapped !== undefined) return afterSwap(swap, swapped, held, left, now);
+  if (confirmed(swap, 'refund') !== undefined) return afterRefund(swap, left, now);
+  if (left > 0n) return depositStep(swap, left, now);
+  if (swap.seenAt !== null && swap.ignored === 0n) return { do: 'recheck' };
+  const over = now.getTime() >= swap.expiresAt.getTime();
+  return over ? { do: 'rest', stage: 'expired' } : { do: 'wait', stage: 'waiting' };
+}
+
+/** When to look at a swap again, in milliseconds; null when nobody has to. */
+export function lookAtOwnSwapIn(swap: OwnSwap, step: OwnSwapStep, now: Date): number | null {
+  if (now.getTime() >= swap.watchUntil.getTime() && (step.do === 'rest' || step.do === 'wait')) return null;
+  if (step.do === 'rest') return since(swap.expiresAt, now) < DAY ? 10 * MINUTE : HOUR;
+  if (step.do === 'recheck') return MINUTE;
+  if (step.do === 'wait' && (step.stage === 'waiting' || step.stage === 'incomplete')) return 15 * SECOND;
+  return 5 * SECOND;
+}

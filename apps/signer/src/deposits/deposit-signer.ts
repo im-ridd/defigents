@@ -13,7 +13,7 @@ import {
 import type { ConfirmationAnswer, SigningKeys } from '../keys/index.ts';
 import { MAX_TRANSFER_GAS, nonceOf } from '../signing/evm.ts';
 import { prepareEvmTransfer, prepareSolanaTransfer, type PreparedTransfer } from '../signing/transfer.ts';
-import { evmAssetOf, evmChainOf, SOL_ASSET, SOLANA_CHAIN } from '../swaps/assets.ts';
+import { evmAssetOf, evmChainOf, SOLANA_CHAIN } from '../swaps/assets.ts';
 import { decodeEvmApproval, NATIVE_TOKEN } from '../swaps/evm-routers.ts';
 import { swapValue } from '../swaps/policy.ts';
 import { prepareEvmSwap, prepareSolanaSwap, readEvmCall, signEvmCall, type PreparedSwap } from '../swaps/prepare.ts';
@@ -72,7 +72,7 @@ export interface DepositSigner {
   open(terms: TicketTerms): Promise<{ address: string }>;
   swap(request: TicketTransaction): Promise<SignedStep>;
   approve(request: TicketTransaction): Promise<SignedStep>;
-  /** The second step of a swap for SOL, to who receives. */
+  /** The second step of a swap on Solana, to who receives. */
   deliver(request: TicketTransaction): Promise<SignedStep>;
   refund(request: TicketTransaction): Promise<SignedStep>;
   fee(request: TicketTransaction): Promise<SignedStep>;
@@ -150,10 +150,9 @@ function prepareSwap(ticket: Ticket, transaction: string, keys: SigningKeys): Pr
   if (familyOf(ticket.chain) === 'evm') {
     return prepareEvmSwap(transaction, chainIdOf(ticket), ticket.recipient, evmKey(keys));
   }
-  const { sellAsset, buyAsset, recipient } = ticket;
-  // SOL leaves a swap in an account that only its owner can open: it is delivered in a second step.
-  const receiver = buyAsset === SOL_ASSET ? ticket.depositAddress : recipient;
-  return prepareSolanaSwap(transaction, { sellAsset, buyAsset, receiver }, solanaKey(keys)) ?? refused(['pair']);
+  // It stays on the address, where the message can prove that it arrived, and is delivered in a second step.
+  const { sellAsset, buyAsset } = ticket;
+  return prepareSolanaSwap(transaction, { sellAsset, buyAsset, proven: true }, solanaKey(keys)) ?? refused(['pair']);
 }
 
 function prepareTransfer(

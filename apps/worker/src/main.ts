@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import {
   HYPERLIQUID,
+  ownSwapCoin,
   type AssetId,
   type ChainId,
+  type Price,
   type SwapRequestKind,
   type VenueAccounts,
   type VenueNetwork,
@@ -101,7 +103,7 @@ import { recordVenueValues } from './jobs/venue-values.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 import { ValkeyReadingStore } from './valkey-reading-store.ts';
-import { quotaAlerts, swapPausedAlert } from './alerts/operator-watch.ts';
+import { quotaAlerts, swapGasAlert, swapPausedAlert } from './alerts/operator-watch.ts';
 import { PostgresChatAccounts } from './alerts/telegram-store.ts';
 import { startTelegramLoops } from './alerts/telegram-loop.ts';
 
@@ -285,6 +287,15 @@ async function main(): Promise<void> {
     onPaused: (provider: string, kind: SwapRequestKind): void => {
       tellOperator(database.db, swapPausedAlert(provider, kind));
     },
+    keepPrices: async (prices: readonly Price[]): Promise<void> => {
+      await store.saveAssets(
+        prices.flatMap(({ assetId, provenance }) => {
+          const coin = swapCoinBook.coin(assetId);
+          return coin === undefined ? [] : [{ assetId, symbol: coin.symbol, decimals: coin.decimals, provenance }];
+        }),
+      );
+      await store.savePrices(prices);
+    },
   };
   const lookups = new Worker(LOOKUP_QUEUE, createLookupProcessor({ ...services.lookups, depositSwaps, swapTokens }), {
     connection: redis,
@@ -314,6 +325,14 @@ async function main(): Promise<void> {
       venueCalls: services.venueCalls,
       arch: services.arch,
       swaps: { routes: services.swapRoutes, calls: services.calls, now: () => new Date() },
+      ownSwaps: services.ownSwaps && {
+        ...services.ownSwaps,
+        onLowGas: (chain, empty) => {
+          const coin = ownSwapCoin(chain);
+          const network = coin && swapCoinBook.coin(coin)?.network;
+          tellOperator(database.db, swapGasAlert(network ?? chain, empty));
+        },
+      },
       liveWallets,
       store: new PostgresOperationStore(database.db),
       schedule: async (data, delay) => {

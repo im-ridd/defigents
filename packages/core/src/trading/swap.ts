@@ -14,8 +14,13 @@ export interface SwapRequest {
   readonly buy: AssetId;
   /** Base units of `sell`. */
   readonly amount: bigint;
-  /** The managed wallet: it sends and it receives (a swap to another address is never built). */
+  /** The address that sends, and receives unless there is a `recipient`. */
   readonly wallet: string;
+  /**
+   * Who the swap is for when a deposit address of ours makes it (ADR 0063). An EVM router pays them directly. On Solana
+   * the wallet keeps what it buys, and the call ends by proving that it arrived: delivering it is a second step.
+   */
+  readonly recipient?: string;
   /** Slippage allowed against the quote: sets the least the swap gives. */
   readonly slippageBps: number;
 }
@@ -100,7 +105,7 @@ export interface BuiltSwap {
   readonly chain: ChainId;
   readonly router: string;
   readonly sellAmount: bigint;
-  /** The least the call gives the wallet, as written in it. */
+  /** The least the call gives who receives, as written in it. */
   readonly minBuy: bigint;
   readonly approval: SwapApproval | null;
   readonly call: SwapCall;

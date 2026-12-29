@@ -10,10 +10,10 @@ import {
   type DepositSwapRequest,
   type OpenedDepositSwap,
 } from '@defigents/core';
-import { openDepositSwapResult, quoteDepositSwapResult } from '@defigents/jobs';
+import { agreeOwnSwapResult, openDepositSwapResult, quoteDepositSwapResult } from '@defigents/jobs';
 import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
-import { openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
+import { agreeOwnSwap, openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
 
 const NOW = Date.UTC(2026, 11, 28, 12);
 const { btc, eth } = DEPOSIT_SWAP_COINS;
@@ -289,5 +289,62 @@ describe('opening a swap', () => {
     for (let i = 0; i < 3; i++) await expect(openDepositSwap(broken, OPEN)).rejects.toThrow('401');
     expect(told).toEqual(['relay open']);
     expect((await quoteDepositSwap(broken, DATA)).missing).toEqual([{ provider: 'relay', reason: 'paused' }]);
+  });
+});
+
+describe('agreeing on a swap through an address of ours', () => {
+  const { ethArbitrum, usdcArbitrum, usdcEthereum, usdcSolana, sol } = DEPOSIT_SWAP_COINS;
+  const CONFIRMED = {
+    provider: 'kyberswap',
+    sell: usdcArbitrum.asset,
+    buy: ethArbitrum.asset,
+    amount: '100000000',
+    expectedBuy: '1000',
+    recipient: 'user-eth',
+    refundTo: 'user-usdc',
+  };
+
+  it('gives the terms, and writes down the prices the signer needs', async () => {
+    const kept: string[] = [];
+    const at = services([answer('kyberswap', 1000n)], {
+      keepPrices: (prices) => {
+        kept.push(...prices.map((p) => p.assetId));
+        return Promise.resolve();
+      },
+    });
+    const agreed = agreeOwnSwapResult.parse(await agreeOwnSwap(at, CONFIRMED));
+    expect(agreed).toEqual({ status: 'agreed', expectedBuy: '1000', minBuy: '990', seconds: 60 });
+    expect(kept).toEqual([usdcArbitrum.asset, ethArbitrum.asset]);
+    kept.length = 0;
+    const jupiter = { ...at, quoters: [answer('jupiter', 1000n)] };
+    const token = `${usdcSolana.asset.split('/')[0] ?? ''}/token:JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN`;
+    await agreeOwnSwap(jupiter, { ...CONFIRMED, provider: 'jupiter', sell: usdcSolana.asset, buy: token });
+    expect(kept).toEqual([usdcSolana.asset, token, sol.asset]);
+  });
+
+  it('is offered only on one network where the signer has addresses, and never through a service', async () => {
+    const at = services([answer('kyberswap', 1000n), answer('across', 1000n), answer('relay', 1000n)]);
+    const base = (asset: string): string => asset.replace('eip155:42161', 'eip155:8453');
+    const none = { status: 'refused', reason: 'unsupported' };
+    for (const other of [
+      { provider: 'across', buy: usdcEthereum.asset },
+      { provider: 'relay' },
+      { provider: 'velora' },
+      { sell: base(usdcArbitrum.asset), buy: base(ethArbitrum.asset) },
+    ]) {
+      expect(await agreeOwnSwap(at, { ...CONFIRMED, ...other })).toEqual(none);
+    }
+    const one = services([answer('kyberswap', 1000n), answer('relay', 900n)]);
+    const quoted = await quoteDepositSwap(one, { ...CONFIRMED, keepBps: 0, off: [] });
+    expect(quoted.quotes.map(({ provider, opens }) => [provider, opens])).toEqual([
+      ['kyberswap', true],
+      ['relay', false],
+    ]);
+  });
+
+  it('says no when the price moved, and writes nothing down', async () => {
+    const keepPrices = () => Promise.reject(new Error('nothing to keep'));
+    const at = services([answer('kyberswap', 990n)], { keepPrices });
+    expect(await agreeOwnSwap(at, CONFIRMED)).toEqual({ status: 'refused', reason: 'price-moved' });
   });
 });

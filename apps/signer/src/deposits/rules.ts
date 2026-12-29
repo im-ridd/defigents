@@ -140,10 +140,10 @@ export interface Moved {
 export const refundRefusals = (ticket: Ticket, moved: Moved): string[] =>
   moved.asset === ticket.sellAsset ? [] : ['pair'];
 
-/** The second step of a swap for SOL, which can only be paid to the address that swaps. */
+/** The second step of a swap on Solana, where only the address that swaps can prove what it was paid. */
 export function deliveryRefusals(ticket: Ticket, moved: Moved): string[] {
   const reasons: string[] = [];
-  if (ticket.buyAsset !== SOL_ASSET || moved.asset !== SOL_ASSET) reasons.push('pair');
+  if (ticket.chain !== SOLANA_CHAIN || moved.asset !== ticket.buyAsset) reasons.push('pair');
   if (moved.amount < ticket.minBuy) reasons.push('amount');
   return reasons;
 }

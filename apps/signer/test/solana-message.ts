@@ -45,6 +45,7 @@ const u64 = (value: bigint): number[] => {
 
 export const data = {
   systemTransfer: (lamports: bigint): Uint8Array => Uint8Array.from([...u32(2), ...u64(lamports)]),
+  transfer: (amount: bigint): Uint8Array => Uint8Array.from([3, ...u64(amount)]),
   transferChecked: (amount: bigint, decimals: number): Uint8Array => Uint8Array.from([12, ...u64(amount), decimals]),
   createIdempotent: (): Uint8Array => Uint8Array.of(1),
   computeLimit: (units: number): Uint8Array => Uint8Array.from([2, ...u32(units)]),

@@ -40,6 +40,9 @@ export interface SwapJobDeps {
   readonly now: () => Date;
 }
 
+/** What it takes to build a swap: following it needs the rest. */
+export type RouteDeps = Omit<SwapJobDeps, 'transfers'>;
+
 type Refused = Extract<PrepareSwapResult, { status: 'refused' }>;
 
 const refused = (reason: Refused['reason'], message: string): Refused => ({
@@ -131,7 +134,7 @@ function noRoute(asked: Asked): Refused {
 
 /** What the router may already take of the token sold: everything when a chain's coin is sold. */
 async function allowance(
-  deps: SwapJobDeps,
+  deps: RouteDeps,
   request: SwapRequest,
   approval: { token: string; spender: string } | null,
 ): Promise<bigint | Refused> {
@@ -180,7 +183,7 @@ interface Usable {
 }
 
 async function usableQuotes(
-  deps: SwapJobDeps,
+  deps: RouteDeps,
   routes: readonly SwapRouteProvider[],
   request: SwapRequest,
   minimum: bigint,
@@ -212,7 +215,7 @@ function callFields(prepared: UnsignedCall): { transaction: string; fee: string;
   return { transaction: prepared.transaction, fee: prepared.fee.toString(), maxFee: prepared.maxFee.toString() };
 }
 
-async function prepared(deps: SwapJobDeps, request: SwapRequest, call: SwapCall): Promise<UnsignedCall | Refused> {
+async function prepared(deps: RouteDeps, request: SwapRequest, call: SwapCall): Promise<UnsignedCall | Refused> {
   return onChain(deps.calls, request.chain, (p) => p.prepareCall({ chain: request.chain, from: request.wallet, call }));
 }
 
@@ -229,7 +232,7 @@ function swapRefusal(refusal: Refused): Refused {
 
 /** The next transaction of a built route: its approval, or the swap itself. */
 async function nextTransaction(
-  deps: SwapJobDeps,
+  deps: RouteDeps,
   request: SwapRequest,
   quote: SwapQuote,
   built: BuiltSwap,
@@ -261,10 +264,13 @@ async function nextTransaction(
   };
 }
 
-export async function prepareSwap(deps: SwapJobDeps, data: unknown): Promise<PrepareSwapResult> {
+export function prepareSwap(deps: SwapJobDeps, data: unknown): Promise<PrepareSwapResult> {
   const parsed = prepareSwapData.parse(data);
-  const request = requestOf(parsed);
-  const minimum = BigInt(parsed.minimum);
+  return nextOfSwap(deps, requestOf(parsed), BigInt(parsed.minimum));
+}
+
+/** The approval or the swap itself, on the best route that gives at least `minimum`. */
+export async function nextOfSwap(deps: RouteDeps, request: SwapRequest, minimum: bigint): Promise<PrepareSwapResult> {
   const routes = deps.routes.filter((r) => r.supportsChain(request.chain));
   if (routes.length === 0) return refused('unsupported', 'Swaps are not available on this chain');
   const usable = await usableQuotes(deps, routes, request, minimum);

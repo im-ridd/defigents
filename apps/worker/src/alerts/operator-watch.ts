@@ -1,4 +1,10 @@
-import type { JobFailingAlert, ProviderQuotaAlert, SwapProviderPausedAlert, SwapRequestKind } from '@defigents/core';
+import type {
+  JobFailingAlert,
+  ProviderQuotaAlert,
+  SwapGasAlert,
+  SwapProviderPausedAlert,
+  SwapRequestKind,
+} from '@defigents/core';
 import type { AlertOnce } from '@defigents/db';
 import type { GateStatus } from '@defigents/providers';
 
@@ -67,5 +73,12 @@ export function swapPausedAlert(provider: string, kind: SwapRequestKind): Operat
   return {
     alert: { kind: 'operator.swap.paused', data: { provider, opening: kind === 'open' } },
     once: { dedupKey: `swap-provider:${provider}`, cooldownSeconds: SIX_HOURS },
+  };
+}
+
+export function swapGasAlert(network: string, empty: boolean): OperatorAlert<SwapGasAlert> {
+  return {
+    alert: { kind: 'operator.swap.gas', data: { network, empty } },
+    once: { dedupKey: `swap-gas:${network}:${empty ? 'empty' : 'low'}`, cooldownSeconds: SIX_HOURS },
   };
 }
