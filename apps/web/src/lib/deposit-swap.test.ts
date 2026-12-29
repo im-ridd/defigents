@@ -181,6 +181,8 @@ describe('how a quote reads', () => {
 
   it('asks for a wallet, not an exchange, only on TON', () => {
     expect(receiveHint('ton:-239')).toContain('memo');
+    expect(receiveHint('xrpl:0')).toContain('tag');
+    expect(receiveHint('stellar:pubnet')).toContain('memo');
     expect(receiveHint('eip155:1')).toBeUndefined();
     expect(refundHint({ chain: 'ton:-239', symbol: 'GRAM' })).not.toContain('memo');
   });

@@ -41,11 +41,17 @@ describe('the coins NEAR Intents lists', () => {
     expect(mergeSwapCoins([], [{ provider: 'near-intents', coins: nearCoins }]).conflicts).toEqual([]);
   });
 
-  it('leave out the retired ones and the networks whose addresses we cannot check', () => {
+  it('leave out the retired ones and the networks whose addresses we cannot check', async () => {
     // Listed twice, the retired entry first.
     expect(find(nearCoins, 'eip155:56/slip44:714')).toMatchObject({ symbol: 'BNB', name: 'nep141:bnb.omdep.near' });
     expect(nearCoins.filter((coin) => /deprecated|omni\)/iu.test(coin.symbol))).toEqual([]);
-    expect(nearCoins.some((coin) => coin.name === 'nep141:xrp.omft.near')).toBe(false);
+    const coin = { symbol: 'COIN', decimals: 6, contractAddress: null };
+    const list = [
+      { ...coin, assetId: 'one', blockchain: 'aleo' },
+      { ...coin, assetId: 'two', blockchain: 'xrp' },
+    ];
+    const near = new NearIntentsCoins({ http: http(constantFetch(200, list)) });
+    expect((await near.list()).map(({ name }) => name)).toEqual(['two']);
   });
 
   it('have NEAR as what arrives, never to be sent: only its token is taken', () => {
@@ -55,6 +61,14 @@ describe('the coins NEAR Intents lists', () => {
     expect(find(nearCoins, strk)).toMatchObject({ symbol: 'STRK', network: 'Starknet', takesDeposits: true });
     const tokens = nearCoins.filter((coin) => coin.network === 'Starknet').map((coin) => coin.symbol);
     expect(tokens).toEqual(expect.arrayContaining(['SOL', 'XRP', 'ZEC']));
+  });
+
+  it('have XRP both ways, and the coins of Stellar only to receive: a deposit there needs a memo', () => {
+    const { xrp, xlm } = SWAP_OWN_COINS;
+    expect(find(nearCoins, xrp)).toMatchObject({ symbol: 'XRP', network: 'XRP Ledger', takesDeposits: true });
+    expect(find(nearCoins, xlm)).toMatchObject({ symbol: 'XLM', network: 'Stellar', takesDeposits: false });
+    const usdc = 'stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+    expect(find(nearCoins, usdc)).toMatchObject({ symbol: 'USDC', decimals: 7, takesDeposits: false });
   });
 
   it('are those of the networks that only it has too, with their tokens', () => {
@@ -220,7 +234,12 @@ describe('what Relay takes at a deposit address', () => {
     ]) {
       expect(find(relayCoins, asset), asset).toMatchObject({ takesDeposits: false });
     }
-    expect(nearCoins.filter((coin) => !coin.takesDeposits).map((coin) => coin.symbol)).toEqual(['NEAR']);
+    const received = nearCoins.filter((coin) => !coin.takesDeposits).map((coin) => `${coin.symbol} on ${coin.network}`);
+    expect(received.toSorted((a, b) => a.localeCompare(b))).toEqual([
+      'NEAR on NEAR',
+      'USDC on Stellar',
+      'XLM on Stellar',
+    ]);
   });
 
   it('is the only thing it quotes or opens a swap from', async () => {

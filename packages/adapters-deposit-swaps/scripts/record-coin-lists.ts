@@ -25,6 +25,7 @@ const NEAR_NETWORKS = new Set([
   'tron',
   'ton',
   'xrp',
+  'stellar',
   'sui',
   'aptos',
   'cardano',

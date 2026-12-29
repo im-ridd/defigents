@@ -70,11 +70,11 @@ Dal telefono e dal PC, senza fondi.
 - [ ] **Avviso sul prezzo** (online dal 2026-12-29): scegli una coin poco scambiata e un importo grande. Se si perde il 3% o più, deve comparire un avviso.
 - [ ] **Sul PC:** la pagina nuova, più larga, con costo e tempo sempre in vista. Le reti scorrono con le frecce.
 - [ ] **Sei reti nuove** (Sui, Aptos, Cardano, Zcash, Bitcoin Cash, Dash): il campo riconosce il tuo indirizzo? Se vuoi, uno scambio piccolo.
-- [ ] **Un token qualsiasi** (appena pubblicato S-4d): in *You receive* cerca "wbtc", poi "pepe". Sotto *More tokens* ogni riga ha il suo contratto, e chi
+- [ ] **Un token qualsiasi** (online dal 2026-12-29): in *You receive* cerca "wbtc", poi "pepe". Sotto *More tokens* ogni riga ha il suo contratto, e chi
       ha lo stesso nome di un altro porta un avviso.
-- [ ] **Solo scambi possibili** (appena pubblicato S-4d): cambia più volte cosa mandi e cosa ricevi. Trovi ancora una coppia senza prezzo?
-- [ ] **Ricerca** (appena pubblicato S-4d): cerca "btc". Devono restare solo le coin con BTC nel nome, e sopra solo le loro reti.
-- [ ] **NEAR e Starknet** (appena pubblicate): il campo riconosce il tuo indirizzo, se ne hai uno?
+- [ ] **Solo scambi possibili** (online dal 2026-12-29): cambia più volte cosa mandi e cosa ricevi. Trovi ancora una coppia senza prezzo?
+- [ ] **Ricerca** (online dal 2026-12-29): cerca "btc". Devono restare solo le coin con BTC nel nome, e sopra solo le loro reti.
+- [ ] **NEAR, Starknet, XRP e Stellar** (appena pubblicate): il campo riconosce il tuo indirizzo, se ne hai uno?
 - [ ] **È chiara?** Si capisce senza spiegazioni cosa mandi, cosa ricevi, quanto costa e in quanto tempo?
 
 ## 4. Bot

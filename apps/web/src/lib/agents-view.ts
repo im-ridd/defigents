@@ -41,6 +41,8 @@ const NAMED_CHAIN_LOGOS: ReadonlyMap<string, string> = new Map([
   ['cip34:1-764824073', 'cardano'],
   ['near:mainnet', 'near'],
   ['starknet:SN_MAIN', 'starknet'],
+  ['xrpl:0', 'xrp'],
+  ['stellar:pubnet', 'stellar'],
   ['sui:mainnet', 'sui'],
   ['ton:-239', 'ton'],
   ['tron:728126428', 'tron'],

@@ -1,7 +1,8 @@
 import { normalizeTonAddress } from '@defigents/core';
+import { sha256 } from '@noble/hashes/sha2';
 import { keccak_256 } from '@noble/hashes/sha3';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
-import { bech32 } from '@scure/base';
+import { base32nopad, base58xrp, bech32, utils } from '@scure/base';
 
 /** How the addresses of the networks without a package of their own are written (docs/piani/fase-swap-4.md). */
 
@@ -79,4 +80,40 @@ export function isStarknetAddress(address: string): boolean {
     const short = lower.replace(/^0+/u, '');
     return keccak_256(hexToBytes(short.length % 2 === 0 ? short : `0${short}`));
   });
+}
+
+const XRP_CHECKSUM = utils.checksum(4, (data) => sha256(sha256(data)));
+/** A zero that says it is an account, and its 20 bytes. */
+const XRP_BYTES = 21;
+const XRP_RESERVED_ZEROS = 16;
+/** `r…`. Not the newer `X…`, which hides a tag inside: no service says it reads it. */
+export function isXrpAddress(address: string): boolean {
+  try {
+    const bytes = XRP_CHECKSUM.decode(base58xrp.decode(address));
+    const reserved = bytes.subarray(1, 1 + XRP_RESERVED_ZEROS).every((byte) => byte === 0);
+    return bytes.length === XRP_BYTES && bytes[0] === 0 && !reserved;
+  } catch {
+    return false;
+  }
+}
+
+const STELLAR_ACCOUNT = /^G[A-Z2-7]{55}$/u;
+const CRC_POLYNOMIAL = 0x1021;
+
+/** CRC16, as XModem counts it. */
+function crc16(bytes: Uint8Array): number {
+  let crc = 0;
+  for (const byte of bytes) {
+    crc ^= byte << 8;
+    for (let bit = 0; bit < 8; bit += 1) crc = ((crc << 1) ^ (crc & 0x8000 ? CRC_POLYNOMIAL : 0)) & 0xffff;
+  }
+  return crc;
+}
+
+/** `G…`, whose last two bytes check the others. Not `M…`, an account with a memo inside, nor the contracts. */
+export function isStellarAddress(address: string): boolean {
+  if (!STELLAR_ACCOUNT.test(address)) return false;
+  const bytes = base32nopad.decode(address);
+  const [low = 0, high = 0] = bytes.subarray(-2);
+  return crc16(bytes.subarray(0, -2)) === ((high << 8) | low);
 }

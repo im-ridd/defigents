@@ -89,6 +89,17 @@ export interface CoinListOptions {
  * deposit: plain NEAR sent there may not be seen, so it can only be received.
  */
 const WRAPPED_NEAR = 'nep141:wrap.near';
+/** What is sent here needs a memo too, and is lost without: these coins can only be received (ADR 0056, section 4). */
+const MEMO_NETWORK = 'stellar';
+
+type Told = z.infer<typeof Tokens>[number];
+const isTaken = ({ assetId, blockchain }: Told): boolean => assetId !== WRAPPED_NEAR && blockchain !== MEMO_NETWORK;
+
+function contractOf({ assetId, blockchain, symbol, contractAddress }: Told): string | null {
+  if (assetId === WRAPPED_NEAR || !contractAddress) return null;
+  // A token of Stellar is its name and who issues it, who may issue others.
+  return blockchain === MEMO_NETWORK ? `${symbol}-${contractAddress}` : contractAddress;
+}
 
 export class NearIntentsCoins implements SwapCoinLister {
   readonly id: string;
@@ -109,13 +120,20 @@ export class NearIntentsCoins implements SwapCoinLister {
       await this.#http.json({ url: `${NEAR_INTENTS_API}/v0/tokens` }),
       'coins',
     );
-    const entries = tokens.map(({ assetId: name, blockchain, symbol, decimals, contractAddress }): Entry => {
+    const entries = tokens.map((token): Entry => {
+      const { assetId: name, blockchain, symbol, decimals } = token;
       const chain = nearIntentsNetwork(blockchain);
-      const network = chain && networkName(chain);
-      const told = { chain, network, decimals, name, logoUrl: null, verified: true };
-      if (name === WRAPPED_NEAR) return { ...told, contract: null, symbol: 'NEAR', takesDeposits: false };
-      // Of the others it takes at a deposit address all that it lists.
-      return { ...told, contract: contractAddress ?? null, symbol, takesDeposits: true };
+      return {
+        chain,
+        network: chain && networkName(chain),
+        contract: contractOf(token),
+        symbol: name === WRAPPED_NEAR ? 'NEAR' : symbol,
+        decimals,
+        name,
+        logoUrl: null,
+        takesDeposits: isTaken(token),
+        verified: true,
+      };
     });
     const coins = coinsOf(service, entries);
     if (this.#quoterOf === undefined) return coins;

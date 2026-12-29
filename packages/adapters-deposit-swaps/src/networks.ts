@@ -18,7 +18,7 @@ import type { RelayName } from './relay.ts';
 
 const chainOf = (asset: AssetId): ChainId => parseAssetId(asset).chainId;
 const { btc, ltc, sol, usdtTron } = DEPOSIT_SWAP_COINS;
-const { doge, bch, dash, zec, ton, sui, apt, ada, near, strk } = SWAP_OWN_COINS;
+const { doge, bch, dash, zec, ton, sui, apt, ada, near, strk, xrp, xlm } = SWAP_OWN_COINS;
 const [BITCOIN, LITECOIN, SOLANA, TRON] = [btc.asset, ltc.asset, sol.asset, usdtTron.asset].map(chainOf) as [
   ChainId,
   ChainId,
@@ -52,6 +52,8 @@ const OTHERS: ReadonlyMap<ChainId, OtherNetwork> = new Map<ChainId, OtherNetwork
   [chainOf(ada), { name: 'Cardano', coin: ada, logo: `${LOGOS}/975/large/cardano.png` }],
   [chainOf(near), { name: 'NEAR', coin: near, tokens: 'nep141', logo: `${LOGOS}/10365/large/near.jpg` }],
   [chainOf(strk), { name: 'Starknet', coin: strk, tokens: 'erc20', logo: `${LOGOS}/26433/large/starknet.png` }],
+  [chainOf(xrp), { name: 'XRP Ledger', coin: xrp, logo: `${LOGOS}/44/large/xrp-symbol-white-128.png` }],
+  [chainOf(xlm), { name: 'Stellar', coin: xlm, tokens: 'asset', logo: `${LOGOS}/100/large/fmpFRHHQ_400x400.jpg` }],
 ]);
 
 /** EVM networks whose own coin has a SLIP-44 number of its own; the others take Ethereum's, whose addresses they use. */
@@ -147,6 +149,8 @@ const NEAR_INTENTS_NETWORKS: ReadonlyMap<string, ChainId> = new Map([
   ['cardano', chainOf(ada)],
   ['near', chainOf(near)],
   ['starknet', chainOf(strk)],
+  ['xrp', chainOf(xrp)],
+  ['stellar', chainOf(xlm)],
 ]);
 export const nearIntentsNetwork = (name: string): ChainId | undefined => NEAR_INTENTS_NETWORKS.get(name);
 

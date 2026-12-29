@@ -26,7 +26,9 @@ import {
   isMoveAddress,
   isNearAddress,
   isStarknetAddress,
+  isStellarAddress,
   isTonAddress,
+  isXrpAddress,
 } from './address-formats.ts';
 
 const chainOf = (asset: AssetId): ChainId => parseAssetId(asset).chainId;
@@ -47,6 +49,8 @@ const CHECKS: ReadonlyMap<ChainId, (address: string) => boolean> = new Map([
   [chainOf(SWAP_OWN_COINS.ada), isCardanoAddress],
   [chainOf(SWAP_OWN_COINS.near), isNearAddress],
   [chainOf(SWAP_OWN_COINS.strk), isStarknetAddress],
+  [chainOf(SWAP_OWN_COINS.xrp), isXrpAddress],
+  [chainOf(SWAP_OWN_COINS.xlm), isStellarAddress],
 ]);
 
 const ZERO_ADDRESS = `0x${'0'.repeat(40)}`;

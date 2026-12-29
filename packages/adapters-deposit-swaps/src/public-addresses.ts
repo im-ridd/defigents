@@ -50,6 +50,10 @@ const ADDRESSES_BY_NETWORK: readonly (readonly [prefix: string, address: string]
   // The account all the others of NEAR come from, and the contract of Ekubo, an exchange on Starknet.
   [on(SWAP_OWN_COINS.near), 'near'],
   [on(SWAP_OWN_COINS.strk), '0x00000005dd3d2f4429af886cd1a3b08289dbcea99a294197e9eb43b0e0325b4b'],
+  // An account of XRP that nobody can open, and one of the foundation of Stellar, from its own stellar.toml: a token
+  // goes only to who asked for it, as it did for USDC, and the accounts of exchanges are refused.
+  [on(SWAP_OWN_COINS.xrp), 'rrrrrrrrrrrrrrrrrrrrBZbvji'],
+  [on(SWAP_OWN_COINS.xlm), 'GATL3ETTZ3XDGFXX2ELPIKCZL7S5D2HY3VK4T7LRPD6DW5JOLAEZSZBA'],
   // The accounts of the networks themselves.
   [on(SWAP_OWN_COINS.sui), `0x${'2'.padStart(64, '0')}`],
   [on(SWAP_OWN_COINS.apt), `0x${'1'.padStart(64, '0')}`],

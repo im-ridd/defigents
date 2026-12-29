@@ -1,6 +1,6 @@
 # Swap S-4, tutte le coin e una pagina più semplice — piano breve
 
-- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a in produzione dallo stesso giorno (14:37 UTC). S-4b in produzione dal 2026-12-29 (16:03 UTC): primo giro 274 coin su 54 reti, perché Relay aveva appena chiuso i depositi su Boba. S-4c, primo gruppo, e la pagina per il computer in produzione dal 2026-12-29 (19:18 UTC): 295 coin su 61 reti. S-4d fatto, da pubblicare.
+- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a in produzione dallo stesso giorno (14:37 UTC). S-4b in produzione dal 2026-12-29 (16:03 UTC): primo giro 274 coin su 54 reti, perché Relay aveva appena chiuso i depositi su Boba. S-4c, primo gruppo, e la pagina per il computer in produzione dal 2026-12-29 (19:18 UTC): 295 coin su 61 reti. S-4d in produzione dal 2026-12-29 (21:15 UTC): 377 coin su 61 reti, 218 si possono mandare.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [piano S-3](fase-swap-3.md).
 - **Obiettivo:** tutte le reti e le coin che NEAR Intents e Relay sanno scambiare, con i loghi, e una pagina che si usa senza spiegazioni.
 
@@ -50,6 +50,13 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
   - **Su Starknet il servizio dà un prezzo a qualunque indirizzo,** anche a zero o a quello di un wallet Ethereum. Lo controlla quindi la nostra API:
     64 caratteri interi, e maiuscole giuste quando ci sono.
   - Su NEAR valgono i nomi che finiscono in `.near` o `.tg` e gli account di 64 caratteri.
+- **Terzo gruppo, XRP e Stellar.** Fatto il 2026-12-29, da pubblicare. Le scambia solo NEAR Intents.
+  - **XRP nei due versi, senza codici:** provato aprendo un indirizzo vero, mai usato, il servizio ne fa uno diverso per ogni scambio. Mandare 100 $ di
+    XRP costa circa il 3%, perché una parte è fissa: conviene con importi più grandi.
+  - **Stellar solo in ricezione** (XLM e USDC). Per mandare, il servizio chiede anche un *memo*: chi lo dimentica può perdere tutto. Si aggiunge
+    solo se serve davvero, con un campo in più nel database e nella pagina.
+  - Per ricevere USDC su Stellar il wallet deve averlo già aggiunto: altrimenti il servizio rifiuta prima di aprire lo scambio.
+  - Verso un exchange non si può: chiede un *tag* o un *memo*, che uno scambio non sa mandare. La pagina lo scrive sotto il campo.
 
 ### Pagina sul computer (chiesta dall'utente il 2026-12-29)
 - Da 1024 px in su: *You send* e *You receive* affiancati; sotto, gli indirizzi a sinistra e tempo, cambio, minimo e costo sempre in vista a destra, con
@@ -57,7 +64,7 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
 - Le reti stanno in una sola riga che scorre: con il dito sul telefono, con le frecce sul computer.
 
 ### S-4d — I token più usati, e cercare tutti gli altri
-Chiesto dall'utente il 2026-12-29, che non trovava WBTC su Arbitrum. Fatto lo stesso giorno, da pubblicare.
+Chiesto dall'utente il 2026-12-29, che non trovava WBTC su Arbitrum. In produzione dallo stesso giorno (21:15 UTC).
 - **Prima una correzione:** a un indirizzo di deposito Relay accetta solo poche coin per rete (7 su Arbitrum). La pagina ne faceva mandare circa 55 in
   più, per esempio POL su Polygon, che possono andare perse. Ora si possono solo ricevere. Nessuno scambio ne ha usata una.
 - **Solo scambi possibili** (chiesto dall'utente, che da TON ad ASTER non trovava una strada): in *You receive* ci sono solo le coin che un servizio

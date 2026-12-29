@@ -99,6 +99,8 @@ describe('which address can receive a coin', () => {
     ['Zcash', SWAP_OWN_COINS.zec, ['t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs']],
     ['NEAR', SWAP_OWN_COINS.near, ['alice.near', 'my-wallet_1.app.tg', '7d'.repeat(32)]],
     ['Starknet', SWAP_OWN_COINS.strk, [STARKNET, STARKNET.toLowerCase()]],
+    ['XRP', SWAP_OWN_COINS.xrp, ['rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh', 'rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe']],
+    ['Stellar', SWAP_OWN_COINS.xlm, ['GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7']],
   ])('knows the addresses of %s, and refuses all the others', (_name, asset, own) => {
     for (const address of own) expect(takes(asset, address), address).toBe(true);
     for (const address of [BITCOIN, LITECOIN, EVM, SOLANA, TRON]) expect(takes(asset, address), address).toBe(false);
@@ -136,5 +138,20 @@ describe('which address can receive a coin', () => {
     for (const address of [...bad, MOVE, `0x${EVM.slice(2).padStart(64, '0')}`]) {
       expect(takes(SWAP_OWN_COINS.strk, address), address).toBe(false);
     }
+  });
+
+  it('refuses for XRP a typo, an account of nobody and one with a tag inside', () => {
+    const bad = ['rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTi', 'rrrrrrrrrrrrrrrrrrrrBZbvji', 'rrrrrrrrrrrrrrrrrrrrrhoLvTp'];
+    for (const address of [...bad, 'X7AcgcsBL6XDcUb289X4mJ8djcdyKaB5hJDWMArnXr61cqZ']) {
+      expect(takes(SWAP_OWN_COINS.xrp, address), address).toBe(false);
+    }
+  });
+
+  it('refuses on Stellar a typo, and an account with a memo inside', () => {
+    const bad = [
+      'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN6',
+      'MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAAAACJUQ',
+    ];
+    for (const address of bad) expect(takes(SWAP_OWN_COINS.xlm, address), address).toBe(false);
   });
 });

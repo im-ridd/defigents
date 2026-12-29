@@ -52,6 +52,9 @@ L'app lo dice prima di mostrare l'indirizzo.
 È dell'utente, sulla rete da cui parte, scelto prima di vedere l'indirizzo di deposito. Le reti che chiedono un memo (XRP, TON, Stellar)
 restano fuori dalla prima versione: un memo dimenticato è la causa più facile di fondi persi.
 
+*Aggiornamento del 2026-12-29:* TON (S-4b) e XRP (S-4c) ci sono, perché i servizi danno un indirizzo diverso a ogni scambio e nessun memo. Stellar
+si può solo ricevere: per mandare serve ancora il memo.
+
 ### 5. L'indirizzo mostrato è il punto più delicato
 Chi riuscisse a cambiarlo ruberebbe il deposito. Quindi:
 - si controlla che sia valido per la rete giusta e si salva insieme alla risposta del servizio, firma compresa quando c'è (NEAR Intents);

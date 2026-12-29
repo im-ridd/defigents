@@ -173,6 +173,7 @@ const FIRST: readonly string[] = [
   'eip155:137/slip44:966',
   'eip155:10/slip44:60',
   'eip155:43114/slip44:9000',
+  SWAP_OWN_COINS.xrp,
   SWAP_OWN_COINS.ton,
   SWAP_OWN_COINS.ada,
   SWAP_OWN_COINS.sui,
@@ -182,6 +183,7 @@ const FIRST: readonly string[] = [
   SWAP_OWN_COINS.dash,
   SWAP_OWN_COINS.near,
   SWAP_OWN_COINS.strk,
+  SWAP_OWN_COINS.xlm,
 ];
 const PLACE: ReadonlyMap<string, number> = new Map(FIRST.map((asset, index) => [asset, index]));
 const placeOf = ({ asset }: DepositSwapCoin): number => PLACE.get(asset) ?? FIRST.length;

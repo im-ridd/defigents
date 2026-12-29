@@ -259,11 +259,18 @@ const ADDRESS_HINTS: ReadonlyMap<string, string> = new Map([
   ['aptos:1', 'Sui addresses look the same: check that this one is of an Aptos wallet.'],
 ]);
 
+/** Where exchanges tell their clients apart by more than an address, which a swap cannot send. */
+const TAGGED: ReadonlyMap<string, string> = new Map([
+  ['ton:-239', 'A wallet of yours: an exchange also asks for a memo, which a swap cannot send.'],
+  ['xrpl:0', 'A wallet of yours: an exchange also asks for a tag, which a swap cannot send.'],
+  [
+    'stellar:pubnet',
+    'A wallet of yours: an exchange also asks for a memo, which a swap cannot send. To receive USDC, add it to the wallet first.',
+  ],
+]);
+
 /** What to know before receiving a coin on a network. */
-export const receiveHint = (chain: string): string | undefined =>
-  chain.startsWith('ton:')
-    ? 'A wallet of yours: an exchange also asks for a memo, which a swap cannot send.'
-    : ADDRESS_HINTS.get(chain);
+export const receiveHint = (chain: string): string | undefined => TAGGED.get(chain) ?? ADDRESS_HINTS.get(chain);
 
 /** What a refund address is for, and what to know of its network. */
 export function refundHint({ chain, symbol }: Pick<DepositSwapCoinView, 'chain' | 'symbol'>): string {

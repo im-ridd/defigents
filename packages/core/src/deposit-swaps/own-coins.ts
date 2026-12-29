@@ -19,4 +19,6 @@ export const SWAP_OWN_COINS = {
   ada: own('cip34', '1-764824073', 1815),
   near: own('near', 'mainnet', 397),
   strk: own('starknet', 'SN_MAIN', 9004),
+  xrp: own('xrpl', '0', 144),
+  xlm: own('stellar', 'pubnet', 148),
 } as const satisfies Record<string, AssetId>;
