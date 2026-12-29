@@ -8,8 +8,8 @@ import {
   swapProvidersResponse,
   type CreateInviteResponse,
 } from '@defigents/api-contract';
-import { DEPOSIT_SWAP_COINS } from '@defigents/core';
-import { schema, withTenant } from '@defigents/db';
+import { DEPOSIT_SWAP_COINS, type AssetId, type SwapCoin } from '@defigents/core';
+import { schema, saveSwapCoins, withTenant } from '@defigents/db';
 import type {
   OpenDepositSwapData,
   OpenDepositSwapResult,
@@ -82,6 +82,31 @@ describe('the Swap page (ADR 0056)', () => {
     expect(coins).toHaveLength(9);
     expect(coins.map((c) => c.symbol)).not.toContain('XMR');
     expect(coins[0]).toMatchObject({ symbol: 'BTC', network: 'Bitcoin', decimals: 8 });
+  });
+
+  it('offers the coins of the lists too, and keeps the ones taken away only to show old swaps', async () => {
+    const doge: SwapCoin = {
+      asset: 'eip155:8453/erc20:0x00000000000000000000000000000000000d09e0' as AssetId,
+      symbol: 'DOGE',
+      decimals: 8,
+      network: 'Base',
+      logoUrl: 'https://example.org/doge.png',
+      names: { 'near-intents': 'doge' },
+      offeredBy: ['near-intents'],
+    };
+    const seen = async () => {
+      const { coins } = depositSwapCoinsResponse.parse((await alice.client.get(COINS)).body);
+      return coins.find((c) => c.asset === doge.asset);
+    };
+    const swap = { ...BODY, buy: doge.asset };
+    asker.answer = ANSWER;
+    await saveSwapCoins(t.database.db, [doge]);
+    expect(await seen()).toMatchObject({ symbol: 'DOGE', logoUrl: 'https://example.org/doge.png', offered: true });
+    expect((await alice.client.post(QUOTE, swap)).status).toBe(200);
+    await saveSwapCoins(t.database.db, [{ ...doge, offeredBy: [] }]);
+    expect(await seen()).toMatchObject({ symbol: 'DOGE', offered: false });
+    expect((await alice.client.post(QUOTE, swap)).status).toBe(422);
+    asker.asked.length = 0;
   });
 
   it('shows what arrives, what it costs and what we would keep', async () => {

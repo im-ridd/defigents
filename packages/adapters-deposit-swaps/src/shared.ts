@@ -1,11 +1,12 @@
 import {
-  DEPOSIT_SWAP_COINS,
+  decimal,
   depositSwapCoin,
   DepositSwapRefusedError,
   MAX_SWAP_KEEP_BPS,
   type AssetId,
   type DecimalString,
   type DepositSwapCoin,
+  type DepositSwapQuote,
   type DepositSwapRefusal,
   type DepositSwapRequest,
 } from '@defigents/core';
@@ -21,6 +22,7 @@ const BPS = 10_000n;
 /** Long runs of letters and digits: addresses, hashes, tokens. They never belong in a log. */
 const LONG_WORD = /[0-9a-zA-Z]{20,}/gu;
 const MAX_REASON = 160;
+const PLAIN_NUMBER = /^\d+(?:\.\d+)?$/u;
 
 /** What is swapped, whoever asks. */
 type Swap = Pick<DepositSwapRequest, 'sell' | 'buy' | 'amount'>;
@@ -44,19 +46,28 @@ const SEND_WINDOW_MS = 60 * 60 * 1000;
 /** Then the deposit must confirm before the service gives up and refunds: hours, where a block may take one. */
 const CONFIRM_WINDOW_MS = 30 * 60 * 1000;
 const SLOW_CONFIRM_WINDOW_MS = 3 * 60 * 60 * 1000;
-const SLOW_COINS: ReadonlySet<AssetId> = new Set([DEPOSIT_SWAP_COINS.btc.asset, DEPOSIT_SWAP_COINS.ltc.asset]);
+/** Bitcoin and the networks made after it. */
+const isSlow = (asset: AssetId): boolean => asset.startsWith('bip122:');
 
 /** Until when an address opened at `now` may be shown, and the deadline to ask the service for. */
 export function openingWindow(sell: AssetId, now: number): { depositBefore: number; deadline: number } {
   const depositBefore = now + SEND_WINDOW_MS;
   return {
     depositBefore,
-    deadline: depositBefore + (SLOW_COINS.has(sell) ? SLOW_CONFIRM_WINDOW_MS : CONFIRM_WINDOW_MS),
+    deadline: depositBefore + (isSlow(sell) ? SLOW_CONFIRM_WINDOW_MS : CONFIRM_WINDOW_MS),
   };
 }
 
+/** What a service calls a coin of its list; undefined when it does not have it. */
+export type SwapCoinNames = (asset: AssetId) => string | undefined;
+type Names<T> = Pick<ReadonlyMap<AssetId, T>, 'get'>;
+
+/** Whether the service has both coins, and they are two. */
+export const hasPair = (names: Names<unknown>, sell: AssetId, buy: AssetId): boolean =>
+  sell !== buy && names.get(sell) !== undefined && names.get(buy) !== undefined;
+
 /** The names a service gives the two coins; a pair it does not serve is refused. */
-export function pairNames<T>(names: ReadonlyMap<AssetId, T>, request: Pick<Swap, 'sell' | 'buy'>): { sell: T; buy: T } {
+export function pairNames<T>(names: Names<T>, request: Pick<Swap, 'sell' | 'buy'>): { sell: T; buy: T } {
   const sell = names.get(request.sell);
   const buy = names.get(request.buy);
   if (sell === undefined || buy === undefined) {
@@ -122,6 +133,15 @@ export function refused(service: string, reason: DepositSwapRefusal, words: stri
 /** The first rule whose pattern fits the service's words: the only way some services tell refusals apart. */
 export function reasonOf(words: string, rules: readonly (readonly [RegExp, DepositSwapRefusal])[]): DepositSwapRefusal {
   return rules.find(([pattern]) => pattern.test(words))?.[1] ?? 'rejected';
+}
+
+/** What the service says the amounts are worth; undefined when it does not know both. */
+export function worthOf(
+  sent: string | null | undefined,
+  received: string | null | undefined,
+): DepositSwapQuote['worth'] {
+  const [a, b] = [sent, received].map((text) => (text && PLAIN_NUMBER.test(text) ? decimal(text) : undefined));
+  return a === undefined || b === undefined ? undefined : { sent: a, received: b };
 }
 
 /** The service's answer read with its schema: anything else is an invalid response, never a refusal. */

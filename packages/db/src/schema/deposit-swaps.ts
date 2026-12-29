@@ -6,8 +6,10 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
+  smallint,
   text,
   timestamp,
   unique,
@@ -129,5 +131,35 @@ export const swapProviderChoices = pgTable(
   (t) => [
     check('swap_provider_choices_provider', sql`${t.provider} ~ '^[a-z0-9-]{1,64}$'`),
     index('swap_provider_choices_newest_idx').on(t.provider, t.id.desc()),
+  ],
+);
+
+/**
+ * Every coin the services swap (docs/piani/fase-swap-4.md), read from their lists once a day. Global. A coin no
+ * service lists any more stays, offered by none: a swap already made still shows it.
+ */
+export const swapCoins = pgTable(
+  'swap_coins',
+  {
+    /** CAIP-19. */
+    asset: text('asset').primaryKey(),
+    symbol: text('symbol').notNull(),
+    /** Written once: amounts are shown and typed with them. */
+    decimals: smallint('decimals').notNull(),
+    network: text('network').notNull(),
+    logoUrl: text('logo_url'),
+    /** What each service calls it. */
+    names: jsonb('names').$type<Record<string, string>>().notNull(),
+    offeredBy: text('offered_by').array().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'swap_coins_values',
+      sql`length(${t.asset}) BETWEEN 3 AND 200 AND length(${t.symbol}) BETWEEN 1 AND 20
+          AND ${t.decimals} BETWEEN 0 AND 36 AND length(${t.network}) BETWEEN 1 AND 40
+          AND (${t.logoUrl} IS NULL OR (${t.logoUrl} LIKE 'https://%' AND length(${t.logoUrl}) <= 500))
+          AND jsonb_typeof(${t.names}) = 'object'`,
+    ),
   ],
 );

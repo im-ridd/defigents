@@ -69,5 +69,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0062](0062-filtro-bitcoin-calmo.md) | Filtro «Bitcoin calmo»: oscillazione di 30 giorni contro la mediana di 3 anni, letta una volta al giorno e solo per gli ingressi; due strategie a sé (`breakout-calm`, `support-resistance-calm`), solo in paper, accanto a quelle di oggi | Accettato |
 | [0063](0063-swap-con-indirizzo-nostro.md) | Swap con indirizzo di deposito nostro: firma il signer, la strada si sceglie all'apertura e di nuovo all'arrivo del deposito, gli indirizzi dei servizi restano dove convengono, fornitori sostituibili, commissione da 0 a 10% e referral; solo operatore fino al parere legale | Accettato |
 | [0064](0064-avvisi-di-trading.md) | Avvisi di trading: tre segnali con le regole della ricerca, piano scritto una volta e seguito fino alla fine allo stesso modo, preso o saltato; decide l'utente, nessun ordine | Accettato |
+| [0065](0065-elenco-delle-coin-di-swap.md) | Elenco delle coin di Swap letto ogni giorno dai servizi: una coin si riconosce da rete e contratto, i suoi decimali non cambiano mai, una coin tolta resta per gli scambi già fatti; solo reti di cui si controlla l'indirizzo | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

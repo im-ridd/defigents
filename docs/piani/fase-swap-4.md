@@ -1,6 +1,6 @@
 # Swap S-4, tutte le coin e una pagina più semplice — piano breve
 
-- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a in produzione dallo stesso giorno (14:37 UTC). Prossimo: S-4b.
+- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a in produzione dallo stesso giorno (14:37 UTC). S-4b scritto, da pubblicare.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [piano S-3](fase-swap-3.md).
 - **Obiettivo:** tutte le reti e le coin che NEAR Intents e Relay sanno scambiare, con i loghi, e una pagina che si usa senza spiegazioni.
 
@@ -8,7 +8,7 @@
 | | Coin | Reti |
 | --- | --- | --- |
 | Oggi nell'app | 9 | 6 |
-| Reti con indirizzi che sappiamo già controllare, più TON | circa 280 | 57 |
+| Reti con indirizzi che sappiamo già controllare, più TON (S-4b) | 276 | 55 |
 | Altre reti (Sui, Aptos, XRP, Cardano, Stellar, Zcash…) | circa 80 | 19 |
 
 Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Relay. Relay scambia anche molti altri token, che si trovano solo cercandoli.
@@ -27,7 +27,11 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
 - Il worker legge gli elenchi una volta al giorno: una coin nuova compare da sola, una tolta sparisce. Se un elenco non risponde resta l'ultimo buono.
 - Si comincia dalle reti di cui sappiamo controllare gli indirizzi, più TON. Un indirizzo che non sappiamo controllare non si accetta.
 - La stessa coin su due servizi si riconosce dal contratto, mai dal nome: due token diversi possono chiamarsi uguale.
-- Loghi di coin e reti dai servizi e da CoinGecko, serviti da noi.
+- Loghi: quelli delle reti serviti da noi, quelli delle coin dagli indirizzi che danno i servizi, come nel resto dell'app. Dove mancano, le iniziali.
+- **Prezzi:** Kraken per le coin più scambiate, poi le fonti dell'app, poi il valore in dollari che dichiara il servizio stesso. Se uno scambio perde
+  il 3% o più, o se il prezzo non si conosce, la pagina avvisa.
+- **TON:** solo verso un wallet proprio, perché gli exchange chiedono anche un memo. La pagina lo scrive.
+- Decisioni in [ADR 0065](../adr/0065-elenco-delle-coin-di-swap.md).
 - Il confronto nel Lab resta sulle coin di oggi, per non moltiplicare le richieste.
 
 ### S-4c — Le altre reti

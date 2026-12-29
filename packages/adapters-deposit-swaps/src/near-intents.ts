@@ -13,12 +13,15 @@ import { z } from 'zod';
 import {
   checkAmounts,
   checkRequest,
+  hasPair,
   openingWindow,
   pairNames,
   QUOTE_LIFETIME_MS,
   readAnswer,
   reasonOf,
   refused,
+  worthOf,
+  type SwapCoinNames,
 } from './shared.ts';
 
 /** NEAR Intents' 1Click API (ADR 0056). */
@@ -39,6 +42,10 @@ export const NEAR_INTENTS_NAMES: ReadonlyMap<AssetId, string> = new Map([
   [usdcEthereum.asset, 'nep141:eth-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.omft.near'],
   [usdcSolana.asset, 'nep141:sol-5ce3bf3a31af18be40ba30f721101b4341690186.omft.near'],
 ]);
+/** Its names of the coins above and of the others in its list. */
+export const nearIntentsNames = (listed: SwapCoinNames | undefined): Pick<ReadonlyMap<AssetId, string>, 'get'> => ({
+  get: (asset) => NEAR_INTENTS_NAMES.get(asset) ?? listed?.(asset),
+});
 /** How far the price may move before it refunds instead of delivering: 1%. */
 const SLIPPAGE_BPS = 100;
 /** The most it lets an app ask for, half of which stays with it: more is a 400 (tried on 2026-12-29). */
@@ -54,6 +61,8 @@ const Quote = z.object({
   amountIn: Integer,
   amountOut: Integer,
   minAmountOut: Integer,
+  amountInUsd: z.string().nullish(),
+  amountOutUsd: z.string().nullish(),
   timeEstimate: z.number().nonnegative(),
 });
 const Answer = z.object({ quote: Quote });
@@ -79,7 +88,7 @@ const Opened = z.object({
 const REASONS = [
   [/too low|minimum swap amount/iu, 'too-small'],
   [/no liquidity|too (?:high|large)|maximum/iu, 'too-large'],
-  [/no route|failed to get quote/iu, 'no-route'],
+  [/no route|failed to get quote|pair is not available/iu, 'no-route'],
   [/blocked|sanction|compliance/iu, 'blocked'],
 ] as const;
 
@@ -90,6 +99,8 @@ export interface NearIntentsOptions {
   readonly apiKey?: string | undefined;
   /** The NEAR account that collects our fee; without one our fee cannot be asked for. */
   readonly feeRecipient?: string | undefined;
+  /** The coins of its list, besides the ones known here. */
+  readonly names?: SwapCoinNames | undefined;
   readonly clock?: Clock | undefined;
 }
 
@@ -97,6 +108,7 @@ export interface NearIntentsOptions {
 class NearIntentsApi {
   readonly id: string;
   readonly takesAppFee: boolean;
+  readonly names: ReturnType<typeof nearIntentsNames>;
   readonly clock: Clock;
   readonly #http: HttpClient;
   readonly #headers: Readonly<Record<string, string>>;
@@ -105,6 +117,7 @@ class NearIntentsApi {
   constructor(options: NearIntentsOptions) {
     this.id = options.id ?? 'near-intents';
     this.takesAppFee = options.feeRecipient !== undefined;
+    this.names = nearIntentsNames(options.names);
     this.clock = options.clock ?? systemClock;
     this.#http = options.http;
     this.#headers = options.apiKey === undefined ? {} : { 'x-api-key': options.apiKey };
@@ -129,7 +142,7 @@ class NearIntentsApi {
   /** The service's answer to a request, not read yet; a no is a `DepositSwapRefusedError`. */
   async ask(request: DepositSwapRequest, dry: boolean, deadline: number): Promise<unknown> {
     checkRequest(request);
-    const names = pairNames(NEAR_INTENTS_NAMES, request);
+    const names = pairNames(this.names, request);
     const body = await this.#http.json({
       url: `${NEAR_INTENTS_API}/v0/quote`,
       method: 'POST',
@@ -170,13 +183,11 @@ class NearIntentsApi {
       minBuy: BigInt(quote.minAmountOut),
       appFeeBps: request.appFeeBps,
       seconds: Math.round(quote.timeEstimate),
+      worth: worthOf(quote.amountInUsd, quote.amountOutUsd),
       expiresAt: new Date(now + QUOTE_LIFETIME_MS),
     };
   }
 }
-
-const serves = (sell: AssetId, buy: AssetId): boolean =>
-  sell !== buy && NEAR_INTENTS_NAMES.has(sell) && NEAR_INTENTS_NAMES.has(buy);
 
 /**
  * Quotes of NEAR Intents, always `dry`: it prices the swap without making a deposit address. Its own
@@ -194,7 +205,7 @@ export class NearIntentsQuotes implements DepositSwapQuoter {
   }
 
   supports(sell: AssetId, buy: AssetId): boolean {
-    return serves(sell, buy);
+    return hasPair(this.#api.names, sell, buy);
   }
 
   async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
@@ -215,12 +226,12 @@ export class NearIntentsSwaps implements DepositSwapOpener {
   }
 
   supports(sell: AssetId, buy: AssetId): boolean {
-    return serves(sell, buy);
+    return hasPair(this.#api.names, sell, buy);
   }
 
   async open(request: DepositSwapRequest): Promise<OpenedDepositSwap> {
     const api = this.#api;
-    const names = pairNames(NEAR_INTENTS_NAMES, request);
+    const names = pairNames(api.names, request);
     const now = api.clock.now();
     const { depositBefore, deadline } = openingWindow(request.sell, now);
     const body = await api.ask(request, false, deadline);

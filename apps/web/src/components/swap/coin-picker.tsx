@@ -5,7 +5,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 import { ChainDot } from '@/components/agents/look.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { cn } from '@/components/ui.tsx';
-import { coinsLike, networksOf } from '@/lib/deposit-swap.ts';
+import { coinsLike, firstNetworks, networksOf } from '@/lib/deposit-swap.ts';
 import { CoinMark } from './coin-box.tsx';
 
 function NetworkButton({
@@ -76,6 +76,10 @@ export function CoinPicker({
 }>): JSX.Element {
   const [search, setSearch] = useState('');
   const [chain, setChain] = useState<string | null>(null);
+  const [everyNetwork, setEveryNetwork] = useState(false);
+  const networks = networksOf(coins);
+  const searching = search.trim() !== '';
+  const shown = everyNetwork ? networks : firstNetworks(networks, chain);
   const found = coinsLike(coins, search, chain);
   return (
     <Sheet open onClose={onClose} title={title}>
@@ -88,6 +92,7 @@ export function CoinPicker({
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
+            setEveryNetwork(false);
           }}
           className="block w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
         />
@@ -100,18 +105,31 @@ export function CoinPicker({
           >
             All networks
           </NetworkButton>
-          {networksOf(coins).map((known) => (
+          {shown.map((known) => (
             <NetworkButton
               key={known.chain}
               chosen={chain === known.chain}
               onChoose={() => {
                 setChain(known.chain);
+                // Its coins are what comes next: the long list of networks would hide them.
+                setEveryNetwork(false);
               }}
             >
               <ChainDot chainId={known.chain} name={known.network} />
               {known.network}
             </NetworkButton>
           ))}
+          {searching || shown.length === networks.length ? null : (
+            <button
+              type="button"
+              onClick={() => {
+                setEveryNetwork(true);
+              }}
+              className="px-2 py-1.5 text-sm font-medium text-emerald-300 hover:text-emerald-200"
+            >
+              More ({networks.length - shown.length})
+            </button>
+          )}
         </div>
         {/* Always tall, so that the panel does not shrink while searching. */}
         <ul className="-mx-1 min-h-[65dvh] space-y-0.5">

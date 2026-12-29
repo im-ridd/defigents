@@ -1,12 +1,18 @@
 import {
+  amount as amountOf,
+  decimal,
   DepositSwapRefusedError,
+  divideDecimals,
   feeToAskBps,
+  formatUnits,
   keepsPromise,
   keptFeeBps,
   rankDepositSwapQuotes,
   type SwapOutages,
   type SwapRequestKind,
   type AssetId,
+  type DecimalString,
+  type DepositSwapCoin,
   type DepositSwapOpener,
   type DepositSwapQuote,
   type DepositSwapQuoter,
@@ -40,8 +46,9 @@ export interface DepositSwapServices {
   /** The services a swap can be opened on. */
   readonly openers: readonly DepositSwapOpener[];
   readonly prices: Pick<PriceProvider, 'getPrices'>;
-  /** Public addresses to ask for: nothing is ever sent to them. */
-  readonly addresses: ReadonlyMap<AssetId, string>;
+  /** A public address of the coin's network to ask for: nothing is ever sent to it. */
+  readonly addressFor: (asset: AssetId) => string | undefined;
+  readonly coin: (asset: AssetId) => DepositSwapCoin | undefined;
   readonly clock: Pick<Clock, 'now'>;
   /** Leaves out for a while the ones that keep failing. */
   readonly outages: SwapOutages;
@@ -124,6 +131,34 @@ async function marketPrices(services: DepositSwapServices, assets: readonly Asse
   }
 }
 
+const PRICE_DECIMALS = 18;
+
+/** Dollars of one whole coin, from what a service says some units of it are worth. */
+function priceFromWorth(
+  coin: DepositSwapCoin | undefined,
+  units: bigint,
+  worth: DecimalString | undefined,
+): string | null {
+  if (coin === undefined || worth === undefined || units <= 0n) return null;
+  const price = divideDecimals(worth, decimal(formatUnits(amountOf(units, coin.decimals))), PRICE_DECIMALS);
+  return price === undefined || price === '0' ? null : price;
+}
+
+/** The market's word first; where it has none, that of the best quote that says what the coins are worth. */
+function pricesOf(
+  services: DepositSwapServices,
+  { sell, buy }: DepositSwapRequest,
+  market: readonly Price[],
+  ranked: readonly DepositSwapQuote[],
+): Pick<QuoteDepositSwapResult, 'sellPrice' | 'buyPrice'> {
+  const told = ranked.find((quote) => quote.worth !== undefined);
+  const priceOf = (asset: AssetId): string | null => market.find((p) => p.assetId === asset)?.usd ?? null;
+  return {
+    sellPrice: priceOf(sell) ?? priceFromWorth(services.coin(sell), told?.sellAmount ?? 0n, told?.worth?.sent),
+    buyPrice: priceOf(buy) ?? priceFromWorth(services.coin(buy), told?.expectedBuy ?? 0n, told?.worth?.received),
+  };
+}
+
 export async function quoteDepositSwap(services: DepositSwapServices, data: unknown): Promise<QuoteDepositSwapResult> {
   const { keepBps, off, ...asked } = quoteDepositSwapData.parse(data);
   const [sell, buy] = [asked.sell as AssetId, asked.buy as AssetId];
@@ -131,8 +166,8 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
     sell,
     buy,
     amount: BigInt(asked.amount),
-    recipient: services.addresses.get(buy) ?? '',
-    refundTo: services.addresses.get(sell) ?? '',
+    recipient: services.addressFor(buy) ?? '',
+    refundTo: services.addressFor(sell) ?? '',
     appFeeBps: keepBps,
   };
   const [prices, answers] = await Promise.all([
@@ -146,7 +181,6 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
   );
   const opens = (provider: string): boolean =>
     services.openers.some((opener) => opener.id === provider && opener.supports(sell, buy));
-  const priceOf = (asset: AssetId): string | null => prices.find((p) => p.assetId === asset)?.usd ?? null;
   return {
     quotes: ranked.map(({ provider, expectedBuy, minBuy, seconds }) => ({
       provider,
@@ -160,8 +194,7 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
       ...answers.flatMap((a) => ('missing' in a ? [a.missing] : [])),
       ...excluded.map(({ provider }): Missing => ({ provider, reason: 'rejected' })),
     ],
-    sellPrice: priceOf(sell),
-    buyPrice: priceOf(buy),
+    ...pricesOf(services, request, prices, ranked),
   };
 }
 

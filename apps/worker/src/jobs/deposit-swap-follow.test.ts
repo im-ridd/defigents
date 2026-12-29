@@ -1,5 +1,6 @@
 import {
   DEPOSIT_SWAP_COINS,
+  depositSwapCoin,
   WAITING_DEPOSIT_SWAP,
   type DepositSwapAlert,
   type DepositSwapFollower,
@@ -42,7 +43,8 @@ function harness(swaps: Readonly<Record<string, SwapToFollow>>, progress: Deposi
     },
   };
   const followers = [{ id: 'relay', progress }];
-  return { saved, run: () => followDepositSwaps({ store, followers, clock: { now: () => NOW }, patienceMs: 20 }) };
+  const deps = { store, followers, coin: depositSwapCoin, clock: { now: () => NOW }, patienceMs: 20 };
+  return { saved, run: () => followDepositSwaps(deps) };
 }
 
 /** One look at one swap. */

@@ -56,7 +56,7 @@ export function AddressField({
   onChange,
 }: Readonly<{
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   coin: DepositSwapCoinView;
   value: string;
   /** From `useAddressCheck`. */

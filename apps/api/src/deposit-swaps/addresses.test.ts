@@ -1,4 +1,4 @@
-import { DEPOSIT_SWAP_COINS } from '@defigents/core';
+import { DEPOSIT_SWAP_COINS, type AssetId } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { canReceive } from './addresses.ts';
 
@@ -10,6 +10,14 @@ const EVM = '0x52908400098527886E0F7030069857D2E4169EE7';
 const SOLANA = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
 const TRON = 'TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G';
 
+const DOGE = 'bip122:1a91e3dace36e2be3bf030a65679fe82/slip44:3' as AssetId;
+const TON = 'ton:-239/slip44:607' as AssetId;
+/** USDT on TON, whose contract is known by another spelling. */
+const TON_USDT = 'ton:-239/jetton:0.b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe' as AssetId;
+const BASE_USDC = 'eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' as AssetId;
+const COINS = [...Object.values(DEPOSIT_SWAP_COINS), ...[DOGE, TON, TON_USDT, BASE_USDC].map((asset) => ({ asset }))];
+const takes = (asset: AssetId, address: string): boolean => canReceive(asset, address, COINS);
+
 describe('which address can receive a coin', () => {
   it.each([
     [btc, BITCOIN],
@@ -20,32 +28,52 @@ describe('which address can receive a coin', () => {
     [usdcSolana, SOLANA],
     [usdtTron, TRON],
   ])('takes an address of its own network: $symbol on $network', (coin, address) => {
-    expect(canReceive(coin.asset, address)).toBe(true);
+    expect(takes(coin.asset, address)).toBe(true);
   });
 
   it('refuses the address of another network, however similar', () => {
-    expect(canReceive(btc.asset, LITECOIN)).toBe(false);
-    expect(canReceive(ltc.asset, BITCOIN)).toBe(false);
-    expect(canReceive(sol.asset, TRON)).toBe(false);
-    expect(canReceive(usdtTron.asset, EVM)).toBe(false);
-    expect(canReceive(eth.asset, SOLANA)).toBe(false);
+    expect(takes(btc.asset, LITECOIN)).toBe(false);
+    expect(takes(ltc.asset, BITCOIN)).toBe(false);
+    expect(takes(sol.asset, TRON)).toBe(false);
+    expect(takes(usdtTron.asset, EVM)).toBe(false);
+    expect(takes(eth.asset, SOLANA)).toBe(false);
   });
 
   it('refuses a typo, and a coin whose network it cannot check', () => {
-    expect(canReceive(btc.asset, BITCOIN.replace('fNa', 'fNb'))).toBe(false);
-    expect(canReceive(eth.asset, EVM.slice(0, -1))).toBe(false);
-    expect(canReceive(xmr.asset, EVM)).toBe(false);
+    expect(takes(btc.asset, BITCOIN.replace('fNa', 'fNb'))).toBe(false);
+    expect(takes(eth.asset, EVM.slice(0, -1))).toBe(false);
+    expect(takes(xmr.asset, EVM)).toBe(false);
   });
 
   it('refuses an EVM address whose capitals do not add up, the empty one and a token contract', () => {
     const mixed = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
-    expect(canReceive(eth.asset, mixed)).toBe(true);
-    expect(canReceive(eth.asset, mixed.toLowerCase())).toBe(true);
-    expect(canReceive(eth.asset, mixed.replace('BeA', 'BEA'))).toBe(false);
-    expect(canReceive(eth.asset, mixed.replace('6053', '6054'))).toBe(false);
-    expect(canReceive(eth.asset, `0x${'0'.repeat(40)}`)).toBe(false);
-    expect(canReceive(usdcArbitrum.asset, '0xaf88d065e77c8cC2239327C5EDb3A432268e5831')).toBe(false);
-    expect(canReceive(usdcSolana.asset, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')).toBe(false);
-    expect(canReceive(usdtTron.asset, 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')).toBe(false);
+    expect(takes(eth.asset, mixed)).toBe(true);
+    expect(takes(eth.asset, mixed.toLowerCase())).toBe(true);
+    expect(takes(eth.asset, mixed.replace('BeA', 'BEA'))).toBe(false);
+    expect(takes(eth.asset, mixed.replace('6053', '6054'))).toBe(false);
+    expect(takes(eth.asset, `0x${'0'.repeat(40)}`)).toBe(false);
+    expect(takes(usdcArbitrum.asset, '0xaf88d065e77c8cC2239327C5EDb3A432268e5831')).toBe(false);
+    expect(takes(usdcSolana.asset, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')).toBe(false);
+    expect(takes(usdtTron.asset, 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')).toBe(false);
+  });
+
+  it('knows the networks of the longer list', () => {
+    expect(takes(BASE_USDC, EVM)).toBe(true);
+    expect(takes(BASE_USDC, SOLANA)).toBe(false);
+    const doge = 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L';
+    expect(takes(DOGE, doge)).toBe(true);
+    expect(takes(DOGE, BITCOIN)).toBe(false);
+    expect(takes(btc.asset, doge)).toBe(false);
+  });
+
+  it('takes a TON address as wallets show it, and no contract of a token there', () => {
+    const wallet = 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N';
+    expect(takes(TON, wallet)).toBe(true);
+    expect(takes(TON_USDT, wallet)).toBe(true);
+    expect(takes(TON, wallet.replace('2N', '2M'))).toBe(false);
+    // For the test network only.
+    expect(takes(TON, 'kQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqKYH')).toBe(false);
+    expect(takes(TON, 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs')).toBe(false);
+    expect(takes(TON, EVM)).toBe(false);
   });
 });

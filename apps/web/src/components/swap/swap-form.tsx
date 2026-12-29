@@ -10,6 +10,7 @@ import {
   flipped,
   noRouteText,
   notReady,
+  priceWarning,
   refundOf,
   shareAddress,
   withCoin,
@@ -54,7 +55,13 @@ function Outcome({
   if (!quote) return null;
   const best = bestRoute(quote.routes);
   if (!best) return <Alert tone="warning">{noRouteText(quote.missing)}</Alert>;
-  return <QuoteSummary route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />;
+  const warning = priceWarning(best.cost, buy.symbol);
+  return (
+    <>
+      <QuoteSummary route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />
+      {warning === null ? null : <Alert tone="warning">{warning}</Alert>}
+    </>
+  );
 }
 
 /** The addresses of the draft, checked; one that serves for both is checked once. */
@@ -205,7 +212,7 @@ export function SwapForm({
       {picking === null ? null : (
         <CoinPicker
           title={picking === 'sell' ? 'What do you send?' : 'What do you want to receive?'}
-          coins={coins}
+          coins={coins.filter(({ offered }) => offered)}
           chosen={draft[picking]}
           onPick={(asset) => {
             onDraft((now) => withCoin(now, picking, asset));

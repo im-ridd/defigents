@@ -1,6 +1,6 @@
 import type { DepositSwapCoinView } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { shareAddress, type SwapDraft } from '@/lib/deposit-swap.ts';
+import { receiveHint, shareAddress, type SwapDraft } from '@/lib/deposit-swap.ts';
 import { AddressField } from './address-field.tsx';
 
 /** Whether each address is good for its network; undefined while empty or not checked yet. */
@@ -50,6 +50,7 @@ export function SwapAddresses({
     <>
       <AddressField
         label={`Where to receive your ${buy.symbol}`}
+        hint={receiveHint(buy.chain)}
         coin={buy}
         value={draft.recipient}
         valid={valid.recipient}

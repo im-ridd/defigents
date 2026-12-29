@@ -153,6 +153,8 @@ export const HISTORY_JOB = {
   probeLimitOrders: 'probe-limit-orders',
   /** The hourly quotes of the swap services, for the week of their comparison (ADR 0056). */
   recordSwapQuotes: 'record-swap-quotes',
+  /** The coins of the Swap page, from the lists of the services: once a day (ADR 0065). */
+  refreshSwapCoins: 'refresh-swap-coins',
 } as const;
 
 /** The step asked after a trial's start or stop: one each, so none is dropped behind a running one. */

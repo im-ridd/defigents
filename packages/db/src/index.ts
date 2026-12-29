@@ -163,6 +163,8 @@ export {
   chooseSwapFee,
   chooseSwapProvider,
   depositSwapsDue,
+  savedSwapCoins,
+  saveSwapCoins,
   swapKeepBps,
   swapProvidersOff,
   type DepositSwapRef,

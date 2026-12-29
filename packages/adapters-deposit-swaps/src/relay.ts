@@ -14,11 +14,14 @@ import { z } from 'zod';
 import {
   checkAmounts,
   checkRequest,
+  hasPair,
   openingWindow,
   pairNames,
   QUOTE_LIFETIME_MS,
   readAnswer,
   refused,
+  worthOf,
+  type SwapCoinNames,
 } from './shared.ts';
 
 /** Relay's API (ADR 0056): 50 quotes a minute with a free key, next to none without. */
@@ -45,12 +48,25 @@ export const RELAY_NAMES: ReadonlyMap<AssetId, RelayName> = new Map([
   [usdcSolana.asset, { chain: 792_703_809, currency: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' }],
 ]);
 
+/** A name of Relay's in one text, as the lists keep it. */
+export const relayText = ({ chain, currency }: RelayName): string => `${String(chain)}:${currency}`;
+
+function readRelayText(text: string | undefined): RelayName | undefined {
+  const [, chain, currency] = /^(\d+):(.+)$/u.exec(text ?? '') ?? [];
+  return chain === undefined || currency === undefined ? undefined : { chain: Number(chain), currency };
+}
+
+/** Its names of the coins above and of the others in its list. */
+export const relayNames = (listed: SwapCoinNames | undefined): Pick<ReadonlyMap<AssetId, RelayName>, 'get'> => ({
+  get: (asset) => RELAY_NAMES.get(asset) ?? readRelayText(listed?.(asset)),
+});
+
 const Integer = z.string().regex(/^\d+$/u);
 const Refusal = z.object({ message: z.string(), errorCode: z.string() });
 const Coin = z.object({ chainId: z.number(), address: z.string() });
 const Details = z.object({
-  currencyIn: z.object({ amount: Integer }),
-  currencyOut: z.object({ amount: Integer, minimumAmount: Integer }),
+  currencyIn: z.object({ amount: Integer, amountUsd: z.string().nullish() }),
+  currencyOut: z.object({ amount: Integer, minimumAmount: Integer, amountUsd: z.string().nullish() }),
   timeEstimate: z.number().nonnegative(),
 });
 const Answer = z.object({ details: Details });
@@ -60,8 +76,8 @@ const Opened = z.object({
   /** The swap as the service understood it. */
   details: Details.extend({
     recipient: z.string(),
-    currencyIn: z.object({ amount: Integer, currency: Coin }),
-    currencyOut: z.object({ amount: Integer, minimumAmount: Integer, currency: Coin }),
+    currencyIn: Details.shape.currencyIn.extend({ currency: Coin }),
+    currencyOut: Details.shape.currencyOut.extend({ currency: Coin }),
   }),
 });
 /** How far the price may move before it refunds instead of delivering: 1%, as on NEAR Intents. */
@@ -88,6 +104,8 @@ export interface RelayOptions {
   readonly apiKey?: string | undefined;
   /** The EVM address that collects our fee, whatever the chains; without one our fee cannot be asked for. */
   readonly feeRecipient?: string | undefined;
+  /** The coins of its list, besides the ones known here. */
+  readonly names?: SwapCoinNames | undefined;
   readonly clock?: Clock | undefined;
 }
 
@@ -95,6 +113,7 @@ export interface RelayOptions {
 class RelayApi {
   readonly id: string;
   readonly takesAppFee: boolean;
+  readonly names: ReturnType<typeof relayNames>;
   readonly clock: Clock;
   readonly #http: HttpClient;
   readonly #headers: Readonly<Record<string, string>>;
@@ -103,6 +122,7 @@ class RelayApi {
   constructor(options: RelayOptions) {
     this.id = options.id ?? 'relay';
     this.takesAppFee = options.feeRecipient !== undefined;
+    this.names = relayNames(options.names);
     this.clock = options.clock ?? systemClock;
     this.#http = options.http;
     this.#headers = options.apiKey === undefined ? {} : { 'x-api-key': options.apiKey };
@@ -130,7 +150,7 @@ class RelayApi {
    */
   async ask(request: DepositSwapRequest, seconds: number, priceOnly: boolean): Promise<unknown> {
     checkRequest(request);
-    const names = pairNames(RELAY_NAMES, request);
+    const names = pairNames(this.names, request);
     const body = await this.#http.json({
       url: `${RELAY_API}/quote/v3`,
       method: 'POST',
@@ -173,12 +193,11 @@ class RelayApi {
       minBuy: BigInt(details.currencyOut.minimumAmount),
       appFeeBps: request.appFeeBps,
       seconds: Math.round(details.timeEstimate),
+      worth: worthOf(details.currencyIn.amountUsd, details.currencyOut.amountUsd),
       expiresAt: new Date(now + QUOTE_LIFETIME_MS),
     };
   }
 }
-
-const serves = (sell: AssetId, buy: AssetId): boolean => sell !== buy && RELAY_NAMES.has(sell) && RELAY_NAMES.has(buy);
 
 /** How long the address of a request stays good, in seconds. */
 const lifetime = (deadline: number, now: number): number => Math.ceil((deadline - now) / 1000);
@@ -196,7 +215,7 @@ export class RelayQuotes implements DepositSwapQuoter {
   }
 
   supports(sell: AssetId, buy: AssetId): boolean {
-    return serves(sell, buy);
+    return hasPair(this.#api.names, sell, buy);
   }
 
   async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
@@ -218,12 +237,12 @@ export class RelaySwaps implements DepositSwapOpener {
   }
 
   supports(sell: AssetId, buy: AssetId): boolean {
-    return serves(sell, buy);
+    return hasPair(this.#api.names, sell, buy);
   }
 
   async open(request: DepositSwapRequest): Promise<OpenedDepositSwap> {
     const api = this.#api;
-    const names = pairNames(RELAY_NAMES, request);
+    const names = pairNames(api.names, request);
     const now = api.clock.now();
     const { depositBefore, deadline } = openingWindow(request.sell, now);
     const body = await api.ask(request, lifetime(deadline, now), false);

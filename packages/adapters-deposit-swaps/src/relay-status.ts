@@ -8,8 +8,8 @@ import {
 } from '@defigents/core';
 import { ProviderError, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { isRelayCoin, RELAY_API, RELAY_NAMES, sameText } from './relay.ts';
-import { positive, readAnswer } from './shared.ts';
+import { isRelayCoin, RELAY_API, relayNames, sameText } from './relay.ts';
+import { positive, readAnswer, type SwapCoinNames } from './shared.ts';
 
 const Transactions = z.array(z.object({ txHash: z.string().min(1).max(200) })).nullish();
 const Money = z.object({
@@ -96,6 +96,8 @@ export interface RelayStatusOptions {
   readonly id?: string;
   readonly http: HttpClient;
   readonly apiKey: string;
+  /** The coins of its list, besides the ones known here. */
+  readonly names?: SwapCoinNames | undefined;
 }
 
 /** Where a swap of Relay stands. An address without a deposit has no attempt at all. */
@@ -103,11 +105,13 @@ export class RelayStatus implements DepositSwapFollower {
   readonly id: string;
   readonly #http: HttpClient;
   readonly #apiKey: string;
+  readonly #names: ReturnType<typeof relayNames>;
 
   constructor(options: RelayStatusOptions) {
     this.id = options.id ?? 'relay';
     this.#http = options.http;
     this.#apiKey = options.apiKey;
+    this.#names = relayNames(options.names);
   }
 
   async progress(swap: FollowedDepositSwap): Promise<DepositSwapProgress> {
@@ -125,7 +129,7 @@ export class RelayStatus implements DepositSwapFollower {
     const { requests } = readAnswer(service, Answer, body, 'swap status');
     const attempt = firstDeposit(requests, swap.depositAddress);
     if (attempt === undefined) return WAITING_DEPOSIT_SWAP;
-    const [sell, buy] = [RELAY_NAMES.get(swap.sell), RELAY_NAMES.get(swap.buy)];
+    const [sell, buy] = [this.#names.get(swap.sell), this.#names.get(swap.buy)];
     if (sell === undefined || buy === undefined) {
       throw new ProviderError(service, 'invalid-response', 'a coin Relay does not have');
     }

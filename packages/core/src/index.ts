@@ -677,6 +677,19 @@ export {
   swapServiceName,
   type DepositSwapCoin,
 } from './deposit-swaps/coins.ts';
+export {
+  bySwapPopularity,
+  isOfferedSwapCoin,
+  mergeSwapCoins,
+  swapCoinCatalogue,
+  withLogos as withSwapCoinLogos,
+  type ListedSwapCoin,
+  type MergedSwapCoins,
+  type SwapCoin,
+  type SwapCoinLister,
+  type SwapCoinLogos,
+  type SwapCoinLists,
+} from './deposit-swaps/coin-list.ts';
 export { swapCostPercent, type PricedAmount } from './deposit-swaps/cost.ts';
 export {
   compareSwapWays,

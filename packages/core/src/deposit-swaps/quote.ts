@@ -1,3 +1,4 @@
+import type { DecimalString } from '../decimal.ts';
 import { DomainError } from '../errors.ts';
 import type { AssetId } from '../ids/caip.ts';
 
@@ -36,6 +37,8 @@ export interface DepositSwapQuote {
   readonly appFeeBps: number;
   /** Seconds from the deposit to the delivery, as the service estimates them. */
   readonly seconds: number | null;
+  /** What the service says the two amounts are worth, in dollars: used only where the market price is not known. */
+  readonly worth?: { readonly sent: DecimalString; readonly received: DecimalString } | undefined;
   readonly expiresAt: Date;
 }
 

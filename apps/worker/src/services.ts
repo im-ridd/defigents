@@ -197,7 +197,10 @@ import {
   NearIntentsQuotes,
   NearIntentsStatus,
   NearIntentsSwaps,
+  NearIntentsCoins,
   QUOTE_ADDRESSES,
+  quoteAddress,
+  RelayCoins,
   QUOTE_FEE_ACCOUNTS,
   RELAY_ANSWERED_STATUSES,
   RelayQuotes,
@@ -364,7 +367,10 @@ import type { BasketSources } from './jobs/basket-market.ts';
 import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
+import type { SwapCoinSources } from './jobs/swap-coins.ts';
+import { swapPrices } from './jobs/swap-prices.ts';
 import type { SwapComparison } from './jobs/swap-quotes.ts';
+import { SwapCoinBook } from './swap-coin-book.ts';
 import { log } from './log.ts';
 import { positionRouter } from './position-router.ts';
 
@@ -496,6 +502,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly swapComparison: SwapComparison | undefined;
   /** Where the swaps opened with a deposit address stand (ADR 0056). */
   readonly depositSwapFollowers: readonly DepositSwapFollower[];
+  /** The coins of the Swap page: what is known now, and the lists it comes from (ADR 0065). */
+  readonly swapCoins: SwapCoinSources & { readonly book: SwapCoinBook };
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues reached through their own program: deposits, and on some all the account's moves (Agents 8-3, 9-4). */
@@ -817,8 +825,11 @@ function swapRoutes(ctx: BuildContext): SwapRouteProvider[] {
   ];
 }
 
-/** The candidates for the real swaps with a deposit address (ADR 0056, section 6). Relay refuses without a key. */
-function depositSwapQuoters(ctx: BuildContext): DepositSwapQuoter[] {
+/**
+ * The candidates for the real swaps with a deposit address (ADR 0056, section 6), for the coins of the comparison
+ * and of `coins`. Relay refuses without a key.
+ */
+function depositSwapQuoters(ctx: BuildContext, coins?: SwapCoinBook): DepositSwapQuoter[] {
   const { clock } = ctx;
   const { nearIntents, relay } = ctx.config.keys;
   return [
@@ -826,6 +837,7 @@ function depositSwapQuoters(ctx: BuildContext): DepositSwapQuoter[] {
       http: ctx.http('near-intents', { answered: NEAR_INTENTS_ANSWERED_STATUSES }),
       apiKey: nearIntents,
       feeRecipient: QUOTE_FEE_ACCOUNTS.nearIntents,
+      names: coins?.listedBy('near-intents'),
       clock,
     }),
     ...(relay === undefined
@@ -835,6 +847,7 @@ function depositSwapQuoters(ctx: BuildContext): DepositSwapQuoter[] {
             http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }),
             apiKey: relay,
             feeRecipient: QUOTE_FEE_ACCOUNTS.relay,
+            names: coins?.listedBy('relay'),
             clock,
           }),
         ]),
@@ -862,7 +875,7 @@ function signedRouteQuoters(ctx: BuildContext): DepositSwapQuoter[] {
 }
 
 /** Where a swap can be opened. No account for our fee: opening one never asks for it (ADR 0056, section 7). */
-function depositSwapOpeners(ctx: BuildContext): DepositSwapOpener[] {
+function depositSwapOpeners(ctx: BuildContext, coins: SwapCoinBook): DepositSwapOpener[] {
   const { clock } = ctx;
   const { nearIntents, relay } = ctx.config.keys;
   return [
@@ -872,23 +885,46 @@ function depositSwapOpeners(ctx: BuildContext): DepositSwapOpener[] {
           new NearIntentsSwaps({
             http: ctx.http('near-intents', { answered: NEAR_INTENTS_ANSWERED_STATUSES }),
             apiKey: nearIntents,
+            names: coins.listedBy('near-intents'),
             clock,
           }),
         ]),
     ...(relay === undefined
       ? []
-      : [new RelaySwaps({ http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }), apiKey: relay, clock })]),
+      : [
+          new RelaySwaps({
+            http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }),
+            apiKey: relay,
+            names: coins.listedBy('relay'),
+            clock,
+          }),
+        ]),
   ];
 }
 
 /** Who tells where an opened swap stands: the services a swap can be opened on. */
-function depositSwapFollowers(ctx: BuildContext): DepositSwapFollower[] {
+function depositSwapFollowers(ctx: BuildContext, coins: SwapCoinBook): DepositSwapFollower[] {
   const { nearIntents, relay } = ctx.config.keys;
   // Its answered statuses are left out: a refusal here is an outage, never a swap that is not there.
   return [
-    new NearIntentsStatus({ http: ctx.http('near-intents-status'), apiKey: nearIntents }),
-    ...(relay === undefined ? [] : [new RelayStatus({ http: ctx.http('relay-status'), apiKey: relay })]),
+    new NearIntentsStatus({
+      http: ctx.http('near-intents-status'),
+      apiKey: nearIntents,
+      names: coins.knownTo('near-intents'),
+    }),
+    ...(relay === undefined
+      ? []
+      : [new RelayStatus({ http: ctx.http('relay-status'), apiKey: relay, names: coins.knownTo('relay') })]),
   ];
+}
+
+/** The public lists of the coins they swap: no key. Relay's is some MB. */
+function swapCoinSources(ctx: BuildContext): SwapCoinSources {
+  const relay = new RelayCoins({ http: ctx.http('relay-coins', { timeoutMs: 30_000 }) });
+  const nearIntents = new NearIntentsCoins({ http: ctx.http('near-intents-coins', { timeoutMs: 30_000 }) });
+  // Relay needs a key for every quote: without it, none of its coins could be swapped.
+  const listers = ctx.config.keys.relay === undefined ? [nearIntents] : [nearIntents, relay];
+  return { listers, logos: relay };
 }
 
 const krakenPrices = (ctx: BuildContext): KrakenPrices =>
@@ -1721,6 +1757,8 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
   router.prices = priceRouter(prices, clock);
   const freePrices = prices.filter((p) => p.id !== 'coingecko');
   const trackedPrices = priceRouter(freePrices, clock);
+  const livePrices = priceRouter(freePrices, clock, LIVE_PRICE_TTL_MS);
+  const swapCoins = new SwapCoinBook();
   const {
     market: hyperliquidMarket,
     history: hyperliquidHistory,
@@ -1787,16 +1825,17 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     prices: router.prices,
     trackedPrices,
     liveHoldings: liveHoldingsReaders(ctx),
-    livePrices: priceRouter(freePrices, clock, LIVE_PRICE_TTL_MS),
+    livePrices,
     lookups: {
       names: nameResolvers(ctx),
       directories: families.flatMap((f) => f.directories ?? []),
       perpAccounts: hyperliquid.perpAccounts,
       depositSwaps: {
-        quoters: [...depositSwapQuoters(ctx), ...signedRouteQuoters(ctx)],
-        openers: depositSwapOpeners(ctx),
-        prices: krakenPrices(ctx),
-        addresses: QUOTE_ADDRESSES,
+        quoters: [...depositSwapQuoters(ctx, swapCoins), ...signedRouteQuoters(ctx)],
+        openers: depositSwapOpeners(ctx, swapCoins),
+        prices: swapPrices(krakenPrices(ctx), livePrices),
+        addressFor: quoteAddress,
+        coin: (asset) => swapCoins.coin(asset),
         clock,
         outages: new SwapOutages(() => clock.now()),
       },
@@ -1805,7 +1844,8 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     calls: transfers,
     swapRoutes: swapRoutes(ctx),
     swapComparison: swapComparison(ctx),
-    depositSwapFollowers: depositSwapFollowers(ctx),
+    depositSwapFollowers: depositSwapFollowers(ctx, swapCoins),
+    swapCoins: { book: swapCoins, ...swapCoinSources(ctx) },
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],

@@ -1233,6 +1233,20 @@
       "when": 1798550979587,
       "tag": "0175_trade_idea_choices_security",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1798556872213,
+      "tag": "0176_swap_coins",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1798556875678,
+      "tag": "0177_swap_coins_security",
+      "breakpoints": true
     }
   ]
 }

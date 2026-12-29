@@ -1,7 +1,7 @@
-import { DEFAULT_SWAP_KEEP_BPS } from '@defigents/core';
+import { DEFAULT_SWAP_KEEP_BPS, type AssetId, type SwapCoin } from '@defigents/core';
 import { desc, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
-import { swapFeeChoices, swapProviderChoices } from './schema/index.ts';
+import { swapCoins, swapFeeChoices, swapProviderChoices } from './schema/index.ts';
 
 /** Swaps with a deposit address (ADR 0056): which ones to ask about, and what we keep of each. */
 type Executor = Database | Transaction;
@@ -51,4 +51,28 @@ export async function chooseSwapProvider(tx: Transaction, provider: string, enab
     sql`SELECT app.choose_swap_provider(${provider}, ${enabled}) AS chosen`,
   );
   return result.rows[0]?.chosen ?? false;
+}
+
+/** Every coin of the services' lists, as last saved. */
+export async function savedSwapCoins(db: Executor): Promise<SwapCoin[]> {
+  const { asset, symbol, decimals, network, logoUrl, names, offeredBy } = swapCoins;
+  const rows = await db.select({ asset, symbol, decimals, network, logoUrl, names, offeredBy }).from(swapCoins);
+  return rows.map((row) => ({ ...row, asset: row.asset as AssetId }));
+}
+
+/** Saves the coins of the lists; the decimals of one already there never change. Returns the rows written. */
+export async function saveSwapCoins(db: Executor, coins: readonly SwapCoin[]): Promise<number> {
+  const payload = coins.map((c) => ({
+    asset: c.asset,
+    symbol: c.symbol,
+    decimals: c.decimals,
+    network: c.network,
+    logo_url: c.logoUrl,
+    names: c.names,
+    offered_by: c.offeredBy,
+  }));
+  const result = await db.execute<{ written: number }>(
+    sql`SELECT app.save_swap_coins(${JSON.stringify(payload)}::jsonb) AS written`,
+  );
+  return result.rows[0]?.written ?? 0;
 }

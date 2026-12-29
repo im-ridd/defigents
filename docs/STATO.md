@@ -495,7 +495,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    risponde, confronto senza data di fine) in produzione dal 2026-12-29 (13:25 UTC), con il prezzo di Relay corretto. I primi due scambi veri dell'utente sono arrivati lo stesso giorno.
    Il **referral**, una fetta della nostra commissione a chi porta un utente, è il blocco S-3e: l'app tiene il conto, l'operatore paga a mano.
    **Adesso:** tutte le reti e le coin dei servizi e una pagina più semplice ([piano S-4](piani/fase-swap-4.md)), confermato dall'utente il
-   2026-12-29. S-4a, la pagina nuova, in produzione dal 2026-12-29 (14:37 UTC); prossimo S-4b, l'elenco delle coin. Poi S-3b, il signer.
+   2026-12-29. S-4a, la pagina nuova, in produzione dal 2026-12-29 (14:37 UTC). S-4b, 276 coin su 55 reti lette ogni
+   giorno dagli elenchi dei servizi ([ADR 0065](adr/0065-elenco-delle-coin-di-swap.md)): scritto, da pubblicare. Poi S-4c, le altre reti, e S-3b, il signer.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

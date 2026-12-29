@@ -30,5 +30,18 @@ export const QUOTE_ADDRESSES: ReadonlyMap<AssetId, string> = new Map([
   [xmr.asset, 'not-asked'],
 ]);
 
+const ADDRESSES_BY_NETWORK: readonly (readonly [prefix: string, address: string])[] = [
+  ['eip155:', EVM_ADDRESS],
+  ['solana:', SOLANA_ADDRESS],
+  ['tron:', 'TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G'],
+  ['bip122:1a91e3dace36e2be3bf030a65679fe82/', 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L'],
+  // The contract of USDT on TON.
+  ['ton:', 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'],
+];
+
+/** The same for any coin of the lists; undefined on a network we have no address for. */
+export const quoteAddress = (asset: AssetId): string | undefined =>
+  QUOTE_ADDRESSES.get(asset) ?? ADDRESSES_BY_NETWORK.find(([prefix]) => asset.startsWith(prefix))?.[1];
+
 /** Where a quote says our fee would go: placeholders, since a quote collects no fee. */
 export const QUOTE_FEE_ACCOUNTS = { nearIntents: 'wrap.near', relay: EVM_ADDRESS } as const;

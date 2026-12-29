@@ -6,7 +6,7 @@ import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
-import { amountOf, arrivalTime } from '@/lib/deposit-swap.ts';
+import { amountOf, arrivalTime, priceWarning } from '@/lib/deposit-swap.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { swapProvider } from '@/lib/swap-comparison.ts';
@@ -53,6 +53,7 @@ export function OpenSwapSheet({
       setBusy(false);
     }
   };
+  const warning = route ? priceWarning(route.cost, buy.symbol) : null;
   return (
     <Sheet open onClose={onClose} title="Review the swap">
       <div className="space-y-4">
@@ -82,6 +83,7 @@ export function OpenSwapSheet({
             change a little until then.
           </p>
         ) : null}
+        {warning === null ? null : <Alert tone="warning">{warning}</Alert>}
         <Alert tone="warning">
           Check both addresses: a swap cannot be undone. While it swaps, the service holds your coins, not DeFiGents,
           and it may stop them for a check.

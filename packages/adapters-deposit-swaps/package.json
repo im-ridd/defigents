@@ -13,6 +13,7 @@
     "test": "vitest run",
     "record-fixtures": "node --env-file=../../.env scripts/record-fixtures.ts",
     "record-routes": "node scripts/record-routes.ts",
+    "record-coin-lists": "node scripts/record-coin-lists.ts",
     "record-opening": "node --env-file=../../.env scripts/record-opening.ts",
     "record-status": "node --env-file=../../.env scripts/record-status.ts"
   },

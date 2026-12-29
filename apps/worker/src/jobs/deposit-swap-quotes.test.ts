@@ -1,6 +1,7 @@
 import {
   decimal,
   DEPOSIT_SWAP_COINS,
+  depositSwapCoin,
   DepositSwapRefusedError,
   SwapOutages,
   type DepositSwapOpener,
@@ -62,10 +63,8 @@ const services = (quoters: DepositSwapQuoter[], change: Partial<DepositSwapServi
         assets: [],
       }),
   },
-  addresses: new Map([
-    [btc.asset, 'public-btc'],
-    [eth.asset, 'public-eth'],
-  ]),
+  addressFor: (asset) => (asset === btc.asset ? 'public-btc' : 'public-eth'),
+  coin: depositSwapCoin,
   clock: { now: () => NOW },
   patienceMs: 50,
   outages: new SwapOutages(() => NOW),
@@ -125,6 +124,18 @@ describe('the quotes of the Swap page', () => {
       },
     ]);
     expect(result).toMatchObject({ quotes: [], sellPrice: null, buyPrice: null });
+  });
+
+  it('takes what the best service says the coins are worth, only where the market has no price', async () => {
+    const worth = { sent: decimal('1000'), received: decimal('990') };
+    const quoters = [answer('silent', 5n * 10n ** 17n), answer('tells', 4n * 10n ** 17n, { worth })];
+    const none = { getPrices: () => Promise.resolve({ prices: [], assets: [] }) };
+    // 0.02 BTC worth 1,000 dollars; 0.4 ETH worth 990.
+    expect(await quoteDepositSwap(services(quoters, { prices: none }), DATA)).toMatchObject({
+      sellPrice: '50000',
+      buyPrice: '2475',
+    });
+    expect(await quoteDepositSwap(services(quoters), DATA)).toMatchObject({ sellPrice: '50000', buyPrice: '2500' });
   });
 
   it('asks each service for the fee that leaves us the same, and compares what arrives', async () => {

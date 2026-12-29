@@ -7,8 +7,8 @@ import type {
 } from '@defigents/core';
 import { ProviderError, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { NEAR_INTENTS_API, NEAR_INTENTS_NAMES } from './near-intents.ts';
-import { positive, readAnswer } from './shared.ts';
+import { NEAR_INTENTS_API, nearIntentsNames } from './near-intents.ts';
+import { positive, readAnswer, type SwapCoinNames } from './shared.ts';
 
 const Integer = z.string().regex(/^\d+$/u).nullish();
 const Transactions = z.array(z.object({ hash: z.string().min(1).max(200) }));
@@ -61,15 +61,25 @@ function troubleOf(stage: DepositSwapStage, { refundReason }: Details): DepositS
   return TROUBLES.find(([pattern]) => pattern.test(refundReason ?? ''))?.[1] ?? 'other';
 }
 
+export interface NearIntentsStatusOptions {
+  readonly id?: string;
+  readonly http: HttpClient;
+  readonly apiKey?: string | undefined;
+  /** The coins of its list, besides the ones known here. */
+  readonly names?: SwapCoinNames | undefined;
+}
+
 /** Where a swap of NEAR Intents stands. Its answer has every transaction of a chain in one list, unlabelled. */
 export class NearIntentsStatus implements DepositSwapFollower {
   readonly id: string;
   readonly #http: HttpClient;
   readonly #headers: Readonly<Record<string, string>>;
+  readonly #names: ReturnType<typeof nearIntentsNames>;
 
-  constructor(options: { readonly id?: string; readonly http: HttpClient; readonly apiKey?: string | undefined }) {
+  constructor(options: NearIntentsStatusOptions) {
     this.id = options.id ?? 'near-intents';
     this.#http = options.http;
+    this.#names = nearIntentsNames(options.names);
     this.#headers = options.apiKey === undefined ? {} : { 'x-api-key': options.apiKey };
   }
 
@@ -84,8 +94,8 @@ export class NearIntentsStatus implements DepositSwapFollower {
     const { quote, quoteRequest } = quoteResponse;
     const sameSwap =
       quote.depositAddress === swap.depositAddress &&
-      quoteRequest.originAsset === NEAR_INTENTS_NAMES.get(swap.sell) &&
-      quoteRequest.destinationAsset === NEAR_INTENTS_NAMES.get(swap.buy);
+      quoteRequest.originAsset === this.#names.get(swap.sell) &&
+      quoteRequest.destinationAsset === this.#names.get(swap.buy);
     if (!sameSwap) throw new ProviderError(service, 'invalid-response', 'the status of another swap');
     const stage = STAGES[status];
     const { originChainTxHashes: origin, destinationChainTxHashes: destination } = swapDetails;

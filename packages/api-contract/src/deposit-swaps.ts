@@ -19,6 +19,8 @@ export const depositSwapCoinView = z.object({
   symbol: z.string(),
   decimals: z.number().int(),
   logoUrl: z.string().nullable(),
+  /** Whether a new swap can use it; without, it is here only for the swaps already made. */
+  offered: z.boolean(),
 });
 export type DepositSwapCoinView = z.infer<typeof depositSwapCoinView>;
 

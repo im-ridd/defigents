@@ -78,6 +78,17 @@ export function coinsLike(
   });
 }
 
+/** How many networks show before the rest is asked for. */
+const FIRST_NETWORKS = 8;
+
+/** The networks to choose from at first: the ones people use most, and the chosen one wherever it is. */
+export function firstNetworks<T extends { readonly chain: string }>(
+  networks: readonly T[],
+  chosen: string | null,
+): T[] {
+  return networks.filter(({ chain }, index) => index < FIRST_NETWORKS || chain === chosen);
+}
+
 /** The networks of the coins, each once, in the order they come. */
 export function networksOf(coins: readonly DepositSwapCoinView[]): { chain: string; network: string }[] {
   const names = new Map(coins.map(({ chain, network }) => [chain, network]));
@@ -131,6 +142,24 @@ export function shortSummary(
   const amount = usd === null ? formatPercent(String(Math.abs(Number(cost)))) : format(usd);
   return Number(cost) > 0 ? `${time} · costs ${amount}` : `${time} · ${amount} better than the market`;
 }
+
+/** From this loss on, in percent, the user is warned before going on. */
+const DEAR = 3;
+
+/** What to say of a price that is bad, or that nothing tells apart from a bad one; null when there is no need. */
+export function priceWarning(cost: string | null, symbol: string): string | null {
+  if (cost === null) {
+    return `We do not know the market price of these coins: check that this much ${symbol} is right for you.`;
+  }
+  if (Number(cost) < DEAR) return null;
+  return `This swap loses ${formatPercent(cost)} against the market price. Another amount, or another coin, may cost less.`;
+}
+
+/** What to know before receiving a coin on a network where exchanges ask for more than an address. */
+export const receiveHint = (chain: string): string | undefined =>
+  chain.startsWith('ton:')
+    ? 'A wallet of yours: an exchange also asks for a memo, which a swap cannot send.'
+    : undefined;
 
 const REASONS: Readonly<Record<DepositSwapMissingView['reason'], string>> = {
   unsupported: 'does not swap these coins',

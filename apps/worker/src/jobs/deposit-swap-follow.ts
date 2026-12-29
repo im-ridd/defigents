@@ -2,7 +2,6 @@ import {
   advanceDepositSwap,
   amount,
   decimal,
-  depositSwapCoin,
   depositSwapNews,
   formatUnits,
   hasDeposit,
@@ -11,6 +10,7 @@ import {
   roundDecimal,
   swapServiceName,
   type AssetId,
+  type DepositSwapCoin,
   type DepositSwapAlert,
   type DepositSwapFollower,
   type DepositSwapProgress,
@@ -55,9 +55,12 @@ export interface DepositSwapStore {
   save(ref: DepositSwapRef, step: SwapStep, alert: DepositSwapAlert | undefined): Promise<void>;
 }
 
+type CoinOf = (asset: AssetId) => DepositSwapCoin | undefined;
+
 export interface FollowDeps {
   readonly store: DepositSwapStore;
   readonly followers: readonly DepositSwapFollower[];
+  readonly coin: CoinOf;
   readonly clock: Pick<Clock, 'now'>;
   /** Milliseconds a service has to answer; for the tests. */
   readonly patienceMs?: number;
@@ -70,29 +73,29 @@ const AFTER_FAILURE_MS = 60_000;
 /** More places than anybody reads in a message. */
 const SHOWN_DECIMALS = 8;
 
-function money(asset: AssetId, units: bigint, withNetwork: boolean): string {
-  const coin = depositSwapCoin(asset);
+function money(coin: DepositSwapCoin | undefined, units: bigint, withNetwork: boolean): string {
   if (coin === undefined) return 'some coins';
   const whole = roundDecimal(decimal(formatUnits(amount(units, coin.decimals))), SHOWN_DECIMALS);
   const short = `${whole} ${coin.symbol}`;
   return withNetwork ? `${short} on ${coin.network}` : short;
 }
 
-function alertOf(swap: SwapToFollow, step: SwapStep): DepositSwapAlert | undefined {
+function alertOf(swap: SwapToFollow, step: SwapStep, coin: CoinOf): DepositSwapAlert | undefined {
   const { progress, seenAt, at } = step;
   const { stage, delivered, refunded, trouble } = progress;
   const news =
     depositSwapNews(swap.known.stage, stage) ?? (isLateDepositSwap(stage, seenAt, swap.seconds, at) ? 'late' : null);
   if (news === null) return undefined;
+  const [sold, bought] = [coin(swap.sell), coin(swap.buy)];
   return {
     kind: 'swap.progress',
     data: {
       news,
       service: swapServiceName(swap.provider),
-      sent: money(swap.sell, swap.sellAmount, true),
-      promised: money(swap.buy, swap.expectedBuy, true),
-      arrived: delivered === null ? null : money(swap.buy, delivered, false),
-      refunded: refunded === null ? null : money(swap.sell, refunded, false),
+      sent: money(sold, swap.sellAmount, true),
+      promised: money(bought, swap.expectedBuy, true),
+      arrived: delivered === null ? null : money(bought, delivered, false),
+      refunded: refunded === null ? null : money(sold, refunded, false),
       trouble,
     },
   };
@@ -129,7 +132,7 @@ async function lookAt(deps: FollowDeps, ref: DepositSwapRef): Promise<boolean> {
     log.warn('deposit swap not followed', { swap: ref.swapId, provider: swap.provider, error: errorText(error) });
   }
   const step = stepOf(swap, seen, new Date(deps.clock.now()));
-  await deps.store.save(ref, step, alertOf(swap, step));
+  await deps.store.save(ref, step, alertOf(swap, step, deps.coin));
   return seen !== undefined;
 }
 

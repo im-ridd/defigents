@@ -1,7 +1,9 @@
+import { swapCoinCatalogue, type SwapCoin } from '@defigents/core';
 import {
   chooseSwapFee,
   chooseSwapProvider,
   recordAudit,
+  savedSwapCoins,
   schema,
   swapKeepBps,
   swapProvidersOff,
@@ -31,6 +33,11 @@ export class DepositSwapRepository {
 
   constructor(db: Database) {
     this.#db = db;
+  }
+
+  /** Every coin the page knows, the ones people look for first; some may no longer be offered. */
+  async coins(): Promise<readonly SwapCoin[]> {
+    return swapCoinCatalogue(await savedSwapCoins(this.#db));
   }
 
   recent(ctx: TenantContext): Promise<DepositSwapRow[]> {

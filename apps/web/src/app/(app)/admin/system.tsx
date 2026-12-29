@@ -43,6 +43,8 @@ const JOB_LABEL: Readonly<Record<string, string>> = {
   'resolve-name': 'Name lookup',
   'accounts-exist': 'Account lookup',
   'find-trade-ideas': 'Trade ideas',
+  'record-swap-quotes': 'Swap price comparison',
+  'refresh-swap-coins': 'Swap coins',
 };
 
 type Job = OperatorSystemResponse['jobs'][number];

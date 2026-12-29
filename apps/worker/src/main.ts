@@ -18,6 +18,8 @@ import {
   poolsDueForLinks,
   raiseOperatorAlert,
   recordSwapQuotes,
+  savedSwapCoins,
+  saveSwapCoins,
   replaceIncentiveCampaigns,
   replaceProtocols,
   replaceYieldPools,
@@ -61,6 +63,7 @@ import {
 } from './jobs/market-history.ts';
 import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields.ts';
 import { recordSwapQuoteRound, type SwapQuoteStore } from './jobs/swap-quotes.ts';
+import { refreshSwapCoins } from './jobs/swap-coins.ts';
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresDepositSwapStore } from './deposit-swap-store.ts';
 import { startDepositSwaps } from './deposit-swaps.ts';
@@ -143,6 +146,8 @@ const TRADE_IDEAS_SCHEDULE = '1-56/5 * * * *';
 const SWAP_QUOTES_SCHEDULE = '20 * * * *';
 /** How often the facts about DeFi protocols are read again (block 3e-2): they change slowly. */
 const PROTOCOLS_INTERVAL_MS = 24 * 3_600_000;
+/** The coins the swap services list change a few times a month. */
+const SWAP_COINS_INTERVAL_MS = 24 * 3_600_000;
 
 /** The managed wallets' venue accounts on the network in use (Agents 3-10f, 8-3), valued at each snapshot. */
 function venueValuesOf(
@@ -263,6 +268,7 @@ async function main(): Promise<void> {
   worker.on('error', (error) => {
     log.error('errore del worker', { error: errorText(error) });
   });
+  services.swapCoins.book.replace(await savedSwapCoins(database.db));
   // Lookups answer a user who is waiting: their own queue, never behind snapshots (ADR 0016).
   const depositSwaps = services.lookups.depositSwaps && {
     ...services.lookups.depositSwaps,
@@ -412,6 +418,11 @@ async function main(): Promise<void> {
   );
   const { swapComparison } = services;
   await scheduleSwapQuotes(historyQueue, swapComparison !== undefined);
+  await historyQueue.upsertJobScheduler(
+    HISTORY_JOB.refreshSwapCoins,
+    { every: SWAP_COINS_INTERVAL_MS },
+    { name: HISTORY_JOB.refreshSwapCoins, opts: { removeOnComplete: true, removeOnFail: 50 } },
+  );
   const swapQuoteStore: SwapQuoteStore = {
     rounds: () => swapQuoteRounds(database.db),
     save: (round, samples) => recordSwapQuotes(database.db, round, samples),
@@ -496,6 +507,15 @@ async function main(): Promise<void> {
         swapComparison === undefined
           ? 0
           : recordSwapQuoteRound({ ...swapComparison, store: swapQuoteStore, clock: systemClock }),
+      [HISTORY_JOB.refreshSwapCoins]: () =>
+        refreshSwapCoins({
+          ...services.swapCoins,
+          saved: () => savedSwapCoins(database.db),
+          save: (coins) => saveSwapCoins(database.db, coins),
+          onSaved: (coins) => {
+            services.swapCoins.book.replace(coins);
+          },
+        }),
       [HISTORY_JOB.refreshCampaigns]: () =>
         refreshCampaigns({
           providers: services.campaigns,
@@ -581,6 +601,7 @@ async function main(): Promise<void> {
   const stopDepositSwaps = startDepositSwaps(database.db, {
     store: new PostgresDepositSwapStore(database.db),
     followers: services.depositSwapFollowers,
+    coin: (asset) => services.swapCoins.book.coin(asset),
     clock: systemClock,
   });
   watchJobRuns(worker, QUEUE_NAME, database.db);

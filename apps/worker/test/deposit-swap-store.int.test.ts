@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { DEPOSIT_SWAP_COINS, WAITING_DEPOSIT_SWAP } from '@defigents/core';
+import { DEPOSIT_SWAP_COINS, depositSwapCoin, WAITING_DEPOSIT_SWAP } from '@defigents/core';
 import { createDatabase, schema, withTenant, type DatabaseHandle } from '@defigents/db';
 import { telegramMember, type TelegramMember } from '@defigents/db/testing/telegram';
 import { eq } from 'drizzle-orm';
@@ -64,7 +64,12 @@ describe('the swaps with a deposit address in the database', () => {
     };
     expect(await store.due(100)).toContainEqual({ tenantId, swapId });
     while (left.length > 0) {
-      await followDepositSwaps({ store: mine, followers: [relay], clock: { now: () => NOW.getTime() } });
+      await followDepositSwaps({
+        store: mine,
+        followers: [relay],
+        coin: depositSwapCoin,
+        clock: { now: () => NOW.getTime() },
+      });
     }
     const [row] = await withTenant(handle.db, { tenantId }, (tx) =>
       tx.select().from(schema.depositSwapProgress).where(eq(schema.depositSwapProgress.swapId, swapId)),

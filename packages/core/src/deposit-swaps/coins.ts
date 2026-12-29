@@ -36,7 +36,10 @@ export const DEPOSIT_SWAP_COINS = {
   ),
 } as const satisfies Record<string, DepositSwapCoin>;
 
-/** The coins of the Swap page. Monero stays out: only Exolix has it, a choice of its own (ADR 0056, section 6). */
+/**
+ * The coins the Swap page always has; the others come from the lists of the services (`coin-list.ts`). Monero stays
+ * out: only Exolix has it, a choice of its own (ADR 0056, section 6).
+ */
 export const OFFERED_SWAP_COINS: readonly DepositSwapCoin[] = Object.values(DEPOSIT_SWAP_COINS).filter(
   ({ asset }) => asset !== DEPOSIT_SWAP_COINS.xmr.asset,
 );

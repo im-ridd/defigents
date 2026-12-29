@@ -6,6 +6,7 @@ import {
   coinsLike,
   feeBps,
   firstDraft,
+  firstNetworks,
   flipped,
   missingLines,
   marketGap,
@@ -14,6 +15,8 @@ import {
   networksOf,
   noRouteText,
   notReady,
+  priceWarning,
+  receiveHint,
   refundOf,
   shareAddress,
   shareUsd,
@@ -30,6 +33,7 @@ const coin = (asset: string): DepositSwapCoinView => ({
   symbol: asset,
   decimals: 18,
   logoUrl: null,
+  offered: true,
 });
 const DRAFT = {
   sell: 'btc',
@@ -98,6 +102,13 @@ describe('the choice of a coin', () => {
   it('names every network once', () => {
     expect(networksOf(coins).map(({ network }) => network)).toEqual(['Ethereum', 'Arbitrum']);
   });
+
+  it('shows eight networks at first, and the chosen one', () => {
+    const networks = Array.from({ length: 12 }, (_, index) => ({ chain: String(index) }));
+    expect(firstNetworks(networks, null)).toHaveLength(8);
+    expect(firstNetworks(networks, '3')).toHaveLength(8);
+    expect(firstNetworks(networks, '10').map(({ chain }) => chain)).toContain('10');
+  });
 });
 
 describe('how a quote reads', () => {
@@ -109,6 +120,18 @@ describe('how a quote reads', () => {
     expect(line('0.001', 9)).toBe('Arrives in about 9 s · at the market price');
     expect(line('0.5', null, null)).toMatch(/^Time not estimated · costs 0\.50?%$/);
     expect(line(null, 9)).toContain('cost unknown');
+  });
+
+  it('warns of a price that is bad, or not known', () => {
+    expect(priceWarning('0.8', 'ETH')).toBeNull();
+    expect(priceWarning('-4', 'ETH')).toBeNull();
+    expect(priceWarning('3.5', 'ETH')).toContain('loses 3.5');
+    expect(priceWarning(null, 'ETH')).toContain('ETH');
+  });
+
+  it('asks for a wallet, not an exchange, only on TON', () => {
+    expect(receiveHint('ton:-239')).toContain('memo');
+    expect(receiveHint('eip155:1')).toBeUndefined();
   });
 
   it('tells the time in seconds, then in minutes', () => {
