@@ -103,6 +103,14 @@ export class HttpClient {
     );
   }
 
+  /** The body as it is (a picture), refused past `maxBytes`, through the same gate and error classification. */
+  bytes(request: HttpRequest, maxBytes: number): Promise<Uint8Array> {
+    return this.#gate.run(async () => {
+      const response = await this.#send({ ...request, headers: { accept: '*/*', ...request.headers } });
+      return this.#readBytes(response, maxBytes);
+    });
+  }
+
   async #once(request: HttpRequest): Promise<unknown> {
     const body = await this.#parse(await this.#send(request));
     if (this.#detectRateLimit?.(body) === true) {
@@ -139,6 +147,30 @@ export class HttpClient {
     } catch (error) {
       throw networkError(this.#gate.service, error);
     }
+  }
+
+  /** Read piece by piece: a body that is too big is dropped without being held whole. */
+  async #readBytes(response: Response, maxBytes: number): Promise<Uint8Array> {
+    const service = this.#gate.service;
+    const pieces: Uint8Array[] = [];
+    let size = 0;
+    try {
+      for await (const piece of (response.body ?? []) as AsyncIterable<Uint8Array>) {
+        size += piece.byteLength;
+        if (size > maxBytes) break;
+        pieces.push(piece);
+      }
+    } catch (error) {
+      throw networkError(service, error);
+    }
+    if (size > maxBytes) throw new ProviderError(service, 'invalid-response', 'the answer is too big');
+    const whole = new Uint8Array(size);
+    let at = 0;
+    for (const piece of pieces) {
+      whole.set(piece, at);
+      at += piece.byteLength;
+    }
+    return whole;
   }
 
   async #parse(response: Response): Promise<unknown> {

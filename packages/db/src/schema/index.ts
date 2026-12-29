@@ -56,7 +56,7 @@ export {
   venueAccounts,
   venueFills,
 } from './airdrops.ts';
-export { newsPosts, newsSources, newsStories } from './news.ts';
+export { newsImages, newsPosts, newsSources, newsStories } from './news.ts';
 export {
   agentOperations,
   archAccounts,

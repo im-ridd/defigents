@@ -32,14 +32,18 @@ export {
 } from './airdrops.ts';
 export {
   enabledNewsSources,
+  forgetNewsImages,
   keepNewsPost,
   leaveOutNewsPost,
+  missingNewsImages,
   newestNewsPost,
   newsModelReads,
   pendingNewsPosts,
   recentNewsStories,
   recordNewsFailure,
+  recordNewsImage,
   recordNewsPosts,
+  type MissingNewsImage,
   type NewsPostRef,
   type PendingNewsPost,
 } from './news.ts';

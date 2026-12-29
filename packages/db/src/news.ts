@@ -1,7 +1,7 @@
-import type { FeedPost, LeftOutReason, NewsStoryDraft, RecentStory } from '@defigents/core';
-import { and, asc, count, desc, eq, gte, max, sql } from 'drizzle-orm';
+import type { FeedPost, LeftOutReason, NewsStoryDraft, RecentStory, StoredImage } from '@defigents/core';
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, max, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
-import { newsPosts, newsSources, newsStories } from './schema/index.ts';
+import { newsImages, newsPosts, newsSources, newsStories } from './schema/index.ts';
 
 /**
  * The worker's side of the news (ADR 0066): the posts of the channels and the stories made of them.
@@ -116,4 +116,34 @@ export async function recordNewsFailure(
   maxAttempts: number,
 ): Promise<void> {
   await db.execute(sql`SELECT app.news_record_failure(${post.source}, ${post.id}, ${error}, ${maxAttempts})`);
+}
+
+export interface MissingNewsImage extends NewsPostRef {
+  readonly url: string;
+}
+
+/** The pictures of the kept posts since a moment that were not looked at yet, newest first. */
+export async function missingNewsImages(db: Executor, since: Date, limit: number): Promise<MissingNewsImage[]> {
+  const p = newsPosts;
+  const i = newsImages;
+  const rows = await db
+    .select({ source: p.source, id: p.postId, url: p.imageUrl })
+    .from(p)
+    .leftJoin(i, and(eq(i.source, p.source), eq(i.postId, p.postId)))
+    .where(and(eq(p.state, 'kept'), gte(p.postedAt, since), isNotNull(p.imageUrl), isNull(i.source)))
+    .orderBy(desc(p.postedAt))
+    .limit(limit);
+  return rows.flatMap(({ url, ...post }) => (url === null ? [] : [{ ...post, url }]));
+}
+
+/** Stores the picture of a post; `null` for one that cannot be used. */
+export async function recordNewsImage(db: Executor, post: NewsPostRef, image: StoredImage | null): Promise<void> {
+  const bytes = image === null ? null : Buffer.from(image.bytes);
+  await db.execute(sql`SELECT app.news_record_image(${post.source}, ${post.id}, ${image?.mime ?? null}, ${bytes})`);
+}
+
+/** Forgets the pictures stored before the days given; returns how many. */
+export async function forgetNewsImages(db: Executor, days: number): Promise<number> {
+  const result = await db.execute<{ gone: number }>(sql`SELECT app.news_forget_images(${days}) AS gone`);
+  return result.rows[0]?.gone ?? 0;
 }

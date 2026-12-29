@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { memo, Suspense, useCallback, useState, type JSX } from 'react';
+import { News } from '@/components/news/news.tsx';
 import { Coins } from '@/components/smart-money/coins.tsx';
 import { Discover } from '@/components/smart-money/discover.tsx';
 import { Following } from '@/components/smart-money/following.tsx';
@@ -13,7 +14,7 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-type Tab = 'overview' | 'following' | 'discover' | 'coins';
+type Tab = 'news' | 'overview' | 'following' | 'discover' | 'coins';
 
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
@@ -22,7 +23,11 @@ const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'coins', label: 'Coins' },
 ];
 
+/** The news (ADR 0066) open the page of the operator, who tries them before everyone else. */
+const OPERATOR_TABS: typeof TABS = [{ value: 'news', label: 'News' }, ...TABS];
+
 const SECTION_ORDER: readonly Tab[] = TABS.map((t) => t.value);
+const OPERATOR_ORDER: readonly Tab[] = OPERATOR_TABS.map((t) => t.value);
 
 /** Tabs of earlier versions, so an old link still opens where its content went. */
 const FORMER_TABS: Readonly<Record<string, Tab>> = {
@@ -36,24 +41,26 @@ const FORMER_TABS: Readonly<Record<string, Tab>> = {
  * The sections, memoised: kept mounted (hidden) once opened, they render again only when their own
  * props change, not at every switch of tab.
  */
+const NewsSection = memo(News);
 const OverviewSection = memo(Overview);
 const FollowingSection = memo(Following);
 const DiscoverSection = memo(Discover);
 const CoinsSection = memo(Coins);
 
-function linkedTab(value: string | null): Tab | undefined {
+function linkedTab(value: string | null, tabs: typeof TABS): Tab | undefined {
   if (value === null) return undefined;
-  return TABS.find((t) => t.value === value)?.value ?? FORMER_TABS[value];
+  return tabs.find((t) => t.value === value)?.value ?? FORMER_TABS[value];
 }
 
 function SmartMoney(): JSX.Element {
-  const { tenant } = useSession();
+  const { tenant, me } = useSession();
+  const tabs = me.operator ? OPERATOR_TABS : TABS;
   const loadFollowed = useCallback(() => (tenant ? api.followed(tenant.id) : Promise.resolve(undefined)), [tenant]);
   const followed = useApiData(loadFollowed, cacheKey('smart-followed', tenant?.id));
   // The tab lives in the address (`/smart-money?tab=feed`), as Earn's: a link opens it. Without
-  // one, the overview (SM-2e).
+  // one, the first (the overview, SM-2e).
   const params = useSearchParams();
-  const [tab, setChosen] = useState<Tab>(linkedTab(params.get('tab')) ?? 'overview');
+  const [tab, setChosen] = useState<Tab>(linkedTab(params.get('tab'), tabs) ?? (me.operator ? 'news' : 'overview'));
   const setTab = useCallback((next: Tab) => {
     setChosen(next);
     const query = new URLSearchParams(window.location.search);
@@ -62,7 +69,7 @@ function SmartMoney(): JSX.Element {
   }, []);
   // Sections stay mounted once opened, and the others are prepared while the page is idle:
   // swiping back and forth does not rebuild them.
-  const visited = useVisited(tab, SECTION_ORDER);
+  const visited = useVisited(tab, me.operator ? OPERATOR_ORDER : SECTION_ORDER);
   const reloadFollowed = followed.reload;
   const toDiscover = useCallback(() => {
     setTab('discover');
@@ -78,7 +85,10 @@ function SmartMoney(): JSX.Element {
       width="wide"
       description="Traders worth watching and what they do. Followed wallets are someone else's: they never count in your portfolio."
     >
-      <SwipeSections label="Section" options={TABS} value={tab} onChange={setTab}>
+      <SwipeSections label="Section" options={tabs} value={tab} onChange={setTab}>
+        <KeptSection shown={tab === 'news'} visited={visited.has('news')}>
+          <NewsSection tenantId={tenant.id} />
+        </KeptSection>
         <KeptSection shown={tab === 'overview'} visited={visited.has('overview')}>
           <OverviewSection
             tenantId={tenant.id}

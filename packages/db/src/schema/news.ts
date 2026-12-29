@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -16,6 +18,8 @@ import {
  * News from public Telegram channels (ADR 0066). GLOBAL, the same for every workspace, and public
  * text only: the app role reads, the worker writes through functions owned by `defigents_curator`.
  */
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
 const HTTPS = sql`'^https://'`;
 
@@ -103,5 +107,29 @@ export const newsPosts = pgTable(
       'news_posts_links',
       sql`${t.url} ~ ${HTTPS} AND length(${t.url}) <= 2048 AND ${t.imageUrl} ~ ${HTTPS} AND length(${t.imageUrl}) <= 2048`,
     ),
+  ],
+);
+
+/**
+ * Our copies of the pictures of the kept posts, for a month: Telegram's addresses expire. A row
+ * without bytes is a picture that cannot be used, so it is not asked for again.
+ */
+export const newsImages = pgTable(
+  'news_images',
+  {
+    source: text('source').notNull(),
+    postId: integer('post_id').notNull(),
+    mime: text('mime'),
+    bytes: bytea('bytes'),
+    storedAt: timestamp('stored_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.source, t.postId] }),
+    foreignKey({ columns: [t.source, t.postId], foreignColumns: [newsPosts.source, newsPosts.postId] }).onDelete(
+      'cascade',
+    ),
+    check('news_images_mime', sql`${t.mime} IN ('image/png', 'image/jpeg', 'image/webp')`),
+    check('news_images_bytes', sql`(${t.mime} IS NULL) = (${t.bytes} IS NULL)`),
+    check('news_images_size', sql`octet_length(${t.bytes}) BETWEEN 1 AND 524288`),
   ],
 );

@@ -2,14 +2,17 @@ import type {
   CuratedFeedProvider,
   FeedPost,
   LeftOutReason,
+  NewsImageProvider,
   NewsReader,
   NewsReading,
   RecentStory,
+  StoredImage,
 } from '@defigents/core';
-import type { NewsPostRef, PendingNewsPost } from '@defigents/db';
+import type { MissingNewsImage, NewsPostRef, PendingNewsPost } from '@defigents/db';
 import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
 import {
+  copyImages,
   FIRST_READ_MS,
   MAX_ATTEMPTS,
   MODEL_READS_PER_DAY,
@@ -64,6 +67,15 @@ class MemoryStore implements NewsStore {
     this.failed.push({ id: post.id, maxAttempts });
     return Promise.resolve();
   };
+
+  missing: MissingNewsImage[] = [];
+  readonly pictures: { id: number; image: StoredImage | null }[] = [];
+  missingImages = (_since: Date, limit: number) => Promise.resolve(this.missing.slice(0, limit));
+  recordImage = (post: NewsPostRef, image: StoredImage | null) => {
+    this.pictures.push({ id: post.id, image });
+    return Promise.resolve();
+  };
+  forgetImages = () => Promise.resolve(0);
 }
 
 type Answer = Partial<NewsReading> | Error;
@@ -94,7 +106,16 @@ function model(answers: Record<string, Answer> = {}): NewsReader & { asked: stri
 }
 
 const quiet: CuratedFeedProvider = { id: 'feed', source: SOURCE, page: () => Promise.resolve([]) };
-const deps = (store: NewsStore, reader?: NewsReader) => ({ store, reader, clock, feedOf: () => quiet });
+const PICTURE: StoredImage = { mime: 'image/jpeg', bytes: Uint8Array.of(0xff, 0xd8, 0xff) };
+/** Every picture loads, unless its address is the kind of a failure. */
+const images: NewsImageProvider = {
+  id: 'images',
+  image: (url) =>
+    url === 'rejected' || url === 'transient' || url === 'invalid-response'
+      ? Promise.reject(new ProviderError('images', url, `${url} picture`))
+      : Promise.resolve(PICTURE),
+};
+const deps = (store: NewsStore, reader?: NewsReader) => ({ store, reader, images, clock, feedOf: () => quiet });
 
 describe('readPendingNews', () => {
   it('leaves out automatic and empty posts without asking the model', async () => {
@@ -155,6 +176,29 @@ describe('readPendingNews', () => {
   });
 });
 
+describe('copyImages', () => {
+  const missing = (id: number, url = 'fine'): MissingNewsImage => ({ source: SOURCE, id, url });
+
+  it('copies the pictures, and notes the ones that cannot be used so they are not asked for again', async () => {
+    const store = new MemoryStore();
+    store.missing = [missing(1), missing(2, 'rejected'), missing(3, 'invalid-response'), missing(4)];
+    expect(await copyImages(deps(store))).toBe(2);
+    expect(store.pictures).toEqual([
+      { id: 1, image: PICTURE },
+      { id: 2, image: null },
+      { id: 3, image: null },
+      { id: 4, image: PICTURE },
+    ]);
+  });
+
+  it('leaves the rest for the next run when the server fails', async () => {
+    const store = new MemoryStore();
+    store.missing = [missing(1), missing(2, 'transient'), missing(3)];
+    await expect(copyImages(deps(store))).rejects.toThrow('transient picture');
+    expect(store.pictures.map((p) => p.id)).toEqual([1]);
+  });
+});
+
 describe('runNews', () => {
   const post = (id: number, ageMs: number): FeedPost => ({
     id,
@@ -180,6 +224,15 @@ describe('runNews', () => {
     await expect(runNews({ ...deps(store, model()), feedOf })).rejects.toThrow('no answer');
     expect(store.recorded.map((p) => p.id)).toEqual([8]);
     expect(store.kept.map((k) => k.id)).toEqual([1]);
+  });
+
+  it('copies the pictures even when the model does not answer, then fails', async () => {
+    const store = new MemoryStore();
+    store.waiting = [pending(1)];
+    store.missing = [{ source: SOURCE, id: 9, url: 'fine' }];
+    const reader = model({ 'Fact number 1': new ProviderError('gemini', 'rate-limited', 'slow down') });
+    await expect(runNews(deps(store, reader))).rejects.toThrow('slow down');
+    expect(store.pictures.map((p) => p.id)).toEqual([9]);
   });
 
   it('returns the posts stored and dealt with', async () => {

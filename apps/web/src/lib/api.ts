@@ -259,6 +259,8 @@ import {
   eyeTestOutcomeResponse,
   eyeTestQuestionResponse,
   eyeTestResultsResponse,
+  newsResponse,
+  type NewsResponse,
   tradeIdeaDetail,
   tradeIdeasResponse,
   type TradeIdeaChoice,
@@ -522,6 +524,8 @@ export const api = {
   eyeTestResults: (deck: string): Promise<EyeTestResultsResponse> =>
     request('GET', `/eye-test/decks/${deck}/results`, eyeTestResultsResponse),
   /** The trade ideas of the Lab (Agents 14): a choice is made in time or not at all. */
+  /** The news of the channels (ADR 0066), for the operator. */
+  news: (): Promise<NewsResponse> => request('GET', '/news', newsResponse),
   tradeIdeas: (): Promise<TradeIdeasResponse> => request('GET', '/trade-ideas', tradeIdeasResponse),
   tradeIdea: (id: string): Promise<TradeIdeaDetail> => request('GET', `/trade-ideas/${id}`, tradeIdeaDetail),
   chooseTradeIdea: (id: string, choice: TradeIdeaChoice): Promise<TradeIdeaDetail> =>

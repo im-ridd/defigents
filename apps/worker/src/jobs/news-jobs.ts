@@ -3,12 +3,14 @@ import {
   newsDecision,
   type CuratedFeedProvider,
   type LeftOutReason,
+  type NewsImageProvider,
   type NewsReader,
   type NewsStoryDraft,
   type RecentStory,
+  type StoredImage,
 } from '@defigents/core';
-import type { NewsPostRef, PendingNewsPost } from '@defigents/db';
-import { failureReason, type Clock } from '@defigents/providers';
+import type { MissingNewsImage, NewsPostRef, PendingNewsPost } from '@defigents/db';
+import { failureReason, ProviderError, type Clock } from '@defigents/providers';
 import { isPostFailure, readChannel, type ChannelStore } from './channel-reading.ts';
 
 const HOUR_MS = 3_600_000;
@@ -24,6 +26,9 @@ export const MAX_ATTEMPTS = 3;
 /** The stories a post can be told again of: from the last three days, this many at most. */
 export const RECENT_MS = 3 * DAY_MS;
 export const RECENT_STORIES = 60;
+/** Pictures copied per run at most, only of recent posts: their addresses expire. */
+export const IMAGES_PER_RUN = 20;
+export const IMAGES_KEPT_DAYS = 30;
 
 export interface NewsStore extends ChannelStore {
   /** The channels to read, e.g. `telegram:cointelegraph`. */
@@ -38,12 +43,18 @@ export interface NewsStore extends ChannelStore {
   /** Keeps a post in the story given, or in a new one, whose id it returns. */
   keep(post: NewsPostRef, storyId: string | null, story: NewsStoryDraft): Promise<string | null>;
   recordFailure(post: NewsPostRef, error: string, maxAttempts: number): Promise<void>;
+  /** The pictures of the kept posts since a moment that were not looked at yet, newest first. */
+  missingImages(since: Date, limit: number): Promise<MissingNewsImage[]>;
+  /** Stores the picture of a post; `null` for one that cannot be used. */
+  recordImage(post: NewsPostRef, image: StoredImage | null): Promise<void>;
+  forgetImages(days: number): Promise<number>;
 }
 
 export interface NewsDependencies {
   readonly feedOf: (source: string) => CuratedFeedProvider;
   /** Absent without a key: the posts are stored, and read once a key is set. */
   readonly reader: NewsReader | undefined;
+  readonly images: NewsImageProvider;
   readonly store: NewsStore;
   readonly clock: Clock;
 }
@@ -108,13 +119,47 @@ export async function readPendingNews(deps: NewsDependencies): Promise<number> {
   return done;
 }
 
+/** The picture is gone, forbidden, too big or not an image: asking again would not help. */
+function isUnusable(error: unknown): boolean {
+  return error instanceof ProviderError && ['rejected', 'auth', 'invalid-response'].includes(error.kind);
+}
+
 /**
- * The channels' new posts, then the waiting ones read, even when a channel did not answer: its
- * failure then fails the job. Returns the posts stored and dealt with.
+ * Copies the pictures of the kept posts, and forgets those of a month ago. One that cannot be used
+ * is noted and not asked for again; when the server fails, the rest waits for the next run.
+ */
+export async function copyImages({ images, store, clock }: NewsDependencies): Promise<number> {
+  await store.forgetImages(IMAGES_KEPT_DAYS);
+  let copied = 0;
+  for (const { url, ...post } of await store.missingImages(new Date(clock.now() - RECENT_MS), IMAGES_PER_RUN)) {
+    try {
+      await store.recordImage(post, await images.image(url));
+      copied++;
+    } catch (error) {
+      if (!isUnusable(error)) throw error;
+      await store.recordImage(post, null);
+    }
+  }
+  return copied;
+}
+
+/**
+ * The channels' new posts, then the waiting ones read and the pictures copied. A step that fails
+ * does not stop the next ones: its failure then fails the job. Returns the posts stored and dealt with.
  */
 export async function runNews(deps: NewsDependencies): Promise<number> {
   const { stored, failures } = await readSources(deps);
-  const done = await readPendingNews(deps);
+  let done = 0;
+  try {
+    done = await readPendingNews(deps);
+  } catch (error) {
+    failures.push(error);
+  }
+  try {
+    await copyImages(deps);
+  } catch (error) {
+    failures.push(error);
+  }
   if (failures.length > 0) throw failures[0] instanceof Error ? failures[0] : new Error(String(failures[0]));
   return stored + done;
 }

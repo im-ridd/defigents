@@ -30,6 +30,16 @@ un canale pubblico e lo fa capire a un modello gratuito.
   solo con uno schema fisso, che si ricontrolla.
 - **Una notizia non apre ordini e non diventa un segnale.**
 
+## La pagina (passo 5b, 2026-12-29)
+- **Una scheda *News* in Smart Money, solo per l'operatore,** finché non si verifica che cosa si può mostrare di testi e immagini degli altri. Per chiunque altro l'API
+  risponde 404, immagini comprese.
+- **Le immagini si copiano da noi** (tabella globale `news_images`, due funzioni di `defigents_curator`), subito dopo la lettura e solo per i post tenuti: sui server di
+  Telegram l'indirizzo scade (in prova una su dieci era già sparita). Si chiedono solo ai server di Telegram (`cdn*.telesco.pe`), il tipo si riconosce dai primi
+  byte (PNG, JPEG, WebP; mai SVG), al massimo 512 KB. Quella che non si può usare si segna e non si richiede più. Dopo 30 giorni si cancellano.
+- **La prima pagina la ordina una regola di `packages/core`,** non il modello: importanza, numero di canali, freschezza, foto. Cinque notizie al massimo, non più vecchie di due
+  giorni, una sola da fuori dalle crypto; quella grande è la prima che ha una foto.
+- **Gli scarti si vedono,** in fondo, con il motivo e il link: gli errori del modello li trova chi usa la pagina.
+
 ## Prove (2026-12-29, sui post veri)
 - **Primo giro, 129 post dal 25 al 29 dicembre:** 46 tenuti, che fanno 37 notizie (circa 8 al giorno); 83 scartati, 19 dei quali senza modello. Nessuna pubblicità fra i tenuti.
   Errori trovati leggendoli uno per uno: quattro fatti presi per pubblicità o chiacchiera perché il post finiva con un link o una domanda (per esempio la scadenza dei prelievi di
@@ -43,11 +53,11 @@ un canale pubblico e lo fa capire a un modello gratuito.
 - **Un account Telegram per leggere i canali:** serve solo per quelli privati, ed esporrebbe un account personale.
 - **Lasciare al modello la scelta finale:** non si potrebbe testare né correggere una regola alla volta.
 - **Unire i doppioni solo confrontando le parole:** i canali scrivono la stessa notizia con parole diverse, e in due lingue.
-- **Scaricare subito le immagini:** servono solo alla pagina (passo 5b). Per ora se ne salva l'indirizzo sui server di Telegram, che può scadere.
+- **Mostrare le immagini dai server di Telegram:** l'indirizzo scade, e chi apre la pagina si farebbe vedere da loro.
 - **Un pacchetto a parte per le notizie:** lettore e modello sono gli stessi degli airdrop.
 
 ## Conseguenze
-- L'AI non sa se una notizia è vera: riassume quello che dice il canale. La pagina dirà sempre da quante fonti arriva.
+- L'AI non sa se una notizia è vera: riassume quello che dice il canale. La pagina dice sempre chi l'ha data, con il link al post.
 - Costo zero finché basta la quota gratuita. Se finisce, i post aspettano.
 - Testi e immagini sono di chi li pubblica: prima di aprire l'app al pubblico si verifica che cosa si può mostrare.
 - I post scartati restano nel database senza scadenza: sono poche decine di righe al giorno.

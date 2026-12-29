@@ -1,12 +1,15 @@
 import {
   enabledNewsSources,
+  forgetNewsImages,
   keepNewsPost,
   leaveOutNewsPost,
+  missingNewsImages,
   newestNewsPost,
   newsModelReads,
   pendingNewsPosts,
   recentNewsStories,
   recordNewsFailure,
+  recordNewsImage,
   recordNewsPosts,
   type Database,
 } from '@defigents/db';
@@ -31,6 +34,9 @@ export function postgresNewsStore(db: Database): NewsStore {
     leaveOut: (post, reason, byModel) => leaveOutNewsPost(db, post, reason, byModel),
     keep: (post, storyId, story) => keepNewsPost(db, post, storyId, story),
     recordFailure: (post, error, maxAttempts) => recordNewsFailure(db, post, error, maxAttempts),
+    missingImages: (since, limit) => missingNewsImages(db, since, limit),
+    recordImage: (post, image) => recordNewsImage(db, post, image),
+    forgetImages: (days) => forgetNewsImages(db, days),
   };
 }
 

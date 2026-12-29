@@ -4,16 +4,19 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import {
   enabledNewsSources,
+  forgetNewsImages,
   keepNewsPost,
   leaveOutNewsPost,
+  missingNewsImages,
   newestNewsPost,
   newsModelReads,
   pendingNewsPosts,
   recentNewsStories,
   recordNewsFailure,
+  recordNewsImage,
   recordNewsPosts,
 } from '../src/news.ts';
-import { newsPosts, newsStories } from '../src/schema/index.ts';
+import { newsImages, newsPosts, newsStories } from '../src/schema/index.ts';
 import { appDatabase, expectDbRefusal } from './helpers.ts';
 
 const SOURCE = 'telegram:cointelegraph';
@@ -110,6 +113,28 @@ describe('the news of the channels', () => {
     expect(await stored(4)).toMatchObject({ state: 'pending', attempts: 1 });
     await recordNewsFailure(handle.db, { source: SOURCE, id: 4 }, 'invalid answer', 2);
     expect(await stored(4)).toMatchObject({ state: 'failed', attempts: 2, lastError: 'invalid answer' });
+  });
+
+  it('keeps one picture per kept post, and asks once about one that cannot be used', async () => {
+    const since = new Date(Date.now() - 2 * DAY);
+    const missing = async () => (await missingNewsImages(handle.db, since, 10)).map((p) => p.id);
+    await recordNewsPosts(handle.db, SOURCE, [post(6, { imageUrl: 'https://cdn.example/c.jpg' })]);
+    // Post 2 has no usable address; 6 is still waiting to be read.
+    expect(await missing()).toEqual([1]);
+    const bytes = Uint8Array.of(0xff, 0xd8, 0xff);
+    await recordNewsImage(handle.db, { source: SOURCE, id: 6 }, { mime: 'image/jpeg', bytes });
+    expect(await handle.db.select().from(newsImages)).toEqual([]);
+    await recordNewsImage(handle.db, { source: SOURCE, id: 1 }, { mime: 'image/jpeg', bytes });
+    await keepNewsPost(handle.db, { source: SOURCE, id: 6 }, null, STORY);
+    expect(await missing()).toEqual([6]);
+    await recordNewsImage(handle.db, { source: SOURCE, id: 6 }, null);
+    expect(await missing()).toEqual([]);
+    const [first] = await handle.db.select().from(newsImages).where(eq(newsImages.postId, 1));
+    expect(first?.mime).toBe('image/jpeg');
+    expect(new Uint8Array(first?.bytes ?? [])).toEqual(bytes);
+    // Stored just now: none is a month old.
+    expect(await forgetNewsImages(handle.db, 30)).toBe(0);
+    await expectDbRefusal(handle.db.delete(newsImages), /permission denied/);
   });
 
   it('refuses a story that cannot be one, and any other way to write', async () => {

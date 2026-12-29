@@ -1275,6 +1275,20 @@
       "when": 1798579035690,
       "tag": "0181_news_security",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1798580769051,
+      "tag": "0182_news_images",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1798580772962,
+      "tag": "0183_news_images_security",
+      "breakpoints": true
     }
   ]
 }

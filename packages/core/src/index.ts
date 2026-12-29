@@ -339,6 +339,7 @@ export {
   NEWS_TOPICS,
   NEWS_VERDICTS,
   type LeftOutReason,
+  type NewsImageProvider,
   type NewsImportance,
   type NewsReach,
   type NewsReader,
@@ -356,6 +357,8 @@ export {
   newsDecision,
   type NewsDecision,
 } from './news/decision.ts';
+export { FRONT_PAGE_STORIES, frontPage, type FrontPageStory } from './news/front-page.ts';
+export { IMAGE_MIMES, imageMimeOf, type ImageMime, type StoredImage } from './images.ts';
 export {
   matchingCard,
   nameKey,

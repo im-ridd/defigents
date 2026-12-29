@@ -126,6 +126,18 @@ describe('HttpClient', () => {
     });
   });
 
+  it('reads bytes as they are, up to the size given', async () => {
+    const body = Uint8Array.of(0, 255, 7);
+    const http = client(() => Promise.resolve(new Response(body, { status: 200 })));
+    await expect(http.bytes({ url: 'https://example.test/picture' }, 3)).resolves.toEqual(body);
+    await expect(http.bytes({ url: 'https://example.test/picture' }, 2)).rejects.toMatchObject({
+      kind: 'invalid-response',
+    });
+    await expect(client(constantFetch(404, {})).bytes({ url: 'https://example.test/x' }, 9)).rejects.toMatchObject({
+      kind: 'rejected',
+    });
+  });
+
   it('recognises rate limits delivered with HTTP 200', async () => {
     const body = { jsonrpc: '2.0', id: 1, error: { code: 429, message: 'Your app has exceeded its compute units' } };
     await expect(client(constantFetch(200, body)).json({ url: 'https://example.test/rpc' })).rejects.toMatchObject({

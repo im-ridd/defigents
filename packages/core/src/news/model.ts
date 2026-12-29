@@ -1,3 +1,4 @@
+import type { StoredImage } from '../images.ts';
 import type { Provider } from '../portfolio/ports.ts';
 
 /**
@@ -70,6 +71,14 @@ export interface NewsRequest {
  */
 export interface NewsReader extends Provider {
   read(request: NewsRequest): Promise<NewsReading>;
+}
+
+/**
+ * Copies the picture of a post from the channel's servers, where it does not last. A picture that
+ * is gone, too big or not an image is a `rejected` or `invalid-response` failure: not worth asking again.
+ */
+export interface NewsImageProvider extends Provider {
+  image(url: string): Promise<StoredImage>;
 }
 
 /** A story as it is first written. */

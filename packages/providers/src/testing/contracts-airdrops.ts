@@ -8,9 +8,11 @@ import {
   NEWS_REACHES,
   NEWS_TOPICS,
   NEWS_VERDICTS,
+  imageMimeOf,
   type AirdropExtractor,
   type CuratedFeedProvider,
   type ExtractionRequest,
+  type NewsImageProvider,
   type NewsReader,
   type NewsRequest,
   type ProjectFactsProvider,
@@ -127,6 +129,35 @@ export function describeNewsReaderContract(name: string, contract: NewsReaderCon
         // A failure must throw: the post keeps waiting and is read again later.
         await expectCleanFailure(async () => {
           await reader.read(contract.request);
+          return { failedCount: 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface NewsImageContract {
+  readonly create: AdapterFactory<NewsImageProvider>;
+  /** Answers with a picture. */
+  readonly fetch: FetchFn;
+  readonly url: string;
+}
+
+/** The pictures of the news (ADR 0066): a real image or a failure, never something else. */
+export function describeNewsImageContract(name: string, contract: NewsImageContract): void {
+  describe(`NewsImageProvider contract: ${name}`, () => {
+    it('gives an image whose bytes are what its type says', async () => {
+      const { mime, bytes } = await contract.create(contract.fetch, new ManualClock()).image(contract.url);
+      expect(bytes.byteLength).toBeGreaterThan(0);
+      expect(imageMimeOf(bytes)).toBe(mime);
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const images = contract.create(scenario.fetch, new ManualClock());
+        await expectCleanFailure(async () => {
+          await images.image(contract.url);
           return { failedCount: 0, requested: 1 };
         }, scenario.kinds);
       },

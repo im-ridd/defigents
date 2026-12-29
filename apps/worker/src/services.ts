@@ -44,6 +44,7 @@ import type {
   HistoryProvider,
   IncentiveProvider,
   FundingHistoryProvider,
+  NewsImageProvider,
   NewsReader,
   LiveHoldingsReader,
   LiquidationStream,
@@ -218,6 +219,7 @@ import {
   MerklRewards,
   PacificaVenue,
   TelegramChannelFeed,
+  TelegramImages,
 } from '@defigents/adapters-airdrops';
 import {
   HYPERLIQUID_WEIGHT_PER_MINUTE,
@@ -582,6 +584,7 @@ export interface WorkerServices extends PortfolioServices {
   /** The news (ADR 0066): a reader for each public channel, and the model that sorts the posts (with its key). */
   readonly news: {
     readonly feedOf: (source: string) => CuratedFeedProvider;
+    readonly images: NewsImageProvider;
     readonly reader: NewsReader | undefined;
   };
   /** Readers of followed EVM wallets (ADR 0032); undefined without an Alchemy key. */
@@ -1425,6 +1428,8 @@ function newsServices(ctx: BuildContext): WorkerServices['news'] {
   const http = ctx.http('telegram', { timeoutMs: 30_000 });
   return {
     feedOf: (source) => new TelegramChannelFeed({ channel: source.replace(/^telegram:/, ''), http }),
+    // Their own gate: a picture that does not load must not stop the reading of the channels.
+    images: new TelegramImages({ http: ctx.http('telegram-images', { timeoutMs: 20_000 }) }),
     reader: key ? new GeminiNewsReader({ apiKey: key, http: ctx.http('gemini', { timeoutMs: 60_000 }) }) : undefined,
   };
 }
