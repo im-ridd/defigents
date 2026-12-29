@@ -59,6 +59,8 @@ L'operatore la sceglie da 0 a 10%. Un servizio che non può lasciarci quella per
 nostro, invece di farla dividere al fornitore: così vale su ogni strada, e cambiare fornitore non tocca i conti di chi invita. Il signer non
 paga le fette dagli indirizzi degli scambi: da lì esce una sola commissione, verso il nostro conto.
 
+I wallet nostri (commissioni, gas, pagamento dei referral) sono separati: vedi il [piano S-3](../piani/fase-swap-3.md).
+
 ### 6. Prima solo l'operatore, con i propri fondi
 Se i fondi sono dell'operatore non custodiamo niente di altri, e si può costruire e provare. **Aprire ad altri è un salto diverso da prima:**
 ricevere cripto di altre persone e scambiarle è custodia e scambio, cioè i servizi che il regolamento MiCA riserva a chi ha

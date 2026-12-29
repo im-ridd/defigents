@@ -57,16 +57,32 @@ Chiesto dall'utente il 2026-12-28 e di nuovo il 2026-12-29: chi porta qualcuno a
 - **Si accende insieme alla commissione**, dopo il parere legale: va chiesto anche se si possono pagare persone che portano clienti, e con
   quali documenti fiscali.
 
-Partenza proposta, da confermare prima di svilupparlo:
+Partenza, confermata dall'utente il 2026-12-29:
 
-| Scelta | Proposta | Perché |
+| Scelta | Valore | Perché |
 | --- | --- | --- |
 | Quanto prende chi invita | 25% della nostra commissione, modificabile dall'operatore | su 1.000 $ con l'1% sono 2,50 $ a chi invita e 7,50 $ a noi; con lo 0,3% sono 0,75 $ e 2,25 $ |
 | Per quanto tempo | 12 mesi dal primo scambio | abbastanza per interessare chi invita, senza un costo per sempre |
 | Quale link | uno a parte, diverso dall'invito che apre un conto nell'app | serve anche se Swap si potrà usare senza conto |
 | Soglia di pagamento | 20 $ | sotto, il costo di rete pesa troppo |
 
-### Dopo, solo se i numeri lo chiedono
+## I nostri wallet (chiesto dall'utente il 2026-12-29)
+Servono wallet nostri, con tre compiti diversi. Tenerli separati limita il danno se una chiave viene rubata. Proposta, da confermare prima di S-3b:
+
+| Wallet | A cosa serve | Chi ha la chiave | Quando |
+| --- | --- | --- | --- |
+| Commissioni | riceve la nostra parte da ogni scambio firmato da noi: un indirizzo per Ethereum e Arbitrum, uno per Solana | solo l'utente, su un wallet hardware: l'app conosce l'indirizzo e non può spendere | S-3e |
+| Gas | manda un po' di ETH o SOL agli indirizzi che ricevono un token | il signer, con pochi fondi e un tetto al giorno | S-3c |
+| Pagamento dei referral | paga in USDC chi invita | il signer, con quanto serve a un giro di pagamenti; all'inizio l'utente può pagare a mano | S-3e |
+
+- **L'indirizzo delle commissioni** si cambia solo con la passkey, e il signer lo controlla prima di firmare.
+- **Sulle strade dei servizi** la commissione si accumula da loro e si ritira: un indirizzo EVM per Relay, un conto NEAR, il conto broker di
+  Chainflip ([ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md), sezione 8).
+- **In quale coin:** la commissione arriva nella coin dello scambio. Una pagina per l'operatore mostra quanto c'è in ogni posto e quanto spetta
+  ancora ai referral.
+- **Avviso** su Telegram quando il wallet del gas sta per finire: senza gas gli scambi in token si fermano.
+
+## Dopo, solo se i numeri lo chiedono
 - Altre reti EVM: gli adapter le hanno già, va esteso l'elenco delle coin.
 - Firmare su Bitcoin, Litecoin e Tron: oggi non farebbe trovare un prezzo migliore (ricerca 24).
 
