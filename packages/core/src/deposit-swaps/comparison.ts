@@ -75,10 +75,10 @@ export function keptFeeBps(provider: string, feeBps: number): number {
 
 /**
  * What stays with us of every swap, whatever the route: 1% until the operator chooses another figure, and
- * never more than 2%. Not collected yet (ADR 0056, section 7).
+ * never more than 10%. Not collected yet (ADR 0056, section 7).
  */
 export const DEFAULT_SWAP_KEEP_BPS = 100;
-export const MAX_SWAP_KEEP_BPS = 200;
+export const MAX_SWAP_KEEP_BPS = 1000;
 
 /** The fee to ask a service for so that `keepBps` stay with us: more where it keeps a part. */
 export function feeToAskBps(provider: string, keepBps: number): number {

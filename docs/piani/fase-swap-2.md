@@ -1,7 +1,7 @@
 # Swap S-2, la pagina — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-28. S-2a in produzione dallo stesso giorno, alle 12:36 UTC. S-2b e S-2c sviluppate il 29
-  dicembre, non ancora in produzione.
+- **Stato:** confermato dall'utente il 2026-12-28. S-2a in produzione dallo stesso giorno, alle 12:36 UTC. S-2b e S-2c in produzione dal
+  29 dicembre, alle 10:47 UTC. Mancano le [prove con fondi veri](../prove-da-fare.md).
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [piano S-1](fase-swap.md).
 - **Obiettivo:** una pagina Swap dove l'operatore sceglie le coin, vede quanto arriva e ottiene un indirizzo di deposito. Commissione zero.
 
@@ -67,8 +67,8 @@ solo a decidere quali servizi collegare, e dopo 55 giri su 168 la risposta è gi
 - **Lento o muto:** la pagina lo dice se uno scambio dura molto più del previsto, o se il servizio non risponde da 15 minuti.
 - **Telegram:** categoria nuova *Swaps*, che si spegne da sola. Messaggi per deposito visto, consegnato, arrivato meno del dovuto, rimborso in
   viaggio, rimborsato, fermo, in ritardo. Dentro ci sono importi e nomi, mai indirizzi.
-- **La percentuale che ci teniamo la sceglie l'operatore** (chiesto dall'utente il 2026-12-29): *All routes* → *Change %*, da 0 a 2, con la
-  passkey. Parte dall'1%. Per ora cambia solo il confronto *With our …%*: gli scambi si aprono sempre senza commissione.
+- **La percentuale che ci teniamo la sceglie l'operatore** (chiesto dall'utente il 2026-12-29): *All routes* → *Change %*, da 0 a 10, con la
+  passkey (fino al 2 nella prima versione, migrazione 0169). Parte dall'1%. Per ora cambia solo il confronto *With our …%*: gli scambi si aprono sempre senza commissione.
 - **Tabelle** (migrazioni 0167 e 0168): `deposit_swap_progress`, del tenant, con lo stato; `swap_fee_choices`, globale, con ogni percentuale
   scelta. `deposit_swaps` resta com'era: l'indirizzo salvato non si può cambiare.
 
@@ -108,6 +108,8 @@ Deciso dall'utente il 2026-12-28: **Swap** nel menu principale, per ora visibile
 quindi **Airdrops** esce dal menu e diventa la quarta scheda di **Earn**. I vecchi indirizzi continuano a funzionare.
 
 ## Referral sugli swap (chiesto dall'utente il 2026-12-28, non sviluppato)
+**Aggiornamento del 2026-12-29:** è il blocco S-3e del [piano S-3](fase-swap-3.md), con le proposte per le scelte ancora aperte.
+
 Un utente invita qualcun altro a usare il nostro swap e riceve una fetta della nostra commissione.
 
 **Proposta:**

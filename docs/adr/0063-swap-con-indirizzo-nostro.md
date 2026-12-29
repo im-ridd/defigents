@@ -1,6 +1,6 @@
 # 0063 — Swap con indirizzo di deposito nostro, scambiato dalla piattaforma
 
-- **Stato:** Proposto il 2026-12-29. La direzione è scelta dall'utente; il resto è da confermare con il [piano S-3](../piani/fase-swap-3.md).
+- **Stato:** Accettato il 2026-12-29 (scelta dell'utente), con il [piano S-3](../piani/fase-swap-3.md).
 - **Data:** 2026-12-29
 - **Base:** [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) (misure) · [ADR 0056](0056-swap-con-indirizzo-di-deposito.md) (di cui
   cambia le sezioni 1 e 9) · [ADR 0002](0002-capacita-e-registro-fornitori.md) (registro dei fornitori) ·
@@ -53,6 +53,11 @@ Un worker compromesso quindi non può mandare i fondi altrove. È lo stesso sche
 
 ### 5. La commissione la tratteniamo noi
 Sulle strade firmate da noi resta intera a noi, senza conti presso i fornitori. Su quelle del servizio vale la sezione 8 dell'ADR 0056.
+L'operatore la sceglie da 0 a 10%. Un servizio che non può lasciarci quella percentuale esce dalla scelta, e la pagina dice perché.
+
+**Referral.** Chi porta un utente a Swap riceve una fetta della nostra commissione, mai un sovrapprezzo. La segniamo noi in un registro
+nostro, invece di farla dividere al fornitore: così vale su ogni strada, e cambiare fornitore non tocca i conti di chi invita. Il signer non
+paga le fette dagli indirizzi degli scambi: da lì esce una sola commissione, verso il nostro conto.
 
 ### 6. Prima solo l'operatore, con i propri fondi
 Se i fondi sono dell'operatore non custodiamo niente di altri, e si può costruire e provare. **Aprire ad altri è un salto diverso da prima:**
@@ -63,7 +68,7 @@ Fino a un parere legale scritto l'apertura ad altri è bloccata nel codice, e la
 ## Rischi
 | Rischio | Cosa si fa |
 |---|---|
-| Furto delle chiavi | un indirizzo per scambio, fondi fermi solo per minuti, tetto per scambio e per giorno, pausa con un clic |
+| Furto delle chiavi | un indirizzo per scambio, fondi fermi solo per minuti, tetto di 500 $ per scambio e 2.000 $ al giorno per iniziare, pausa con un clic |
 | Scambio che fallisce a metà | ogni passo è salvato prima di essere inviato; dopo un riavvio si riparte da quello che dice la catena |
 | Ponte che si blocca (Mayan, Across) | tetto più basso, stato seguito, rimborso secondo le regole del ponte |
 | Signer bloccato dopo un riavvio | le strade firmate da noi non si offrono finché non è sbloccato; i depositi già arrivati aspettano, e l'operatore riceve un avviso |
@@ -75,6 +80,8 @@ Fino a un parere legale scritto l'apertura ad altri è bloccata nel codice, e la
 - **Solo indirizzi del servizio, come oggi.** Nessuna custodia, ma niente aggregatori, e NEAR Intents tiene metà della commissione.
 - **Solo indirizzi nostri.** Più uniforme, ma per Bitcoin, Litecoin e Tron aggiunge una transazione senza trovare prezzi migliori, e perde
   NEAR Intents, l'unico buono per Litecoin.
+- **Referral diviso dal fornitore.** Relay e Chainflip lo sanno fare, NEAR Intents non lo documenta: servirebbero comunque i conti nostri, e
+  ogni fornitore pagherebbe a modo suo.
 - **Firma dell'utente dal suo wallet.** Nessuna custodia e stessi prezzi, ma non è un indirizzo di deposito e non funziona da un exchange.
   Resta possibile più avanti.
 - **LI.FI per tutto.** Un solo collegamento per molti servizi, ma trattiene lo 0,25% su ogni scambio.

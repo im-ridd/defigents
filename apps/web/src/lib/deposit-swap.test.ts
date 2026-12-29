@@ -76,6 +76,7 @@ describe('how a quote reads', () => {
     ).toContain('too small');
     expect(noRouteText([{ provider: 'relay', reason: 'unavailable' }])).toContain('did not answer');
     expect(noRouteText([{ provider: 'relay', reason: 'unsupported' }])).toContain('Nobody swaps');
+    expect(noRouteText([{ provider: 'near-intents', reason: 'fee-too-high' }])).toContain('lower our fee');
   });
 });
 
@@ -185,8 +186,8 @@ describe('where a swap stands', () => {
 
 describe('what we keep', () => {
   it('is typed in percent, up to the most allowed', () => {
-    expect(['1', '0', '0.75', '0,5', ' 2 '].map((typed) => feeBps(typed, 200))).toEqual([100, 0, 75, 50, 200]);
-    expect(['', '2.01', '-1', '0.755', 'one'].map((typed) => feeBps(typed, 200))).toEqual([
+    expect(['1', '0', '0.75', '0,5', ' 10 '].map((typed) => feeBps(typed, 1000))).toEqual([100, 0, 75, 50, 1000]);
+    expect(['', '10.01', '-1', '0.755', 'one'].map((typed) => feeBps(typed, 1000))).toEqual([
       null,
       null,
       null,

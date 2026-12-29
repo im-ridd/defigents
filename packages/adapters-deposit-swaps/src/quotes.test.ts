@@ -185,6 +185,23 @@ describe('what is asked', () => {
   });
 });
 
+describe('the most each service lets us ask for', () => {
+  /** The recorded price of the pair, whatever fee is asked: only the asking is under test. */
+  const priced = (service: string): FetchFn => constantFetch(200, fixture(service).exchanges[0]?.response.body);
+  const asked = async (service: string, appFeeBps: number, fetch: FetchFn): Promise<unknown> =>
+    rejection(() => quoterOf(service, fetch).quote({ ...BITCOIN_TO_ETHER, appFeeBps }));
+
+  it('NEAR Intents stops at 5%, and is not called for more', async () => {
+    const silent: FetchFn = () => Promise.reject(new Error('no call expected'));
+    expect(await asked('near-intents', 501, silent)).toMatchObject({ reason: 'fee-too-high' });
+    expect(await asked('near-intents', 500, priced('near-intents'))).toBeUndefined();
+  });
+
+  it('Relay takes 10%, the most the operator may choose', async () => {
+    expect(await asked('relay', 1000, priced('relay'))).toBeUndefined();
+  });
+});
+
 describe('answers that do not fit', () => {
   it.each([
     ['near-intents', (body: { quote: { amountIn: string } }) => ({ quote: { ...body.quote, amountIn: '1999999' } })],

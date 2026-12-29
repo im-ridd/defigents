@@ -1184,6 +1184,13 @@
       "when": 1798501886199,
       "tag": "0168_deposit_swap_progress_security",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1798540542479,
+      "tag": "0169_swap_fee_up_to_ten",
+      "breakpoints": true
     }
   ]
 }

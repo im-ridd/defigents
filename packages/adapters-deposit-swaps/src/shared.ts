@@ -14,7 +14,7 @@ import type { z } from 'zod';
 
 /** A quote is compared and shown for this long, then asked again: none of the services holds a price for free. */
 export const QUOTE_LIFETIME_MS = 60_000;
-/** The most that may be asked for as our fee, in basis points: 4%, half of which NEAR Intents keeps. */
+/** The most that may be asked for as our fee, in basis points: 20%, for a service that keeps half. Some allow less. */
 export const MAX_APP_FEE_BPS = 2 * MAX_SWAP_KEEP_BPS;
 
 const BPS = 10_000n;
@@ -28,7 +28,7 @@ export function checkRequest(request: DepositSwapRequest): void {
   if (request.sell === request.buy) throw new DepositSwapRefusedError('rejected', 'The two coins are the same');
   const { appFeeBps } = request;
   if (!Number.isInteger(appFeeBps) || appFeeBps < 0 || appFeeBps > MAX_APP_FEE_BPS) {
-    throw new DepositSwapRefusedError('rejected', 'Our fee must be between 0 and 4%');
+    throw new DepositSwapRefusedError('rejected', 'Our fee must be between 0 and 20%');
   }
 }
 

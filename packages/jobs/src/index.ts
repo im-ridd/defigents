@@ -693,7 +693,7 @@ export const quoteDepositSwapData = z.object({
   buy: z.string().min(3).max(200),
   amount: baseUnits,
   /** What would stay with us, whatever each service must be asked for. */
-  keepBps: z.number().int().min(0).max(200),
+  keepBps: z.number().int().min(0).max(1000),
 });
 export type QuoteDepositSwapData = z.infer<typeof quoteDepositSwapData>;
 
@@ -713,7 +713,16 @@ export const quoteDepositSwapResult = z.object({
   missing: z.array(
     z.object({
       provider: z.string().max(64),
-      reason: z.enum(['unsupported', 'too-small', 'too-large', 'no-route', 'blocked', 'rejected', 'unavailable']),
+      reason: z.enum([
+        'unsupported',
+        'too-small',
+        'too-large',
+        'no-route',
+        'fee-too-high',
+        'blocked',
+        'rejected',
+        'unavailable',
+      ]),
     }),
   ),
   /** Dollars of one coin on the market at the same moment; null when it was not read. */
@@ -748,7 +757,7 @@ export const openDepositSwapResult = z.discriminatedUnion('status', [
   }),
   z.object({
     status: z.literal('refused'),
-    reason: z.enum(['unsupported', 'too-small', 'too-large', 'no-route', 'blocked', 'rejected']),
+    reason: z.enum(['unsupported', 'too-small', 'too-large', 'no-route', 'fee-too-high', 'blocked', 'rejected']),
   }),
 ]);
 export type OpenDepositSwapResult = z.infer<typeof openDepositSwapResult>;

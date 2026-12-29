@@ -56,6 +56,8 @@ export type DepositSwapRefusal =
   /** More than the service has or allows for the pair right now. */
   | 'too-large'
   | 'no-route'
+  /** The fee asked for is above what the service lets us take. */
+  | 'fee-too-high'
   /** An address the service's checks do not let through. */
   | 'blocked'
   | 'rejected';

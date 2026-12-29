@@ -4,7 +4,7 @@
   [confronto dei preventivi](../piani/fase-swap.md).
 - **Data:** 2026-12-26
 - **Aggiornamento del 2026-12-29:** l'utente vuole anche indirizzi nostri, firmati da noi. L'[ADR 0063](0063-swap-con-indirizzo-nostro.md),
-  ancora proposto, cambierebbe le sezioni 1 e 9.
+  accettato lo stesso giorno, cambia le sezioni 1 e 9.
 - **Base:** [ADR 0002](0002-capacita-e-registro-fornitori.md) (capacità e registro) · [ADR 0003](0003-identificativi-e-importi.md)
   (importi) · [ADR 0007](0007-esecuzione-ibrida.md) (chi firma) · [ADR 0040](0040-sezione-agents-e-motore-delle-strategie.md)
   (condizioni legali) · [ADR 0042](0042-esecuzione-di-agents.md) (swap di Agents)
@@ -81,8 +81,8 @@ che facciamo ci somiglia molto anche senza toccare i fondi. In Italia il periodo
 L'obiettivo, da confermare dopo il parere, è l'**1% netto per noi su ogni strada**, scelto dall'utente il 2026-12-28 (prima era lo 0,40%
 chiesto al servizio). L'app usa poi la strada che costa meno. Dove il servizio trattiene una parte si chiede di più: a NEAR Intents il 2%,
 perché ne tiene metà. Con i preventivi raccolti fino a quel giorno l'utente pagherebbe in media l'1,26%, contro lo 0,64% di FixedFloat
-([piano S-2](../piani/fase-swap-2.md)): da riguardare con l'utente prima di accenderla. La percentuale è un'impostazione dell'operatore, da 0 a 2%, che oggi cambia solo
-il confronto. Gli scambi si aprono a zero, e nel codice un controllo impedisce di accenderla o di aprire la sezione ad altri per sbaglio.
+([piano S-2](../piani/fase-swap-2.md)): da riguardare con l'utente prima di accenderla. La percentuale è un'impostazione dell'operatore, da 0 a 10%, che oggi
+cambia solo il confronto. Gli scambi si aprono a zero, e nel codice un controllo impedisce di accenderla o di aprire la sezione ad altri per sbaglio.
 
 ### 8. Come ci arriva la commissione
 La trattiene il servizio durante lo scambio e la segna a nostro nome: per averla non serve ricevere i fondi dell'utente. Nel preventivo si

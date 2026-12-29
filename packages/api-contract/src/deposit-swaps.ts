@@ -57,7 +57,16 @@ export type DepositSwapRouteView = z.infer<typeof depositSwapRoute>;
 
 export const depositSwapMissing = z.object({
   provider: z.string(),
-  reason: z.enum(['unsupported', 'too-small', 'too-large', 'no-route', 'blocked', 'rejected', 'unavailable']),
+  reason: z.enum([
+    'unsupported',
+    'too-small',
+    'too-large',
+    'no-route',
+    'fee-too-high',
+    'blocked',
+    'rejected',
+    'unavailable',
+  ]),
 });
 export type DepositSwapMissingView = z.infer<typeof depositSwapMissing>;
 
@@ -79,7 +88,7 @@ export const swapFeeResponse = z.object({ keepBps: z.number().int(), maxBps: z.n
 export type SwapFeeResponse = z.infer<typeof swapFeeResponse>;
 
 /** Needs a recent passkey check. */
-export const swapFeeBody = z.object({ keepBps: z.number().int().min(0).max(200) });
+export const swapFeeBody = z.object({ keepBps: z.number().int().min(0).max(1000) });
 export type SwapFeeBody = z.infer<typeof swapFeeBody>;
 
 /** Whether an address can receive a coin: checked by the API, and never sent any further. */

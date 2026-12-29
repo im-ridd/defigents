@@ -47,14 +47,15 @@ Per queste tre non servono fondi.
 - [ ] **Indirizzi:** incolla un indirizzo di una rete sbagliata. La pagina deve dirlo.
 - [ ] **Earn → Airdrops:** ci sono tutte le schede di prima, e dal telefono si trovano facilmente.
 
-## 3c. Il primo swap vero (dopo che S-2b e S-2c sono online)
+## 3c. Il primo swap vero (online dal 2026-12-29)
 Importi piccoli, circa 20–30 $, e un wallet tuo come indirizzo di rimborso. Uno alla volta: si parte dal secondo solo se il primo è arrivato.
 - [ ] **Da una rete veloce**, per esempio USDC su Arbitrum → SOL. La riga deve passare da *Waiting for your deposit* a *Delivered*, con gli
       avvisi su Telegram, e l'importo arrivato deve essere vicino a quello promesso.
 - [ ] **Con l'altro servizio:** la pagina sceglie da sola il migliore, quindi serve un'altra coppia. LTC passa solo da NEAR Intents.
 - [ ] **Un rimborso:** su uno scambio di NEAR Intents manda meno del dovuto. Le coin devono tornare all'indirizzo di rimborso: può volerci
       fino a tre giorni, e la rete si tiene il suo costo.
-- [ ] **La percentuale:** *All routes* → *Change %*. Il confronto deve cambiare; gli scambi restano senza commissione.
+- [ ] **La percentuale:** *All routes* → *Change %*. Si va da 0 a 2, e da 0 a 10 dopo la prossima pubblicazione. Il confronto deve cambiare; gli
+      scambi restano senza commissione. Sopra il 2,5% NEAR Intents esce dall'elenco, con il motivo accanto al nome.
 
 ## 4. Bot
 - [ ] **Primo bot live** su Hyperliquid, dal 2026-12-30 e solo se l'utente lo decide: [come farlo](piani/fase-agents-4.md), "Le prove".

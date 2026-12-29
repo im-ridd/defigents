@@ -112,12 +112,12 @@ describe('the Swap page (ADR 0056)', () => {
   it('lets the operator alone choose what we keep, with a passkey', async () => {
     const FEE = '/api/deposit-swaps/fee';
     const fee = async () => swapFeeResponse.parse((await alice.client.get(FEE)).body);
-    expect(await fee()).toEqual({ keepBps: 100, maxBps: 200 });
+    expect(await fee()).toEqual({ keepBps: 100, maxBps: 1000 });
     const later = await loginWithPasskey(t.app, alice.authenticator);
     expect(errorCode(await later.put(FEE, { keepBps: 60 }))).toBe('REAUTH_REQUIRED');
-    for (const keepBps of [-1, 201, 0.5]) expect((await alice.client.put(FEE, { keepBps })).status).toBe(400);
+    for (const keepBps of [-1, 1001, 0.5]) expect((await alice.client.put(FEE, { keepBps })).status).toBe(400);
 
-    expect((await alice.client.put(FEE, { keepBps: 60 })).body).toEqual({ keepBps: 60, maxBps: 200 });
+    expect((await alice.client.put(FEE, { keepBps: 60 })).body).toEqual({ keepBps: 60, maxBps: 1000 });
     asker.asked.length = 0;
     const quoted = depositSwapQuoteResponse.parse((await alice.client.post(QUOTE, { ...BODY, withFee: true })).body);
     expect(quoted.routes[0]?.kept).toBe('0.6');
@@ -127,6 +127,8 @@ describe('the Swap page (ADR 0056)', () => {
       tx.select().from(schema.auditLog).where(eq(schema.auditLog.action, 'deposit_swap.fee_chosen')),
     );
     expect(audit).toMatchObject([{ data: { keepBps: 60 } }]);
+    // The most the operator may choose, down to the check in the database.
+    expect((await alice.client.put(FEE, { keepBps: 1000 })).status).toBe(200);
     await alice.client.put(FEE, { keepBps: 100 });
     expect(await fee()).toMatchObject({ keepBps: 100 });
   });

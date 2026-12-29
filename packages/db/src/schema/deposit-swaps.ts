@@ -110,5 +110,5 @@ export const swapFeeChoices = pgTable(
     keepBps: integer('keep_bps').notNull(),
     chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check('swap_fee_choices_range', sql`${t.keepBps} BETWEEN 0 AND 200`)],
+  (t) => [check('swap_fee_choices_range', sql`${t.keepBps} BETWEEN 0 AND 1000`)],
 );

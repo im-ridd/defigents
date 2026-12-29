@@ -1,0 +1,2 @@
+ALTER TABLE "swap_fee_choices" DROP CONSTRAINT "swap_fee_choices_range";--> statement-breakpoint
+ALTER TABLE "swap_fee_choices" ADD CONSTRAINT "swap_fee_choices_range" CHECK ("swap_fee_choices"."keep_bps" BETWEEN 0 AND 1000);

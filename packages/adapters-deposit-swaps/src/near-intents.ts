@@ -41,6 +41,8 @@ export const NEAR_INTENTS_NAMES: ReadonlyMap<AssetId, string> = new Map([
 ]);
 /** How far the price may move before it refunds instead of delivering: 1%. */
 const SLIPPAGE_BPS = 100;
+/** The most it lets an app ask for, half of which stays with it: more is a 400 (tried on 2026-12-29). */
+export const NEAR_INTENTS_MAX_FEE_BPS = 500;
 /** How long a deposit would be waited for, the field is required even when no address is made. */
 const QUOTE_WINDOW_MS = 60 * 60 * 1000;
 /** The service may cut the milliseconds of a deadline. */
@@ -117,6 +119,9 @@ class NearIntentsApi {
     if (request.appFeeBps === 0) return {};
     if (this.#feeRecipient === undefined) {
       throw new DepositSwapRefusedError('unsupported', 'No account to collect our fee on NEAR Intents');
+    }
+    if (request.appFeeBps > NEAR_INTENTS_MAX_FEE_BPS) {
+      throw new DepositSwapRefusedError('fee-too-high', 'NEAR Intents allows a fee of 5% at most');
     }
     return { appFees: [{ recipient: this.#feeRecipient, fee: request.appFeeBps }] };
   }

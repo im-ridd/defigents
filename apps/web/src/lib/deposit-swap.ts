@@ -81,6 +81,7 @@ const REASONS: Readonly<Record<DepositSwapMissingView['reason'], string>> = {
   'too-small': 'the amount is too small',
   'too-large': 'the amount is too large right now',
   'no-route': 'no route right now',
+  'fee-too-high': 'does not allow a fee this high',
   blocked: 'refused the address',
   rejected: 'no usable quote',
   unavailable: 'did not answer',
@@ -93,6 +94,7 @@ export function noRouteText(missing: readonly DepositSwapMissingView[]): string 
   const has = (reason: DepositSwapMissingView['reason']): boolean => missing.some((m) => m.reason === reason);
   if (has('too-small')) return 'This amount is too small to swap: try a larger one.';
   if (has('too-large')) return 'This amount is too large right now: try a smaller one.';
+  if (has('fee-too-high')) return 'No service leaves us this much on this swap: lower our fee.';
   if (has('unavailable')) return 'The swap services did not answer: this page asks again in a minute.';
   return 'Nobody swaps these two coins right now.';
 }

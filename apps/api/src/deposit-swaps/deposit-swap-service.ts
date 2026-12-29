@@ -82,6 +82,7 @@ const REFUSALS: Readonly<Record<Refusal, string>> = {
   'too-small': 'This amount is too small to swap',
   'too-large': 'This amount is too large right now',
   'no-route': 'There is no route for this swap right now',
+  'fee-too-high': 'The service does not allow a fee this high',
   blocked: 'The service refused one of the addresses',
   rejected: 'The service refused this swap',
 };
