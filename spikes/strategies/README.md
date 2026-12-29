@@ -151,3 +151,9 @@ I quattro controlli finali: `r23_stop.py`, `r23_costs.py`, `r23_book.py`, `r23_l
 - `python src/a12_closes.py`, poi `node src/a12-swings.ts`: la misura dell'app giorno per giorno contro quella della ricerca.
 - `node src/a12-proof.ts <breakout|support-resistance> <BTC|ETH|SOL> [free]`: le operazioni con e senza filtro, una per una. Con `free` senza le pause dopo le perdite: non
   deve restare niente da spiegare.
+
+## Agents 14: gli avvisi dell'app contro la ricerca 25
+- `python src/a14_export.py`, poi `node src/a14-proof.ts`: le uscite dal canale, una per una. `r25_new.py`: le venti monete più scambiate mai guardate prima.
+- `node src/a14-breakouts.ts <breakout|nearest-level> <BTC|ETH|SOL>`: gli avvisi dei breakout contro il backtest. `node src/a14-window.ts` con gli stessi argomenti: uguali leggendo
+  solo le ultime 2.000 candele.
+- `node src/a14-replay.ts 14`: il lavoro vero del worker sui prezzi pubblici degli ultimi 14 giorni, senza salvare niente.

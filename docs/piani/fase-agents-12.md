@@ -38,7 +38,7 @@ basta il bot non entra. I numeri sono congelati: sono quelli della ricerca, non 
 Proposto dopo la [ricerca 20](../research/20-strategie-per-mercato-agitato.md), dove ha superato 6 condizioni su 7. L'utente non l'ha confermato: non si fa.
 
 ## Fatto (2026-12-29)
-- **12-1, 12-2 e 12-3 fatti.** Sui dati di produzione BTC oscilla del 2,05% al giorno contro una mediana dell'1,35%: agitato, come previsto. Decisioni, controlli e limiti nell'[ADR 0062](../adr/0062-filtro-bitcoin-calmo.md).
+- **12-1, 12-2 e 12-3 fatti.** Sui dati di produzione BTC oscilla del 4,7% al giorno contro una mediana del 2,3%, circa il doppio: agitato, come previsto. Decisioni, controlli e limiti nell'[ADR 0062](../adr/0062-filtro-bitcoin-calmo.md).
 - **Le «versioni 2» sono due strategie a sé:** «Breakout, 3-day high, calm BTC only» e «Breakout, nearest level, calm BTC only». Una versione nuova avrebbe invitato a fermare
   i bot di oggi per passare alla nuova, e qui devono girare insieme.
 - **Adesso BTC è agitato, dal 16 novembre 2026** (si muove circa il doppio del solito): appena avviati, i bot nuovi non apriranno niente.

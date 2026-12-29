@@ -210,3 +210,12 @@ export {
   type FundingTrialStep,
   type WaitingLimitProbe,
 } from './funding-trials.ts';
+export {
+  followTradeIdea,
+  openTradeIdea,
+  openTradeIdeas,
+  recentTradeIdeas,
+  type TradeIdeaEnd,
+  type TradeIdeaRow,
+  type TradeIdeaStart,
+} from './trade-ideas.ts';

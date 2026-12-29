@@ -40,6 +40,8 @@
 | Ingresso 4 ore dopo | +0,14 | +0,07 |
 | Costi doppi | +0,17 | +0,12 |
 
+**Terzo controllo, le venti monete più scambiate mai guardate prima** (2026-12-29, per scegliere la lista dell'app): +0,13 su 387 operazioni, t 1,7, 15 monete su 20 in utile e tutte e due le metà positive. Va nella stessa direzione, ma da solo non basterebbe.
+
 - **Sei varianti vicine** (punti di svolta di 4 o 8 candele, canale più o meno preciso o alto): tutte in utile, da +0,13 a +0,23.
 - **Quanto spesso:** dal 2024 circa 4 al mese sulle prime dieci monete, 8 sulle altre venti. Dura di solito uno o due giorni. Lo stop è di solito al 4 – 6% dal prezzo.
 

@@ -42,6 +42,7 @@ const JOB_LABEL: Readonly<Record<string, string>> = {
   'read-followed-evm-balances': 'Followed wallets: EVM balances',
   'resolve-name': 'Name lookup',
   'accounts-exist': 'Account lookup',
+  'find-trade-ideas': 'Trade ideas',
 };
 
 type Job = OperatorSystemResponse['jobs'][number];

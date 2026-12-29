@@ -281,3 +281,25 @@ export {
   type DailyReading,
   type IchimokuState,
 } from './ichimoku/trial.ts';
+export {
+  IDEA_RULES,
+  IDEA_SIGNALS,
+  roundTripCost,
+  type IdeaSignal,
+  type IdeaSignalRules,
+  type IdeaSource,
+} from './ideas/config.ts';
+export {
+  followIdea,
+  IDEA_ENDINGS,
+  resultOf,
+  startOf,
+  type FollowedIdea,
+  type IdeaCandle,
+  type IdeaEnding,
+  type IdeaPlan,
+  type IdeaProgress,
+  type IdeaResult,
+} from './ideas/idea.ts';
+export { RANGE_BREAK, rangeBreaks, type RangeBreak } from './ideas/range-break.ts';
+export { lookForIdeas, type IdeaFacts, type IdeaLook, type NewIdea } from './ideas/signals.ts';

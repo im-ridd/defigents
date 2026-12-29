@@ -45,6 +45,7 @@ const GLOBAL_TABLES = new Set([
   'swap_provider_choices',
   'eye_test_decks',
   'eye_test_questions',
+  'trade_ideas',
 ]);
 /**
  * Tables of the signer's own role only (ADR 0039, 0041): the app role has no privilege at all, the
@@ -131,10 +132,12 @@ const DEFINER_OWNERS: Record<string, string> = {
   device_link_consume: 'defigents_auth',
   engine_claim: 'defigents_scheduler',
   engine_release: 'defigents_scheduler',
+  follow_trade_idea: 'defigents_strategist',
   invite_allowed: 'defigents_auth',
   invite_create: 'defigents_auth',
   invite_revoke: 'defigents_auth',
   invites_list: 'defigents_auth',
+  open_trade_idea: 'defigents_strategist',
   operator_scans: 'defigents_operator',
   post_limit_probe: 'defigents_strategist',
   raise_alert: 'defigents_notifier',

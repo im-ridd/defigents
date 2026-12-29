@@ -1205,6 +1205,20 @@
       "when": 1798545894936,
       "tag": "0171_swap_provider_choices_security",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1798548559126,
+      "tag": "0172_trade_ideas",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1798548563970,
+      "tag": "0173_trade_ideas_security",
+      "breakpoints": true
     }
   ]
 }

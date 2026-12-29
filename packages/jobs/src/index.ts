@@ -147,6 +147,8 @@ export const HISTORY_JOB = {
   stepCoinBaskets: 'step-coin-baskets',
   /** A step of the simulated Ichimoku on many coins: every hour, and at once after a start or a stop (Agents 10). */
   stepIchimoku: 'step-ichimoku',
+  /** Looks for trade ideas at every closed candle, and follows the open ones (Agents 14, ADR 0064). */
+  findTradeIdeas: 'find-trade-ideas',
   /** Limit orders simulated on the pairs of the funding bots (Agents 5-2). */
   probeLimitOrders: 'probe-limit-orders',
   /** The hourly quotes of the swap services, for the week of their comparison (ADR 0056). */

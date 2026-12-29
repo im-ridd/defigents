@@ -1,6 +1,6 @@
 # Agents 14 — Avvisi di trading, decide l'utente — piano breve
 
-- **Stato:** proposto il 2026-12-29, da confermare. Nessun codice.
+- **Stato:** confermato dall'utente il 2026-12-29. **14-1 fatto, da pubblicare** ([ADR 0064](../adr/0064-avvisi-di-trading.md)); il prossimo è 14-2.
 - **Chiesto dall'utente:** un avviso che propone un'operazione con i dati a favore e contro; poi guarda il grafico e decide a mano.
 - **Base:** ricerche [14](../research/14-canali.md), [16](../research/16-rimbalzi-dopo-movimenti-bruschi.md), [17](../research/17-fasi-di-mercato.md), [20](../research/20-strategie-per-mercato-agitato.md) e [25](../research/25-figure-del-grafico.md).
 - **Obiettivo:** sapere se la scelta dell'utente migliora i segnali. Ogni avviso si registra con com'è finito, preso o saltato.
@@ -46,6 +46,12 @@ In inglese nell'app e su Telegram. Per esempio:
 2. **14-2, avviso e pagina.** Telegram, pagina nel Lab con grafico, scelta e registro. Telefono (390 px) e PC. **Da qui si comincia a usarlo, senza soldi.**
 3. **14-3, l'ordine già compilato.** Il pulsante apre il modulo di oggi con moneta, lato, stop, obiettivo e importo calcolato su quanto si vuole rischiare. L'utente sceglie il DEX e conferma con la passkey. Il signer non cambia.
 4. **14-4, altri segnali.** Trend lento e rimbalzo dopo un crollo.
+
+## 14-1, com'è andata
+- **I segnali dell'app sono quelli della ricerca:** 1.217 su 1.217 per il canale; 916 su 916 e 1.829 su 1.840 per i due breakout.
+- **Le 30 monete del canale:** le dieci della ricerca più le venti più scambiate su Hyperliquid fra quelle controllate. Scelte per volume, non per risultato.
+- **Sulle venti monete più scambiate non ancora viste** il canale resta in utile (+0,13), ma con meno certezza (t 1,7).
+- **Gli ultimi 14 giorni rifatti con il lavoro vero:** 13 avvisi, tutti finiti, 7 in utile e 6 in perdita: +4 volte quanto rischiato su uno. Sei erano long dello stesso giorno, il 17 dicembre. Due settimane non provano niente.
 
 ## Rischi
 - **I segnali hanno un vantaggio piccolo o incerto.** Il canale ha superato la conferma di poco e rende soprattutto verso il basso.
