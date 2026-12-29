@@ -65,9 +65,9 @@ previsto. Nel secondo *The price moved* si ripeteva: era il preventivo di Relay,
 Dal telefono e dal PC, senza fondi.
 - [ ] **Scelta della coin:** cerca "usdc", poi tocca una rete. L'elenco deve restringersi.
 - [ ] **Rimborso:** da USDC su Arbitrum a ETH la spunta è già attiva e basta un indirizzo. Con BTC → ETH ne chiede due.
-- [ ] **L'elenco grande** (dopo la pubblicazione di S-4b): cerca una coin che usi, per esempio DOGE o ETH su Base, e tocca *More* per le altre reti.
+- [ ] **L'elenco grande** (online dal 2026-12-29): cerca una coin che usi, per esempio DOGE o ETH su Base, e tocca *More* per le altre reti.
       Mancano loghi o coin che ti servono?
-- [ ] **Avviso sul prezzo** (dopo la pubblicazione di S-4b): scegli una coin poco scambiata e un importo grande. Se si perde il 3% o più, deve comparire un avviso.
+- [ ] **Avviso sul prezzo** (online dal 2026-12-29): scegli una coin poco scambiata e un importo grande. Se si perde il 3% o più, deve comparire un avviso.
 - [ ] **È chiara?** Si capisce senza spiegazioni cosa mandi, cosa ricevi, quanto costa e in quanto tempo?
 
 ## 4. Bot

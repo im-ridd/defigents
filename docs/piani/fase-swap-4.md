@@ -1,6 +1,6 @@
 # Swap S-4, tutte le coin e una pagina più semplice — piano breve
 
-- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a in produzione dallo stesso giorno (14:37 UTC). S-4b scritto, da pubblicare.
+- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a in produzione dallo stesso giorno (14:37 UTC). S-4b in produzione dal 2026-12-29 (16:03 UTC): primo giro 274 coin su 54 reti, perché Relay aveva appena chiuso i depositi su Boba. Prossimo: S-4c.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [piano S-3](fase-swap-3.md).
 - **Obiettivo:** tutte le reti e le coin che NEAR Intents e Relay sanno scambiare, con i loghi, e una pagina che si usa senza spiegazioni.
 
@@ -8,7 +8,7 @@
 | | Coin | Reti |
 | --- | --- | --- |
 | Oggi nell'app | 9 | 6 |
-| Reti con indirizzi che sappiamo già controllare, più TON (S-4b) | 276 | 55 |
+| Reti con indirizzi che sappiamo già controllare, più TON (S-4b) | circa 275 | 54 |
 | Altre reti (Sui, Aptos, XRP, Cardano, Stellar, Zcash…) | circa 80 | 19 |
 
 Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Relay. Relay scambia anche molti altri token, che si trovano solo cercandoli.
