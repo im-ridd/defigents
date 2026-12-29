@@ -8,6 +8,7 @@ import {
   lookForIdeas,
   startOf,
   timeframeMs,
+  withBtcDay,
   type Bar,
   type BtcSwings,
   type IdeaLook,
@@ -117,7 +118,8 @@ export class TradeIdeaFinder {
     });
   }
 
-  async #look(look: Look, { now, swings, bars: read }: Readings): Promise<number> {
+  async #look(look: Look, readings: Readings): Promise<number> {
+    const { now, swings, bars: read } = readings;
     const { signal, coin, length, closed } = look;
     const bars = await this.#bars(look, now, read);
     const last = bars.at(-1);
@@ -127,7 +129,7 @@ export class TradeIdeaFinder {
     if (!isThere && isFresh) return 0;
     const found = lookForIdeas(signal, coin, bars, swings);
     const ended = await this.#follow(look, found);
-    const added = isThere && isFresh && found.latest !== null && (await this.#add(signal, found.latest));
+    const added = isThere && isFresh && found.latest !== null && (await this.#add(look, found.latest, readings));
     this.#seen.set(keyOf(look), closed);
     return Number(ended) + Number(added);
   }
@@ -142,8 +144,10 @@ export class TradeIdeaFinder {
     return saved && result !== null;
   }
 
-  #add(signal: IdeaSignal, idea: NewIdea): Promise<boolean> {
-    return this.#deps.store.add(signal, idea, startOf(idea.plan, idea.atr));
+  async #add(look: Look, idea: NewIdea, { now, bars }: Readings): Promise<boolean> {
+    // What Bitcoin did is only told: an idea does not wait for it.
+    const btc = await this.#bars({ ...look, coin: 'BTC' }, now, bars).catch(() => []);
+    return this.#deps.store.add(look.signal, withBtcDay(idea, btc, look.length), startOf(idea.plan, idea.atr));
   }
 
   /** The closed candles of a coin, read once a run for the signals that share them. */

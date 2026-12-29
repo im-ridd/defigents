@@ -6,11 +6,13 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { users } from './tenancy.ts';
 
 /**
  * Trade ideas (Agents 14, ADR 0064): every entry the app suggested and how it ended, taken or not. GLOBAL table,
@@ -60,5 +62,29 @@ export const tradeIdeas = pgTable(
       'trade_ideas_ending',
       sql`(${t.ending} IS NULL) = (${t.endedAt} IS NULL) AND (${t.ending} IS NULL) = (${t.exit} IS NULL) AND (${t.ending} IS NULL) = (${t.result} IS NULL)`,
     ),
+  ],
+);
+
+/**
+ * What a person chose on an idea while it could still be traded. Data of the user (forced RLS), only ever added and
+ * only while the idea is open: a choice made knowing the end would say nothing.
+ */
+export const tradeIdeaChoices = pgTable(
+  'trade_idea_choices',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    ideaId: uuid('idea_id')
+      .notNull()
+      .references(() => tradeIdeas.id),
+    choice: text('choice').notNull(),
+    /** The price when it was made. */
+    price: numeric('price').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'trade_idea_choices_pkey', columns: [t.userId, t.ideaId] }),
+    check('trade_idea_choices_values', sql`${t.choice} IN ('take', 'pass') AND ${t.price} > 0`),
   ],
 );

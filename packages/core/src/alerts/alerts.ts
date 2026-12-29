@@ -3,6 +3,7 @@ import { SWAP_OUTAGES_TO_PAUSE, SWAP_PAUSE_MINUTES } from '../deposit-swaps/outa
 import { depositSwapLines, type DepositSwapAlert } from './deposit-swap-alert.ts';
 import { fundsLines, type WalletFundsAlert } from './funds-alert.ts';
 import { escapeHtml } from './html.ts';
+import { ideaLines, ideaPath, type TradeIdeaAlert } from './idea-alert.ts';
 import { paperLines, type PaperAlert } from './paper-alerts.ts';
 import { isVenueAccountAlert, venueAccountLines, type VenueAccountAlert } from './trading-alerts.ts';
 
@@ -14,9 +15,9 @@ import { isVenueAccountAlert, venueAccountLines, type VenueAccountAlert } from '
 
 /**
  * Groups the user can switch off: `swap` for the swaps with a deposit address; `paper` for what moves no funds (simulated bots, the Lab's trials);
- * `operator` reaches only the platform's own account.
+ * `ideas` for the trades it suggests; `operator` reaches only the platform's own account.
  */
-export const ALERT_CATEGORIES = ['agents', 'swap', 'paper', 'operator'] as const;
+export const ALERT_CATEGORIES = ['agents', 'swap', 'paper', 'ideas', 'operator'] as const;
 export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
 
 export type TransferOutcome = 'confirmed' | 'failed' | 'dropped';
@@ -278,6 +279,7 @@ export type Alert =
   | TradingSwapAlert
   | DepositSwapAlert
   | PaperAlert
+  | TradeIdeaAlert
   | SignerLockedAlert
   | JobFailingAlert
   | ProviderQuotaAlert
@@ -305,6 +307,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'swap.progress',
   'paper.bot',
   'paper.trial',
+  'ideas.new',
   'operator.signer.locked',
   'operator.job.failing',
   'operator.provider.quota',
@@ -514,6 +517,8 @@ function lines(alert: Alert): readonly string[] {
     case 'paper.bot':
     case 'paper.trial':
       return paperLines(alert);
+    case 'ideas.new':
+      return ideaLines(alert.data);
     case 'operator.signer.locked':
       return SIGNER_TROUBLE[alert.data.state];
     case 'operator.job.failing': {
@@ -538,6 +543,7 @@ function lines(alert: Alert): readonly string[] {
 
 /** Where an alert leads in the app, relative to its origin. */
 function path(alert: Alert): string {
+  if (alert.kind === 'ideas.new') return ideaPath(alert.data.id);
   if (alert.kind.startsWith('paper.')) return '/agents?tab=lab';
   if (alert.kind.startsWith('swap.') || alert.kind === 'operator.swap.paused') return '/swap';
   return alert.kind.startsWith('agents.') ? '/agents' : '/admin';

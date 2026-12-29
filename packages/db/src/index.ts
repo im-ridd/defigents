@@ -211,11 +211,15 @@ export {
   type WaitingLimitProbe,
 } from './funding-trials.ts';
 export {
+  allOpenTradeIdeas,
+  endedTradeIdeas,
   followTradeIdea,
   openTradeIdea,
   openTradeIdeas,
-  recentTradeIdeas,
+  tradeIdea,
+  tradeIdeaOutcomes,
   type TradeIdeaEnd,
+  type TradeIdeaOutcome,
   type TradeIdeaRow,
   type TradeIdeaStart,
 } from './trade-ideas.ts';

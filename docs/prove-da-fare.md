@@ -75,6 +75,12 @@ Agents → Lab → *Eye test*, dal telefono o dal PC. Pubblicato il 2026-12-28.
 - [ ] **Bounces after sharp moves**, 200 domande, anche poche al giorno. Il verdetto si legge solo alla fine.
 - [ ] Dopo, se si vuole: **Breakouts**, altre 200.
 
+## 5c. Avvisi di trading (senza soldi, dopo la pubblicazione della 14-2)
+Agents → Lab → *Trade ideas*. Ne arrivano circa 12 al mese, di più quando Bitcoin è calmo.
+- [ ] **Il primo messaggio su Telegram:** si capisce? Il link deve aprire la pagina di quell'avviso.
+- [ ] **La scelta:** guarda il grafico e premi *I'd take it* o *Pass* entro il tempo scritto. Non apre nessun ordine.
+- [ ] **Quando finisce:** nella pagina compare com'è andata, anche se l'avevi saltato.
+
 ## 6. Da mandare
 - [ ] **TxFlow:** la domanda su [txflow.com/apply](https://txflow.com/apply), dicendo che l'app fa ordini a mano, trailing stop e bot.
       Senza risposta TxFlow resta fermo.

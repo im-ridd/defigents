@@ -1,6 +1,6 @@
 # Agents 14 — Avvisi di trading, decide l'utente — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. **14-1 fatto, da pubblicare** ([ADR 0064](../adr/0064-avvisi-di-trading.md)); il prossimo è 14-2.
+- **Stato:** confermato dall'utente il 2026-12-29. **14-1 in produzione** dal 2026-12-29 alle 13:35 UTC ([ADR 0064](../adr/0064-avvisi-di-trading.md)); **14-2 fatto, da pubblicare**; il prossimo è 14-3.
 - **Chiesto dall'utente:** un avviso che propone un'operazione con i dati a favore e contro; poi guarda il grafico e decide a mano.
 - **Base:** ricerche [14](../research/14-canali.md), [16](../research/16-rimbalzi-dopo-movimenti-bruschi.md), [17](../research/17-fasi-di-mercato.md), [20](../research/20-strategie-per-mercato-agitato.md) e [25](../research/25-figure-del-grafico.md).
 - **Obiettivo:** sapere se la scelta dell'utente migliora i segnali. Ogni avviso si registra con com'è finito, preso o saltato.
@@ -52,6 +52,12 @@ In inglese nell'app e su Telegram. Per esempio:
 - **Le 30 monete del canale:** le dieci della ricerca più le venti più scambiate su Hyperliquid fra quelle controllate. Scelte per volume, non per risultato.
 - **Sulle venti monete più scambiate non ancora viste** il canale resta in utile (+0,13), ma con meno certezza (t 1,7).
 - **Gli ultimi 14 giorni rifatti con il lavoro vero:** 13 avvisi, tutti finiti, 7 in utile e 6 in perdita: +4 volte quanto rischiato su uno. Sei erano long dello stesso giorno, il 17 dicembre. Due settimane non provano niente.
+
+## 14-2, com'è andata
+- **Pagina:** Agents → Lab → *Trade ideas*. Elenco, registro e un avviso alla volta con grafico, stop, obiettivo, a favore e contro.
+- **Troppo lontano** vuol dire mezzo stop: con lo stop al 4%, la scelta si chiude quando il prezzo si è mosso del 2% dall'ingresso.
+- **Provata** con gli avvisi veri delle ultime tre settimane, su telefono (390 px) e PC, senza database e con scelte finte.
+- **Da vedere in produzione:** il primo messaggio su Telegram e la prima scelta dell'utente.
 
 ## Rischi
 - **I segnali hanno un vantaggio piccolo o incerto.** Il canale ha superato la conferma di poco e rende soprattutto verso il basso.

@@ -434,6 +434,7 @@ export {
   type PaperBotStage,
   type PaperTrialAlert,
 } from './alerts/paper-alerts.ts';
+export { type TradeIdeaAlert } from './alerts/idea-alert.ts';
 export {
   exitText,
   resultText,

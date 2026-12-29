@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useContext, useState, type JSX } from 'react';
 import { EyeTestSection } from '@/components/eye-test/lab-section.tsx';
 import { SectionShown } from '@/components/section-shown.ts';
+import { TradeIdeasSection } from '@/components/trade-ideas/lab-section.tsx';
 import { Alert, Button, Fold, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { coinBasketOf } from '@/lib/coin-baskets.ts';
@@ -230,6 +231,7 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
       </div>
       {failure === undefined ? null : <Alert tone="error">{errorMessage(failure)}</Alert>}
       {loading ? null : <Summary trials={trials} />}
+      <TradeIdeasSection />
       {GROUPS.map(({ group, title, hint }) => (
         <Group
           key={group}

@@ -286,6 +286,7 @@ export {
   IDEA_SIGNALS,
   roundTripCost,
   type IdeaSignal,
+  type IdeaPast,
   type IdeaSignalRules,
   type IdeaSource,
 } from './ideas/config.ts';
@@ -302,4 +303,14 @@ export {
   type IdeaResult,
 } from './ideas/idea.ts';
 export { RANGE_BREAK, rangeBreaks, type RangeBreak } from './ideas/range-break.ts';
-export { lookForIdeas, type IdeaFacts, type IdeaLook, type NewIdea } from './ideas/signals.ts';
+export { lookForIdeas, withBtcDay, type IdeaFacts, type IdeaLook, type NewIdea } from './ideas/signals.ts';
+export { decideBy, hasMovedAway, IDEA_CHOICES, type IdeaChoice } from './ideas/decision.ts';
+export {
+  IDEA_VERDICT,
+  ideaRecord,
+  type EndedIdea,
+  type IdeaGroup,
+  type IdeaRecord,
+  type IdeaVerdict,
+} from './ideas/record.ts';
+export { ideaPast, ideaWords, onTenDollars, type IdeaToTell, type IdeaWords } from './ideas/words.ts';

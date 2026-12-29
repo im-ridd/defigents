@@ -1,11 +1,13 @@
 import { decimal, decimalFromNumber } from '@defigents/core';
 import {
+  allOpenTradeIdeas,
   followTradeIdea,
   marketCandleHistory,
   openTradeIdea,
   openTradeIdeas,
   type Database,
   type TradeIdeaRow,
+  type TradeIdeaStart,
 } from '@defigents/db';
 import {
   BtcSwings,
@@ -16,6 +18,7 @@ import {
   type IdeaSignal,
   type NewIdea,
 } from '@defigents/strategies';
+import { tellIdea } from './idea-news.ts';
 import type { OpenIdea, TradeIdeaStore } from './jobs/trade-ideas.ts';
 
 /** The start of every daily history, as the engine reads it (three years and more are needed). */
@@ -38,7 +41,23 @@ const planOf = (row: TradeIdeaRow): IdeaPlan => ({
   trailing: row.trailing,
 });
 
-/** TradeIdeaStore on Postgres: `trade_ideas`. */
+function startOfRow(signal: IdeaSignal, { plan, facts }: NewIdea, progress: IdeaProgress): TradeIdeaStart {
+  return {
+    signal,
+    coin: plan.coin,
+    side: plan.side,
+    at: new Date(plan.at),
+    entry: decimalFromNumber(plan.entry),
+    stop: decimalFromNumber(plan.stop),
+    target: plan.target === null ? null : decimalFromNumber(plan.target),
+    until: plan.until === null ? null : new Date(plan.until),
+    trailing: plan.trailing,
+    facts,
+    progress,
+  };
+}
+
+/** TradeIdeaStore on Postgres: `trade_ideas`, and the messages about the new ones. */
 export class PostgresTradeIdeaStore implements TradeIdeaStore {
   readonly #db: Database;
 
@@ -65,19 +84,16 @@ export class PostgresTradeIdeaStore implements TradeIdeaStore {
     return followTradeIdea(this.#db, id, progress, end);
   }
 
-  add(signal: IdeaSignal, { plan, facts }: NewIdea, progress: IdeaProgress): Promise<boolean> {
-    return openTradeIdea(this.#db, {
-      signal,
-      coin: plan.coin,
-      side: plan.side,
-      at: new Date(plan.at),
-      entry: decimalFromNumber(plan.entry),
-      stop: decimalFromNumber(plan.stop),
-      target: plan.target === null ? null : decimalFromNumber(plan.target),
-      until: plan.until === null ? null : new Date(plan.until),
-      trailing: plan.trailing,
-      facts,
-      progress,
+  /** Writes the idea down and tells of it, both or neither. */
+  add(signal: IdeaSignal, idea: NewIdea, progress: IdeaProgress): Promise<boolean> {
+    return this.#db.transaction(async (tx) => {
+      if (!(await openTradeIdea(tx, startOfRow(signal, idea, progress)))) return false;
+      const { plan, facts } = idea;
+      const open = await allOpenTradeIdeas(tx);
+      const mine = open.find((row) => row.signal === signal && row.coin === plan.coin);
+      const othersOpen = open.filter((row) => row !== mine && row.side === plan.side).length;
+      if (mine !== undefined) await tellIdea(tx, mine.id, { signal, plan, facts, othersOpen });
+      return true;
     });
   }
 }

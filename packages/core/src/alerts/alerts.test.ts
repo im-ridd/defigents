@@ -219,7 +219,7 @@ describe('alertCategory', () => {
 
   it('is known for every kind', () => {
     const categories = new Set(ALERT_KINDS.map((kind) => kind.split('.')[0]));
-    expect(categories).toEqual(new Set(['agents', 'operator', 'paper', 'swap']));
+    expect(categories).toEqual(new Set(['agents', 'ideas', 'operator', 'paper', 'swap']));
   });
 });
 

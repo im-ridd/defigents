@@ -3,9 +3,9 @@ import { isoDate } from './common.ts';
 
 /**
  * Categories of alerts a user can switch off (ADR 0043): `swap` is the swaps with a deposit address
- * (ADR 0056), `paper` what moves no funds (ADR 0055), `operator` only matters to the platform's account.
+ * (ADR 0056), `paper` what moves no funds (ADR 0055), `ideas` the trades the app suggests (ADR 0064), `operator` only matters to the platform's account.
  */
-export const alertCategory = z.enum(['agents', 'swap', 'paper', 'operator']);
+export const alertCategory = z.enum(['agents', 'swap', 'paper', 'ideas', 'operator']);
 export type AlertCategoryName = z.infer<typeof alertCategory>;
 
 /** The user's Telegram chat, if linked, and whether the platform has a bot at all. */
@@ -29,5 +29,5 @@ export const telegramLinkResponse = z.object({
 });
 export type TelegramLinkResponse = z.infer<typeof telegramLinkResponse>;
 
-export const telegramMutedBody = z.object({ muted: z.array(alertCategory).max(4) });
+export const telegramMutedBody = z.object({ muted: z.array(alertCategory).max(5) });
 export type TelegramMutedBody = z.infer<typeof telegramMutedBody>;

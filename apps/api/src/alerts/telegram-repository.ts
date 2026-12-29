@@ -10,7 +10,7 @@ export interface TelegramLink {
   muted: AlertCategoryName[];
 }
 
-const CATEGORIES: ReadonlySet<string> = new Set<AlertCategoryName>(['agents', 'swap', 'paper', 'operator']);
+const CATEGORIES: ReadonlySet<string> = new Set<AlertCategoryName>(['agents', 'swap', 'paper', 'ideas', 'operator']);
 
 function isCategory(value: string): value is AlertCategoryName {
   return CATEGORIES.has(value);

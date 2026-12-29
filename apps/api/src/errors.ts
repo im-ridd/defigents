@@ -353,3 +353,19 @@ export class BotStateError extends DomainError {
 export class StrategyStageError extends DomainError {
   readonly code = 'STRATEGY_STAGE';
 }
+
+/** The time to choose on a trade idea is over, or the choice was made (Agents 14): it cannot change any more. */
+export class IdeaClosedError extends DomainError {
+  readonly code = 'IDEA_CLOSED';
+  constructor(message = 'The time to choose on this idea is over') {
+    super(message);
+  }
+}
+
+/** Without the price now nobody can tell whether the idea is still the one that was suggested. */
+export class IdeaPriceUnknownError extends DomainError {
+  readonly code = 'IDEA_PRICE_UNKNOWN';
+  constructor(message = 'The price cannot be read right now: try again in a moment') {
+    super(message);
+  }
+}

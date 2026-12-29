@@ -21,10 +21,23 @@ L'utente vuole avvisi che propongono un'operazione e decidere a mano. Per sapere
 - **Un avviso vale solo se la candela è appena chiusa:** entro un quarto della sua durata (un'ora sulle 4 ore, un quarto d'ora sull'ora). Con il
   worker fermo più a lungo l'avviso si perde: il prezzo non è più quello.
 - **Tabella globale `trade_ideas`,** in sola lettura per l'app; il worker scrive con due funzioni di `defigents_strategist`
-  ([ADR 0008](0008-worker-e-dati-globali.md)). Il piano non si può cambiare, e nemmeno un avviso già finito. La scelta dell'utente starà in una
-  tabella sua (14-2).
+  ([ADR 0008](0008-worker-e-dati-globali.md)). Il piano non si può cambiare, e nemmeno un avviso già finito. La scelta dell'utente sta in una
+  tabella sua, `trade_idea_choices` (14-2).
 - **Un job ogni cinque minuti,** dal primo minuto dopo l'ora: legge solo quando si è chiusa una candela nuova. Una moneta che fallisce non ferma
   le altre e si riprova al giro dopo; tre di fila fermano il giro, perché vuol dire che la fonte è giù.
+
+
+**Con il blocco 14-2 (avviso, pagina e scelta):**
+- **La scelta si fa una volta sola e in tempo:** entro una candela del segnale (4 ore, o una), prima che l'avviso finisca e finché il prezzo è a meno di mezzo
+  stop dall'ingresso. Dopo vale come non risposto. Si salva anche il prezzo di quel momento. Il database rifiuta comunque una seconda scelta e
+  quelle su un avviso già finito.
+- **Verdetto:** serve che siano finiti 200 avvisi, con almeno 60 presi e 60 saltati. I presi "vanno meglio" solo se la loro media supera quella dei
+  saltati di almeno due errori standard; altrimenti la scelta non aggiunge niente, e la pagina lo dice.
+- **Telegram:** categoria propria (`ideas`), un messaggio per avviso, al massimo cinque al giorno (UTC); il quinto lo dice. Il messaggio si scrive
+  nella stessa transazione dell'avviso: non può partire senza, né andare perso.
+- **A favore e contro sono solo informazioni,** ricavate dai fatti salvati con l'avviso: volume, Bitcoin calmo o agitato e quanto si è mosso in un giorno,
+  lato, altri avvisi aperti nello stesso verso.
+- **Solo per l'operatore della piattaforma,** come il resto del Lab. Grafico e prezzo vengono da Hyperliquid.
 
 ## Verificato
 - **Canale, stessi segnali della ricerca:** 1.217 su 1.217 e nessuno in più, 1.208 finiti nella stessa candela. Uguali anche leggendo solo le ultime

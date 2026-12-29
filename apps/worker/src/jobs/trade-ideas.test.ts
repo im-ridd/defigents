@@ -71,6 +71,7 @@ class FakeCandles implements MarketCandleProvider {
 interface Kept extends OpenIdea {
   readonly key: string;
   readonly result: IdeaResult | null;
+  readonly btcDay: number | null;
 }
 
 class MemoryStore implements TradeIdeaStore {
@@ -85,11 +86,11 @@ class MemoryStore implements TradeIdeaStore {
     return Promise.resolve(true);
   }
 
-  add(signal: string, { plan }: NewIdea, progress: IdeaProgress): Promise<boolean> {
+  add(signal: string, { plan, facts }: NewIdea, progress: IdeaProgress): Promise<boolean> {
     const key = `${signal} ${plan.coin}`;
     if (this.rows.some((r) => r.key === key && (r.result === null || r.plan.at === plan.at)))
       return Promise.resolve(false);
-    this.rows.push({ id: `${key} ${plan.at}`, key, plan, progress, result: null });
+    this.rows.push({ id: `${key} ${plan.at}`, key, plan, progress, result: null, btcDay: facts.btcDay });
     return Promise.resolve(true);
   }
 }
@@ -123,6 +124,21 @@ describe('the trade ideas at each closed candle', () => {
     clock.advance(HOUR);
     await finder.run();
     expect([binance.asked.length, hyperliquid.asked.length]).toEqual([COINS, 6]);
+  });
+
+  it('tells what Bitcoin did in the day before, and does without when it cannot be read', async () => {
+    const { finder, binance, store } = setup(BREAK + MINUTE);
+    binance.breaking.add('BTC').add('ETH');
+    await finder.run();
+    // From 100 a day before to 112.
+    expect(store.rows.map((r) => r.key)).toEqual(['range-break BTC', 'range-break ETH']);
+    expect(store.rows[1]?.btcDay).toBeCloseTo(112 / closeAt(-6) - 1, 10);
+
+    const blind = setup(BREAK + MINUTE);
+    blind.binance.breaking.add('ETH');
+    blind.binance.failing.add('BTC');
+    await expect(blind.finder.run()).rejects.toThrow('no candles of BTC');
+    expect(blind.store.rows).toMatchObject([{ key: 'range-break ETH', btcDay: null }]);
   });
 
   it('writes an idea down, and follows it to its end on the next candles', async () => {

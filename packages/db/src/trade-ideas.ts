@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
-import { tradeIdeas } from './schema/trade-ideas.ts';
+import { tradeIdeaChoices, tradeIdeas } from './schema/trade-ideas.ts';
 
 /** The trade ideas (Agents 14, ADR 0064). Global table: read directly, written only through two functions. */
 type Executor = Database | Transaction;
@@ -59,7 +59,39 @@ export function openTradeIdeas(db: Executor, signal: string, coin: string): Prom
     .orderBy(asc(t.at));
 }
 
-/** The newest first. */
-export function recentTradeIdeas(db: Executor, limit: number): Promise<TradeIdeaRow[]> {
-  return db.select().from(tradeIdeas).orderBy(desc(tradeIdeas.at), asc(tradeIdeas.coin)).limit(limit);
+export async function tradeIdea(db: Executor, id: string): Promise<TradeIdeaRow | undefined> {
+  const [row] = await db.select().from(tradeIdeas).where(eq(tradeIdeas.id, id));
+  return row;
+}
+
+/** Every open idea, the newest first. */
+export function allOpenTradeIdeas(db: Executor): Promise<TradeIdeaRow[]> {
+  return db
+    .select()
+    .from(tradeIdeas)
+    .where(isNull(tradeIdeas.ending))
+    .orderBy(desc(tradeIdeas.at), asc(tradeIdeas.coin));
+}
+
+/** The last ones that ended. */
+export function endedTradeIdeas(db: Executor, limit: number): Promise<TradeIdeaRow[]> {
+  const t = tradeIdeas;
+  return db.select().from(t).where(isNotNull(t.ending)).orderBy(desc(t.endedAt), asc(t.coin)).limit(limit);
+}
+
+export interface TradeIdeaOutcome {
+  readonly signal: string;
+  /** What the current user chose, if they did. */
+  readonly choice: string | null;
+  readonly result: number | null;
+}
+
+/** Every idea that ended, with the current user's choice: call it inside `withUser`. */
+export function tradeIdeaOutcomes(tx: Transaction): Promise<TradeIdeaOutcome[]> {
+  const [t, c] = [tradeIdeas, tradeIdeaChoices];
+  return tx
+    .select({ signal: t.signal, choice: c.choice, result: t.result })
+    .from(t)
+    .leftJoin(c, eq(c.ideaId, t.id))
+    .where(isNotNull(t.ending));
 }

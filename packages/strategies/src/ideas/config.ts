@@ -8,10 +8,21 @@ import type { Timeframe } from '../definition/timeframe.ts';
 export const IDEA_SIGNALS = ['range-break', 'breakout', 'nearest-level'] as const;
 export type IdeaSignal = (typeof IDEA_SIGNALS)[number];
 
+/** What a signal made on past prices, one idea at a time on a coin: the comparison of ADR 0064 with the research. */
+export interface IdeaPast {
+  readonly cases: number;
+  /** Share of the ideas in profit after costs. */
+  readonly won: number;
+  /** Mean result, in units of what was risked. */
+  readonly average: number;
+}
+
 /** Whose candles a signal reads: those of its research. */
 export type IdeaSource = 'binance' | 'hyperliquid';
 
 export interface IdeaSignalRules {
+  readonly name: string;
+  readonly past: IdeaPast;
   readonly timeframe: Timeframe;
   readonly source: IdeaSource;
   /** Closed candles read at each look: enough for every average and turning point to settle. */
@@ -34,9 +45,26 @@ const RANGE_COINS = [
 const MAJORS = ['BTC', 'ETH', 'SOL'] as const;
 
 export const IDEA_RULES: Readonly<Record<IdeaSignal, IdeaSignalRules>> = {
-  'range-break': { timeframe: '4h', source: 'binance', candles: 999, coins: RANGE_COINS },
-  breakout: { timeframe: '1h', source: 'hyperliquid', candles: 2000, coins: MAJORS, strategy: 'breakout-calm' },
+  'range-break': {
+    name: 'Out of a sideways range',
+    past: { cases: 1193, won: 0.49, average: 0.18 },
+    timeframe: '4h',
+    source: 'binance',
+    candles: 999,
+    coins: RANGE_COINS,
+  },
+  breakout: {
+    name: 'Past the 3-day high or low',
+    past: { cases: 917, won: 0.31, average: 0.4 },
+    timeframe: '1h',
+    source: 'hyperliquid',
+    candles: 2000,
+    coins: MAJORS,
+    strategy: 'breakout-calm',
+  },
   'nearest-level': {
+    name: 'Past the nearest level',
+    past: { cases: 1859, won: 0.28, average: 0.23 },
     timeframe: '1h',
     source: 'hyperliquid',
     candles: 2000,

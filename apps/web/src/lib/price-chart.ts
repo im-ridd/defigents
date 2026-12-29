@@ -4,7 +4,8 @@
  * beyond, with an arrow, instead of stretching the scale.
  */
 
-export type LevelKind = 'entry' | 'entry-long' | 'entry-short' | 'take-profit' | 'stop' | 'exit' | 'liquidation';
+export type LevelKind =
+  'entry' | 'entry-long' | 'entry-short' | 'take-profit' | 'stop' | 'exit' | 'liquidation' | 'range';
 
 export interface ChartLevel {
   kind: LevelKind;

@@ -223,6 +223,17 @@ describe('parseAlert', () => {
         },
       },
       'paper.trial': { kind: 'paper.trial', data: { trial: 'Crowded coins', lines: ['Opened AAA'], more: 2 } },
+      'ideas.new': {
+        kind: 'ideas.new',
+        data: {
+          id: '7d1f3a52-5c39-4a0e-9d9d-0f2f0a4f4a11',
+          headline: 'ETH broke out of its range',
+          side: 'short',
+          lines: ['Closed at 2,985.'],
+          hours: 4,
+          last: false,
+        },
+      },
       'operator.signer.locked': { kind: 'operator.signer.locked', data: { state: 'unreachable' } },
       'operator.job.failing': {
         kind: 'operator.job.failing',

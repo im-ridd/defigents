@@ -1,11 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
-import { tradeIdeas } from '../src/schema/index.ts';
+import { withUser } from '../src/context.ts';
+import { tradeIdeaChoices, tradeIdeas, users } from '../src/schema/index.ts';
 import {
   followTradeIdea,
   openTradeIdea,
   openTradeIdeas,
-  recentTradeIdeas,
+  allOpenTradeIdeas,
+  endedTradeIdeas,
+  tradeIdeaOutcomes,
   type TradeIdeaStart,
 } from '../src/trade-ideas.ts';
 import { appDatabase, expectDbRefusal } from './helpers.ts';
@@ -47,6 +51,39 @@ const only = async (coin: string) => {
   return row;
 };
 
+/** A person on their own. */
+async function person(): Promise<string> {
+  const userId = randomUUID();
+  await withUser(handle.db, userId, (tx) => tx.insert(users).values({ id: userId, displayName: 'Chooser' }));
+  return userId;
+}
+
+describe('what a person chose on an idea', () => {
+  it('is theirs alone, made once, and never on an idea that ended', async () => {
+    await openTradeIdea(handle.db, idea({ coin: 'LTC' }));
+    const { id } = await only('LTC');
+    const [alice, bob] = [await person(), await person()];
+    const choose = (as: string, choice: string, userId = as) =>
+      withUser(handle.db, as, (tx) => tx.insert(tradeIdeaChoices).values({ userId, ideaId: id, choice, price: '1' }));
+    await choose(alice, 'take');
+    await expectDbRefusal(choose(alice, 'pass'), /trade_idea_choices_pkey/, '23505');
+    await expectDbRefusal(choose(bob, 'maybe'), /trade_idea_choices_values/, CHECK_VIOLATION);
+    await expectDbRefusal(choose(bob, 'take', alice), /row-level security/, INSUFFICIENT_PRIVILEGE);
+    const change = withUser(handle.db, alice, (tx) => tx.update(tradeIdeaChoices).set({ choice: 'pass' }));
+    await expectDbRefusal(change, /permission denied/, INSUFFICIENT_PRIVILEGE);
+
+    const end = { ending: 'stop', at: new Date(AT.getTime() + 4 * HOUR), exit: '3105', result: -1.03 };
+    await followTradeIdea(handle.db, id, idea().progress, end);
+    await expectDbRefusal(choose(bob, 'take'), /row-level security/, INSUFFICIENT_PRIVILEGE);
+    const seen = async (as: string) =>
+      (await withUser(handle.db, as, tradeIdeaOutcomes))
+        .filter((o) => Math.abs((o.result ?? 0) + 1.03) < 1e-9)
+        .map((o) => o.choice);
+    expect([await seen(alice), await seen(bob)]).toEqual([['take'], [null]]);
+    expect((await allOpenTradeIdeas(handle.db)).map((row) => row.id)).not.toContain(id);
+  });
+});
+
 describe('trade ideas (Agents 14)', () => {
   it('keeps one open idea of a signal on a coin, and every digit of its prices', async () => {
     expect(await openTradeIdea(handle.db, idea())).toBe(true);
@@ -73,7 +110,7 @@ describe('trade ideas (Agents 14)', () => {
     expect(await followTradeIdea(handle.db, id, progress, end)).toBe(true);
     expect(await followTradeIdea(handle.db, id, progress, { ...end, ending: 'stop' })).toBe(false);
     expect(await openTradeIdeas(handle.db, 'range-break', 'SOL')).toEqual([]);
-    const row = (await recentTradeIdeas(handle.db, 50)).find((r) => r.id === id);
+    const row = (await endedTradeIdeas(handle.db, 50)).find((r) => r.id === id);
     expect(row).toMatchObject({ ending: 'target', endedAt: end.at, exit: '2805.25', result: 1.4 });
     // Its place is free again, but not for the same candle.
     expect(await openTradeIdea(handle.db, idea({ coin: 'SOL' }))).toBe(false);

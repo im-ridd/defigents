@@ -33,6 +33,13 @@ const CATEGORIES: readonly { value: AlertCategoryName; label: string; hint: stri
     operatorOnly: false,
   },
   {
+    value: 'ideas',
+    label: 'Trade ideas',
+    hint: 'Trades worth a look, up to five a day. You decide: nothing is ordered.',
+    // They are on trial in the Lab (ADR 0064).
+    operatorOnly: true,
+  },
+  {
     value: 'operator',
     label: 'Platform',
     hint: 'Signer locked, jobs failing in a row, provider budgets used up.',

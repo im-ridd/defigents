@@ -15,6 +15,8 @@ export interface IdeaFacts {
   /** The volume of its candle over the average of the thirty before; null when there was none. */
   readonly volume: number | null;
   readonly btcSwings: SwingsState | null;
+  /** How much Bitcoin moved in the day before, as a fraction; null when it is not known. */
+  readonly btcDay: number | null;
 }
 
 export interface NewIdea {
@@ -62,6 +64,7 @@ function lookForRanges(coin: string, bars: readonly Bar[], length: number, swing
       range: { top, bottom, from },
       volume: volumeOf(bars, index),
       btcSwings: swings.at(at)?.state ?? null,
+      btcDay: null,
     };
     return [{ plan, facts, atr: null }];
   };
@@ -98,7 +101,7 @@ function lookAtStrategy(id: string, coin: string, bars: readonly Bar[], length: 
           until: null,
           trailing,
         },
-        facts: { range: null, volume: volumeOf(bars, index), btcSwings: swings.at(at)?.state ?? null },
+        facts: { range: null, volume: volumeOf(bars, index), btcSwings: swings.at(at)?.state ?? null, btcDay: null },
         atr,
       },
     ];
@@ -115,6 +118,16 @@ function lookAtStrategy(id: string, coin: string, bars: readonly Bar[], length: 
         leaves: side === 'long' ? exitLong || entry === 'short' : exitShort || entry === 'long',
       })),
   };
+}
+
+const DAY = 86_400_000;
+
+/** The idea with what Bitcoin did in the day before it, from Bitcoin's candles of the same length. */
+export function withBtcDay(idea: NewIdea, btc: readonly Bar[], length: number): NewIdea {
+  const closeAt = (end: number): number | undefined => btc.findLast((bar) => bar.time + length === end)?.close;
+  const [now, before] = [closeAt(idea.plan.at), closeAt(idea.plan.at - DAY)];
+  const btcDay = now === undefined || before === undefined ? null : now / before - 1;
+  return { ...idea, facts: { ...idea.facts, btcDay } };
 }
 
 /** Looks for a signal on a coin's closed candles. */

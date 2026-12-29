@@ -268,6 +268,17 @@ const AlertSchema = z.discriminatedUnion('kind', [
     }),
   }),
   z.object({
+    kind: z.literal('ideas.new'),
+    data: z.object({
+      id: z.uuid(),
+      headline: Text,
+      side: z.enum(['long', 'short']),
+      lines: z.array(z.string().max(500)).max(MAX_LINES),
+      hours: z.number().int().positive(),
+      last: z.boolean(),
+    }),
+  }),
+  z.object({
     kind: z.literal('operator.signer.locked'),
     data: z.object({ state: z.enum(['locked', 'uninitialized', 'unreachable']) }),
   }),

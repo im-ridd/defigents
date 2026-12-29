@@ -55,4 +55,4 @@ for (const [coin, { bars: rows, breaks }] of Object.entries(data)) {
 console.log(`same signals ${same}, only in the research ${onlyResearch}, only in the app ${onlyApp}`);
 console.log(`same ending candle ${endings} of ${same}, largest difference of the result ${(worst * 100).toFixed(3)}%`);
 console.log(`found from the last 999 candles ${windowed} of ${windows}; quiet where nothing happened ${quiet} of ${quietChecked}`);
-console.log(`mean result: all ${mean(every)} (${every.length}), one at a time ${mean(alone)} (${alone.length})`);
+console.log(`mean result: all ${mean(every)} (${every.length}), one at a time ${mean(alone)} (${alone.length}), won ${((100 * alone.filter((r) => r > 0).length) / alone.length).toFixed(1)}%`);

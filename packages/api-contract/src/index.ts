@@ -31,3 +31,4 @@ export * from './swaps.ts';
 export * from './swap-comparison.ts';
 export * from './deposit-swaps.ts';
 export * from './eye-test.ts';
+export * from './trade-ideas.ts';

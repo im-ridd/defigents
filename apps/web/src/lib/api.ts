@@ -253,6 +253,11 @@ import {
   eyeTestOutcomeResponse,
   eyeTestQuestionResponse,
   eyeTestResultsResponse,
+  tradeIdeaDetail,
+  tradeIdeasResponse,
+  type TradeIdeaChoice,
+  type TradeIdeaDetail,
+  type TradeIdeasResponse,
   type EyeTestAnswerBody,
   type EyeTestDecksResponse,
   type EyeTestOutcomeResponse,
@@ -505,6 +510,11 @@ export const api = {
     request('POST', `/eye-test/decks/${deck}/answer`, eyeTestOutcomeResponse, body),
   eyeTestResults: (deck: string): Promise<EyeTestResultsResponse> =>
     request('GET', `/eye-test/decks/${deck}/results`, eyeTestResultsResponse),
+  /** The trade ideas of the Lab (Agents 14): a choice is made in time or not at all. */
+  tradeIdeas: (): Promise<TradeIdeasResponse> => request('GET', '/trade-ideas', tradeIdeasResponse),
+  tradeIdea: (id: string): Promise<TradeIdeaDetail> => request('GET', `/trade-ideas/${id}`, tradeIdeaDetail),
+  chooseTradeIdea: (id: string, choice: TradeIdeaChoice): Promise<TradeIdeaDetail> =>
+    request('POST', `/trade-ideas/${id}/choice`, tradeIdeaDetail, { choice }),
   operatorStrategies: (): Promise<OperatorStrategiesResponse> =>
     request('GET', '/operator/strategies', operatorStrategiesResponse),
   /** Moves a version to its next stage; publishing needs a fresh passkey check (`withReauth`). */

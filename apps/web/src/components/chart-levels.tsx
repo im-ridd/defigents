@@ -1,11 +1,11 @@
 'use client';
 
 import type { JSX } from 'react';
-import { EDGE, PAD } from '@/components/chart-frame.tsx';
+import { EDGE, PAD, SURFACE } from '@/components/chart-frame.tsx';
 import { formatPrice } from '@/lib/format.ts';
 import type { LevelKind, PlacedLevel } from '@/lib/price-chart.ts';
 
-/** The lines of an order or of a bot over a price chart, each with its name and price on the left. */
+/** The lines of an order or of a bot over a price chart, each with its name and price on the left; no name, no text. */
 
 const COLORS: Readonly<Record<LevelKind, string>> = {
   entry: '#e4e4e7',
@@ -15,13 +15,17 @@ const COLORS: Readonly<Record<LevelKind, string>> = {
   stop: '#f87171',
   exit: '#fbbf24',
   liquidation: '#fbbf24',
+  range: '#38bdf8',
 };
 /** Labels closer than this are moved apart, so two lines' prices never overlap. */
 const LABEL_GAP = 13;
 
-/** The labels' heights, top to bottom, each at least LABEL_GAP below the one above. */
-function spread(ys: readonly number[]): number[] {
-  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+/** The labels' heights, top to bottom, each at least LABEL_GAP below the one above; a line without text takes no room. */
+function spread(ys: readonly number[], levels: readonly PlacedLevel[]): number[] {
+  const order = ys
+    .map((y, i) => ({ y, i }))
+    .filter(({ i }) => levels[i]?.label !== '')
+    .sort((a, b) => a.y - b.y);
   let last = Number.NEGATIVE_INFINITY;
   const out = [...ys];
   for (const { y, i } of order) {
@@ -45,10 +49,21 @@ function LevelLine({
       {level.at === 'inside' ? (
         <line x1={0} x2={width} y1={y} y2={y} stroke={color} strokeWidth={1} strokeDasharray="4 4" opacity={0.8} />
       ) : null}
-      <text x={EDGE} y={labelY - 3} className="text-[10px] tabular-nums" fill={color}>
-        {level.label} {formatPrice(String(level.price))}
-        {arrow}
-      </text>
+      {level.label === '' ? null : (
+        <text
+          x={EDGE}
+          y={labelY - 3}
+          className="text-[10px] tabular-nums"
+          fill={color}
+          // Readable over the candles.
+          stroke={SURFACE}
+          strokeWidth={3}
+          paintOrder="stroke"
+        >
+          {level.label} {formatPrice(String(level.price))}
+          {arrow}
+        </text>
+      )}
     </g>
   );
 }
@@ -70,7 +85,7 @@ export function ChartLevels({
     if (l.at === 'below') return height - PAD.bottom;
     return y(l.price);
   });
-  const labelYs = spread(ys);
+  const labelYs = spread(ys, levels);
   return (
     <>
       {levels.map((level, i) => (
