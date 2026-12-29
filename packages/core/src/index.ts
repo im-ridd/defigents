@@ -679,13 +679,17 @@ export {
 } from './deposit-swaps/coins.ts';
 export {
   bySwapPopularity,
+  canSwapCoins,
   isOfferedSwapCoin,
   mergeSwapCoins,
   swapCoinCatalogue,
+  withListing as withSwapCoinListing,
   withLogos as withSwapCoinLogos,
+  type FoundSwapCoin,
   type ListedSwapCoin,
   type MergedSwapCoins,
   type SwapCoin,
+  type SwapCoinFinder,
   type SwapCoinLister,
   type SwapCoinLogos,
   type SwapCoinLists,

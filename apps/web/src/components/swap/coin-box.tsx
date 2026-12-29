@@ -51,14 +51,24 @@ export function CoinBox({
   );
 }
 
-export function FlipButton({ onFlip }: Readonly<{ onFlip: () => void }>): JSX.Element {
+export function FlipButton({
+  blocked,
+  onFlip,
+}: Readonly<{
+  /** Why it cannot be turned round; null when it can. */
+  blocked: string | null;
+  onFlip: () => void;
+}>): JSX.Element {
+  const label = blocked ?? 'Swap the other way round';
   return (
     <div className="relative z-[1] -my-5 flex justify-center lg:-mx-2.5 lg:my-0">
       <button
         type="button"
-        aria-label="Swap the other way round"
+        aria-label={label}
+        title={blocked ?? undefined}
+        disabled={blocked !== null}
         onClick={onFlip}
-        className="grid size-9 place-items-center rounded-xl border-4 border-zinc-950 bg-zinc-800 text-zinc-100 transition hover:bg-zinc-700"
+        className="grid size-9 place-items-center rounded-xl border-4 border-zinc-950 bg-zinc-800 text-zinc-100 transition enabled:hover:bg-zinc-700 disabled:text-zinc-500"
       >
         <svg
           viewBox="0 0 24 24"

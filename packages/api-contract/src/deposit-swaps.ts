@@ -19,13 +19,36 @@ export const depositSwapCoinView = z.object({
   symbol: z.string(),
   decimals: z.number().int(),
   logoUrl: z.string().nullable(),
-  /** Whether a new swap can use it; without, it is here only for the swaps already made. */
-  offered: z.boolean(),
+  /**
+   * The services that take it from the user now, and those that deliver it: two coins can be swapped when one service
+   * is in both. With none it is here only for the swaps already made.
+   */
+  takenBy: z.array(z.string()),
+  deliveredBy: z.array(z.string()),
+  /** Whether a service vouches for it: anybody can make a token with the name of another. */
+  verified: z.boolean(),
 });
 export type DepositSwapCoinView = z.infer<typeof depositSwapCoinView>;
 
 export const depositSwapCoinsResponse = z.object({ coins: z.array(depositSwapCoinView) });
 export type DepositSwapCoinsResponse = z.infer<typeof depositSwapCoinsResponse>;
+
+/** A search among the tokens that are not in the list: by name or by contract, on one network or on all. */
+export const swapTokenSearchBody = z.object({
+  text: z.string().trim().min(2).max(64),
+  chain: z.string().max(100).nullable(),
+});
+export type SwapTokenSearchBody = z.infer<typeof swapTokenSearchBody>;
+
+export const swapTokenSearchResponse = z.object({
+  tokens: z.array(depositSwapCoinView.extend({ fullName: z.string().nullable() })),
+});
+export type SwapTokenSearchResponse = z.infer<typeof swapTokenSearchResponse>;
+export type FoundSwapTokenView = SwapTokenSearchResponse['tokens'][number];
+
+/** Adds a token found that way to the coins of the page. */
+export const keepSwapTokenBody = z.object({ asset });
+export type KeepSwapTokenBody = z.infer<typeof keepSwapTokenBody>;
 
 export const depositSwapQuoteBody = z
   .object({

@@ -6,7 +6,7 @@ import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
-import { amountOf, arrivalTime, priceWarning } from '@/lib/deposit-swap.ts';
+import { amountOf, arrivalTime, contractOf, priceWarning } from '@/lib/deposit-swap.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { swapProvider } from '@/lib/swap-comparison.ts';
@@ -20,6 +20,7 @@ export function OpenSwapSheet({
   buy,
   recipient,
   refundTo,
+  unsure,
   onOpened,
   onFailed,
   onClose,
@@ -31,6 +32,8 @@ export function OpenSwapSheet({
   buy: DepositSwapCoinView;
   recipient: string;
   refundTo: string;
+  /** Why the token bought could be taken for another, when it could. */
+  unsure: string | null;
   onOpened: (swap: DepositSwapView) => void;
   /** The price may have moved: the quote is asked again. */
   onFailed: () => void;
@@ -68,6 +71,11 @@ export function OpenSwapSheet({
               {route ? `at least ${amountOf(route.minBuy, buy)}, ` : ''}on {buy.network}
             </span>
           </Row>
+          {unsure === null ? null : (
+            <Row label="Its contract">
+              <SmallText value={contractOf(buy.asset) ?? ''} />
+            </Row>
+          )}
           <Row label="At">
             <SmallText value={recipient} />
           </Row>
@@ -83,6 +91,7 @@ export function OpenSwapSheet({
             change a little until then.
           </p>
         ) : null}
+        {unsure === null ? null : <Alert tone="warning">{unsure}</Alert>}
         {warning === null ? null : <Alert tone="warning">{warning}</Alert>}
         <Alert tone="warning">
           Check both addresses: a swap cannot be undone. While it swaps, the service holds your coins, not DeFiGents,

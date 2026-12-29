@@ -36,11 +36,19 @@ const refundsToRecipient = ({ sell, buy, sameRefund }: SwapDraft): boolean => sa
 /** Where a refund goes, as the form stands. */
 export const refundOf = (draft: SwapDraft): string => (refundsToRecipient(draft) ? draft.recipient : draft.refundTo);
 
-/** The first two coins, for a start. */
+type Traded = Pick<DepositSwapCoinView, 'asset' | 'takenBy' | 'deliveredBy'>;
+
+/** Whether one service takes the first coin and delivers the second. */
+export const canSwap = (from: Traded, to: Traded): boolean =>
+  from.asset !== to.asset && from.takenBy.some((provider) => to.deliveredBy.includes(provider));
+
+/** The first two coins that can be swapped, for a start. */
 export function firstDraft(coins: readonly DepositSwapCoinView[]): SwapDraft {
+  const sell = coins.find((coin) => coin.takenBy.length > 0) ?? coins[0];
+  const buy = coins.find((coin) => sell !== undefined && canSwap(sell, coin)) ?? coins[1];
   return {
-    sell: coins[0]?.asset ?? '',
-    buy: coins[1]?.asset ?? '',
+    sell: sell?.asset ?? '',
+    buy: buy?.asset ?? '',
     typed: '',
     recipient: '',
     refundTo: '',
@@ -58,28 +66,104 @@ export const flipped = (draft: SwapDraft): SwapDraft => ({
   refundTo: draft.recipient,
 });
 
-/** A coin picked for one side; picking the coin of the other side turns the swap round. */
-export function withCoin(draft: SwapDraft, side: 'sell' | 'buy', asset: string): SwapDraft {
-  if (asset === draft[side]) return draft;
-  if (asset === (side === 'sell' ? draft.buy : draft.sell)) return flipped(draft);
-  return side === 'sell' ? { ...draft, sell: asset, typed: '' } : { ...draft, buy: asset };
+export type SwapSide = 'sell' | 'buy';
+
+/** The draft when its coins can be swapped, or with the first coin that can on the side that was not picked. */
+function settled(draft: SwapDraft, picked: SwapSide, coins: readonly Traded[]): SwapDraft | undefined {
+  const [sell, buy] = [draft.sell, draft.buy].map((asset) => coins.find((coin) => coin.asset === asset));
+  if (sell && buy && canSwap(sell, buy)) return draft;
+  // The address was for the coin that goes.
+  if (picked === 'sell') {
+    const other = sell && coins.find((coin) => canSwap(sell, coin));
+    return other && { ...draft, buy: other.asset, recipient: '' };
+  }
+  const other = buy && coins.find((coin) => canSwap(coin, buy));
+  return other && { ...draft, sell: other.asset, typed: '', refundTo: '' };
 }
 
-/** The coins of one network, or of all, whose symbol or network has what is searched. */
-export function coinsLike(
-  coins: readonly DepositSwapCoinView[],
+/**
+ * A coin picked for one side; picking the coin of the other side turns the swap round. Where the two cannot be
+ * swapped the other side changes too: the page never stands on a pair without a route.
+ */
+export function withCoin(draft: SwapDraft, side: SwapSide, asset: string, coins: readonly Traded[]): SwapDraft {
+  if (asset === draft[side]) return draft;
+  if (asset === (side === 'sell' ? draft.buy : draft.sell)) return settled(flipped(draft), side, coins) ?? draft;
+  const next = side === 'sell' ? { ...draft, sell: asset, typed: '' } : { ...draft, buy: asset };
+  return settled(next, side, coins) ?? draft;
+}
+
+/** The contract of a token; null for a network's own coin. */
+export function contractOf(asset: string): string | null {
+  const [, name = ''] = asset.split('/');
+  return name.startsWith('slip44:') ? null : decodeURIComponent(name.slice(name.indexOf(':') + 1));
+}
+
+type Named = Pick<DepositSwapCoinView, 'asset' | 'symbol' | 'network' | 'verified'>;
+
+const wordsOf = (search: string): string[] => search.toLowerCase().split(/\s+/u).filter(Boolean);
+const lower = ({ symbol, network }: Named): { symbol: string; network: string } => ({
+  symbol: symbol.toLowerCase(),
+  network: network.toLowerCase(),
+});
+
+/** Whether a search names coins, and not only a network: "eth" is ETH everywhere, not all there is on Ethereum. */
+function namesCoins(coins: readonly Named[], search: string, words: readonly string[]): boolean {
+  const names = coins.map(lower);
+  if (names.some(({ network }) => network === search.trim().toLowerCase())) return false;
+  return names.some(({ symbol }) => words.some((word) => symbol.startsWith(word)));
+}
+
+/** How close a symbol is to what is searched: the same, one that starts with it, one that has it, or none. */
+function distance(symbol: string, words: readonly string[]): number {
+  if (words.includes(symbol)) return 0;
+  if (words.some((word) => symbol.startsWith(word))) return 1;
+  return words.some((word) => symbol.includes(word)) ? 2 : 3;
+}
+
+/**
+ * The coins searched, the closest first: by symbol, with the network to narrow them ("usdc arb"), or all those of a
+ * network by its name. A contract finds its token, the only way for one nobody vouches for: its name could be that
+ * of another.
+ */
+export function coinsLike<T extends Named>(coins: readonly T[], search: string): readonly T[] {
+  const words = wordsOf(search);
+  if (words.length === 0) return coins.filter((coin) => coin.verified);
+  const contract = search.trim().toLowerCase();
+  const token = coins.filter((coin) => contractOf(coin.asset)?.toLowerCase() === contract);
+  if (token.length > 0) return token;
+  const vouched = coins.filter((coin) => coin.verified);
+  const bySymbol = namesCoins(vouched, search, words);
+  const found = vouched.flatMap((coin) => {
+    const { symbol, network } = lower(coin);
+    const fits = words.every((word) => symbol.includes(word) || network.includes(word));
+    const far = distance(symbol, words);
+    return fits && (far < 3 || !bySymbol) ? [{ coin, far }] : [];
+  });
+  return found.toSorted((a, b) => a.far - b.far).map(({ coin }) => coin);
+}
+
+/**
+ * Of the tokens a service found, those that are what is searched: it also looks in descriptions. A contract is not a
+ * name, and is found by nobody else.
+ */
+export function tokensLike<T extends Named & { readonly fullName: string | null }>(
+  tokens: readonly T[],
   search: string,
-  chain: string | null,
-): DepositSwapCoinView[] {
-  const words = search.toLowerCase().split(/\s+/u).filter(Boolean);
-  return coins.filter((coin) => {
-    const name = `${coin.symbol} ${coin.network}`.toLowerCase();
-    return (chain === null || coin.chain === chain) && words.every((word) => name.includes(word));
+): readonly T[] {
+  const words = wordsOf(search);
+  const contract = search.trim().toLowerCase();
+  return tokens.filter(({ asset, symbol, network, fullName }) => {
+    if (contractOf(asset)?.toLowerCase() === contract) return true;
+    const names = `${symbol} ${fullName ?? ''}`.toLowerCase();
+    const inName = words.some((word) => names.includes(word));
+    return inName && words.every((word) => names.includes(word) || network.toLowerCase().includes(word));
   });
 }
 
 /** The networks of the coins, each once, in the order they come. */
-export function networksOf(coins: readonly DepositSwapCoinView[]): { chain: string; network: string }[] {
+export function networksOf(
+  coins: readonly Pick<DepositSwapCoinView, 'chain' | 'network'>[],
+): { chain: string; network: string }[] {
   const names = new Map(coins.map(({ chain, network }) => [chain, network]));
   return Array.from(names, ([chain, network]) => ({ chain, network }));
 }
@@ -142,6 +226,23 @@ export function priceWarning(cost: string | null, symbol: string): string | null
   }
   if (Number(cost) < DEAR) return null;
   return `This swap loses ${formatPercent(cost)} against the market price. Another amount, or another coin, may cost less.`;
+}
+
+/** Whether another coin has the same name on the same network: only the contract tells them apart. */
+export const hasNamesake = (
+  { asset, symbol, chain }: Pick<DepositSwapCoinView, 'asset' | 'symbol' | 'chain'>,
+  coins: readonly DepositSwapCoinView[],
+): boolean =>
+  coins.some((c) => c.asset !== asset && c.chain === chain && c.symbol.toLowerCase() === symbol.toLowerCase());
+
+/** What to know before receiving a token that could be taken for another; null when there is no such risk. */
+export function tokenWarning(coin: DepositSwapCoinView, coins: readonly DepositSwapCoinView[]): string | null {
+  const { symbol, network, verified } = coin;
+  const compare = `Compare its contract on ${network} with the one on the project’s own site.`;
+  if (!verified) {
+    return `Nobody vouches for this ${symbol}: anyone can make a token with a known name, and some can never be sold again. ${compare}`;
+  }
+  return hasNamesake(coin, coins) ? `There is more than one ${symbol} on ${network}. ${compare}` : null;
 }
 
 /** What to know of the addresses of a network, where there is something to get wrong. */

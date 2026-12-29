@@ -497,8 +497,11 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    **Adesso:** tutte le reti e le coin dei servizi e una pagina più semplice ([piano S-4](piani/fase-swap-4.md)), confermato dall'utente il
    2026-12-29. S-4a, la pagina nuova, in produzione dal 2026-12-29 (14:37 UTC). S-4b, circa 275 coin su 54 reti lette ogni
    giorno dagli elenchi dei servizi ([ADR 0065](adr/0065-elenco-delle-coin-di-swap.md)): in produzione dal
-   2026-12-29 (16:03 UTC). S-4c, primo gruppo (Sui, Aptos, Cardano, Zcash, Bitcoin Cash, Dash), e la pagina ridisegnata per il computer: fatti,
-   da pubblicare. Poi NEAR e Starknet, XRP e Stellar, e S-3b, il signer.
+   2026-12-29 (16:03 UTC). S-4c, primo gruppo (Sui, Aptos, Cardano, Zcash, Bitcoin Cash, Dash), e la pagina ridisegnata per il computer:
+   in produzione dal 2026-12-29 (19:18 UTC), 295 coin su 61 reti. S-4d, i token più usati (per esempio WBTC su Arbitrum) e la ricerca di tutti gli
+   altri per nome o contratto; la pagina propone solo coppie che si scambiano davvero: fatto, da pubblicare. **Corregge anche un errore online da S-4b:** a un indirizzo di deposito Relay accetta solo
+   poche coin per rete, e la pagina ne faceva mandare anche altre (per esempio POL su Polygon o AVAX su Avalanche), che si possono
+   perdere. Nessuno scambio aperto finora passava da Relay. Poi NEAR e Starknet, XRP e Stellar, e S-3b, il signer.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

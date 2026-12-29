@@ -1,4 +1,4 @@
-import type { AssetId } from '../ids/caip.ts';
+import type { AssetId, ChainId } from '../ids/caip.ts';
 import { SWAP_OWN_COINS } from './own-coins.ts';
 import { DEPOSIT_SWAP_COINS, OFFERED_SWAP_COINS, type DepositSwapCoin } from './coins.ts';
 
@@ -12,12 +12,33 @@ export interface ListedSwapCoin extends DepositSwapCoin {
   /** What that service calls it when a quote is asked. */
   readonly name: string;
   readonly logoUrl: string | null;
+  /** Whether it can be received from it now: a list may name coins that nobody swaps at the moment. */
+  readonly delivers: boolean;
+  /** Whether it takes it at a deposit address. Without, it only delivers it: what is sent there may be lost. */
+  readonly takesDeposits: boolean;
+  /** Whether it vouches for the token: anybody can make one with the name of another. */
+  readonly verified: boolean;
 }
 
-/** The public list of a service: the coins it can both take at a deposit address and deliver. */
+/** The public list of a service: the coins it delivers, and which of them it takes at a deposit address. */
 export interface SwapCoinLister {
   readonly id: string;
-  list(): Promise<readonly ListedSwapCoin[]>;
+  /** `known` are the coins it had before: one found by searching is not in its list, and stays while it has it. */
+  list(known: readonly AssetId[]): Promise<readonly ListedSwapCoin[]>;
+}
+
+/** A token found by searching, with what helps to tell it from the others of the same symbol. */
+export interface FoundSwapCoin extends ListedSwapCoin {
+  readonly fullName: string | null;
+}
+
+/** A service that swaps many more tokens than it lists. */
+export interface SwapCoinFinder {
+  readonly id: string;
+  /** By name only the tokens it vouches for; by contract any. The most used come first. */
+  find(text: string, chain: ChainId | null): Promise<readonly FoundSwapCoin[]>;
+  /** One token as the service has it now; undefined when it does not swap it. */
+  describe(asset: AssetId): Promise<ListedSwapCoin | undefined>;
 }
 
 /** Who knows the logos of coins that a list gave without one. */
@@ -30,8 +51,12 @@ export interface SwapCoin extends DepositSwapCoin {
   readonly logoUrl: string | null;
   /** What each service calls it, or called it: a swap already open is followed by its name to the end. */
   readonly names: Readonly<Record<string, string>>;
-  /** The services that list it now; with none it is no longer offered. */
+  /** The services that deliver it now. */
   readonly offeredBy: readonly string[];
+  /** The services that take it at a deposit address now: only there it can be sent. */
+  readonly takenBy: readonly string[];
+  /** Whether one of the services vouches for it. */
+  readonly verified: boolean;
 }
 
 /** The lists read this time; a service that did not answer is not there. */
@@ -51,18 +76,47 @@ const BUILT_IN: readonly SwapCoin[] = OFFERED_SWAP_COINS.map((coin) => ({
   logoUrl: null,
   names: {},
   offeredBy: [],
+  takenBy: [],
+  verified: true,
 }));
 
 /** The coins known so far, those of the code first: their symbol, decimals and network are ours to say. */
 function startFrom(known: readonly SwapCoin[], answered: ReadonlySet<string>): Map<AssetId, SwapCoin> {
   const coins = new Map(BUILT_IN.map((coin) => [coin.asset, coin]));
+  const silent = (providers: readonly string[]): string[] => providers.filter((id) => !answered.has(id));
   for (const saved of known) {
     const own = coins.get(saved.asset);
-    const offeredBy = saved.offeredBy.filter((provider) => !answered.has(provider));
+    const [offeredBy, takenBy] = [silent(saved.offeredBy), silent(saved.takenBy)];
     const { logoUrl, names } = saved;
-    coins.set(saved.asset, { ...(own ?? saved), logoUrl, names, offeredBy });
+    const verified = own !== undefined || (saved.verified && (offeredBy.length > 0 || takenBy.length > 0));
+    coins.set(saved.asset, { ...(own ?? saved), logoUrl, names, offeredBy, takenBy, verified });
   }
   return coins;
+}
+
+/**
+ * A coin once `provider` lists it too, `now` being what was known of it; undefined when the service counts it with
+ * other decimals.
+ */
+export function withListing(
+  now: SwapCoin | undefined,
+  provider: string,
+  { name, delivers, takesDeposits, ...listed }: ListedSwapCoin,
+): SwapCoin | undefined {
+  const coin = now ?? { ...listed, names: {}, offeredBy: [], takenBy: [] };
+  if (coin.decimals !== listed.decimals) return undefined;
+  const also = (providers: readonly string[], now: boolean): readonly string[] => {
+    const others = providers.filter((id) => id !== provider);
+    return now ? [...others, provider] : others;
+  };
+  return {
+    ...coin,
+    logoUrl: coin.logoUrl ?? listed.logoUrl,
+    names: { ...coin.names, [provider]: name },
+    offeredBy: also(coin.offeredBy, delivers),
+    takenBy: also(coin.takenBy, takesDeposits),
+    verified: coin.verified || listed.verified,
+  };
 }
 
 /** The lists together with what was known: a service that did not answer keeps the coins it had. */
@@ -70,18 +124,10 @@ export function mergeSwapCoins(known: readonly SwapCoin[], lists: readonly SwapC
   const coins = startFrom(known, new Set(lists.map(({ provider }) => provider)));
   const conflicts: { provider: string; asset: AssetId }[] = [];
   for (const { provider, coins: listed } of lists) {
-    for (const { name, ...coin } of listed) {
-      const now = coins.get(coin.asset) ?? { ...coin, names: {}, offeredBy: [] };
-      if (now.decimals !== coin.decimals) {
-        conflicts.push({ provider, asset: coin.asset });
-      } else if (!now.offeredBy.includes(provider)) {
-        coins.set(coin.asset, {
-          ...now,
-          logoUrl: now.logoUrl ?? coin.logoUrl,
-          names: { ...now.names, [provider]: name },
-          offeredBy: [...now.offeredBy, provider],
-        });
-      }
+    for (const coin of listed) {
+      const merged = withListing(coins.get(coin.asset), provider, coin);
+      if (merged === undefined) conflicts.push({ provider, asset: coin.asset });
+      else coins.set(coin.asset, merged);
     }
   }
   return { coins: [...coins.values()], conflicts };
@@ -89,12 +135,18 @@ export function mergeSwapCoins(known: readonly SwapCoin[], lists: readonly SwapC
 
 /**
  * The coins with the logos found for them; one still without takes the logo of the same symbol on another network
- * (USDC is USDC), and the page shows its letters when there is none.
+ * (USDC is USDC), and the page shows its letters when there is none. A token nobody vouches for never gets one: it
+ * would look like the token it takes the name of.
  */
 export function withLogos(coins: readonly SwapCoin[], found: ReadonlyMap<AssetId, string>): readonly SwapCoin[] {
-  const known = coins.map((coin) => ({ ...coin, logoUrl: coin.logoUrl ?? found.get(coin.asset) ?? null }));
+  const known = coins.map((coin) => ({
+    ...coin,
+    logoUrl: coin.verified ? (coin.logoUrl ?? found.get(coin.asset) ?? null) : null,
+  }));
   const bySymbol = new Map(known.toReversed().flatMap((c) => (c.logoUrl === null ? [] : [[c.symbol, c.logoUrl]])));
-  return known.map((coin) => ({ ...coin, logoUrl: coin.logoUrl ?? bySymbol.get(coin.symbol) ?? null }));
+  return known.map((coin) =>
+    coin.verified ? { ...coin, logoUrl: coin.logoUrl ?? bySymbol.get(coin.symbol) ?? null } : coin,
+  );
 }
 
 const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
@@ -141,13 +193,22 @@ export function bySwapPopularity(a: DepositSwapCoin, b: DepositSwapCoin): number
   );
 }
 
+/** Has every coin of the code: they can be used before its list was ever read. */
+const FROM_THE_START: readonly string[] = ['near-intents'];
+
 /** What the page can show: the coins of the code are always there, also before any list was read. */
 export function swapCoinCatalogue(saved: readonly SwapCoin[]): readonly SwapCoin[] {
   const known = new Set(saved.map((coin) => coin.asset));
-  return [...saved, ...BUILT_IN.filter((coin) => !known.has(coin.asset))].toSorted(bySwapPopularity);
+  const unread = BUILT_IN.filter((coin) => !known.has(coin.asset));
+  return [
+    ...saved,
+    ...unread.map((coin) => ({ ...coin, offeredBy: FROM_THE_START, takenBy: FROM_THE_START })),
+  ].toSorted(bySwapPopularity);
 }
 
-const isBuiltIn = (asset: AssetId): boolean => BUILT_IN.some((coin) => coin.asset === asset);
+/** Whether a new swap can use it, at least to receive it. */
+export const isOfferedSwapCoin = ({ offeredBy }: Pick<SwapCoin, 'offeredBy'>): boolean => offeredBy.length > 0;
 
-/** Whether a new swap can use it. */
-export const isOfferedSwapCoin = ({ asset, offeredBy }: SwapCoin): boolean => offeredBy.length > 0 || isBuiltIn(asset);
+/** Whether one service takes the first coin and delivers the second: no swap goes through two of them. */
+export const canSwapCoins = (sell: Pick<SwapCoin, 'takenBy'>, buy: Pick<SwapCoin, 'offeredBy'>): boolean =>
+  sell.takenBy.some((provider) => buy.offeredBy.includes(provider));

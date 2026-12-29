@@ -95,6 +95,7 @@ const REASONS: ReadonlyMap<string, DepositSwapRefusal> = new Map([
   ['NO_SWAP_ROUTES_FOUND', 'no-route'],
   ['BLOCKED_WALLET_ADDRESS', 'blocked'],
   ['INVALID_INPUT_CURRENCY', 'unsupported'],
+  ['UNSUPPORTED_CURRENCY', 'unsupported'],
   ['INVALID_OUTPUT_CURRENCY', 'unsupported'],
 ]);
 
@@ -106,6 +107,8 @@ export interface RelayOptions {
   readonly feeRecipient?: string | undefined;
   /** The coins of its list, besides the ones known here. */
   readonly names?: SwapCoinNames | undefined;
+  /** Which of them it takes at a deposit address; without, only the ones known here. */
+  readonly takes?: ((asset: AssetId) => boolean) | undefined;
   readonly clock?: Clock | undefined;
 }
 
@@ -118,6 +121,7 @@ class RelayApi {
   readonly #http: HttpClient;
   readonly #headers: Readonly<Record<string, string>>;
   readonly #feeRecipient: string | undefined;
+  readonly #takes: (asset: AssetId) => boolean;
 
   constructor(options: RelayOptions) {
     this.id = options.id ?? 'relay';
@@ -127,10 +131,19 @@ class RelayApi {
     this.#http = options.http;
     this.#headers = options.apiKey === undefined ? {} : { 'x-api-key': options.apiKey };
     this.#feeRecipient = options.feeRecipient;
+    this.#takes = (asset) => RELAY_NAMES.has(asset) || options.takes?.(asset) === true;
   }
 
   get service(): string {
     return this.#http.service;
+  }
+
+  /**
+   * It delivers many tokens that it does not take at a deposit address: sent there, they are not swapped and may not
+   * come back.
+   */
+  supports(sell: AssetId, buy: AssetId): boolean {
+    return hasPair(this.names, sell, buy) && this.#takes(sell);
   }
 
   #fee(request: DepositSwapRequest): object {
@@ -150,6 +163,9 @@ class RelayApi {
    */
   async ask(request: DepositSwapRequest, seconds: number, priceOnly: boolean): Promise<unknown> {
     checkRequest(request);
+    if (!this.#takes(request.sell)) {
+      throw new DepositSwapRefusedError('unsupported', 'Relay does not take this coin at a deposit address');
+    }
     const names = pairNames(this.names, request);
     const body = await this.#http.json({
       url: `${RELAY_API}/quote/v3`,
@@ -215,7 +231,7 @@ export class RelayQuotes implements DepositSwapQuoter {
   }
 
   supports(sell: AssetId, buy: AssetId): boolean {
-    return hasPair(this.#api.names, sell, buy);
+    return this.#api.supports(sell, buy);
   }
 
   async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
@@ -237,7 +253,7 @@ export class RelaySwaps implements DepositSwapOpener {
   }
 
   supports(sell: AssetId, buy: AssetId): boolean {
-    return hasPair(this.#api.names, sell, buy);
+    return this.#api.supports(sell, buy);
   }
 
   async open(request: DepositSwapRequest): Promise<OpenedDepositSwap> {

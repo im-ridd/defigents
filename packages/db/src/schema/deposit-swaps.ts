@@ -151,6 +151,10 @@ export const swapCoins = pgTable(
     /** What each service calls it. */
     names: jsonb('names').$type<Record<string, string>>().notNull(),
     offeredBy: text('offered_by').array().notNull(),
+    /** Those of them that take it at a deposit address: elsewhere it can only be received. */
+    takenBy: text('taken_by').array().notNull().default([]),
+    /** Whether one of them vouches for the token: anybody can make one with the name of another. */
+    verified: boolean('verified').notNull().default(true),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

@@ -14,6 +14,8 @@ const DOGE: SwapCoin = {
   logoUrl: null,
   names: { 'near-intents': 'nep141:doge.omft.near' },
   offeredBy: ['near-intents'],
+  takenBy: ['near-intents'],
+  verified: true,
 };
 const BASE_ETH: SwapCoin = {
   asset: 'eip155:8453/slip44:60' as AssetId,
@@ -23,6 +25,8 @@ const BASE_ETH: SwapCoin = {
   logoUrl: 'https://example.org/eth.png',
   names: { relay: '8453:0x0' },
   offeredBy: ['relay'],
+  takenBy: [],
+  verified: false,
 };
 
 let handle: DatabaseHandle;
@@ -43,7 +47,7 @@ describe('the coins of the Swap page', () => {
     expect(await saveSwapCoins(handle.db, [DOGE, BASE_ETH])).toBe(2);
     expect(await saved(DOGE.asset)).toEqual(DOGE);
     expect(await saved(BASE_ETH.asset)).toEqual(BASE_ETH);
-    const gone = { ...DOGE, logoUrl: 'https://example.org/doge.png', offeredBy: [] };
+    const gone = { ...DOGE, logoUrl: 'https://example.org/doge.png', offeredBy: [], takenBy: [] };
     expect(await saveSwapCoins(handle.db, [gone])).toBe(1);
     expect(await saved(DOGE.asset)).toEqual(gone);
   });
@@ -52,6 +56,13 @@ describe('the coins of the Swap page', () => {
     await saveSwapCoins(handle.db, [BASE_ETH]);
     expect(await saveSwapCoins(handle.db, [{ ...BASE_ETH, decimals: 6, symbol: 'FAKE' }])).toBe(0);
     expect(await saved(BASE_ETH.asset)).toEqual(BASE_ETH);
+  });
+
+  it('takes the coins of a worker on the older code, with nobody taking them as deposits', async () => {
+    const { asset, symbol, decimals, network, names } = DOGE;
+    const old = [{ asset, symbol, decimals, network, logo_url: null, names, offered_by: ['near-intents'] }];
+    await handle.db.execute(sql`SELECT app.save_swap_coins(${JSON.stringify(old)}::jsonb)`);
+    expect(await saved(asset)).toEqual({ ...DOGE, takenBy: [] });
   });
 
   it('refuses what cannot be a coin, and any other way to write', async () => {

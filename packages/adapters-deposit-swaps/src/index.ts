@@ -5,7 +5,7 @@ export {
   ChainflipQuotes,
   type ChainflipQuotesOptions,
 } from './chainflip.ts';
-export { NearIntentsCoins, RelayCoins, type CoinListOptions } from './coin-lists.ts';
+export { NearIntentsCoins, type CoinListOptions } from './coin-lists.ts';
 export { EXOLIX_ANSWERED_STATUSES, EXOLIX_API, ExolixQuotes, type ExolixQuotesOptions } from './exolix.ts';
 export { FIXEDFLOAT_RATES, FixedFloatQuotes, type FixedFloatQuotesOptions } from './fixedfloat.ts';
 export { MAYAN_ANSWERED_STATUSES, MAYAN_API, MayanRoutes, type MayanRoutesOptions } from './mayan.ts';
@@ -19,5 +19,6 @@ export {
 export { NearIntentsStatus } from './near-intents-status.ts';
 export { quoteAddress, QUOTE_ADDRESSES, QUOTE_FEE_ACCOUNTS } from './public-addresses.ts';
 export { RELAY_ANSWERED_STATUSES, RELAY_API, RelayQuotes, RelaySwaps, type RelayOptions } from './relay.ts';
+export { RelayCoins, type RelayCoinsOptions } from './relay-coins.ts';
 export { RelayStatus, type RelayStatusOptions } from './relay-status.ts';
 export { MAX_APP_FEE_BPS, QUOTE_LIFETIME_MS, type SwapCoinNames } from './shared.ts';

@@ -55,8 +55,9 @@ export async function chooseSwapProvider(tx: Transaction, provider: string, enab
 
 /** Every coin of the services' lists, as last saved. */
 export async function savedSwapCoins(db: Executor): Promise<SwapCoin[]> {
-  const { asset, symbol, decimals, network, logoUrl, names, offeredBy } = swapCoins;
-  const rows = await db.select({ asset, symbol, decimals, network, logoUrl, names, offeredBy }).from(swapCoins);
+  const { asset, symbol, decimals, network, logoUrl, names, offeredBy, takenBy, verified } = swapCoins;
+  const columns = { asset, symbol, decimals, network, logoUrl, names, offeredBy, takenBy, verified };
+  const rows = await db.select(columns).from(swapCoins);
   return rows.map((row) => ({ ...row, asset: row.asset as AssetId }));
 }
 
@@ -70,6 +71,8 @@ export async function saveSwapCoins(db: Executor, coins: readonly SwapCoin[]): P
     logo_url: c.logoUrl,
     names: c.names,
     offered_by: c.offeredBy,
+    taken_by: c.takenBy,
+    verified: c.verified,
   }));
   const result = await db.execute<{ written: number }>(
     sql`SELECT app.save_swap_coins(${JSON.stringify(payload)}::jsonb) AS written`,

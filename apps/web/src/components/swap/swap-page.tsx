@@ -1,7 +1,7 @@
 'use client';
 
 import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contract';
-import { useCallback, useState, type JSX } from 'react';
+import { useCallback, useMemo, useState, type JSX } from 'react';
 import { Alert, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { firstDraft, type SwapDraft } from '@/lib/deposit-swap.ts';
@@ -16,8 +16,20 @@ import { SwapForm } from './swap-form.tsx';
 const FOLLOW_MS = 10_000;
 
 /** The form once the coins are known: it starts on the first two. */
-function SwapBody({ coins }: Readonly<{ coins: readonly DepositSwapCoinView[] }>): JSX.Element | null {
-  const [draft, setDraft] = useState<SwapDraft>(() => firstDraft(coins));
+function SwapBody({
+  listed,
+  onProviders,
+}: Readonly<{
+  listed: readonly DepositSwapCoinView[];
+  onProviders: () => void;
+}>): JSX.Element | null {
+  const [draft, setDraft] = useState<SwapDraft>(() => firstDraft(listed));
+  // Found by searching since the list was read.
+  const [added, setAdded] = useState<readonly DepositSwapCoinView[]>([]);
+  const coins = useMemo(() => {
+    const known = new Set(added.map(({ asset }) => asset));
+    return [...listed.filter(({ asset }) => !known.has(asset)), ...added];
+  }, [listed, added]);
   const { tenant } = useSession();
   const tenantId = tenant?.id ?? '';
   const load = useCallback(() => api.depositSwaps(tenantId), [tenantId]);
@@ -40,7 +52,18 @@ function SwapBody({ coins }: Readonly<{ coins: readonly DepositSwapCoinView[] }>
   if (!sell || !buy) return null;
   return (
     <div className="space-y-4">
-      <SwapForm coins={coins} sell={sell} buy={buy} draft={draft} onDraft={setDraft} onOpened={show}>
+      <SwapForm
+        coins={coins}
+        sell={sell}
+        buy={buy}
+        draft={draft}
+        onDraft={setDraft}
+        onOpened={show}
+        onAdded={(coin) => {
+          setAdded((now) => [...now, coin]);
+        }}
+        onProviders={onProviders}
+      >
         <OpenedSwaps swaps={swaps} coins={coins} onShow={show} />
         {opened.error === undefined ? null : <Alert tone="error">{errorMessage(opened.error)}</Alert>}
       </SwapForm>
@@ -60,11 +83,11 @@ function SwapBody({ coins }: Readonly<{ coins: readonly DepositSwapCoinView[] }>
 
 /** Coins in, other coins out at an address of the user's (ADR 0056). */
 export function DepositSwapPage(): JSX.Element {
-  const { data, error } = useApiData(api.depositSwapCoins, cacheKey('deposit-swap-coins'));
+  const { data, error, reload } = useApiData(api.depositSwapCoins, cacheKey('deposit-swap-coins'));
   return (
     <div className="mx-auto max-w-lg lg:max-w-none">
       <Page title="Swap" width="wide" description="From one coin to another, even on different networks.">
-        {data ? <SwapBody coins={data.coins} /> : null}
+        {data ? <SwapBody listed={data.coins} onProviders={() => void reload()} /> : null}
         {!data && error !== undefined ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
         {!data && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
       </Page>

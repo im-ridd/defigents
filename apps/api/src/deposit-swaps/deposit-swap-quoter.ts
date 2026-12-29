@@ -1,7 +1,12 @@
 import {
+  findSwapTokensResult,
+  keepSwapTokenResult,
   LOOKUP_JOB,
   openDepositSwapResult,
   quoteDepositSwapResult,
+  type FindSwapTokensData,
+  type FindSwapTokensResult,
+  type KeepSwapTokenResult,
   type OpenDepositSwapData,
   type OpenDepositSwapResult,
   type QuoteDepositSwapData,
@@ -20,9 +25,14 @@ export interface DepositSwapAsker {
    * nothing can be lost, and asking again makes another.
    */
   open(data: OpenDepositSwapData): Promise<OpenDepositSwapResult>;
+  /** Tokens besides the coins of the page; throws like `quote`. */
+  findTokens(data: FindSwapTokensData): Promise<FindSwapTokensResult>;
+  /** Adds one to the coins of the page, as the service that swaps it describes it. */
+  keepToken(asset: string): Promise<KeepSwapTokenResult>;
 }
 
 const NOT_OPENED = 'The swap could not be opened: nothing was sent, try again in a minute';
+const NO_SEARCH = 'Other tokens cannot be searched right now: try again in a minute';
 
 /** On the queue of the lookups, so that a page left open never slows the orders of Agents down. */
 export class QueueDepositSwapAsker implements DepositSwapAsker {
@@ -34,21 +44,27 @@ export class QueueDepositSwapAsker implements DepositSwapAsker {
     this.#events = events;
   }
 
-  async quote(data: QuoteDepositSwapData): Promise<QuoteDepositSwapResult> {
-    try {
-      return quoteDepositSwapResult.parse(
-        await askWorker(this.#queue, this.#events, LOOKUP_JOB.quoteDepositSwap, data),
-      );
-    } catch (error) {
-      throw new SwapsUnavailableError(undefined, { cause: error });
-    }
+  quote(data: QuoteDepositSwapData): Promise<QuoteDepositSwapResult> {
+    return this.#ask(LOOKUP_JOB.quoteDepositSwap, data, (answer) => quoteDepositSwapResult.parse(answer));
   }
 
-  async open(data: OpenDepositSwapData): Promise<OpenDepositSwapResult> {
+  open(data: OpenDepositSwapData): Promise<OpenDepositSwapResult> {
+    return this.#ask(LOOKUP_JOB.openDepositSwap, data, (answer) => openDepositSwapResult.parse(answer), NOT_OPENED);
+  }
+
+  findTokens(data: FindSwapTokensData): Promise<FindSwapTokensResult> {
+    return this.#ask(LOOKUP_JOB.findSwapTokens, data, (answer) => findSwapTokensResult.parse(answer), NO_SEARCH);
+  }
+
+  keepToken(asset: string): Promise<KeepSwapTokenResult> {
+    return this.#ask(LOOKUP_JOB.keepSwapToken, { asset }, (answer) => keepSwapTokenResult.parse(answer), NO_SEARCH);
+  }
+
+  async #ask<T>(job: string, data: object, read: (answer: unknown) => T, failed?: string): Promise<T> {
     try {
-      return openDepositSwapResult.parse(await askWorker(this.#queue, this.#events, LOOKUP_JOB.openDepositSwap, data));
+      return read(await askWorker(this.#queue, this.#events, job, data));
     } catch (error) {
-      throw new SwapsUnavailableError(NOT_OPENED, { cause: error });
+      throw new SwapsUnavailableError(failed, { cause: error });
     }
   }
 }
@@ -57,4 +73,6 @@ export class QueueDepositSwapAsker implements DepositSwapAsker {
 export const noDepositSwapAsker: DepositSwapAsker = {
   quote: () => Promise.reject(new SwapsUnavailableError()),
   open: () => Promise.reject(new SwapsUnavailableError(NOT_OPENED)),
+  findTokens: () => Promise.reject(new SwapsUnavailableError(NO_SEARCH)),
+  keepToken: () => Promise.reject(new SwapsUnavailableError(NO_SEARCH)),
 };

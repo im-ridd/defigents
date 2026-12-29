@@ -116,6 +116,7 @@ import {
   operatorSwapComparisonResponse,
   depositSwapAddressResponse,
   depositSwapCoinsResponse,
+  depositSwapCoinView,
   depositSwapQuoteResponse,
   depositSwapsResponse,
   depositSwapView,
@@ -124,6 +125,11 @@ import {
   type DepositSwapAddressBody,
   type DepositSwapAddressResponse,
   type DepositSwapCoinsResponse,
+  type DepositSwapCoinView,
+  type KeepSwapTokenBody,
+  type SwapTokenSearchBody,
+  type SwapTokenSearchResponse,
+  swapTokenSearchResponse,
   type DepositSwapQuoteBody,
   type DepositSwapQuoteResponse,
   type DepositSwapsResponse,
@@ -483,6 +489,11 @@ export const api = {
   /** The Swap page (ADR 0056): the coins, what each service would deliver, whether an address fits a coin. */
   depositSwapCoins: (): Promise<DepositSwapCoinsResponse> =>
     request('GET', '/deposit-swaps/coins', depositSwapCoinsResponse),
+  /** Tokens besides those coins, by name or contract; the one picked is added to them. */
+  findSwapTokens: (body: SwapTokenSearchBody): Promise<SwapTokenSearchResponse> =>
+    request('POST', '/deposit-swaps/coins/search', swapTokenSearchResponse, body),
+  keepSwapToken: (body: KeepSwapTokenBody): Promise<DepositSwapCoinView> =>
+    request('POST', '/deposit-swaps/coins', depositSwapCoinView, body),
   depositSwapQuote: (body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> =>
     request('POST', '/deposit-swaps/quote', depositSwapQuoteResponse, body),
   /** What we keep of a swap. Choosing it needs a fresh passkey check (`withReauth`). */

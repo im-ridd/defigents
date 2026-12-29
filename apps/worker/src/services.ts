@@ -76,6 +76,7 @@ import type {
   DepositSwapFollower,
   DepositSwapOpener,
   DepositSwapQuoter,
+  SwapCoinFinder,
 } from '@defigents/core';
 import {
   CEX_NAMESPACE,
@@ -503,7 +504,7 @@ export interface WorkerServices extends PortfolioServices {
   /** Where the swaps opened with a deposit address stand (ADR 0056). */
   readonly depositSwapFollowers: readonly DepositSwapFollower[];
   /** The coins of the Swap page: what is known now, and the lists it comes from (ADR 0065). */
-  readonly swapCoins: SwapCoinSources & { readonly book: SwapCoinBook };
+  readonly swapCoins: ReturnType<typeof swapCoinSources> & { readonly book: SwapCoinBook };
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues reached through their own program: deposits, and on some all the account's moves (Agents 8-3, 9-4). */
@@ -848,6 +849,7 @@ function depositSwapQuoters(ctx: BuildContext, coins?: SwapCoinBook): DepositSwa
             apiKey: relay,
             feeRecipient: QUOTE_FEE_ACCOUNTS.relay,
             names: coins?.listedBy('relay'),
+            takes: coins?.takenBy('relay'),
             clock,
           }),
         ]),
@@ -896,6 +898,7 @@ function depositSwapOpeners(ctx: BuildContext, coins: SwapCoinBook): DepositSwap
             http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }),
             apiKey: relay,
             names: coins.listedBy('relay'),
+            takes: coins.takenBy('relay'),
             clock,
           }),
         ]),
@@ -918,13 +921,31 @@ function depositSwapFollowers(ctx: BuildContext, coins: SwapCoinBook): DepositSw
   ];
 }
 
-/** The public lists of the coins they swap: no key. Relay's is some MB. */
-function swapCoinSources(ctx: BuildContext): SwapCoinSources {
-  const relay = new RelayCoins({ http: ctx.http('relay-coins', { timeoutMs: 30_000 }) });
-  const nearIntents = new NearIntentsCoins({ http: ctx.http('near-intents-coins', { timeoutMs: 30_000 }) });
+/** The lists of the coins they swap, and who finds other tokens. Relay's is some MB. */
+function swapCoinSources(ctx: BuildContext): SwapCoinSources & { readonly finder: SwapCoinFinder | undefined } {
+  const { clock } = ctx;
+  const apiKey = ctx.config.keys.relay;
+  const relay = new RelayCoins({
+    http: ctx.http('relay-coins', { timeoutMs: 30_000 }),
+    apiKey,
+    clock,
+    quoterOf: (names) =>
+      new RelayQuotes({ http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }), apiKey, names, clock }),
+  });
+  const nearIntents = new NearIntentsCoins({
+    http: ctx.http('near-intents-coins', { timeoutMs: 30_000 }),
+    // Its own gate: these are some hundreds of questions, and the user's quotes must not wait behind them.
+    quoterOf: (names) =>
+      new NearIntentsQuotes({
+        http: ctx.http('near-intents-trials', { answered: NEAR_INTENTS_ANSWERED_STATUSES }),
+        apiKey: ctx.config.keys.nearIntents,
+        names,
+        clock,
+      }),
+  });
   // Relay needs a key for every quote: without it, none of its coins could be swapped.
-  const listers = ctx.config.keys.relay === undefined ? [nearIntents] : [nearIntents, relay];
-  return { listers, logos: relay };
+  if (apiKey === undefined) return { listers: [nearIntents], logos: relay, finder: undefined };
+  return { listers: [nearIntents, relay], logos: relay, finder: relay };
 }
 
 const krakenPrices = (ctx: BuildContext): KrakenPrices =>

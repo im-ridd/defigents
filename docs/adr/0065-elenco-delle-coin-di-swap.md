@@ -24,6 +24,22 @@ decimali sbagliati (l'importo diventa mille volte più grande) o un indirizzo di
   destinazione il contratto di qualunque token dell'elenco.
 - **Tabella globale `swap_coins`,** in sola lettura per l'app; si scrive con `app.save_swap_coins` di `defigents_refdata`. Il worker ne tiene una copia
   in memoria, perché serve a ogni preventivo.
+- **Ricevere e mandare sono due cose diverse** (S-4d). Relay consegna quasi ogni token delle sue reti, ma a un indirizzo di deposito accetta solo
+  poche coin per rete: le altre, scrive la sua documentazione, non vengono scambiate e possono non tornare indietro. Il worker legge anche quell'elenco
+  (`depositAddressOnly`) e ogni coin porta i servizi che la accettano (`taken_by`). Le altre si possono solo ricevere: lo controllano la
+  pagina, l'API e l'adapter.
+- **Un elenco non dice cosa si scambia davvero** (S-4d). Il 2026-12-29 NEAR Intents non aveva un prezzo per 31 delle sue 156 coin, tra cui la coin di TON.
+  Il worker le prova tutte nei due versi, con un preventivo da circa 100 $ contro USDC su Arbitrum e, se rifiutato, contro USDC su Solana: non apre
+  nulla. Sono circa 400 domande in meno di due minuti, ogni 4 ore. Se più di una prova su dieci resta senza risposta, vale l'elenco di prima.
+  Relay limita di più le richieste: le sue coin sono state provate una volta sola, il 2026-12-29, e le 7 che non consegna sono scritte nel codice.
+- **Si propone solo una coppia che un servizio scambia:** lo stesso servizio deve accettare la prima coin e consegnare la seconda. Non si provano le
+  coppie una per una, perché sarebbero migliaia: tra coin che funzionano, 230 coppie a caso su 240 avevano un prezzo.
+- **Token fuori dagli elenchi** (S-4d): circa cento dei più usati sono scritti a mano (`popular-tokens.ts`), con il contratto controllato su CoinGecko
+  e su Relay; gli altri si cercano su Relay per nome (solo i verificati) o per contratto (tutti). Quello scelto si salva come lo descrive il
+  servizio, mai come lo manda la pagina, e resta finché il servizio lo riconosce.
+- **Un nome non basta a riconoscere un token.** Un token che nessuno garantisce (`verified`) non ha logo, si trova solo con il contratto e porta un avviso
+  fino alla conferma. L'avviso compare anche quando due token hanno lo stesso nome sulla stessa rete: tra i verificati di Relay ci sono molte
+  copie, anche con lo stesso logo.
 - **Il costo si misura sul prezzo di mercato:** Kraken, poi le fonti dell'app. Solo se mancano entrambi vale il valore in dollari dichiarato dal
   servizio con il preventivo migliore: è la parola di chi vende, ma basta a vedere uno scambio in forte perdita.
 - **Il confronto del Lab resta sulle coin del codice,** per non moltiplicare le richieste.
@@ -40,4 +56,5 @@ decimali sbagliati (l'importo diventa mille volte più grande) o un indirizzo di
   eccezione le reti EVM di Relay, che entrano da sole.
 
 ## Quando rivederla
-Con le reti che chiedono un memo (S-4c), con la ricerca di un token qualsiasi (S-4d), o se un elenco porta un token falso.
+Con le reti che chiedono un memo (S-4c), se un elenco porta un token falso, o prima di aprire Swap ad altri utenti: un token cercato da uno entra
+nell'elenco di tutti.

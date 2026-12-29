@@ -1,16 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import {
   depositSwapCoinsResponse,
+  depositSwapCoinView,
   depositSwapQuoteResponse,
   depositSwapsResponse,
   depositSwapView,
   swapFeeResponse,
   swapProvidersResponse,
+  swapTokenSearchResponse,
   type CreateInviteResponse,
 } from '@defigents/api-contract';
 import { DEPOSIT_SWAP_COINS, type AssetId, type SwapCoin } from '@defigents/core';
 import { schema, saveSwapCoins, withTenant } from '@defigents/db';
 import type {
+  FindSwapTokensResult,
+  KeepSwapTokenResult,
   OpenDepositSwapData,
   OpenDepositSwapResult,
   QuoteDepositSwapData,
@@ -34,6 +38,8 @@ const COINS = '/api/deposit-swaps/coins';
 const QUOTE = '/api/deposit-swaps/quote';
 const ADDRESS = '/api/deposit-swaps/address';
 const { sol, usdcSolana, xmr } = DEPOSIT_SWAP_COINS;
+const EVM = '0x52908400098527886E0F7030069857D2E4169EE7';
+const BASE_ODD = 'eip155:8453/erc20:0xabababababababababababababababababababab';
 /** 10 SOL. */
 const BODY = { sell: sol.asset, buy: usdcSolana.asset, amount: '10000000000', withFee: false };
 
@@ -52,6 +58,18 @@ class FakeAsker implements DepositSwapAsker {
   quote(data: QuoteDepositSwapData): Promise<QuoteDepositSwapResult> {
     this.asked.push(data);
     return this.answer ? Promise.resolve(this.answer) : Promise.reject(new SwapsUnavailableError());
+  }
+
+  tokens: FindSwapTokensResult['tokens'] = [];
+  onKeep: (asset: string) => Promise<void> = () => Promise.resolve();
+
+  findTokens(): Promise<FindSwapTokensResult> {
+    return Promise.resolve({ provider: 'relay', tokens: this.tokens });
+  }
+
+  async keepToken(asset: string): Promise<KeepSwapTokenResult> {
+    await this.onKeep(asset);
+    return { status: 'kept' };
   }
 
   readonly opening: OpenDepositSwapData[] = [];
@@ -93,6 +111,8 @@ describe('the Swap page (ADR 0056)', () => {
       logoUrl: 'https://example.org/doge.png',
       names: { 'near-intents': 'doge' },
       offeredBy: ['near-intents'],
+      takenBy: ['near-intents'],
+      verified: true,
     };
     const seen = async () => {
       const { coins } = depositSwapCoinsResponse.parse((await alice.client.get(COINS)).body);
@@ -101,12 +121,75 @@ describe('the Swap page (ADR 0056)', () => {
     const swap = { ...BODY, buy: doge.asset };
     asker.answer = ANSWER;
     await saveSwapCoins(t.database.db, [doge]);
-    expect(await seen()).toMatchObject({ symbol: 'DOGE', logoUrl: 'https://example.org/doge.png', offered: true });
+    expect(await seen()).toMatchObject({
+      symbol: 'DOGE',
+      logoUrl: 'https://example.org/doge.png',
+      deliveredBy: ['near-intents'],
+    });
     expect((await alice.client.post(QUOTE, swap)).status).toBe(200);
-    await saveSwapCoins(t.database.db, [{ ...doge, offeredBy: [] }]);
-    expect(await seen()).toMatchObject({ symbol: 'DOGE', offered: false });
+    await saveSwapCoins(t.database.db, [{ ...doge, offeredBy: [], takenBy: [] }]);
+    expect(await seen()).toMatchObject({ symbol: 'DOGE', takenBy: [], deliveredBy: [] });
     expect((await alice.client.post(QUOTE, swap)).status).toBe(422);
     asker.asked.length = 0;
+  });
+
+  it('swaps two coins only through a service that takes one and delivers the other', async () => {
+    const wbtc: SwapCoin = {
+      asset: 'eip155:42161/erc20:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f' as AssetId,
+      symbol: 'WBTC',
+      decimals: 8,
+      network: 'Arbitrum',
+      logoUrl: null,
+      names: { relay: '42161:0x2f' },
+      offeredBy: ['relay'],
+      takenBy: [],
+      verified: true,
+    };
+    await saveSwapCoins(t.database.db, [wbtc]);
+    const { coins } = depositSwapCoinsResponse.parse((await alice.client.get(COINS)).body);
+    expect(coins.find((c) => c.asset === wbtc.asset)).toMatchObject({
+      takenBy: [],
+      deliveredBy: ['relay'],
+      verified: true,
+    });
+    asker.answer = ANSWER;
+    asker.asked.length = 0;
+    // Only NEAR Intents takes SOL as long as no list was read, and it does not deliver this one.
+    expect(errorCode(await alice.client.post(QUOTE, { ...BODY, buy: wbtc.asset }))).toBe('SWAP_REFUSED');
+    const both = ['near-intents', 'relay'];
+    await saveSwapCoins(t.database.db, [
+      { ...sol, logoUrl: null, names: {}, offeredBy: both, takenBy: both, verified: true },
+    ]);
+    expect((await alice.client.post(QUOTE, { ...BODY, buy: wbtc.asset })).status).toBe(200);
+    expect(errorCode(await alice.client.post(QUOTE, { ...BODY, sell: wbtc.asset }))).toBe('SWAP_REFUSED');
+    const [swaps, address] = [`/api/tenants/${alice.me.tenants[0]?.id ?? ''}/deposit-swaps`, EVM];
+    const sold = { provider: 'relay', sell: wbtc.asset, buy: BASE_ODD, amount: '1', expectedBuy: '1' };
+    const opened = await alice.client.post(swaps, { ...sold, recipient: address, refundTo: address });
+    expect(errorCode(opened)).toBe('SWAP_REFUSED');
+    expect(asker.opening).toEqual([]);
+    asker.asked.length = 0;
+  });
+
+  it('finds other tokens, and adds the one picked to its coins', async () => {
+    const odd = { asset: BASE_ODD, symbol: 'ODD', decimals: 4, network: 'Base', logoUrl: null, verified: false };
+    asker.tokens = [
+      { ...odd, fullName: 'Odd one' },
+      { ...odd, asset: sol.asset, fullName: 'Known' },
+    ];
+    const search = async (body: object) => alice.client.post(`${COINS}/search`, body);
+    const { tokens } = swapTokenSearchResponse.parse((await search({ text: 'odd', chain: null })).body);
+    expect(tokens).toMatchObject([
+      { asset: BASE_ODD, chain: 'eip155:8453', fullName: 'Odd one', takenBy: [], deliveredBy: ['relay'] },
+    ]);
+    expect((await search({ text: ' o ', chain: null })).status).toBe(400);
+    // The service no longer has it: nothing is added.
+    expect(errorCode(await alice.client.post(COINS, { asset: BASE_ODD }))).toBe('SWAP_REFUSED');
+    asker.onKeep = async (asset) => {
+      const coin = { ...odd, asset: asset as AssetId, names: { relay: 'odd' }, offeredBy: ['relay'], takenBy: [] };
+      await saveSwapCoins(t.database.db, [coin]);
+    };
+    const kept = depositSwapCoinView.parse((await alice.client.post(COINS, { asset: BASE_ODD })).body);
+    expect(kept).toMatchObject({ symbol: 'ODD', takenBy: [], deliveredBy: ['relay'], verified: false });
   });
 
   it('shows what arrives, what it costs and what we would keep', async () => {
@@ -216,6 +299,8 @@ describe('the Swap page (ADR 0056)', () => {
     const address = { asset: sol.asset, address: '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1' };
     expect(errorCode(await bob.get(COINS))).toBe('NOT_FOUND');
     expect(errorCode(await bob.post(QUOTE, BODY))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.post(COINS, { asset: BASE_ODD }))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.post(`${COINS}/search`, { text: 'odd', chain: null }))).toBe('NOT_FOUND');
     expect(errorCode(await bob.post(ADDRESS, address))).toBe('NOT_FOUND');
     expect(errorCode(await bob.get('/api/deposit-swaps/fee'))).toBe('NOT_FOUND');
     expect(errorCode(await bob.put('/api/deposit-swaps/fee', { keepBps: 0 }))).toBe('NOT_FOUND');

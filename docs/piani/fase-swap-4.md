@@ -1,6 +1,6 @@
 # Swap S-4, tutte le coin e una pagina più semplice — piano breve
 
-- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a in produzione dallo stesso giorno (14:37 UTC). S-4b in produzione dal 2026-12-29 (16:03 UTC): primo giro 274 coin su 54 reti, perché Relay aveva appena chiuso i depositi su Boba. Prossimo: S-4c.
+- **Stato:** chiesto e confermato dall'utente il 2026-12-29. S-4a in produzione dallo stesso giorno (14:37 UTC). S-4b in produzione dal 2026-12-29 (16:03 UTC): primo giro 274 coin su 54 reti, perché Relay aveva appena chiuso i depositi su Boba. S-4c, primo gruppo, e la pagina per il computer in produzione dal 2026-12-29 (19:18 UTC): 295 coin su 61 reti. S-4d fatto, da pubblicare.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [piano S-3](fase-swap-3.md).
 - **Obiettivo:** tutte le reti e le coin che NEAR Intents e Relay sanno scambiare, con i loghi, e una pagina che si usa senza spiegazioni.
 
@@ -37,7 +37,7 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
 ### S-4c — Le altre reti
 - Un controllo dell'indirizzo per ogni tipo di rete, a gruppi, dalle più usate.
 - Per ultime le reti dove serve anche un codice (*memo*, *tag*), come XRP e Stellar: chi lo dimentica può perdere i soldi.
-- **Primo gruppo, scelto dall'utente il 2026-12-29: Sui, Aptos, Cardano, Zcash, Bitcoin Cash e Dash** (19 coin). Fatto, da pubblicare.
+- **Primo gruppo, scelto dall'utente il 2026-12-29: Sui, Aptos, Cardano, Zcash, Bitcoin Cash e Dash** (19 coin). In produzione dal 2026-12-29.
   - Le scambia **solo NEAR Intents**: niente confronto tra servizi. Provate dal vivo senza fondi il 2026-12-29 con 1.000 $: tutte e 19 hanno un prezzo
     nei due versi, quasi sempre sotto lo 0,5% di costo; circa 1,4% vendendo ZEC.
   - Indirizzi accettati: Zcash solo trasparenti (t1, t3), Bitcoin Cash solo nella forma nuova, Cardano solo `addr1`, Sui e Aptos interi.
@@ -50,8 +50,20 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
   il pulsante. L'elenco delle coin è più largo, su due colonne. Sul telefono la pagina resta com'era.
 - Le reti stanno in una sola riga che scorre: con il dito sul telefono, con le frecce sul computer.
 
-### S-4d — Cercare un token qualsiasi
-- Si incolla il contratto o si scrive il nome, e si cerca tra i token che Relay segna come verificati. Per gli altri la pagina avvisa.
+### S-4d — I token più usati, e cercare tutti gli altri
+Chiesto dall'utente il 2026-12-29, che non trovava WBTC su Arbitrum. Fatto lo stesso giorno, da pubblicare.
+- **Prima una correzione:** a un indirizzo di deposito Relay accetta solo poche coin per rete (7 su Arbitrum). La pagina ne faceva mandare circa 55 in
+  più, per esempio POL su Polygon, che possono andare perse. Ora si possono solo ricevere. Nessuno scambio ne ha usata una.
+- **Solo scambi possibili** (chiesto dall'utente, che da TON ad ASTER non trovava una strada): in *You receive* ci sono solo le coin che un servizio
+  consegna in cambio di quella mandata. Il worker prova ogni 4 ore le coin di NEAR Intents: al primo giro 31 su 156 non si scambiavano, tra cui
+  TON. Tornano da sole quando ricominciano. Se si cambia la coin da mandare e l'altra non va più bene, la pagina ne mette una possibile.
+- **La ricerca mostra solo ciò che si cerca** (chiesto dall'utente): "btc" dà solo le coin con BTC nel nome e, sopra, solo le reti che ne hanno
+  una. Il nome intero di una rete, per esempio "base", ne mostra tutte le coin.
+- **Circa cento token scelti a mano** su Ethereum, Arbitrum, Base, Optimism, Polygon, BNB Chain, Avalanche e Solana, sempre in elenco.
+- **Ricerca** nella scelta di cosa ricevere: per nome tra i token che Relay garantisce, per contratto tra tutti. Quello scelto resta in elenco.
+- **Avvisi:** *Not verified* per i token che nessuno garantisce, *Not the one above* per chi porta il nome di un altro sulla stessa rete. Il
+  contratto intero si legge prima di confermare.
+- **Vendere questi token** non si può con i servizi di oggi. Diventa possibile con l'indirizzo nostro (S-3), su Ethereum, Arbitrum e Solana.
 
 ## Limiti da sapere
 - Molte coin le ha un solo servizio: niente confronto, e il prezzo può essere peggiore. La pagina mostra sempre la differenza dal mercato.

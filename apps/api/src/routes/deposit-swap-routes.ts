@@ -2,16 +2,20 @@ import {
   depositSwapAddressBody,
   depositSwapAddressResponse,
   depositSwapCoinsResponse,
+  depositSwapCoinView,
   depositSwapQuoteBody,
   depositSwapQuoteResponse,
   depositSwapsResponse,
   depositSwapView,
+  keepSwapTokenBody,
   openDepositSwapBody,
   swapFeeBody,
   swapFeeResponse,
   swapProviderBody,
   swapProviderParams,
   swapProvidersResponse,
+  swapTokenSearchBody,
+  swapTokenSearchResponse,
   tenantParams,
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
@@ -24,6 +28,16 @@ export function depositSwapRoutes(swaps: DepositSwapService): FastifyPluginCallb
   return (app, _options, done) => {
     app.get('/deposit-swaps/coins', { schema: { tags, response: { 200: depositSwapCoinsResponse } } }, (request) =>
       swaps.coins(requireSession(request)),
+    );
+    app.post(
+      '/deposit-swaps/coins',
+      { schema: { tags, body: keepSwapTokenBody, response: { 200: depositSwapCoinView } } },
+      (request) => swaps.keepToken(requireSession(request), request.body.asset),
+    );
+    app.post(
+      '/deposit-swaps/coins/search',
+      { schema: { tags, body: swapTokenSearchBody, response: { 200: swapTokenSearchResponse } } },
+      (request) => swaps.findTokens(requireSession(request), request.body),
     );
     app.post(
       '/deposit-swaps/quote',

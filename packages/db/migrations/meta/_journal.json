@@ -1247,6 +1247,20 @@
       "when": 1798556875678,
       "tag": "0177_swap_coins_security",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798571592236,
+      "tag": "0178_swap_coins_taken",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1798571609588,
+      "tag": "0179_swap_coins_taken_save",
+      "breakpoints": true
     }
   ]
 }

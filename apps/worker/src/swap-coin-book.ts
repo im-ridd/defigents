@@ -18,12 +18,18 @@ export class SwapCoinBook {
     return this.#coins.get(asset);
   }
 
-  /** What a service calls the coins it lists now: for a new swap. */
+  /** What a service calls the coins it swaps now, one way or both: for a new swap. */
   listedBy(provider: string): NameOf {
     return (asset) => {
       const coin = this.#coins.get(asset);
-      return coin?.offeredBy.includes(provider) === true ? coin.names[provider] : undefined;
+      const now = coin !== undefined && (coin.offeredBy.includes(provider) || coin.takenBy.includes(provider));
+      return now ? coin.names[provider] : undefined;
     };
+  }
+
+  /** Whether it takes a coin at a deposit address. */
+  takenBy(provider: string): (asset: AssetId) => boolean {
+    return (asset) => this.#coins.get(asset)?.takenBy.includes(provider) === true;
   }
 
   /** What it calls them, or called them: for the swaps already open. */

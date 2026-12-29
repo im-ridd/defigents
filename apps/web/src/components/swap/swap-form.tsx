@@ -7,14 +7,17 @@ import { Alert, Button, Card } from '@/components/ui.tsx';
 import { fromBaseUnits, toBaseUnits } from '@/lib/agents-send.ts';
 import {
   bestRoute,
+  canSwap,
   flipped,
   noRouteText,
   notReady,
   priceWarning,
   refundOf,
   shareAddress,
+  tokenWarning,
   withCoin,
   type SwapDraft,
+  type SwapSide,
 } from '@/lib/deposit-swap.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -63,8 +66,6 @@ function useCheckedAddresses(draft: SwapDraft): CheckedAddresses {
   return { recipient, refundTo: same ? recipient : refundTo };
 }
 
-type Side = 'sell' | 'buy';
-
 export function SwapForm({
   coins,
   sell,
@@ -72,6 +73,8 @@ export function SwapForm({
   draft,
   onDraft,
   onOpened,
+  onAdded,
+  onProviders,
   children,
 }: Readonly<{
   coins: readonly DepositSwapCoinView[];
@@ -80,11 +83,15 @@ export function SwapForm({
   draft: SwapDraft;
   onDraft: (change: (now: SwapDraft) => SwapDraft) => void;
   onOpened: (swap: DepositSwapView) => void;
+  /** A token found by searching joins the coins. */
+  onAdded: (coin: DepositSwapCoinView) => void;
+  /** Which providers are asked may have changed, and with them the coins. */
+  onProviders: () => void;
   /** What stands between the form and what only the operator sees. */
   children: ReactNode;
 }>): JSX.Element {
   const money = useMoney();
-  const [picking, setPicking] = useState<Side | null>(null);
+  const [picking, setPicking] = useState<SwapSide | null>(null);
   const [withFee, setWithFee] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const valid = useCheckedAddresses(draft);
@@ -96,6 +103,11 @@ export function SwapForm({
   const sentUsd = amount && valueOf(fromBaseUnits(amount, sell.decimals), quote?.sellPriceUsd ?? null);
   const change = (next: Partial<SwapDraft>): void => {
     onDraft((now) => ({ ...now, ...next }));
+  };
+  const unsure = tokenWarning(buy, coins);
+  const pick = (side: SwapSide, asset: string, among = coins): void => {
+    onDraft((now) => withCoin(now, side, asset, among));
+    setPicking(null);
   };
   const missing = notReady({ route: best, withFee, ...valid });
 
@@ -137,6 +149,7 @@ export function SwapForm({
               />
             </CoinBox>
             <FlipButton
+              blocked={canSwap(buy, sell) ? null : `Nobody swaps ${buy.symbol} back to ${sell.symbol} right now`}
               onFlip={() => {
                 onDraft(flipped);
               }}
@@ -162,6 +175,7 @@ export function SwapForm({
               <QuoteSummary route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />
             ) : null}
             <QuotePanel route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />
+            {unsure === null ? null : <Alert tone="warning">{unsure}</Alert>}
             <OutcomeNote draft={draft} amount={amount} quoted={quoted} sell={sell} buy={buy} />
           </div>
           <div className="space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:space-y-5">
@@ -184,7 +198,10 @@ export function SwapForm({
         sentUsd={sentUsd}
         withFee={withFee}
         onFee={setWithFee}
-        onChosen={quoted.askAgain}
+        onChosen={() => {
+          quoted.askAgain();
+          onProviders();
+        }}
         money={money}
       />
       {confirming && amount !== null ? (
@@ -195,6 +212,7 @@ export function SwapForm({
           buy={buy}
           recipient={draft.recipient.trim()}
           refundTo={refundOf(draft).trim()}
+          unsure={unsure}
           onOpened={(swap) => {
             setConfirming(false);
             onOpened(swap);
@@ -207,12 +225,16 @@ export function SwapForm({
       ) : null}
       {picking === null ? null : (
         <CoinPicker
-          title={picking === 'sell' ? 'What do you send?' : 'What do you want to receive?'}
-          coins={coins.filter(({ offered }) => offered)}
+          side={picking}
+          coins={coins}
           chosen={draft[picking]}
+          other={picking === 'sell' ? buy : sell}
           onPick={(asset) => {
-            onDraft((now) => withCoin(now, picking, asset));
-            setPicking(null);
+            pick(picking, asset);
+          }}
+          onAdded={(coin) => {
+            onAdded(coin);
+            pick(picking, coin.asset, [...coins, coin]);
           }}
           onClose={() => {
             setPicking(null);

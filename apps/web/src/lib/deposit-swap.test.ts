@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   arrivalTime,
   bestRoute,
+  canSwap,
   coinsLike,
+  contractOf,
   feeBps,
   firstDraft,
   flipped,
@@ -23,6 +25,8 @@ import {
   shortSummary,
   shortTime,
   swapStatusText,
+  tokensLike,
+  tokenWarning,
   withCoin,
 } from './deposit-swap.ts';
 
@@ -33,8 +37,11 @@ const coin = (asset: string): DepositSwapCoinView => ({
   symbol: asset,
   decimals: 18,
   logoUrl: null,
-  offered: true,
+  takenBy: ['near'],
+  deliveredBy: ['near'],
+  verified: true,
 });
+const ALL = ['btc', 'eth', 'sol'].map(coin);
 const DRAFT = {
   sell: 'btc',
   buy: 'eth',
@@ -52,14 +59,14 @@ describe('the pair of a swap', () => {
   it('turns round with its addresses, and without the amount of the other coin', () => {
     const other = { ...DRAFT, sell: 'eth', buy: 'btc', typed: '', recipient: 'my-btc', refundTo: 'my-eth' };
     expect(flipped(DRAFT)).toEqual(other);
-    expect(withCoin(DRAFT, 'sell', 'eth')).toEqual(other);
-    expect(withCoin(DRAFT, 'buy', 'btc')).toEqual(other);
+    expect(withCoin(DRAFT, 'sell', 'eth', ALL)).toEqual(other);
+    expect(withCoin(DRAFT, 'buy', 'btc', ALL)).toEqual(other);
   });
 
   it('keeps the amount only while the coin sent stays', () => {
-    expect(withCoin(DRAFT, 'buy', 'sol')).toEqual({ ...DRAFT, buy: 'sol' });
-    expect(withCoin(DRAFT, 'sell', 'sol')).toEqual({ ...DRAFT, sell: 'sol', typed: '' });
-    expect(withCoin(DRAFT, 'sell', 'btc')).toBe(DRAFT);
+    expect(withCoin(DRAFT, 'buy', 'sol', ALL)).toEqual({ ...DRAFT, buy: 'sol' });
+    expect(withCoin(DRAFT, 'sell', 'sol', ALL)).toEqual({ ...DRAFT, sell: 'sol', typed: '' });
+    expect(withCoin(DRAFT, 'sell', 'btc', ALL)).toBe(DRAFT);
   });
 });
 
@@ -93,10 +100,60 @@ describe('the choice of a coin', () => {
   const coins = [on('ETH', 'Ethereum'), on('USDC', 'Ethereum'), on('USDC', 'Arbitrum')];
 
   it('searches the symbol and the network, together too', () => {
-    expect(coinsLike(coins, '', null)).toEqual(coins);
-    expect(coinsLike(coins, 'usdc arb', null)).toEqual([coins[2]]);
-    expect(coinsLike(coins, 'Eth', 'Arbitrum')).toEqual([]);
-    expect(coinsLike(coins, ' ', 'Ethereum')).toEqual([coins[0], coins[1]]);
+    expect(coinsLike(coins, ' ')).toEqual(coins);
+    expect(coinsLike(coins, 'usdc arb')).toEqual([coins[2]]);
+    expect(coinsLike(coins, 'Ethereum')).toEqual([coins[0], coins[1]]);
+    expect(coinsLike(coins, 'arbi')).toEqual([coins[2]]);
+    expect(coinsLike(coins, 'doge')).toEqual([]);
+  });
+
+  it('shows only the coins of the name searched, the closest first, not all those of a network that has it', () => {
+    const [weth, ethfi] = [on('WETH', 'Base'), on('ETHFI', 'Arbitrum')];
+    expect(coinsLike([weth, ethfi, ...coins], 'eth')).toEqual([coins[0], ethfi, weth]);
+    const [ton, usdt] = [on('TON', 'TON'), on('USDT', 'TON')];
+    // The whole name of a network: all its coins, its own first.
+    expect(coinsLike([usdt, ton, ...coins], 'ton')).toEqual([ton, usdt]);
+  });
+
+  it('keeps of the tokens found those with what is searched in their name', () => {
+    const token = (symbol: string, fullName: string | null) => ({ ...on(symbol, 'Base'), fullName });
+    const [wbtc, coinbase, other] = [token('WBTC', null), token('CBX', 'Coinbase BTC'), token('ODD', 'Odd one')];
+    expect(tokensLike([wbtc, coinbase, other], 'btc')).toEqual([wbtc, coinbase]);
+    expect(tokensLike([wbtc, coinbase, other], 'wbtc base')).toEqual([wbtc]);
+    expect(tokensLike([other], 'base')).toEqual([]);
+    const found = { ...other, asset: 'eip155:8453/erc20:0xab' };
+    expect(tokensLike([found, other], '0xAB')).toEqual([found]);
+  });
+
+  it('finds a token by its contract, and one nobody vouches for only that way', () => {
+    const contract = `0x${'aB'.repeat(20)}`;
+    const token = { ...on('USDC', 'Ethereum'), asset: `eip155:1/erc20:${contract.toLowerCase()}` };
+    const fake = { ...token, verified: false };
+    expect(coinsLike([...coins, token], ` ${contract} `)).toEqual([token]);
+    expect(coinsLike([...coins, fake], 'usdc')).toEqual([coins[1], coins[2]]);
+    expect(coinsLike([...coins, fake], contract)).toEqual([fake]);
+    expect(contractOf('eip155:1/slip44:60')).toBeNull();
+    expect(contractOf('sui:mainnet/token:0x2%3A%3Asui%3A%3ASUI')).toBe('0x2::sui::SUI');
+    expect(tokenWarning(token, [token])).toBeNull();
+    expect(tokenWarning(fake, [fake])).toContain('contract on Ethereum');
+    // One with the same name on the same network, whichever is the famous one.
+    expect(tokenWarning(token, [...coins, token])).toContain('more than one USDC on Ethereum');
+    expect(tokenWarning(token, [token, on('USDC', 'Arbitrum')])).toBeNull();
+  });
+
+  it('never stands on two coins that cannot be swapped', () => {
+    // ETH can only be received: turned round it would be sent, and the first coin that can takes its place.
+    const only = ALL.map((c) => (c.asset === 'eth' ? { ...c, takenBy: [] } : c));
+    expect(withCoin(DRAFT, 'buy', 'btc', only)).toMatchObject({ sell: 'sol', buy: 'btc', typed: '', refundTo: '' });
+    expect(withCoin(DRAFT, 'buy', 'btc', [])).toBe(DRAFT);
+    // Another service takes TON, and delivers only SOL.
+    const ton = { ...coin('ton'), takenBy: ['other'], deliveredBy: [] };
+    const sol = { ...coin('sol'), deliveredBy: ['near', 'other'] };
+    const coins = [coin('btc'), coin('eth'), sol, ton];
+    expect([canSwap(ton, coin('eth')), canSwap(ton, sol), canSwap(sol, sol)]).toEqual([false, true, false]);
+    expect(withCoin(DRAFT, 'sell', 'ton', coins)).toMatchObject({ sell: 'ton', buy: 'sol', recipient: '' });
+    expect(firstDraft([ton, ...coins])).toMatchObject({ sell: 'ton', buy: 'sol' });
+    expect(firstDraft([{ ...ton, takenBy: [] }, ...coins])).toMatchObject({ sell: 'btc', buy: 'eth' });
   });
 
   it('names every network once', () => {

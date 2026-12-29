@@ -62,6 +62,10 @@ export const LOOKUP_JOB = {
   quoteDepositSwap: 'quote-deposit-swap',
   /** Makes the deposit address of a swap the user confirmed (ADR 0056). */
   openDepositSwap: 'open-deposit-swap',
+  /** Tokens that no list of the Swap page has, searched by name or contract (docs/piani/fase-swap-4.md). */
+  findSwapTokens: 'find-swap-tokens',
+  /** Keeps the one the user picked among the coins of the page. */
+  keepSwapToken: 'keep-swap-token',
 } as const;
 
 export const resolveNameData = z.object({ name: z.string().trim().min(1).max(200) });
@@ -687,6 +691,40 @@ export const quoteSwapResult = z.discriminatedUnion('status', [
   refusedSwap,
 ]);
 export type QuoteSwapResult = z.infer<typeof quoteSwapResult>;
+
+const swapAsset = z.string().min(3).max(200);
+
+/** A search among the tokens a service swaps; on one network, or on all. */
+export const findSwapTokensData = z.object({
+  text: z.string().min(2).max(64),
+  chain: z.string().max(100).nullable(),
+});
+export type FindSwapTokensData = z.infer<typeof findSwapTokensData>;
+
+export const findSwapTokensResult = z.object({
+  /** The service that delivers them. */
+  provider: z.string(),
+  tokens: z.array(
+    z.object({
+      asset: swapAsset,
+      symbol: z.string(),
+      decimals: z.number().int().nonnegative(),
+      network: z.string(),
+      logoUrl: z.string().nullable(),
+      /** Whether the service vouches for it: anybody can make a token with the name of another. */
+      verified: z.boolean(),
+      fullName: z.string().nullable(),
+    }),
+  ),
+});
+export type FindSwapTokensResult = z.infer<typeof findSwapTokensResult>;
+
+export const keepSwapTokenData = z.object({ asset: swapAsset });
+export type KeepSwapTokenData = z.infer<typeof keepSwapTokenData>;
+
+/** `unknown`: the service does not swap it now, or counts it with other decimals than ours. */
+export const keepSwapTokenResult = z.object({ status: z.enum(['kept', 'unknown']) });
+export type KeepSwapTokenResult = z.infer<typeof keepSwapTokenResult>;
 
 /**
  * The price of a swap with a deposit address (ADR 0056): no address of the user's is in it, the worker asks

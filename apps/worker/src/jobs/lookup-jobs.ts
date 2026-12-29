@@ -16,6 +16,7 @@ import {
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
 import { openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
+import { findSwapTokens, keepSwapToken, type SwapTokenSearch } from './swap-coins.ts';
 
 /** Capabilities that answer a user who is waiting: adding a wallet (ADR 0016), a trader's page, the Swap page. */
 export interface LookupServices {
@@ -26,6 +27,13 @@ export interface LookupServices {
   readonly perpAccounts?: PerpAccountReader | undefined;
   /** The services of the Swap page (ADR 0056). */
   readonly depositSwaps?: DepositSwapServices | undefined;
+  /** The tokens that page finds besides its coins. */
+  readonly swapTokens?: SwapTokenSearch | undefined;
+}
+
+function given<T>(service: T | undefined, name: string): T {
+  if (service === undefined) throw new Error(`no ${name}`);
+  return service;
 }
 
 /**
@@ -98,11 +106,13 @@ export function createLookupProcessor(services: LookupServices): (job: Job) => P
       case LOOKUP_JOB.traderAccount:
         return traderAccount(services, traderAccountData.parse(job.data).address);
       case LOOKUP_JOB.quoteDepositSwap:
-        if (!services.depositSwaps) throw new Error('no deposit swap services');
-        return quoteDepositSwap(services.depositSwaps, job.data);
+        return quoteDepositSwap(given(services.depositSwaps, 'deposit swap services'), job.data);
       case LOOKUP_JOB.openDepositSwap:
-        if (!services.depositSwaps) throw new Error('no deposit swap services');
-        return openDepositSwap(services.depositSwaps, job.data);
+        return openDepositSwap(given(services.depositSwaps, 'deposit swap services'), job.data);
+      case LOOKUP_JOB.findSwapTokens:
+        return findSwapTokens(given(services.swapTokens, 'swap token search'), job.data);
+      case LOOKUP_JOB.keepSwapToken:
+        return keepSwapToken(given(services.swapTokens, 'swap token search'), job.data);
       default:
         throw new Error(`unknown lookup job: ${job.name}`);
     }
