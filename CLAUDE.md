@@ -11,7 +11,10 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
 
 ## Comandi
 - `pnpm install` — dipendenze (pnpm 10 via `packageManager`; Node 24, vedi `.node-version`).
-- `pnpm check` — lint + typecheck + test + formattazione su tutto il monorepo. **Deve passare prima di dichiarare finito un lavoro.**
+- `pnpm check` — lint + typecheck + test + formattazione su tutto il monorepo.
+- **Prima di dichiarare finito un lavoro** (scelta dell'utente del 2026-12-29): lint, typecheck, test e formattazione delle parti toccate e dei pacchetti
+  che le usano. Il giro completo lo fa la CI a ogni push, e il deploy parte solo se passa. `pnpm check` completo in locale resta obbligatorio per
+  ciò che muove soldi: signer, ordini, invii, prelievi e scambi con la nostra firma. I controlli lenti sui servizi esterni vanno in sottofondo.
 - `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm format`.
 - `pnpm infra:up` / `pnpm infra:down` — Postgres + TimescaleDB e Valkey in Docker (serve Docker Desktop avviato).
 - `pnpm dev` — API (porta 3001) e web (porta 3000) in sviluppo; `pnpm build` — build di produzione del web.
@@ -61,4 +64,4 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
   nuova che riparte da `draft`. Avvii live, passaggi di stato, stop e pubblicazione li fa solo l'utente dall'app.
 - Schede degli airdrop (analisi di un candidato del radar, scrittura e caricamento come bozza): seguire la skill
   `.claude/skills/airdrop-card`.
-- A fine fase: `pnpm check` verde, README aggiornato, riepilogo di cosa è fatto, cosa resta e cosa non si è potuto verificare.
+- A fine fase: prove verdi (vedi Comandi), README aggiornato, riepilogo di cosa è fatto, cosa resta e cosa non si è potuto verificare.
