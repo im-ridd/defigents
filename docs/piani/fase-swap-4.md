@@ -37,6 +37,18 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
 ### S-4c — Le altre reti
 - Un controllo dell'indirizzo per ogni tipo di rete, a gruppi, dalle più usate.
 - Per ultime le reti dove serve anche un codice (*memo*, *tag*), come XRP e Stellar: chi lo dimentica può perdere i soldi.
+- **Primo gruppo, scelto dall'utente il 2026-12-29: Sui, Aptos, Cardano, Zcash, Bitcoin Cash e Dash** (19 coin). Fatto, da pubblicare.
+  - Le scambia **solo NEAR Intents**: niente confronto tra servizi. Provate dal vivo senza fondi il 2026-12-29 con 1.000 $: tutte e 19 hanno un prezzo
+    nei due versi, quasi sempre sotto lo 0,5% di costo; circa 1,4% vendendo ZEC.
+  - Indirizzi accettati: Zcash solo trasparenti (t1, t3), Bitcoin Cash solo nella forma nuova, Cardano solo `addr1`, Sui e Aptos interi.
+  - **Sui e Aptos hanno indirizzi uguali nella forma:** l'errore non si può riconoscere, quindi la pagina lo scrive sotto il campo.
+  - All'avvio il worker rilegge gli elenchi: una rete nuova si vede subito dopo la pubblicazione, non il giorno dopo.
+- Poi NEAR e Starknet.
+
+### Pagina sul computer (chiesta dall'utente il 2026-12-29)
+- Da 1024 px in su: *You send* e *You receive* affiancati; sotto, gli indirizzi a sinistra e tempo, cambio, minimo e costo sempre in vista a destra, con
+  il pulsante. L'elenco delle coin è più largo, su due colonne. Sul telefono la pagina resta com'era.
+- Le reti stanno in una sola riga che scorre: con il dito sul telefono, con le frecce sul computer.
 
 ### S-4d — Cercare un token qualsiasi
 - Si incolla il contratto o si scrive il nome, e si cerca tra i token che Relay segna come verificati. Per gli altri la pagina avvisa.

@@ -6,6 +6,7 @@ import { cn, Fold } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { swapRate } from '@/lib/agents-swap.ts';
 import {
+  arrivalTime,
   bestRoute,
   leastNote,
   marketGap,
@@ -61,25 +62,42 @@ function Rate({ sent, received }: Readonly<{ sent: Side; received: Side }>): JSX
   );
 }
 
-/** The best route: how long it takes and what it costs, and a tap away the rate and the least that arrives. */
-export function QuoteSummary({
-  route,
-  amount,
-  sentUsd,
-  sell,
-  buy,
-  money,
-}: Readonly<{
-  route: DepositSwapRouteView;
+type Quoted = Readonly<{
   /** Base units sent, and what they are worth. */
   amount: string;
   sentUsd: string | null;
+  route: DepositSwapRouteView;
   sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
   money: Money;
-}>): JSX.Element {
+}>;
+
+/** The rate, the least that arrives and how far the price is from the market's. */
+function QuoteRows({ route, amount, sentUsd, sell, buy, money }: Quoted): JSX.Element {
   return (
-    <details className="group rounded-xl border border-zinc-800 px-3 text-sm">
+    <>
+      <Row label="Rate">
+        <Rate sent={{ units: amount, coin: sell }} received={{ units: route.expectedBuy, coin: buy }} />
+      </Row>
+      <Row label="At least">
+        {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
+        <span className="block text-xs text-zinc-500">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
+      </Row>
+      <Row label="Vs market price">
+        {route.cost === null ? 'Unknown' : (marketGapUsd(route.cost, sentUsd, money.format) ?? marketGap(route.cost))}
+        {route.cost === null ? null : (
+          <span className="block text-xs text-zinc-500">{marketGap(route.cost)}, all costs in</span>
+        )}
+      </Row>
+    </>
+  );
+}
+
+/** On a phone, the best route: how long it takes and what it costs, and a tap away the rest. */
+export function QuoteSummary(quoted: Quoted): JSX.Element {
+  const { route, sentUsd, money } = quoted;
+  return (
+    <details className="group rounded-xl border border-zinc-800 px-3 text-sm lg:hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-zinc-300 tabular-nums [&::-webkit-details-marker]:hidden">
         {shortSummary(route, sentUsd, money.format)}
         <span aria-hidden className="shrink-0 text-zinc-500 transition group-open:rotate-90">
@@ -87,21 +105,36 @@ export function QuoteSummary({
         </span>
       </summary>
       <dl className="divide-y divide-zinc-800 border-t border-zinc-800">
-        <Row label="Rate">
-          <Rate sent={{ units: amount, coin: sell }} received={{ units: route.expectedBuy, coin: buy }} />
-        </Row>
-        <Row label="At least">
-          {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
-          <span className="block text-xs text-zinc-500">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
-        </Row>
-        <Row label="Vs market price">
-          {route.cost === null ? 'Unknown' : (marketGapUsd(route.cost, sentUsd, money.format) ?? marketGap(route.cost))}
-          {route.cost === null ? null : (
-            <span className="block text-xs text-zinc-500">{marketGap(route.cost)}, all costs in</span>
-          )}
-        </Row>
+        <QuoteRows {...quoted} />
       </dl>
     </details>
+  );
+}
+
+const NOT_QUOTED = ['Arrives in', 'Rate', 'At least', 'Vs market price'];
+
+/** On a computer there is room for the best route in full; its lines are there before the quote too, still empty. */
+export function QuotePanel({
+  route,
+  amount,
+  ...rest
+}: Omit<Quoted, 'route' | 'amount'> &
+  Readonly<{ route: DepositSwapRouteView | undefined; amount: string | null }>): JSX.Element {
+  return (
+    <dl className={cn(DETAILS, 'hidden lg:block')}>
+      {route === undefined || amount === null ? (
+        NOT_QUOTED.map((label) => (
+          <Row key={label} label={label}>
+            —
+          </Row>
+        ))
+      ) : (
+        <>
+          <Row label="Arrives in">{arrivalTime(route.seconds)}</Row>
+          <QuoteRows route={route} amount={amount} {...rest} />
+        </>
+      )}
+    </dl>
   );
 }
 

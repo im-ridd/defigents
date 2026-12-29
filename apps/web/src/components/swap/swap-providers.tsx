@@ -74,7 +74,7 @@ export function SwapProviders({ onChosen }: Readonly<{ onChosen: () => void }>):
       {open ? (
         <fieldset className="space-y-2">
           <legend className="sr-only">Providers to choose from</legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {providers.map((provider) => (
               <ProviderBox
                 key={provider.id}

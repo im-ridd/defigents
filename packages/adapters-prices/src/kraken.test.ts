@@ -9,10 +9,9 @@ import {
   type RecordedExchange,
 } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
-import { isKrakenRateLimit, KrakenPrices } from './kraken.ts';
+import { isKrakenRateLimit, KRAKEN_COINS, KrakenPrices } from './kraken.ts';
 
 const { btc, xmr } = DEPOSIT_SWAP_COINS;
-const ALL = Object.values(DEPOSIT_SWAP_COINS).map((c) => c.asset);
 
 const kraken = (fetch: FetchFn, clock: Clock = new ManualClock()): KrakenPrices =>
   new KrakenPrices({
@@ -30,11 +29,11 @@ describePriceProviderContract('KrakenPrices', {
   cases: [
     {
       name: 'the coins of the swaps with a deposit address',
-      assets: ALL,
+      assets: KRAKEN_COINS,
       fixtures: JSON.parse(
         readFileSync(resolve(import.meta.dirname, '../fixtures/kraken.json'), 'utf8'),
       ) as RecordedExchange[],
-      expectPriced: ALL,
+      expectPriced: KRAKEN_COINS,
     },
   ],
 });
@@ -53,7 +52,7 @@ describe('KrakenPrices', () => {
 
   it('asks nothing for coins it does not know, and says when Kraken refuses', async () => {
     const refusing = kraken(constantFetch(200, { error: ['EQuery:Unknown asset pair'] }));
-    const unknown = nativeAssetId(evmChainId(10), 60);
+    const unknown = nativeAssetId(evmChainId(100), 700);
     expect(await refusing.getPrices({ assets: [unknown] })).toEqual({ prices: [], assets: [] });
     await expect(refusing.getPrices({ assets: [btc.asset] })).rejects.toMatchObject({ kind: 'rejected' });
   });

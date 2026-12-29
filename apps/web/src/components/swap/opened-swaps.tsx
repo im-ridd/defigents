@@ -171,11 +171,13 @@ export function OpenedSwaps({
       <ul className="mt-2 divide-y divide-zinc-800 text-sm">
         {listed.map(({ swap, sell, buy }) => (
           <li key={swap.id} className="flex items-center justify-between gap-3 py-3">
-            <div className="min-w-0">
+            <div className="min-w-0 lg:grid lg:flex-1 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-x-6">
               <p className="text-zinc-100 tabular-nums">
                 {amountOf(swap.sellAmount, sell)} → about {amountOf(swap.expectedBuy, buy)}
               </p>
-              <StatusLine swap={swap} sell={sell} buy={buy} />
+              <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                <StatusLine swap={swap} sell={sell} buy={buy} />
+              </div>
               <p className="mt-1 text-xs text-zinc-500">
                 {formatDateTime(swap.createdAt)} · {swapProvider(swap.provider)}
               </p>

@@ -34,6 +34,12 @@ const NAMED_CHAIN_LOGOS: ReadonlyMap<string, string> = new Map([
   ['bip122:000000000019d6689c085ae165831e93', 'bitcoin'],
   ['bip122:12a765e31ffd4059bada1e25190f6e98', 'litecoin'],
   ['bip122:1a91e3dace36e2be3bf030a65679fe82', 'dogecoin'],
+  ['bip122:000000000000000000651ef99cb9fcbe', 'bitcoin-cash'],
+  ['bip122:00000ffd590b1485b3caadc19b22e637', 'dash'],
+  ['bip122:00040fe8ec8471911baa1db1266ea15d', 'zcash'],
+  ['aptos:1', 'aptos'],
+  ['cip34:1-764824073', 'cardano'],
+  ['sui:mainnet', 'sui'],
   ['ton:-239', 'ton'],
   ['tron:728126428', 'tron'],
 ]);

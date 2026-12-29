@@ -4,7 +4,10 @@ import {
   decimal,
   DEPOSIT_SWAP_COINS,
   divideDecimals,
+  evmChainId,
+  nativeAssetId,
   parseAssetId,
+  SWAP_OWN_COINS,
   type AssetId,
   type ChainId,
   type DecimalString,
@@ -32,8 +35,24 @@ const MARKETS: ReadonlyMap<AssetId, string> = new Map([
   [ethArbitrum.asset, 'XETHZUSD'],
   [usdcEthereum.asset, 'USDCUSD'],
   [usdcSolana.asset, 'USDCUSD'],
+  [nativeAssetId(evmChainId(10), 60), 'XETHZUSD'],
+  [nativeAssetId(evmChainId(8453), 60), 'XETHZUSD'],
+  [nativeAssetId(evmChainId(56), 714), 'BNBUSD'],
+  [nativeAssetId(evmChainId(137), 966), 'POLUSD'],
+  [nativeAssetId(evmChainId(43_114), 9000), 'AVAXUSD'],
+  [nativeAssetId(parseAssetId(usdtTron.asset).chainId, 195), 'TRXUSD'],
+  [SWAP_OWN_COINS.doge, 'XDGUSD'],
+  [SWAP_OWN_COINS.bch, 'BCHUSD'],
+  [SWAP_OWN_COINS.dash, 'DASHUSD'],
+  [SWAP_OWN_COINS.zec, 'XZECZUSD'],
+  [SWAP_OWN_COINS.ton, 'TONUSD'],
+  [SWAP_OWN_COINS.sui, 'SUIUSD'],
+  [SWAP_OWN_COINS.apt, 'APTUSD'],
+  [SWAP_OWN_COINS.ada, 'ADAUSD'],
 ]);
-const CHAINS: ReadonlySet<ChainId> = new Set([...MARKETS.keys()].map((asset) => parseAssetId(asset).chainId));
+/** The coins it can price. */
+export const KRAKEN_COINS: readonly AssetId[] = [...MARKETS.keys()];
+const CHAINS: ReadonlySet<ChainId> = new Set(KRAKEN_COINS.map((asset) => parseAssetId(asset).chainId));
 const PRICE_DECIMALS = 8;
 
 const Errors = z.object({ error: z.array(z.string()) });

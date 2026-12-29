@@ -1,4 +1,5 @@
 import type { AssetId } from '../ids/caip.ts';
+import { SWAP_OWN_COINS } from './own-coins.ts';
 import { DEPOSIT_SWAP_COINS, OFFERED_SWAP_COINS, type DepositSwapCoin } from './coins.ts';
 
 /**
@@ -116,11 +117,17 @@ const FIRST: readonly string[] = [
   usdtTron.asset,
   'tron:728126428/slip44:195',
   ltc.asset,
-  'bip122:1a91e3dace36e2be3bf030a65679fe82/slip44:3',
+  SWAP_OWN_COINS.doge,
   'eip155:137/slip44:966',
   'eip155:10/slip44:60',
   'eip155:43114/slip44:9000',
-  'ton:-239/slip44:607',
+  SWAP_OWN_COINS.ton,
+  SWAP_OWN_COINS.ada,
+  SWAP_OWN_COINS.sui,
+  SWAP_OWN_COINS.zec,
+  SWAP_OWN_COINS.bch,
+  SWAP_OWN_COINS.apt,
+  SWAP_OWN_COINS.dash,
 ];
 const PLACE: ReadonlyMap<string, number> = new Map(FIRST.map((asset, index) => [asset, index]));
 const placeOf = ({ asset }: DepositSwapCoin): number => PLACE.get(asset) ?? FIRST.length;

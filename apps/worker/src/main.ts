@@ -423,6 +423,12 @@ async function main(): Promise<void> {
     { every: SWAP_COINS_INTERVAL_MS },
     { name: HISTORY_JOB.refreshSwapCoins, opts: { removeOnComplete: true, removeOnFail: 50 } },
   );
+  // The schedule goes on from the last run: a release that knows a new network would show it only a day later.
+  await historyQueue.add(
+    HISTORY_JOB.refreshSwapCoins,
+    {},
+    { jobId: 'refresh-swap-coins-at-start', removeOnComplete: true, removeOnFail: true },
+  );
   const swapQuoteStore: SwapQuoteStore = {
     rounds: () => swapQuoteRounds(database.db),
     save: (round, samples) => recordSwapQuotes(database.db, round, samples),

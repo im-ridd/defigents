@@ -6,7 +6,6 @@ import {
   coinsLike,
   feeBps,
   firstDraft,
-  firstNetworks,
   flipped,
   missingLines,
   marketGap,
@@ -17,6 +16,7 @@ import {
   notReady,
   priceWarning,
   receiveHint,
+  refundHint,
   refundOf,
   shareAddress,
   shareUsd,
@@ -102,13 +102,6 @@ describe('the choice of a coin', () => {
   it('names every network once', () => {
     expect(networksOf(coins).map(({ network }) => network)).toEqual(['Ethereum', 'Arbitrum']);
   });
-
-  it('shows eight networks at first, and the chosen one', () => {
-    const networks = Array.from({ length: 12 }, (_, index) => ({ chain: String(index) }));
-    expect(firstNetworks(networks, null)).toHaveLength(8);
-    expect(firstNetworks(networks, '3')).toHaveLength(8);
-    expect(firstNetworks(networks, '10').map(({ chain }) => chain)).toContain('10');
-  });
 });
 
 describe('how a quote reads', () => {
@@ -132,6 +125,15 @@ describe('how a quote reads', () => {
   it('asks for a wallet, not an exchange, only on TON', () => {
     expect(receiveHint('ton:-239')).toContain('memo');
     expect(receiveHint('eip155:1')).toBeUndefined();
+    expect(refundHint({ chain: 'ton:-239', symbol: 'GRAM' })).not.toContain('memo');
+  });
+
+  it('says what can go wrong with the addresses of a network, on both sides', () => {
+    expect(receiveHint('sui:mainnet')).toContain('Aptos');
+    expect(receiveHint('aptos:1')).toContain('Sui');
+    expect(refundHint({ chain: 'bip122:00040fe8ec8471911baa1db1266ea15d', symbol: 'ZEC' })).toMatch(
+      /your ZEC comes back.*transparent/u,
+    );
   });
 
   it('tells the time in seconds, then in minutes', () => {

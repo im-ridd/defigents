@@ -1,4 +1,4 @@
-import { DEPOSIT_SWAP_COINS, type AssetId } from '@defigents/core';
+import { DEPOSIT_SWAP_COINS, SWAP_OWN_COINS, type AssetId } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { canReceive } from './addresses.ts';
 
@@ -15,7 +15,12 @@ const TON = 'ton:-239/slip44:607' as AssetId;
 /** USDT on TON, whose contract is known by another spelling. */
 const TON_USDT = 'ton:-239/jetton:0.b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe' as AssetId;
 const BASE_USDC = 'eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' as AssetId;
-const COINS = [...Object.values(DEPOSIT_SWAP_COINS), ...[DOGE, TON, TON_USDT, BASE_USDC].map((asset) => ({ asset }))];
+const SUI_CONTRACT = '0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7';
+const SUI_USDC = `sui:mainnet/token:${SUI_CONTRACT}%3A%3Ausdc%3A%3AUSDC` as AssetId;
+const COINS = [
+  ...Object.values(DEPOSIT_SWAP_COINS),
+  ...[SUI_USDC, DOGE, TON, TON_USDT, BASE_USDC].map((asset) => ({ asset })),
+];
 const takes = (asset: AssetId, address: string): boolean => canReceive(asset, address, COINS);
 
 describe('which address can receive a coin', () => {
@@ -75,5 +80,37 @@ describe('which address can receive a coin', () => {
     expect(takes(TON, 'kQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqKYH')).toBe(false);
     expect(takes(TON, 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs')).toBe(false);
     expect(takes(TON, EVM)).toBe(false);
+  });
+
+  // Examples of the specifications, and nobody's addresses.
+  const CARDANO = 'addr1vx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzers66hrl8';
+  const CARDANO_STAKING =
+    'addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgse35a3x';
+  const MOVE = `0x${'7d'.repeat(32)}`;
+
+  it.each([
+    ['Cardano', SWAP_OWN_COINS.ada, [CARDANO, CARDANO_STAKING]],
+    ['Sui', SWAP_OWN_COINS.sui, [MOVE]],
+    ['Aptos', SWAP_OWN_COINS.apt, [MOVE]],
+    ['Bitcoin Cash', SWAP_OWN_COINS.bch, ['bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a']],
+    ['Dash', SWAP_OWN_COINS.dash, ['XagqqFetxiDb9wbartKDrXgnqLah6SqX2S']],
+    ['Zcash', SWAP_OWN_COINS.zec, ['t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs']],
+  ])('knows the addresses of %s, and refuses all the others', (_name, asset, own) => {
+    for (const address of own) expect(takes(asset, address), address).toBe(true);
+    for (const address of [BITCOIN, LITECOIN, EVM, SOLANA, TRON]) expect(takes(asset, address), address).toBe(false);
+  });
+
+  it('refuses on Cardano a typo, a test address and one that only stakes', () => {
+    expect(takes(SWAP_OWN_COINS.ada, CARDANO.replace('hrl8', 'hrl7'))).toBe(false);
+    expect(takes(SWAP_OWN_COINS.ada, 'addr_test1vz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzerspjrlsz')).toBe(false);
+    expect(takes(SWAP_OWN_COINS.ada, 'stake1uyehkck0lajq8gr28t9uxnuvgcqrc6070x3k9r8048z8y5gh6ffgw')).toBe(false);
+  });
+
+  it('refuses on Sui and Aptos a short address, one of the network and the contract of a coin', () => {
+    for (const asset of [SWAP_OWN_COINS.sui, SWAP_OWN_COINS.apt]) {
+      expect(takes(asset, MOVE.slice(0, -1))).toBe(false);
+      expect(takes(asset, `0x${'2'.padStart(64, '0')}`)).toBe(false);
+      expect(takes(asset, SUI_CONTRACT)).toBe(false);
+    }
   });
 });

@@ -40,4 +40,5 @@ export {
   type BlockCypherHistoryOptions,
   type BlockCypherOptions,
 } from './blockcypher.ts';
+export { isValidBitcoinCashAddress, isValidDashAddress, isValidZcashAddress } from './relatives.ts';
 export { BITCOIN, LITECOIN, LITECOIN_MAINNET, LITECOINSPACE_API, LTC, type UtxoNetwork } from './network.ts';

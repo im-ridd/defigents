@@ -497,7 +497,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    **Adesso:** tutte le reti e le coin dei servizi e una pagina più semplice ([piano S-4](piani/fase-swap-4.md)), confermato dall'utente il
    2026-12-29. S-4a, la pagina nuova, in produzione dal 2026-12-29 (14:37 UTC). S-4b, circa 275 coin su 54 reti lette ogni
    giorno dagli elenchi dei servizi ([ADR 0065](adr/0065-elenco-delle-coin-di-swap.md)): in produzione dal
-   2026-12-29 (16:03 UTC). Prossimo S-4c, le altre reti, e S-3b, il signer.
+   2026-12-29 (16:03 UTC). S-4c, primo gruppo (Sui, Aptos, Cardano, Zcash, Bitcoin Cash, Dash), e la pagina ridisegnata per il computer: fatti,
+   da pubblicare. Poi NEAR e Starknet, XRP e Stellar, e S-3b, il signer.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

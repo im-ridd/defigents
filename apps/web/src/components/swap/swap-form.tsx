@@ -22,29 +22,25 @@ import { useAddressCheck } from './address-field.tsx';
 import { CoinBox, FlipButton, ReceivedAmount } from './coin-box.tsx';
 import { CoinPicker } from './coin-picker.tsx';
 import { OpenSwapSheet } from './open-swap.tsx';
-import { OperatorPanel, QuoteSummary } from './quote-parts.tsx';
+import { OperatorPanel, QuotePanel, QuoteSummary } from './quote-parts.tsx';
 import { SwapAddresses, type CheckedAddresses } from './swap-addresses.tsx';
 import { useQuote, type Quoted } from './use-quote.ts';
 
 const about = (usd: string | null, money: Money): string => (usd === null ? '' : `≈ ${money.format(usd)}`);
 
-/** What is wrong with the swap typed, or its best route in one line. */
-function Outcome({
+/** What is wrong with the swap typed, or with the price of its best route. */
+function OutcomeNote({
   draft,
   amount,
   quoted: { quote, error },
   sell,
   buy,
-  sentUsd,
-  money,
 }: Readonly<{
   draft: SwapDraft;
   amount: string | null;
   quoted: Quoted;
   sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
-  sentUsd: string | null;
-  money: Money;
 }>): JSX.Element | null {
   if (amount === null) {
     // Nothing typed yet, or only the start of a number ("0.0").
@@ -56,12 +52,7 @@ function Outcome({
   const best = bestRoute(quote.routes);
   if (!best) return <Alert tone="warning">{noRouteText(quote.missing)}</Alert>;
   const warning = priceWarning(best.cost, buy.symbol);
-  return (
-    <>
-      <QuoteSummary route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />
-      {warning === null ? null : <Alert tone="warning">{warning}</Alert>}
-    </>
-  );
+  return warning === null ? null : <Alert tone="warning">{warning}</Alert>;
 }
 
 /** The addresses of the draft, checked; one that serves for both is checked once. */
@@ -112,14 +103,14 @@ export function SwapForm({
     <div className="space-y-4">
       <Card>
         <form
-          className="space-y-4"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-8 lg:gap-y-6"
           autoComplete="off"
           onSubmit={(event) => {
             event.preventDefault();
             if (missing === null) setConfirming(true);
           }}
         >
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:space-y-0">
             <CoinBox
               label={
                 <label htmlFor="deposit-swap-amount" className="font-medium text-zinc-200">
@@ -142,7 +133,7 @@ export function SwapForm({
                 onChange={(event) => {
                   change({ typed: event.target.value });
                 }}
-                className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-zinc-50 tabular-nums placeholder:text-zinc-600 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-zinc-50 tabular-nums placeholder:text-zinc-600 focus:outline-none lg:text-3xl"
               />
             </CoinBox>
             <FlipButton
@@ -164,18 +155,23 @@ export function SwapForm({
                 asking={amount !== null && quote === undefined && quoted.error === undefined}
               />
             </CoinBox>
-            <Outcome
-              draft={draft}
-              amount={amount}
-              quoted={quoted}
-              sell={sell}
-              buy={buy}
-              sentUsd={sentUsd}
-              money={money}
-            />
           </div>
-          <SwapAddresses draft={draft} sell={sell} buy={buy} valid={valid} onChange={change} />
-          <Button type="submit" disabled={missing !== null} className="w-full">
+          {/* On a phone one item after the other; on a computer what the swap gives stands beside the addresses. */}
+          <div className="contents lg:col-start-2 lg:block lg:space-y-4">
+            {amount !== null && best ? (
+              <QuoteSummary route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />
+            ) : null}
+            <QuotePanel route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />
+            <OutcomeNote draft={draft} amount={amount} quoted={quoted} sell={sell} buy={buy} />
+          </div>
+          <div className="space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:space-y-5">
+            <SwapAddresses draft={draft} sell={sell} buy={buy} valid={valid} onChange={change} />
+          </div>
+          <Button
+            type="submit"
+            disabled={missing !== null}
+            className="w-full self-start lg:col-start-2 lg:row-start-3 lg:py-3"
+          >
             {missing ?? 'Review the swap'}
           </Button>
         </form>

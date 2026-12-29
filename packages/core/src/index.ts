@@ -690,6 +690,7 @@ export {
   type SwapCoinLogos,
   type SwapCoinLists,
 } from './deposit-swaps/coin-list.ts';
+export { SWAP_OWN_COINS } from './deposit-swaps/own-coins.ts';
 export { swapCostPercent, type PricedAmount } from './deposit-swaps/cost.ts';
 export {
   compareSwapWays,

@@ -1,6 +1,6 @@
 import type { DepositSwapCoinView } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { receiveHint, shareAddress, type SwapDraft } from '@/lib/deposit-swap.ts';
+import { receiveHint, refundHint, shareAddress, type SwapDraft } from '@/lib/deposit-swap.ts';
 import { AddressField } from './address-field.tsx';
 
 /** Whether each address is good for its network; undefined while empty or not checked yet. */
@@ -70,7 +70,7 @@ export function SwapAddresses({
       {sharable && draft.sameRefund ? null : (
         <AddressField
           label="Refund address"
-          hint={`Only used if the swap fails: your ${sell.symbol} comes back here. A wallet of yours, not an exchange.`}
+          hint={refundHint(sell)}
           coin={sell}
           value={draft.refundTo}
           valid={valid.refundTo}

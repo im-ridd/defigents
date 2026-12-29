@@ -62,8 +62,8 @@ function SwapBody({ coins }: Readonly<{ coins: readonly DepositSwapCoinView[] }>
 export function DepositSwapPage(): JSX.Element {
   const { data, error } = useApiData(api.depositSwapCoins, cacheKey('deposit-swap-coins'));
   return (
-    <div className="mx-auto max-w-lg">
-      <Page title="Swap" description="From one coin to another, even on different networks.">
+    <div className="mx-auto max-w-lg lg:max-w-none">
+      <Page title="Swap" width="wide" description="From one coin to another, even on different networks.">
         {data ? <SwapBody coins={data.coins} /> : null}
         {!data && error !== undefined ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
         {!data && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}

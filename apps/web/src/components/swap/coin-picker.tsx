@@ -1,34 +1,12 @@
 'use client';
 
 import type { DepositSwapCoinView } from '@defigents/api-contract';
-import { useState, type JSX, type ReactNode } from 'react';
-import { ChainDot } from '@/components/agents/look.tsx';
+import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { cn } from '@/components/ui.tsx';
-import { coinsLike, firstNetworks, networksOf } from '@/lib/deposit-swap.ts';
+import { coinsLike, networksOf } from '@/lib/deposit-swap.ts';
 import { CoinMark } from './coin-box.tsx';
-
-function NetworkButton({
-  chosen,
-  onChoose,
-  children,
-}: Readonly<{ chosen: boolean; onChoose: () => void; children: ReactNode }>): JSX.Element {
-  return (
-    <button
-      type="button"
-      aria-pressed={chosen}
-      onClick={onChoose}
-      className={cn(
-        'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition',
-        chosen
-          ? 'border-emerald-400/60 bg-emerald-400/10 text-zinc-50'
-          : 'border-white/10 bg-white/5 text-zinc-300 hover:border-white/25',
-      )}
-    >
-      {children}
-    </button>
-  );
-}
+import { NetworkRow } from './network-row.tsx';
 
 function CoinRow({
   coin,
@@ -76,13 +54,9 @@ export function CoinPicker({
 }>): JSX.Element {
   const [search, setSearch] = useState('');
   const [chain, setChain] = useState<string | null>(null);
-  const [everyNetwork, setEveryNetwork] = useState(false);
-  const networks = networksOf(coins);
-  const searching = search.trim() !== '';
-  const shown = everyNetwork ? networks : firstNetworks(networks, chain);
   const found = coinsLike(coins, search, chain);
   return (
-    <Sheet open onClose={onClose} title={title}>
+    <Sheet open wide onClose={onClose} title={title}>
       <div className="space-y-4">
         <input
           type="search"
@@ -92,47 +66,12 @@ export function CoinPicker({
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
-            setEveryNetwork(false);
           }}
           className="block w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
         />
-        <div role="group" aria-label="Network" className="flex flex-wrap gap-2">
-          <NetworkButton
-            chosen={chain === null}
-            onChoose={() => {
-              setChain(null);
-            }}
-          >
-            All networks
-          </NetworkButton>
-          {shown.map((known) => (
-            <NetworkButton
-              key={known.chain}
-              chosen={chain === known.chain}
-              onChoose={() => {
-                setChain(known.chain);
-                // Its coins are what comes next: the long list of networks would hide them.
-                setEveryNetwork(false);
-              }}
-            >
-              <ChainDot chainId={known.chain} name={known.network} />
-              {known.network}
-            </NetworkButton>
-          ))}
-          {searching || shown.length === networks.length ? null : (
-            <button
-              type="button"
-              onClick={() => {
-                setEveryNetwork(true);
-              }}
-              className="px-2 py-1.5 text-sm font-medium text-emerald-300 hover:text-emerald-200"
-            >
-              More ({networks.length - shown.length})
-            </button>
-          )}
-        </div>
+        <NetworkRow networks={networksOf(coins)} chosen={chain} onChoose={setChain} />
         {/* Always tall, so that the panel does not shrink while searching. */}
-        <ul className="-mx-1 min-h-[65dvh] space-y-0.5">
+        <ul className="-mx-1 grid grid-cols-1 min-h-[65dvh] content-start gap-0.5 lg:grid-cols-2 lg:gap-x-3">
           {found.map((coin) => (
             <li key={coin.asset}>
               <CoinRow

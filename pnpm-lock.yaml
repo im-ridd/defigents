@@ -82,6 +82,9 @@ importers:
       '@noble/hashes':
         specifier: 1.8.0
         version: 1.8.0
+      '@scure/base':
+        specifier: 1.2.6
+        version: 1.2.6
       '@simplewebauthn/server':
         specifier: 14.1.0
         version: 14.1.0

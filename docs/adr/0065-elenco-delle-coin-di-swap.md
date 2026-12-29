@@ -11,7 +11,7 @@ mano vuol dire restare indietro, oppure offrire coin che nessuno scambia più. U
 decimali sbagliati (l'importo diventa mille volte più grande) o un indirizzo di un'altra rete.
 
 ## Decisione
-- **Il worker legge i due elenchi pubblici una volta al giorno** (`refresh-swap-coins`, nessuna chiave) e li unisce. Un servizio che non risponde
+- **Il worker legge i due elenchi pubblici una volta al giorno** e a ogni avvio (`refresh-swap-coins`, nessuna chiave) e li unisce. Un servizio che non risponde
   tiene le coin che aveva; se non risponde nessuno, non cambia niente e il job risulta fallito.
 - **Una coin è la sua rete più il suo contratto** (CAIP-19), mai il nome.
 - **I decimali si scrivono una volta sola.** Se un servizio ne dichiara altri, lì quella coin non si offre e il log lo dice. Anche la funzione del
@@ -19,7 +19,8 @@ decimali sbagliati (l'importo diventa mille volte più grande) o un indirizzo di
 - **Le coin del codice vincono** su nome, decimali e rete, e ci sono sempre, anche con la tabella vuota.
 - **Una coin tolta non si cancella:** non si offre più, ma restano nome e decimali, e il nome che le dava ogni servizio, per mostrare e seguire gli
   scambi già aperti.
-- **Solo reti di cui sappiamo controllare gli indirizzi:** tutte le EVM, Bitcoin, Litecoin, Dogecoin, Solana, Tron e TON. L'API rifiuta anche come
+- **Solo reti di cui sappiamo controllare gli indirizzi:** tutte le EVM, Bitcoin, Litecoin, Dogecoin, Solana, Tron e TON; con S-4c anche
+  Sui, Aptos, Cardano, Zcash (solo indirizzi trasparenti), Bitcoin Cash e Dash. L'API rifiuta anche come
   destinazione il contratto di qualunque token dell'elenco.
 - **Tabella globale `swap_coins`,** in sola lettura per l'app; si scrive con `app.save_swap_coins` di `defigents_refdata`. Il worker ne tiene una copia
   in memoria, perché serve a ogni preventivo.

@@ -78,17 +78,6 @@ export function coinsLike(
   });
 }
 
-/** How many networks show before the rest is asked for. */
-const FIRST_NETWORKS = 8;
-
-/** The networks to choose from at first: the ones people use most, and the chosen one wherever it is. */
-export function firstNetworks<T extends { readonly chain: string }>(
-  networks: readonly T[],
-  chosen: string | null,
-): T[] {
-  return networks.filter(({ chain }, index) => index < FIRST_NETWORKS || chain === chosen);
-}
-
 /** The networks of the coins, each once, in the order they come. */
 export function networksOf(coins: readonly DepositSwapCoinView[]): { chain: string; network: string }[] {
   const names = new Map(coins.map(({ chain, network }) => [chain, network]));
@@ -155,11 +144,30 @@ export function priceWarning(cost: string | null, symbol: string): string | null
   return `This swap loses ${formatPercent(cost)} against the market price. Another amount, or another coin, may cost less.`;
 }
 
-/** What to know before receiving a coin on a network where exchanges ask for more than an address. */
+/** What to know of the addresses of a network, where there is something to get wrong. */
+const ADDRESS_HINTS: ReadonlyMap<string, string> = new Map([
+  [
+    'bip122:00040fe8ec8471911baa1db1266ea15d',
+    'A transparent address, starting with t. Shielded ones do not work here.',
+  ],
+  ['bip122:000000000000000000651ef99cb9fcbe', 'In the new form, starting with q, p or bitcoincash:'],
+  ['cip34:1-764824073', 'Starting with addr1.'],
+  ['sui:mainnet', 'Aptos addresses look the same: check that this one is of a Sui wallet.'],
+  ['aptos:1', 'Sui addresses look the same: check that this one is of an Aptos wallet.'],
+]);
+
+/** What to know before receiving a coin on a network. */
 export const receiveHint = (chain: string): string | undefined =>
   chain.startsWith('ton:')
     ? 'A wallet of yours: an exchange also asks for a memo, which a swap cannot send.'
-    : undefined;
+    : ADDRESS_HINTS.get(chain);
+
+/** What a refund address is for, and what to know of its network. */
+export function refundHint({ chain, symbol }: Pick<DepositSwapCoinView, 'chain' | 'symbol'>): string {
+  const use = `Only used if the swap fails: your ${symbol} comes back here. A wallet of yours, not an exchange.`;
+  const known = ADDRESS_HINTS.get(chain);
+  return known === undefined ? use : `${use} ${known}`;
+}
 
 const REASONS: Readonly<Record<DepositSwapMissingView['reason'], string>> = {
   unsupported: 'does not swap these coins',

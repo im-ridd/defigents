@@ -1,10 +1,11 @@
 import {
   assetId,
-  chainId,
+  DEPOSIT_SWAP_COINS,
   evmChainId,
   nativeAssetId,
   normalizeTonAddress,
   parseAssetId,
+  SWAP_OWN_COINS,
   type AssetId,
   type ChainId,
 } from '@defigents/core';
@@ -15,18 +16,21 @@ import type { RelayName } from './relay.ts';
  * checked before anything is sent. A coin on any other network is left out of the lists.
  */
 
-const SOLANA = chainId('solana', '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp');
-const TRON = chainId('tron', '728126428');
-const BITCOIN = chainId('bip122', '000000000019d6689c085ae165831e93');
-const LITECOIN = chainId('bip122', '12a765e31ffd4059bada1e25190f6e98');
-const DOGECOIN = chainId('bip122', '1a91e3dace36e2be3bf030a65679fe82');
-const TON = chainId('ton', '-239');
+const chainOf = (asset: AssetId): ChainId => parseAssetId(asset).chainId;
+const { btc, ltc, sol, usdtTron } = DEPOSIT_SWAP_COINS;
+const { doge, bch, dash, zec, ton, sui, apt, ada } = SWAP_OWN_COINS;
+const [BITCOIN, LITECOIN, SOLANA, TRON] = [btc.asset, ltc.asset, sol.asset, usdtTron.asset].map(chainOf) as [
+  ChainId,
+  ChainId,
+  ChainId,
+  ChainId,
+];
+const TON = chainOf(ton);
 
 interface OtherNetwork {
   readonly name: string;
-  /** SLIP-44. */
-  readonly coinType: number;
-  /** How its tokens are written in an asset id. */
+  readonly coin: AssetId;
+  /** How its tokens are written in an asset id; without, only its own coin is known. */
   readonly tokens?: string;
   /** Of its own coin, where no list gives one (CoinGecko's CDN). */
   readonly logo?: string;
@@ -34,12 +38,18 @@ interface OtherNetwork {
 const LOGOS = 'https://coin-images.coingecko.com/coins/images';
 /** The networks that are not EVM. */
 const OTHERS: ReadonlyMap<ChainId, OtherNetwork> = new Map<ChainId, OtherNetwork>([
-  [BITCOIN, { name: 'Bitcoin', coinType: 0 }],
-  [LITECOIN, { name: 'Litecoin', coinType: 2, logo: `${LOGOS}/2/large/litecoin.png` }],
-  [DOGECOIN, { name: 'Dogecoin', coinType: 3, logo: `${LOGOS}/5/large/dogecoin.png` }],
-  [SOLANA, { name: 'Solana', coinType: 501, tokens: 'token' }],
-  [TRON, { name: 'Tron', coinType: 195, tokens: 'trc20' }],
-  [TON, { name: 'TON', coinType: 607, tokens: 'jetton', logo: `${LOGOS}/17980/large/Gram_Circular_Badge.png` }],
+  [BITCOIN, { name: 'Bitcoin', coin: btc.asset }],
+  [LITECOIN, { name: 'Litecoin', coin: ltc.asset, logo: `${LOGOS}/2/large/litecoin.png` }],
+  [chainOf(doge), { name: 'Dogecoin', coin: doge, logo: `${LOGOS}/5/large/dogecoin.png` }],
+  [chainOf(bch), { name: 'Bitcoin Cash', coin: bch, logo: `${LOGOS}/780/large/bitcoin-cash-circle.png` }],
+  [chainOf(dash), { name: 'Dash', coin: dash, logo: `${LOGOS}/19/large/dash-logo.png` }],
+  [chainOf(zec), { name: 'Zcash', coin: zec, logo: `${LOGOS}/486/large/circle-zcash-color.png` }],
+  [SOLANA, { name: 'Solana', coin: sol.asset, tokens: 'token' }],
+  [TRON, { name: 'Tron', coin: nativeAssetId(TRON, 195), tokens: 'trc20' }],
+  [TON, { name: 'TON', coin: ton, tokens: 'jetton', logo: `${LOGOS}/17980/large/Gram_Circular_Badge.png` }],
+  [chainOf(sui), { name: 'Sui', coin: sui, tokens: 'token', logo: `${LOGOS}/26375/large/sui-ocean-square.png` }],
+  [chainOf(apt), { name: 'Aptos', coin: apt, tokens: 'token', logo: `${LOGOS}/26455/large/aptos_round.png` }],
+  [chainOf(ada), { name: 'Cardano', coin: ada, logo: `${LOGOS}/975/large/cardano.png` }],
 ]);
 
 /** EVM networks whose own coin has a SLIP-44 number of its own; the others take Ethereum's, whose addresses they use. */
@@ -91,10 +101,11 @@ export function coinOn(chain: ChainId, contract: string | null): AssetId | undef
   const evm = isEvm(chain);
   if (!evm && other === undefined) return undefined;
   if (contract === null) {
-    return nativeAssetId(chain, other?.coinType ?? EVM_COIN_TYPES.get(evmId(chain)) ?? ETHEREUM_COIN_TYPE);
+    return other?.coin ?? nativeAssetId(chain, EVM_COIN_TYPES.get(evmId(chain)) ?? ETHEREUM_COIN_TYPE);
   }
   const namespace = evm ? 'erc20' : other?.tokens;
-  const reference = chain === TON ? normalizeTonAddress(contract) : contract;
+  // A coin of Sui is named with colons, which an asset id cannot hold.
+  const reference = chain === TON ? normalizeTonAddress(contract) : contract.replaceAll(':', '%3A');
   if (namespace === undefined || reference === undefined) return undefined;
   try {
     return assetId(chain, namespace, reference);
@@ -122,10 +133,16 @@ const NEAR_INTENTS_NETWORKS: ReadonlyMap<string, ChainId> = new Map([
   ['scroll', evmChainId(534_352)],
   ['btc', BITCOIN],
   ['ltc', LITECOIN],
-  ['doge', DOGECOIN],
+  ['doge', chainOf(doge)],
+  ['bch', chainOf(bch)],
+  ['dash', chainOf(dash)],
+  ['zec', chainOf(zec)],
   ['sol', SOLANA],
   ['tron', TRON],
   ['ton', TON],
+  ['sui', chainOf(sui)],
+  ['aptos', chainOf(apt)],
+  ['cardano', chainOf(ada)],
 ]);
 export const nearIntentsNetwork = (name: string): ChainId | undefined => NEAR_INTENTS_NETWORKS.get(name);
 

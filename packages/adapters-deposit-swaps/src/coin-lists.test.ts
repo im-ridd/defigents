@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { DEPOSIT_SWAP_COINS, mergeSwapCoins, type AssetId, type ListedSwapCoin } from '@defigents/core';
+import { DEPOSIT_SWAP_COINS, mergeSwapCoins, SWAP_OWN_COINS, type AssetId, type ListedSwapCoin } from '@defigents/core';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type FetchFn } from '@defigents/providers';
 import { constantFetch, parsePreciseJson, replayFetch, type RecordedExchange } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
@@ -29,8 +29,20 @@ describe('the coins NEAR Intents lists', () => {
     // Listed twice, the retired entry first.
     expect(find(nearCoins, 'eip155:56/slip44:714')).toMatchObject({ symbol: 'BNB', name: 'nep141:bnb.omdep.near' });
     expect(nearCoins.filter((coin) => /deprecated|omni\)/iu.test(coin.symbol))).toEqual([]);
-    expect(nearCoins.some((coin) => coin.symbol === 'XRP')).toBe(false);
+    expect(nearCoins.some((coin) => coin.name === 'nep141:xrp.omft.near')).toBe(false);
     expect(nearCoins.some((coin) => coin.name === 'nep141:wrap.near')).toBe(false);
+  });
+
+  it('are those of the networks that only it has too, with their tokens', () => {
+    const { sui, apt, ada, zec, bch, dash } = SWAP_OWN_COINS;
+    const symbols = [sui, apt, ada, zec, bch, dash].map((asset) => find(nearCoins, asset)?.symbol);
+    expect(symbols).toEqual(['SUI', 'APT', 'ADA', 'ZEC', 'BCH', 'DASH']);
+    const tokens = nearCoins.filter((coin) => coin.network === 'Sui' || coin.network === 'Aptos');
+    expect(tokens.map((coin) => `${coin.symbol} on ${coin.network}`)).toContain('USDC on Sui');
+    expect(tokens.length).toBeGreaterThan(10);
+    expect(tokens.find((coin) => coin.symbol === 'USDC' && coin.network === 'Sui')?.asset).toMatch(
+      /^sui:mainnet\/token:0x[0-9a-f]{64}%3A%3Ausdc%3A%3AUSDC$/u,
+    );
   });
 });
 

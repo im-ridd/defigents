@@ -22,6 +22,12 @@ const NEAR_NETWORKS = new Set([
   'tron',
   'ton',
   'xrp',
+  'sui',
+  'aptos',
+  'cardano',
+  'zec',
+  'bch',
+  'dash',
 ]);
 const RELAY_NETWORKS = new Set([
   1, 100, 137, 5042, 8453, 42161, 1337, 537724, 8253038, 9286185, 224235520, 728126428, 792703809,

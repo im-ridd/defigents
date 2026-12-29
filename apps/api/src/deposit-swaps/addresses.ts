@@ -1,13 +1,16 @@
 import {
-  DOGECOIN_MAINNET,
   isValidBitcoinAddress,
+  isValidBitcoinCashAddress,
+  isValidDashAddress,
   isValidDogecoinAddress,
   isValidLitecoinAddress,
+  isValidZcashAddress,
 } from '@defigents/bitcoin';
 import {
   DEPOSIT_SWAP_COINS,
   normalizeTonAddress,
   parseAssetId,
+  SWAP_OWN_COINS,
   walletAddress,
   type AssetId,
   type ChainId,
@@ -17,22 +20,24 @@ import { isValidSolanaAddress } from '@defigents/solana';
 import { isValidTronAddress } from '@defigents/tron';
 import { keccak_256 } from '@noble/hashes/sha3';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
-
-/** As wallets show it: the other letters are of the test network, and the raw form is not taken by every service. */
-const TON_SHOWN = /^[EU].{47}$/u;
-const isTonAddress = (address: string): boolean =>
-  TON_SHOWN.test(address) && normalizeTonAddress(address) !== undefined;
+import { isCardanoAddress, isMoveAddress, isTonAddress } from './address-formats.ts';
 
 const chainOf = (asset: AssetId): ChainId => parseAssetId(asset).chainId;
 
-/** Bitcoin, Litecoin and Dogecoin share a family but not their addresses: a coin sent to another network is lost. */
+/** Bitcoin and the networks made after it share a family but not their addresses: a coin sent to another network is lost. */
 const CHECKS: ReadonlyMap<ChainId, (address: string) => boolean> = new Map([
   [chainOf(DEPOSIT_SWAP_COINS.btc.asset), isValidBitcoinAddress],
   [chainOf(DEPOSIT_SWAP_COINS.ltc.asset), isValidLitecoinAddress],
-  [DOGECOIN_MAINNET, isValidDogecoinAddress],
+  [chainOf(SWAP_OWN_COINS.doge), isValidDogecoinAddress],
+  [chainOf(SWAP_OWN_COINS.bch), isValidBitcoinCashAddress],
+  [chainOf(SWAP_OWN_COINS.dash), isValidDashAddress],
+  [chainOf(SWAP_OWN_COINS.zec), isValidZcashAddress],
   [chainOf(DEPOSIT_SWAP_COINS.sol.asset), isValidSolanaAddress],
   [chainOf(DEPOSIT_SWAP_COINS.usdtTron.asset), isValidTronAddress],
-  ['ton:-239' as ChainId, isTonAddress],
+  [chainOf(SWAP_OWN_COINS.ton), isTonAddress],
+  [chainOf(SWAP_OWN_COINS.sui), isMoveAddress],
+  [chainOf(SWAP_OWN_COINS.apt), isMoveAddress],
+  [chainOf(SWAP_OWN_COINS.ada), isCardanoAddress],
 ]);
 
 const ZERO_ADDRESS = `0x${'0'.repeat(40)}`;
@@ -64,7 +69,9 @@ function isTokenContract(address: string, coins: readonly Pick<DepositSwapCoin, 
   const pasted = plain(address);
   return coins.some(({ asset }) => {
     const { assetNamespace, assetReference } = parseAssetId(asset);
-    return assetNamespace !== 'slip44' && assetReference.toLowerCase() === pasted;
+    // On Sui a coin is named after its contract, and then more.
+    const [contract = ''] = decodeURIComponent(assetReference).split('::');
+    return assetNamespace !== 'slip44' && contract.toLowerCase() === pasted;
   });
 }
 

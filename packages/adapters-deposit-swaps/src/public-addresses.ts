@@ -1,4 +1,4 @@
-import { DEPOSIT_SWAP_COINS, type AssetId } from '@defigents/core';
+import { DEPOSIT_SWAP_COINS, SWAP_OWN_COINS, type AssetId } from '@defigents/core';
 
 /**
  * Public addresses to ask prices for, in the tests and in the quote comparison (docs/piani/fase-swap.md):
@@ -30,13 +30,26 @@ export const QUOTE_ADDRESSES: ReadonlyMap<AssetId, string> = new Map([
   [xmr.asset, 'not-asked'],
 ]);
 
+/** The prefix of every asset of a network, from its own coin. */
+const on = (coin: AssetId): string => coin.slice(0, coin.indexOf('/') + 1);
+
 const ADDRESSES_BY_NETWORK: readonly (readonly [prefix: string, address: string])[] = [
   ['eip155:', EVM_ADDRESS],
   ['solana:', SOLANA_ADDRESS],
   ['tron:', 'TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G'],
-  ['bip122:1a91e3dace36e2be3bf030a65679fe82/', 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L'],
+  [on(SWAP_OWN_COINS.doge), 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L'],
   // The contract of USDT on TON.
-  ['ton:', 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'],
+  [on(SWAP_OWN_COINS.ton), 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'],
+  // The examples of the two specifications, cashaddr and CIP-19.
+  [on(SWAP_OWN_COINS.bch), 'bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a'],
+  [on(SWAP_OWN_COINS.ada), 'addr1vx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzers66hrl8'],
+  // Nobody's: a hash of zeros.
+  [on(SWAP_OWN_COINS.dash), 'XagqqFetxiDb9wbartKDrXgnqLah6SqX2S'],
+  // One of the public funds of Zcash.
+  [on(SWAP_OWN_COINS.zec), 't3ev37Q2uL1sfTsiJQJiWJoFzQpDhmnUwYo'],
+  // The accounts of the networks themselves.
+  [on(SWAP_OWN_COINS.sui), `0x${'2'.padStart(64, '0')}`],
+  [on(SWAP_OWN_COINS.apt), `0x${'1'.padStart(64, '0')}`],
 ];
 
 /** The same for any coin of the lists; undefined on a network we have no address for. */

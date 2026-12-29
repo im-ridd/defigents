@@ -26,9 +26,9 @@ export function CoinBox({
   onPick: () => void;
 }>): JSX.Element {
   return (
-    <div className={BOX}>
+    <div className={cn(BOX, 'lg:p-5')}>
       <div className="text-sm">{label}</div>
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-1 flex items-center gap-2 lg:mt-3">
         {children}
         <button
           type="button"
@@ -53,14 +53,21 @@ export function CoinBox({
 
 export function FlipButton({ onFlip }: Readonly<{ onFlip: () => void }>): JSX.Element {
   return (
-    <div className="relative z-[1] -my-5 flex justify-center">
+    <div className="relative z-[1] -my-5 flex justify-center lg:-mx-2.5 lg:my-0">
       <button
         type="button"
         aria-label="Swap the other way round"
         onClick={onFlip}
         className="grid size-9 place-items-center rounded-xl border-4 border-zinc-950 bg-zinc-800 text-zinc-100 transition hover:bg-zinc-700"
       >
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <svg
+          viewBox="0 0 24 24"
+          className="size-4 lg:rotate-90"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden
+        >
           <path
             d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"
             strokeLinecap="round"
@@ -78,7 +85,7 @@ export function ReceivedAmount({ amount, asking }: Readonly<{ amount: string | n
       htmlFor="deposit-swap-amount"
       aria-busy={asking}
       className={cn(
-        'min-w-0 flex-1 truncate text-2xl font-semibold tabular-nums',
+        'min-w-0 flex-1 truncate text-2xl font-semibold tabular-nums lg:text-3xl',
         amount === null ? 'text-zinc-600' : 'text-zinc-50',
         asking && 'animate-pulse',
       )}

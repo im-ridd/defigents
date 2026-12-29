@@ -5,7 +5,14 @@ import { createPortal } from 'react-dom';
 import { SectionShown } from './section-shown.ts';
 import { Button, cn } from './ui.tsx';
 
-type SheetProps = Readonly<{ open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }>;
+type SheetProps = Readonly<{
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  /** More room on a computer, for long lists. */
+  wide?: boolean;
+  children: ReactNode;
+}>;
 
 /**
  * A panel over the page: rising from the bottom edge on phones, centred on wider screens. A native
@@ -16,7 +23,7 @@ type SheetProps = Readonly<{ open: boolean; onClose: () => void; title: ReactNod
  * a section sliding sideways, and closed before it leaves the page. A modal dialog left open where
  * it cannot be seen would keep the page behind it from taking any tap.
  */
-export function Sheet({ open, onClose, title, children }: SheetProps): JSX.Element | null {
+export function Sheet({ open, onClose, title, wide = false, children }: SheetProps): JSX.Element | null {
   // In a section that got hidden, the panel closes.
   const shown = use(SectionShown);
   useEffect(() => {
@@ -24,14 +31,14 @@ export function Sheet({ open, onClose, title, children }: SheetProps): JSX.Eleme
   }, [open, shown, onClose]);
   if (!open || !shown || typeof document === 'undefined') return null;
   return createPortal(
-    <SheetDialog onClose={onClose} title={title}>
+    <SheetDialog onClose={onClose} title={title} wide={wide}>
       {children}
     </SheetDialog>,
     document.body,
   );
 }
 
-function SheetDialog({ onClose, title, children }: Omit<SheetProps, 'open'>): JSX.Element {
+function SheetDialog({ onClose, title, wide, children }: Omit<SheetProps, 'open'>): JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useLayoutEffect(() => {
@@ -59,6 +66,7 @@ function SheetDialog({ onClose, title, children }: Omit<SheetProps, 'open'>): JS
       className={cn(
         'm-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border border-b-0 border-zinc-800 bg-zinc-950 p-0 text-zinc-100',
         'backdrop:bg-black/60 sm:m-auto sm:max-h-[85dvh] sm:max-w-lg sm:rounded-2xl sm:border-b',
+        wide && 'lg:max-w-3xl',
         'open:animate-[sheet-in_200ms_ease-out] motion-reduce:open:animate-none',
       )}
     >
