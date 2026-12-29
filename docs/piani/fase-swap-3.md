@@ -52,6 +52,9 @@ provare in S-3d. Per Bitcoin il conto serve.
 
 ### S-3c — Il giro completo, stessa rete
 - Deposito visto e confermato, prezzo richiesto a tutti, scambio, consegna, rimborso se non si raggiunge il minimo.
+- **Rimborso a chi ha inviato** (chiesto dall'utente il 2026-12-29): con un indirizzo nostro leggiamo dalla rete da dove è arrivato il deposito e
+  rimborsiamo lì, con una spunta e senza scrivere un indirizzo. Mai se l'invio viene da un exchange. Sulle strade dei servizi non si può: NEAR Intents vuole
+  un indirizzo scelto prima; Relay lo sa fare, ma pretende comunque un secondo indirizzo di riserva (provato il 2026-12-29), e non da Tron.
 - Riavvii in ogni punto del giro, senza mandare due volte.
 - Poi prove vere dell'utente: 20–30 $, compreso un rimborso.
 
@@ -72,6 +75,9 @@ Chiesto dall'utente il 2026-12-28 e di nuovo il 2026-12-29: chi porta qualcuno a
 - **Sulle strade dei servizi** la dividono loro, con due destinatari nello stesso preventivo. Provato il 2026-12-29 senza fondi con NEAR Intents
   e Relay; Chainflip lo documenta. I soldi però restano sul conto di chi invita presso il servizio, che li ritira da lì. Come si ritira va
   provato prima di prometterlo.
+- **Dove finisce la commissione sulle strade dei servizi** (documentazione letta il 2026-12-29, mai provato con soldi): NEAR Intents la toglie dalla coin
+  depositata, ne tiene metà e accredita il resto su un conto dentro NEAR Intents; Relay accredita USDC a un indirizzo EVM, che li ritira con una
+  firma pagando il costo di rete, e sulla stessa rete non prende niente sotto 0,025 $; Chainflip accredita sul conto broker, e la fetta di chi invita in USDC.
 - **Fette piccolissime:** il costo di rete dell'invio esce dalla fetta. Se la supera non si manda niente, e chi invita lo sa prima. Oggi
   l'invio costa circa un centesimo. Su Solana chi riceve USDC deve avere già il suo conto USDC aperto.
 - **Un invio della fetta che fallisce non ferma lo scambio:** prima arriva l'utente, poi le due parti.
