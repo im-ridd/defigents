@@ -1,0 +1,160 @@
+{
+  "recordedAt": "2026-12-29T10:53:35.706Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://price-api.mayan.finance/v3/quote?amountIn64=1000000000&fromToken=0xaf88d065e77c8cc2239327c5edb3a432268e5831&fromChain=arbitrum&toToken=0x0000000000000000000000000000000000000000&toChain=solana&slippageBps=100&referrerBps=0&swift=true&mctp=true&fastMctp=true&wormhole=true&onlyDirect=false&sdkVersion=13_0_0&solanaProgram=FC4eXxkyrMPTjiYUpp4EAnkmwMbQyZ6NDCh1kfLn6vsf&forwarderAddress=0x337685fdaB40D39bd02028545a4FfA7D287cC3E2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "quotes": [
+            {
+              "meta": {
+                "advertisedDescription": "Cheapest and Fastest",
+                "advertisedTitle": "Best",
+                "icon": "https://cdn.mayan.finance/fast_icon.png",
+                "switchText": "Switch to the best route",
+                "title": "Best"
+              },
+              "maxUserGasDrop": 0.1,
+              "sendTransactionCost": 0,
+              "rentCost": "3000000",
+              "gasless": false,
+              "quoteId": "0x172ee1acdf51f2c1dfb3745e4de10855",
+              "swiftVerifiedInputAddress": "",
+              "swiftWrapAndLock": false,
+              "swiftInputContractStandard": "erc20",
+              "swiftVersion": "V2",
+              "swiftMayanContract": "0x40fFE85A28DC9993541449464d7529a922142960",
+              "swiftAuctionMode": 2,
+              "minMiddleAmount": 1000,
+              "swiftInputContract": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+              "swiftInputDecimals": 6,
+              "slippageBps": 100,
+              "effectiveAmountIn": 1000,
+              "effectiveAmountIn64": "1000000000",
+              "expectedAmountOut": 16.83572029,
+              "price": 0.016835912236461102,
+              "priceImpact": null,
+              "minAmountOut": 16.667363087,
+              "minReceived": 16.667363087,
+              "route": null,
+              "swapRelayerFee": null,
+              "swapRelayerFee64": null,
+              "redeemRelayerFee": null,
+              "redeemRelayerFee64": null,
+              "solanaRelayerFee": null,
+              "solanaRelayerFee64": null,
+              "refundRelayerFee": null,
+              "refundRelayerFee64": "2151",
+              "cancelRelayerFee64": "686",
+              "submitRelayerFee64": "0",
+              "deadline64": "1798542509",
+              "clientRelayerFeeSuccess": null,
+              "clientRelayerFeeRefund": 0.00277271426230367,
+              "fromToken": {
+                "name": "USDC",
+                "standard": "erc20",
+                "hasAuction": true,
+                "symbol": "USDC",
+                "mint": "CR4xnGrhsu1fWNPoX4KbTUUtqGMF3mzRLfj4S6YEs1Yo",
+                "verified": true,
+                "contract": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+                "chainId": 42161,
+                "wChainId": 23,
+                "decimals": 6,
+                "logoURI": "https://coin-images.coingecko.com/coins/images/6319/small/usdc.png?1696506694",
+                "coingeckoId": "usd-coin",
+                "pythUsdPriceId": "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a",
+                "realOriginContractAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+                "realOriginChainId": 23,
+                "supportsPermit": true,
+                "peggedAsset": "USD"
+              },
+              "fromChain": "arbitrum",
+              "toToken": {
+                "name": "SOL",
+                "standard": "native",
+                "symbol": "SOL",
+                "mint": "So11111111111111111111111111111111111111112",
+                "verified": true,
+                "contract": "0x0000000000000000000000000000000000000000",
+                "chainId": 0,
+                "wChainId": 1,
+                "decimals": 9,
+                "logoURI": "https://statics.mayan.finance/SOL.png",
+                "wrappedAddress": "So11111111111111111111111111111111111111112",
+                "coingeckoId": "solana",
+                "pythUsdPriceId": "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+                "realOriginContractAddress": "So11111111111111111111111111111111111111112",
+                "realOriginChainId": 1,
+                "supportsPermit": false,
+                "hasAuction": true
+              },
+              "toTokenPrice": 59.34554015,
+              "toChain": "solana",
+              "mintDecimals": null,
+              "gasDrop": 0,
+              "eta": 1,
+              "etaSeconds": 6,
+              "clientEta": "6s",
+              "bridgeFee": 0,
+              "suggestedPriorityFee": 0,
+              "type": "SWIFT",
+              "priceStat": {
+                "ratio": 0.9993303731889767,
+                "status": "GOOD"
+              },
+              "referrerBps": 0,
+              "protocolBps": 0,
+              "protocolFeeUsd": 0,
+              "referrerFeeUsd": 0,
+              "onlyBridging": false,
+              "sourceSwapExpense": 0,
+              "relayer": null,
+              "expectedAmountOutBaseUnits": "16835720290",
+              "minAmountOutBaseUnits": "16667363087",
+              "minReceivedBaseUnits": "16667363087",
+              "signature": "0x1d31d45e2b808abf48425ec6aaf9320fe0ff07368230396cece94514b312251567a62440e504be410561fcbedbd753a6a6e35de63c95c923fc81a284dbe1609f1c"
+            }
+          ],
+          "minimumSdkVersion": [7, 0, 0]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://price-api.mayan.finance/v3/quote?amountIn64=10&fromToken=0xaf88d065e77c8cc2239327c5edb3a432268e5831&fromChain=arbitrum&toToken=0x0000000000000000000000000000000000000000&toChain=solana&slippageBps=100&referrerBps=0&swift=true&mctp=true&fastMctp=true&wormhole=true&onlyDirect=false&sdkVersion=13_0_0&solanaProgram=FC4eXxkyrMPTjiYUpp4EAnkmwMbQyZ6NDCh1kfLn6vsf&forwarderAddress=0x337685fdaB40D39bd02028545a4FfA7D287cC3E2"
+      },
+      "response": {
+        "status": 406,
+        "body": {
+          "code": "AMOUNT_TOO_SMALL",
+          "msg": "Amount too small (min ~1 USDC)",
+          "data": {
+            "minAmountIn": 1
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://price-api.mayan.finance/v3/quote?amountIn64=1000000000000000&fromToken=0xaf88d065e77c8cc2239327c5edb3a432268e5831&fromChain=arbitrum&toToken=0x0000000000000000000000000000000000000000&toChain=solana&slippageBps=100&referrerBps=0&swift=true&mctp=true&fastMctp=true&wormhole=true&onlyDirect=false&sdkVersion=13_0_0&solanaProgram=FC4eXxkyrMPTjiYUpp4EAnkmwMbQyZ6NDCh1kfLn6vsf&forwarderAddress=0x337685fdaB40D39bd02028545a4FfA7D287cC3E2"
+      },
+      "response": {
+        "status": 406,
+        "body": {
+          "code": "AMOUNT_TOO_LARGE",
+          "msg": "Amount too large (max ~820000 USDC)",
+          "data": {
+            "maxAmountIn": 820000
+          }
+        }
+      }
+    }
+  ]
+}

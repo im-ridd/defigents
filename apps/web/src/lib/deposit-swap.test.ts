@@ -6,6 +6,7 @@ import {
   feeBps,
   firstDraft,
   flipped,
+  missingLines,
   marketGap,
   marketGapUsd,
   needsReference,
@@ -77,6 +78,21 @@ describe('how a quote reads', () => {
     expect(noRouteText([{ provider: 'relay', reason: 'unavailable' }])).toContain('did not answer');
     expect(noRouteText([{ provider: 'relay', reason: 'unsupported' }])).toContain('Nobody swaps');
     expect(noRouteText([{ provider: 'near-intents', reason: 'fee-too-high' }])).toContain('lower our fee');
+  });
+});
+
+describe('the services without a price', () => {
+  it('says why each one, and names together those that never have the coins', () => {
+    const missing = [
+      { provider: 'jupiter', reason: 'unsupported' },
+      { provider: 'relay', reason: 'unavailable' },
+      { provider: 'across', reason: 'unsupported' },
+    ] as const;
+    expect(missingLines(missing, (id) => id.toUpperCase())).toEqual([
+      'RELAY: did not answer.',
+      'Not for these coins: JUPITER, ACROSS.',
+    ]);
+    expect(missingLines([], String)).toEqual([]);
   });
 });
 

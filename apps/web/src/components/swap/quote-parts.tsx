@@ -11,7 +11,7 @@ import {
   leastNote,
   marketGap,
   marketGapUsd,
-  missingReason,
+  missingLines,
   shareUsd,
   shortTime,
 } from '@/lib/deposit-swap.ts';
@@ -177,9 +177,9 @@ export function AllRoutes({
       {quote === undefined ? (
         <p className="text-sm text-zinc-500">{asking ? 'Asking…' : 'Type how much to send to compare them.'}</p>
       ) : null}
-      {quote?.missing.map((m) => (
-        <p key={m.provider} className="text-xs text-zinc-500">
-          {swapProvider(m.provider)}: {missingReason(m)}.
+      {missingLines(quote?.missing ?? [], swapProvider).map((line) => (
+        <p key={line} className="text-xs text-zinc-500">
+          {line}
         </p>
       ))}
     </Fold>

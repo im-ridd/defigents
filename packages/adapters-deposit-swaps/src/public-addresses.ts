@@ -10,7 +10,7 @@ import { DEPOSIT_SWAP_COINS, type AssetId } from '@defigents/core';
 export const BITCOIN_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
 /** The public address of the swap fixtures of Agents 3-8. */
 export const EVM_ADDRESS = '0x52908400098527886E0F7030069857D2E4169EE7';
-const SOLANA_ADDRESS = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
+export const SOLANA_ADDRESS = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
 
 const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, xmr, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 

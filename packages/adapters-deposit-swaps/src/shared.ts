@@ -22,10 +22,17 @@ const BPS = 10_000n;
 const LONG_WORD = /[0-9a-zA-Z]{20,}/gu;
 const MAX_REASON = 160;
 
-/** What every service refuses before anyone is called: nothing to send, the same coin, an odd fee. */
-export function checkRequest(request: DepositSwapRequest): void {
+/** What is swapped, whoever asks. */
+type Swap = Pick<DepositSwapRequest, 'sell' | 'buy' | 'amount'>;
+
+function checkSwap(request: Swap): void {
   if (request.amount <= 0n) throw new DepositSwapRefusedError('rejected', 'Nothing to swap');
   if (request.sell === request.buy) throw new DepositSwapRefusedError('rejected', 'The two coins are the same');
+}
+
+/** What every service refuses before anyone is called: nothing to send, the same coin, an odd fee. */
+export function checkRequest(request: DepositSwapRequest): void {
+  checkSwap(request);
   const { appFeeBps } = request;
   if (!Number.isInteger(appFeeBps) || appFeeBps < 0 || appFeeBps > MAX_APP_FEE_BPS) {
     throw new DepositSwapRefusedError('rejected', 'Our fee must be between 0 and 20%');
@@ -49,13 +56,31 @@ export function openingWindow(sell: AssetId, now: number): { depositBefore: numb
 }
 
 /** The names a service gives the two coins; a pair it does not serve is refused. */
-export function pairNames<T>(names: ReadonlyMap<AssetId, T>, request: DepositSwapRequest): { sell: T; buy: T } {
+export function pairNames<T>(names: ReadonlyMap<AssetId, T>, request: Pick<Swap, 'sell' | 'buy'>): { sell: T; buy: T } {
   const sell = names.get(request.sell);
   const buy = names.get(request.buy);
   if (sell === undefined || buy === undefined) {
     throw new DepositSwapRefusedError('unsupported', 'The service does not swap this pair');
   }
   return { sell, buy };
+}
+
+interface OnNetwork {
+  readonly chain: string | number;
+}
+
+/** Whether a route between networks has both coins, on two different ones. */
+export function crosses(names: ReadonlyMap<AssetId, OnNetwork>, sell: AssetId, buy: AssetId): boolean {
+  const [from, to] = [names.get(sell), names.get(buy)];
+  return from !== undefined && to !== undefined && from.chain !== to.chain;
+}
+
+/** The names a route between networks gives the two coins; anything it does not do is refused. */
+export function crossingNames<T extends OnNetwork>(names: ReadonlyMap<AssetId, T>, request: Swap): { sell: T; buy: T } {
+  checkSwap(request);
+  const pair = pairNames(names, request);
+  if (crosses(names, request.sell, request.buy)) return pair;
+  throw new DepositSwapRefusedError('unsupported', 'Both coins are on the same network');
 }
 
 /** The decimals of a coin, for the services that count in whole coins. */
@@ -107,7 +132,7 @@ export function readAnswer<S extends z.ZodType>(service: string, schema: S, body
 }
 
 /** What the service says it would deliver: a quote for another amount, or for nothing, is not an answer. */
-export function checkAmounts(service: string, request: DepositSwapRequest, quotedSell: bigint, buy: bigint): void {
+export function checkAmounts(service: string, request: Pick<Swap, 'amount'>, quotedSell: bigint, buy: bigint): void {
   if (quotedSell !== request.amount) throw new ProviderError(service, 'invalid-response', 'quote for another amount');
   if (buy <= 0n) throw new DepositSwapRefusedError('too-small', `${service}: nothing would arrive`);
 }

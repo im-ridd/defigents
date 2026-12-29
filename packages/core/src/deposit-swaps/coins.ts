@@ -48,6 +48,11 @@ const SERVICE_NAMES: Readonly<Record<string, string>> = {
   chainflip: 'Chainflip',
   fixedfloat: 'FixedFloat',
   exolix: 'Exolix',
+  kyberswap: 'KyberSwap',
+  velora: 'Velora',
+  jupiter: 'Jupiter',
+  across: 'Across',
+  mayan: 'Mayan',
 };
 export const swapServiceName = (id: string): string => SERVICE_NAMES[id] ?? id;
 

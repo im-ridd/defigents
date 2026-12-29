@@ -1,3 +1,4 @@
+export { ACROSS_ANSWERED_STATUSES, ACROSS_API, AcrossRoutes, type AcrossRoutesOptions } from './across.ts';
 export {
   CHAINFLIP_ANSWERED_STATUSES,
   CHAINFLIP_API,
@@ -6,6 +7,7 @@ export {
 } from './chainflip.ts';
 export { EXOLIX_ANSWERED_STATUSES, EXOLIX_API, ExolixQuotes, type ExolixQuotesOptions } from './exolix.ts';
 export { FIXEDFLOAT_RATES, FixedFloatQuotes, type FixedFloatQuotesOptions } from './fixedfloat.ts';
+export { MAYAN_ANSWERED_STATUSES, MAYAN_API, MayanRoutes, type MayanRoutesOptions } from './mayan.ts';
 export {
   NEAR_INTENTS_ANSWERED_STATUSES,
   NEAR_INTENTS_API,

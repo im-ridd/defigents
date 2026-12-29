@@ -1,7 +1,8 @@
+import type { ChainId } from '@defigents/core';
 import { jsonRpc, ProviderError, type HttpClient } from '@defigents/providers';
 import { decodeFunctionResult, encodeFunctionData, parseAbi, type Hex } from 'viem';
 import { z } from 'zod';
-import type { EvmChain } from './chains.ts';
+import { findEvmChain, type EvmChain } from './chains.ts';
 
 /** Where an RPC adapter sends the calls for a chain; `undefined` = chain not available there. */
 export type RpcUrlResolver = (chain: EvmChain) => string | undefined;
@@ -181,5 +182,17 @@ export function decodeErc20(results: readonly ({ success: boolean; returnData: H
       decodeOrUndefined(() => decodeFunctionResult({ abi: ERC20_ABI, functionName: 'decimals', data: decimals })),
     symbol:
       symbol && decodeOrUndefined(() => decodeFunctionResult({ abi: ERC20_ABI, functionName: 'symbol', data: symbol })),
+  };
+}
+
+/** What a unit of gas costs now, tip included, in base units of the network's coin. */
+export function evmGasPrice(http: HttpClient, url: RpcUrlResolver): (chain: ChainId) => Promise<bigint> {
+  return async (chain) => {
+    const known = findEvmChain(chain);
+    const endpoint = known && url(known);
+    if (endpoint === undefined) throw new ProviderError(http.service, 'rejected', 'no node for this chain');
+    const rpc = new EvmRpc(http, endpoint);
+    const [base, tip] = await Promise.all([rpc.baseFee(), rpc.priorityFee()]);
+    return base + tip;
   };
 }

@@ -61,13 +61,13 @@ class Route implements SwapRouteProvider {
 const direct = (...routes: Route[]) => new DirectSwapQuotes({ routes, now: () => NOW });
 
 describe('a direct swap of the deposits', () => {
-  it('serves only the coin of a network, on that same network', () => {
+  it('serves two coins of one network', () => {
     const quoter = direct(new Route('kyber', {}));
     expect(quoter.supports(ethArbitrum.asset, usdcArbitrum.asset)).toBe(true);
     expect(quoter.supports(eth.asset, usdcEthereum.asset)).toBe(true);
-    // Another network, a token to sell, a network without routes, the same coin.
+    expect(quoter.supports(usdcArbitrum.asset, ethArbitrum.asset)).toBe(true);
+    // Another network, a network without routes, the same coin.
     expect(quoter.supports(eth.asset, usdcArbitrum.asset)).toBe(false);
-    expect(quoter.supports(usdcArbitrum.asset, ethArbitrum.asset)).toBe(false);
     expect(quoter.supports(sol.asset, usdcSolana.asset)).toBe(false);
     expect(quoter.supports(btc.asset, btc.asset)).toBe(false);
   });
@@ -98,6 +98,15 @@ describe('a direct swap of the deposits', () => {
     expect((await direct(route).quote(request)).expectedBuy).toBe(999_990_000n);
     const unknown = new Route('kyber', { networkFeeInBuy: null });
     await expect(direct(unknown).quote(REQUEST)).rejects.toMatchObject({ reason: 'no-route' });
+  });
+
+  it('counts one more transaction for a token: gas to its address and an approval', async () => {
+    const token = { ...REQUEST, sell: usdcArbitrum.asset, buy: ethArbitrum.asset, appFeeBps: 0 };
+    expect((await direct(new Route('kyber', {})).quote(token)).expectedBuy).toBe(999_940_000n);
+    const jupiter = new Route('jupiter', { networkFeeInBuy: null, expectedBuy: 16_000_000_000n }, 'solana');
+    const onSolana = { ...token, sell: usdcSolana.asset, buy: sol.asset };
+    // Three transactions of 50,000 lamports, straight out of the SOL that arrives.
+    expect((await direct(jupiter).quote(onSolana)).expectedBuy).toBe(15_999_850_000n);
   });
 
   it('tells a missing route from a provider that is down', async () => {

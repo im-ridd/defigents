@@ -14,7 +14,7 @@ const BPS = 10_000n;
 /** How far the price may move before the swap would not go through: 1%, as asked to the services. */
 const SLIPPAGE_BPS = 100;
 /** A Solana transaction with a priority fee, in lamports: its routes do not tell the network cost. */
-const SOLANA_TRANSACTION = 50_000n;
+export const SOLANA_TRANSACTION = 50_000n;
 
 export interface DirectSwapOptions {
   readonly id?: string;
@@ -28,8 +28,7 @@ export interface DirectSwapOptions {
  * network (ADR 0056, section 9). Only to compare: nothing here makes an address, builds or signs, and this
  * way stays off until the numbers and the legal opinion say otherwise.
  *
- * Every cost of ours is taken out of what arrives: the swap, the delivery to the user, our fee. It serves only
- * the coin of the network: a token would need gas sent to its address first, a cost not counted here.
+ * Every cost of ours is taken out of what arrives: the swap, the transactions around it, our fee.
  */
 export class DirectSwapQuotes implements DepositSwapQuoter {
   readonly id: string;
@@ -47,11 +46,10 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
     return this.#chainOf(sell, buy) !== undefined;
   }
 
-  /** The network both are on, when it is served and what is sold is its own coin. */
+  /** The network both are on, when it is served. */
   #chainOf(sell: AssetId, buy: AssetId): ChainId | undefined {
     const from = parseAssetId(sell);
-    if (sell === buy || from.assetNamespace !== 'slip44' || parseAssetId(buy).chainId !== from.chainId)
-      return undefined;
+    if (sell === buy || parseAssetId(buy).chainId !== from.chainId) return undefined;
     return this.#routes.some((r) => r.supportsChain(from.chainId)) ? from.chainId : undefined;
   }
 
@@ -60,7 +58,7 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
     const chain = this.#chainOf(sell, buy);
     if (chain === undefined) throw new DepositSwapRefusedError('unsupported', 'No direct swap for this pair');
     const best = await this.#best(request, chain);
-    const costs = 2n * networkCost(best, chain) + (best.expectedBuy * BigInt(appFeeBps)) / BPS;
+    const costs = transactions(sell) * networkCost(best, chain) + (best.expectedBuy * BigInt(appFeeBps)) / BPS;
     const expectedBuy = best.expectedBuy - costs;
     const minBuy = best.minBuy - costs;
     if (minBuy <= 0n) throw new DepositSwapRefusedError('too-small', 'The costs would take all of it');
@@ -94,12 +92,22 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
 }
 
 /**
- * What the swap's transaction costs, in what is bought. Counted twice by the caller: sending the coins on to
- * the user takes less gas than the swap, so this is never below the truth.
+ * How many transactions to count, each at the price of the swap, which is the dearest: the swap and our fee; for
+ * a token also the gas sent to its address and the approval, cheaper together than one swap.
  */
+function transactions(sell: AssetId): bigint {
+  return parseAssetId(sell).assetNamespace === 'slip44' ? 2n : 3n;
+}
+
+/** What the swap's transaction costs, in what is bought. */
 function networkCost(quote: SwapQuote, chain: ChainId): bigint {
   if (quote.networkFeeInBuy !== null) return quote.networkFeeInBuy;
-  // Sold in the network's own coin, so its cost is worth the same share of what is bought.
-  if (chain.startsWith('solana:')) return (quote.expectedBuy * SOLANA_TRANSACTION) / quote.sellAmount;
+  if (chain.startsWith('solana:')) {
+    // One of the two is the network's own coin: its cost is known in that one.
+    if (parseAssetId(quote.buy).assetNamespace === 'slip44') return SOLANA_TRANSACTION;
+    if (parseAssetId(quote.sell).assetNamespace === 'slip44') {
+      return (quote.expectedBuy * SOLANA_TRANSACTION) / quote.sellAmount;
+    }
+  }
   throw new DepositSwapRefusedError('no-route', 'The route does not tell what the network costs');
 }

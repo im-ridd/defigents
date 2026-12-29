@@ -5,6 +5,7 @@ export {
   decodeErc20,
   drpcUrl,
   erc20Calls,
+  evmGasPrice,
   EvmRpc,
   type Erc20Reading,
   type RpcUrlResolver,

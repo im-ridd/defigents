@@ -87,7 +87,14 @@ const REASONS: Readonly<Record<DepositSwapMissingView['reason'], string>> = {
   unavailable: 'did not answer',
 };
 
-export const missingReason = ({ reason }: DepositSwapMissingView): string => REASONS[reason];
+/** Why each service has no price; those that never have these coins share one line. */
+export function missingLines(missing: readonly DepositSwapMissingView[], name: (id: string) => string): string[] {
+  const without = missing.filter((m) => m.reason === 'unsupported').map((m) => name(m.provider));
+  return [
+    ...missing.filter((m) => m.reason !== 'unsupported').map((m) => `${name(m.provider)}: ${REASONS[m.reason]}.`),
+    ...(without.length === 0 ? [] : [`Not for these coins: ${without.join(', ')}.`]),
+  ];
+}
 
 /** Why nobody quotes the swap: what the user can change comes first. */
 export function noRouteText(missing: readonly DepositSwapMissingView[]): string {

@@ -94,7 +94,7 @@ packages/
   adapters-prices/     prezzi e metadati da DefiLlama, Jupiter (Solana) e CoinGecko; Kraken per il confronto degli swap
   adapters-smart-money/ liste smart money dei fornitori a pagamento (Nansen)
   adapters-swaps/      route degli swap di Agents: Jupiter (Solana), KyberSwap e Velora (EVM), transazioni non firmate
-  adapters-deposit-swaps/ swap con indirizzo di deposito (ADR 0056): preventivi di NEAR Intents, Relay, Chainflip, Exolix, FixedFloat; apertura e stato su NEAR Intents e Relay
+  adapters-deposit-swaps/ swap con indirizzo di deposito (ADR 0056): preventivi di NEAR Intents, Relay, Chainflip, Exolix, FixedFloat; apertura e stato su NEAR Intents e Relay; prezzi di Across e Mayan, strade da firmare noi (ADR 0063)
   api-contract/  contratto HTTP (schemi Zod) condiviso da API e web
   bitcoin/       Bitcoin: indirizzi e xpub/ypub/zpub con derivazione locale e gap limit, saldi e storico (API Esplora);
                  Dogecoin: indirizzi, saldi e storico (BlockCypher)

@@ -17,11 +17,17 @@ provare in S-3d. Per Bitcoin il conto serve.
 
 ## Blocchi
 ### S-3a — I fornitori nuovi, solo prezzi (nessuna chiave, nessun fondo)
-- Adapter per Mayan e Across, oltre a KyberSwap, Velora e Jupiter che ci sono già. Uniswap si legge direttamente dalla catena, come riferimento.
-- Il costo delle strade firmate da noi conta tutto: gas dello scambio, gas mandato all'indirizzo quando serve, costo fisso del ponte.
-- *All routes* mostra anche queste strade, segnate *Price only*.
+**Prima parte, sviluppata il 2026-12-29:**
+- Adapter per Mayan e Across, oltre a KyberSwap, Velora e Jupiter che c'erano già. Ognuno è una strada a sé, anche quando si vende un token.
+- Il prezzo conta tutto: gas dello scambio, gas mandato all'indirizzo, approvazione, invio della commissione, costo fisso del ponte. Il gas ha
+  un margine del 50%.
+- *All routes* mostra anche queste strade, segnate *Price only*. I servizi che non hanno quelle coin stanno in una riga sola.
+- Uniswap letto dalla catena non serve: nella ricerca 24 gli aggregatori lo battono quasi sempre.
+- **Non contato:** aprire il conto USDC su Solana di chi riceve, se non ce l'ha (circa 0,002 SOL). Va visto all'apertura, in S-3c.
+
+**Seconda parte, da fare:**
 - Elenco dei fornitori attivi scelto dall'operatore dalla pagina, con esclusione automatica di chi fallisce più volte di fila.
-- Il confronto continua dopo il 2 gennaio, con meno scambi al giorno e senza data di fine.
+- Il confronto continua dopo il 2 gennaio, con le strade nuove dentro, meno scambi al giorno e senza data di fine.
 - **Finito quando** la pagina sceglie tra tutte le strade e una raccolta di qualche giorno conferma la ricerca 24.
 
 ### S-3b — Il signer

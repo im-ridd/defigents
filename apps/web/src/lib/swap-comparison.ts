@@ -13,6 +13,11 @@ const PROVIDERS: Readonly<Record<string, string>> = {
   chainflip: 'Chainflip',
   fixedfloat: 'FixedFloat',
   exolix: 'Exolix',
+  kyberswap: 'KyberSwap',
+  velora: 'Velora',
+  jupiter: 'Jupiter',
+  across: 'Across',
+  mayan: 'Mayan',
   direct: 'Our own swap',
 };
 

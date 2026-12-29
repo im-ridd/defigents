@@ -77,7 +77,15 @@ import type {
   DepositSwapOpener,
   DepositSwapQuoter,
 } from '@defigents/core';
-import { CEX_NAMESPACE, cexChainId, DirectSwapQuotes, evmChainId, exchangeOfAddress } from '@defigents/core';
+import {
+  CEX_NAMESPACE,
+  cexChainId,
+  DirectSwapQuotes,
+  evmChainId,
+  exchangeOfAddress,
+  MarketNetworkCosts,
+  SignedRouteQuotes,
+} from '@defigents/core';
 import {
   BinanceExchangeCandles,
   BinancePrices,
@@ -107,6 +115,7 @@ import {
   EnsResolver,
   EVM_CHAINS,
   evmChainByEvmId,
+  evmGasPrice,
   EvmRpcActivity,
   EvmRpcBalances,
   EvmTransfers,
@@ -174,6 +183,10 @@ import {
   VeloraRoutes,
 } from '@defigents/adapters-swaps';
 import {
+  ACROSS_ANSWERED_STATUSES,
+  AcrossRoutes,
+  MAYAN_ANSWERED_STATUSES,
+  MayanRoutes,
   CHAINFLIP_ANSWERED_STATUSES,
   ChainflipQuotes,
   EXOLIX_ANSWERED_STATUSES,
@@ -704,6 +717,9 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     'near-intents-status': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     'relay-status': { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     chainflip: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // Routes we would sign (ADR 0063), without a key: neither states a limit.
+    across: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
+    mayan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     exolix: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     fixedfloat: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
     kraken: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
@@ -823,6 +839,25 @@ function depositSwapQuoters(ctx: BuildContext): DepositSwapQuoter[] {
         ]),
     new ChainflipQuotes({ http: ctx.http('chainflip', { answered: CHAINFLIP_ANSWERED_STATUSES }), clock }),
   ];
+}
+
+/**
+ * The same swaps signed by us, from an address of ours (ADR 0063): prices only until the signer is ready. On one
+ * network the routes Agents uses; between networks the bridges, whose gas we must know to compare them.
+ */
+function signedRouteQuoters(ctx: BuildContext): DepositSwapQuoter[] {
+  const { clock } = ctx;
+  const now = (): number => clock.now();
+  const oneNetwork = swapRoutes(ctx).map((route) => new DirectSwapQuotes({ id: route.id, routes: [route], now }));
+  const { alchemy } = ctx.config.keys;
+  if (alchemy === undefined) return oneNetwork;
+  const gasPrice = evmGasPrice(ctx.http('alchemy', { rpc: true }), alchemyRpcUrl(alchemy));
+  const costs = new MarketNetworkCosts({ gasPrice, prices: krakenPrices(ctx), now });
+  const bridges = [
+    new AcrossRoutes({ http: ctx.http('across', { answered: ACROSS_ANSWERED_STATUSES }), clock }),
+    new MayanRoutes({ http: ctx.http('mayan', { answered: MAYAN_ANSWERED_STATUSES }), clock }),
+  ];
+  return [...oneNetwork, ...bridges.map((routes) => new SignedRouteQuotes({ routes, costs }))];
 }
 
 /** Where a swap can be opened. No account for our fee: opening one never asks for it (ADR 0056, section 7). */
@@ -1756,7 +1791,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       directories: families.flatMap((f) => f.directories ?? []),
       perpAccounts: hyperliquid.perpAccounts,
       depositSwaps: {
-        quoters: depositSwapQuoters(ctx),
+        quoters: [...depositSwapQuoters(ctx), ...signedRouteQuoters(ctx)],
         openers: depositSwapOpeners(ctx),
         prices: krakenPrices(ctx),
         addresses: QUOTE_ADDRESSES,

@@ -689,6 +689,16 @@ export {
   type SwapWayKind,
 } from './deposit-swaps/comparison.ts';
 export { DIRECT_SWAP, DirectSwapQuotes, type DirectSwapOptions } from './deposit-swaps/direct-swap.ts';
+export { MarketNetworkCosts, type MarketNetworkCostsOptions } from './deposit-swaps/network-costs.ts';
+export {
+  SignedRouteQuotes,
+  type CrossChainQuote,
+  type CrossChainRequest,
+  type CrossChainRoutes,
+  type NetworkCosts,
+  type NetworkUse,
+  type SignedRouteOptions,
+} from './deposit-swaps/signed-route.ts';
 export {
   DepositSwapRefusedError,
   rankDepositSwapQuotes,
