@@ -87,12 +87,51 @@ poi non più modificabile:
 - **Il gas di un deposito in ETH o SOL** esce dal deposito stesso: l'importo da scambiare va calcolato togliendolo.
 
 ### S-3c — Il giro completo, stessa rete
-- Deposito visto e confermato, prezzo richiesto a tutti, scambio, consegna, rimborso se non si raggiunge il minimo.
-- **Rimborso a chi ha inviato** (chiesto dall'utente il 2026-12-29): con un indirizzo nostro leggiamo dalla rete da dove è arrivato il deposito e
-  rimborsiamo lì, con una spunta e senza scrivere un indirizzo. Mai se l'invio viene da un exchange. Sulle strade dei servizi non si può: NEAR Intents vuole
-  un indirizzo scelto prima; Relay lo sa fare, ma pretende comunque un secondo indirizzo di riserva (provato il 2026-12-29), e non da Tron.
-- Riavvii in ogni punto del giro, senza mandare due volte.
-- Poi prove vere dell'utente: 20–30 $, compreso un rimborso.
+**Piano da confermare.** Vale per Ethereum, Arbitrum e Solana, con le due coin sulla stessa rete. Solo operatore, commissione zero.
+
+**Cosa succede a uno scambio:**
+1. **Apertura, con la passkey.** Se la strada migliore è una delle nostre, la pagina mostra un indirizzo nostro, nuovo per ogni scambio. Il minimo
+   garantito è l'1% sotto il prezzo mostrato, come per NEAR Intents e Relay.
+2. **Deposito.** Lo leggiamo dalla rete e aspettiamo che sia definitivo, così non può più sparire.
+3. **Scambio.** Chiediamo di nuovo il prezzo a KyberSwap, Velora o Jupiter e usiamo il migliore. Se serve gas, arriva prima dal nostro wallet.
+4. **Consegna** a chi riceve, con gli stessi stati e gli stessi avvisi Telegram di oggi.
+
+**Quando qualcosa non torna:**
+
+| Caso | Cosa facciamo |
+| --- | --- |
+| Il prezzo scende sotto il minimo | si riprova per 10 minuti, poi rimborso |
+| Arriva meno del dovuto | rimborso di quello che è arrivato |
+| Arriva di più | si scambia l'importo deciso, il resto torna indietro se vale più del costo di rete |
+| Arriva tardi, a scambio scaduto | rimborso; l'indirizzo resta controllato per 30 giorni |
+| Arriva una coin sbagliata | avviso all'operatore: si recupera con la frase |
+| Il gas è finito, o il signer è bloccato o in pausa | lo scambio aspetta e parte un avviso; se intanto scade, rimborso appena si può |
+
+**Rimborso a chi ha inviato.** Una spunta al posto dell'indirizzo di rimborso, con scritto di non usarla se si invia da un exchange.
+- L'indirizzo lo legge dalla rete il signer, non chi glielo chiede. Rende a un indirizzo al massimo quanto quell'indirizzo ha mandato: così nessuno
+  può farsi rimborsare i soldi di un altro.
+- Riconoscere sempre un exchange non è possibile. Se chi invia è un contratto o ha un numero di invii da exchange, il rimborso si ferma e la pagina
+  chiede un indirizzo, con la passkey.
+
+**Pannello dell'operatore**, nella pagina Swap: creare e confermare la frase, indirizzi e saldo del wallet del gas, quanto si è usato dei tetti, pausa.
+Avviso su Telegram quando il gas sta per finire.
+
+**Come si costruisce**, in tre parti sullo stesso ramo:
+1. **Il giro**, nel motore che già porta avanti gli swap di Agents. Il worker legge la rete, chiede i prezzi e tiene aggiornati quelli che servono al
+   signer. Ogni firma si salva prima di inviare: dopo un riavvio si rimanda la stessa transazione, mai una seconda.
+2. **Le pagine:** apertura, stato, pannello dell'operatore.
+3. **Il rimborso a chi ha inviato**, l'unica parte che cambia ancora il signer.
+
+**Prove:** riavvio simulato in ogni punto del giro, tutti i casi della tabella, e il controllo completo perché muove soldi.
+
+**Online** in una volta sola insieme a S-3b, con l'ok dell'utente. Il signer va sbloccato a mano e fino allo sblocco i bot stanno fermi. Poi
+l'utente crea la frase, mette un po' di ETH e SOL nel wallet del gas e prova con 20–30 $: un token su Arbitrum, SOL, un rimborso, un
+rimborso con la spunta.
+
+**Non in questo blocco:** ponti tra reti diverse (S-3d), commissione e referral (S-3e), il gas avanzato che torna al wallet del gas.
+
+**Rimborso sulle strade dei servizi:** a chi ha inviato non si può. NEAR Intents vuole un indirizzo scelto prima; Relay lo sa fare, ma pretende
+comunque un secondo indirizzo di riserva (provato il 2026-12-29), e non da Tron.
 
 ### S-3d — Tra Ethereum, Arbitrum e Solana
 - Mayan, Across e Chainflip chiamato direttamente, con lo stato del ponte e i suoi rimborsi.
