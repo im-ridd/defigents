@@ -91,7 +91,7 @@ describe('the coins Relay lists', () => {
     const paxg = find(relayCoins, 'eip155:1/erc20:0x45804880de22913dafe09f4980848ece6ecbaf78');
     expect(paxg?.delivers ?? false).toBe(false);
     expect(find(relayCoins, WBTC)?.delivers).toBe(true);
-    expect(relayCoins.filter((coin) => !coin.delivers).length).toBeLessThan(8);
+    expect(relayCoins.filter((coin) => !coin.delivers).length).toBeLessThan(9);
   });
 
   it('get their logos, and those of tokens it does not list', async () => {

@@ -162,8 +162,9 @@ const NOT_DELIVERED: ReadonlySet<string> = new Set([
   '4217:0x0000000000000000000000000000000000000000',
   '98866:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f',
   '98866:0xea237441c92cae6fc17caaf9a7acb3f953be4bd1',
-  // PAXG and USDm on Ethereum.
+  // PAXG, XAUT and USDm on Ethereum.
   '1:0x45804880de22913dafe09f4980848ece6ecbaf78',
+  '1:0x68749665ff8d2d112fa859aa293f07a622782f38',
   '1:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926',
 ]);
 

@@ -31,7 +31,7 @@ decimali sbagliati (l'importo diventa mille volte più grande) o un indirizzo di
 - **Un elenco non dice cosa si scambia davvero** (S-4d). Il 2026-12-29 NEAR Intents non aveva un prezzo per 31 delle sue 156 coin, tra cui la coin di TON.
   Il worker le prova tutte nei due versi, con un preventivo da circa 100 $ contro USDC su Arbitrum e, se rifiutato, contro USDC su Solana: non apre
   nulla. Sono circa 400 domande in meno di due minuti, ogni 4 ore. Se più di una prova su dieci resta senza risposta, vale l'elenco di prima.
-  Relay limita di più le richieste: le sue coin sono state provate una volta sola, il 2026-12-29, e le 7 che non consegna sono scritte nel codice.
+  Relay limita di più le richieste: le sue coin sono state provate una volta sola, il 2026-12-29, e le 8 che non consegna sono scritte nel codice.
 - **Si propone solo una coppia che un servizio scambia:** lo stesso servizio deve accettare la prima coin e consegnare la seconda. Non si provano le
   coppie una per una, perché sarebbero migliaia: tra coin che funzionano, 230 coppie a caso su 240 avevano un prezzo.
 - **Token fuori dagli elenchi** (S-4d): circa cento dei più usati sono scritti a mano (`popular-tokens.ts`), con il contratto controllato su CoinGecko
