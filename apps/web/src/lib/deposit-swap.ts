@@ -1,5 +1,13 @@
-import type { DepositSwapCoinView, DepositSwapMissingView, DepositSwapRouteView } from '@defigents/api-contract';
-import { formatPercent } from './format.ts';
+import type {
+  DepositSwapCoinView,
+  DepositSwapMissingView,
+  DepositSwapRouteView,
+  DepositSwapTroubleName,
+  DepositSwapView,
+} from '@defigents/api-contract';
+import { fromBaseUnits } from './agents-send.ts';
+import { formatAmount, formatDateTime, formatPercent } from './format.ts';
+import { swapProvider } from './swap-comparison.ts';
 
 /** The Swap page (ADR 0056): what is swapped for what, and how its quotes read. Every figure is for display. */
 
@@ -106,4 +114,95 @@ export function notReady(state: {
   if (state.recipient !== true) return 'Add where to receive';
   if (state.refundTo !== true) return 'Add a refund address';
   return state.withFee ? 'Set our fee back to none first' : null;
+}
+
+/** "0.02 BTC". */
+export const amountOf = (units: string, coin: DepositSwapCoinView): string =>
+  `${formatAmount(fromBaseUnits(units, coin.decimals))} ${coin.symbol}`;
+
+/** What the least that arrives is worth as a promise. */
+export const leastNote = (pricedOnArrival: boolean, symbol: string): string =>
+  pricedOnArrival ? 'Today’s estimate: set for good when your deposit arrives' : `or your ${symbol} comes back`;
+
+const TROUBLES: Readonly<Record<DepositSwapTroubleName, string>> = {
+  'price-moved': 'The price moved too much before it was swapped.',
+  'wrong-amount': 'The amount that arrived was not the one agreed.',
+  'wrong-coin': 'Another coin, or another network, was used for the deposit.',
+  'too-late': 'The deposit arrived too late.',
+  blocked: 'The service stopped it for a check.',
+  'refund-stuck': 'The service could not send the refund by itself.',
+  other: 'The service gave no clear reason.',
+};
+
+/** The service has not answered for a while: what the page shows may be old. */
+function silence({ provider, status: { silent, readAt } }: DepositSwapView): string | null {
+  if (!silent) return null;
+  const service = swapProvider(provider);
+  return readAt === null
+    ? `${service} has not told us anything yet.`
+    : `${service} has not answered since ${formatDateTime(readAt)}.`;
+}
+
+/** What happened, in one line. */
+function stageLine(swap: DepositSwapView, sell: DepositSwapCoinView, buy: DepositSwapCoinView): string {
+  const { stage, delivered, refunded } = swap.status;
+  switch (stage) {
+    case 'waiting':
+      return swap.depositAddress === null ? 'No deposit seen, and the address is closed' : 'Waiting for your deposit';
+    case 'incomplete':
+      return 'Less than agreed arrived: it goes back to your refund address, it can take a few days';
+    case 'received':
+      return 'Deposit seen: waiting for the network to confirm it';
+    case 'swapping':
+      return 'Swapping';
+    case 'refunding':
+      return `Not swapped: your ${sell.symbol} is on its way back`;
+    case 'delivered':
+      return delivered === null ? 'Delivered' : `Delivered: ${amountOf(delivered, buy)}`;
+    case 'refunded':
+      return refunded === null ? 'Refunded' : `Refunded: ${amountOf(refunded, sell)}`;
+    case 'failed':
+      return `Stopped: write to ${swapProvider(swap.provider)} with the reference`;
+    case 'expired':
+      return 'Nothing arrived';
+  }
+}
+
+export interface SwapStatusText {
+  readonly line: string;
+  readonly tone: 'quiet' | 'moving' | 'good' | 'warning';
+  /** Why, what to do, or that the news may be old. */
+  readonly notes: readonly string[];
+}
+
+function toneOf({ stage, late }: DepositSwapView['status']): SwapStatusText['tone'] {
+  if (stage === 'delivered') return 'good';
+  if (late || stage === 'failed' || stage === 'incomplete' || stage === 'refunding') return 'warning';
+  return stage === 'received' || stage === 'swapping' ? 'moving' : 'quiet';
+}
+
+/** Where a swap stands, as the page tells it. */
+export function swapStatusText(
+  swap: DepositSwapView,
+  sell: DepositSwapCoinView,
+  buy: DepositSwapCoinView,
+): SwapStatusText {
+  const { trouble, late, stage } = swap.status;
+  const notes = [
+    trouble === null || stage === 'delivered' ? null : TROUBLES[trouble],
+    late ? 'Slower than expected. If nothing arrives, write to the service with the reference.' : null,
+    silence(swap),
+  ].filter((note) => note !== null);
+  return { line: stageLine(swap, sell, buy), tone: toneOf(swap.status), notes };
+}
+
+/** Whether the user may have to give the reference to the service. */
+export const needsReference = ({ status }: DepositSwapView): boolean => status.late || status.stage === 'failed';
+
+/** "0.75" as basis points; null when it is not a percentage we may keep. */
+export function feeBps(typed: string, maxBps: number): number | null {
+  const text = typed.trim().replace(',', '.');
+  if (!/^\d{1,3}(\.\d{1,2})?$/u.test(text)) return null;
+  const bps = Math.round(Number(text) * 100);
+  return bps <= maxBps ? bps : null;
 }

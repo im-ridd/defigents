@@ -19,6 +19,7 @@ import {
 } from '@defigents/jobs';
 import type { Clock } from '@defigents/providers';
 import { errorText, log } from '../log.ts';
+import { within } from './within.ts';
 
 /**
  * The quotes of the Swap page (ADR 0056): every service asked at once, the best for the user first, with the
@@ -44,21 +45,6 @@ export interface DepositSwapServices {
 
 type Missing = QuoteDepositSwapResult['missing'][number];
 type Answer = { readonly quote: DepositSwapQuote } | { readonly missing: Missing };
-
-/** The promise, or a failure once `ms` are over. */
-async function within<T>(ms: number, answer: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error(`no answer in ${String(ms)} ms`));
-    }, ms);
-  });
-  try {
-    return await Promise.race([answer, late]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /**
  * A quote, or why there is none: one service down never stops the others. The request says what we keep; each

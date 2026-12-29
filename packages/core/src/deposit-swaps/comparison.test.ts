@@ -20,8 +20,8 @@ describe('the ways behind a deposit address', () => {
     expect(keptFeeBps('relay', 40)).toBe(40);
     expect(keptFeeBps('near-intents', 40)).toBe(20);
     expect(keptFeeBps('near-intents', 100)).toBe(50);
-    expect(keptFeeBps('near-intents', 10)).toBe(0);
-    for (const keep of [0, 5, 20, 40, 100]) {
+    expect(keptFeeBps('near-intents', 5)).toBe(3);
+    for (const keep of [0, 5, 20, 40, 100, 200]) {
       for (const provider of ['near-intents', 'relay']) {
         expect(keptFeeBps(provider, feeToAskBps(provider, keep))).toBe(keep);
       }

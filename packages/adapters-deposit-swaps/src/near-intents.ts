@@ -28,7 +28,7 @@ export const NEAR_INTENTS_ANSWERED_STATUSES = [400] as const;
 
 const { btc, eth, sol, ltc, usdtTron, usdcArbitrum, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 /** Its name for each coin, from `GET /v0/tokens` on 2026-12-26. No Monero. */
-const NAMES: ReadonlyMap<AssetId, string> = new Map([
+export const NEAR_INTENTS_NAMES: ReadonlyMap<AssetId, string> = new Map([
   [btc.asset, 'nep141:btc.omft.near'],
   [eth.asset, 'nep141:eth.omft.near'],
   [sol.asset, 'nep141:sol.omft.near'],
@@ -124,7 +124,7 @@ class NearIntentsApi {
   /** The service's answer to a request, not read yet; a no is a `DepositSwapRefusedError`. */
   async ask(request: DepositSwapRequest, dry: boolean, deadline: number): Promise<unknown> {
     checkRequest(request);
-    const names = pairNames(NAMES, request);
+    const names = pairNames(NEAR_INTENTS_NAMES, request);
     const body = await this.#http.json({
       url: `${NEAR_INTENTS_API}/v0/quote`,
       method: 'POST',
@@ -170,7 +170,8 @@ class NearIntentsApi {
   }
 }
 
-const serves = (sell: AssetId, buy: AssetId): boolean => sell !== buy && NAMES.has(sell) && NAMES.has(buy);
+const serves = (sell: AssetId, buy: AssetId): boolean =>
+  sell !== buy && NEAR_INTENTS_NAMES.has(sell) && NEAR_INTENTS_NAMES.has(buy);
 
 /**
  * Quotes of NEAR Intents, always `dry`: it prices the swap without making a deposit address. Its own
@@ -214,7 +215,7 @@ export class NearIntentsSwaps implements DepositSwapOpener {
 
   async open(request: DepositSwapRequest): Promise<OpenedDepositSwap> {
     const api = this.#api;
-    const names = pairNames(NAMES, request);
+    const names = pairNames(NEAR_INTENTS_NAMES, request);
     const now = api.clock.now();
     const { depositBefore, deadline } = openingWindow(request.sell, now);
     const body = await api.ask(request, false, deadline);

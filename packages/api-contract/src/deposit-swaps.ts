@@ -50,6 +50,8 @@ export const depositSwapRoute = z.object({
   kept: decimalString,
   /** Whether a swap can be opened there, or only priced. */
   opens: z.boolean(),
+  /** The service works the price out again when the deposit arrives: `minBuy` may still change until then. */
+  pricedOnArrival: z.boolean(),
 });
 export type DepositSwapRouteView = z.infer<typeof depositSwapRoute>;
 
@@ -68,6 +70,17 @@ export const depositSwapQuoteResponse = z.object({
   buyPriceUsd: decimalString.nullable(),
 });
 export type DepositSwapQuoteResponse = z.infer<typeof depositSwapQuoteResponse>;
+
+/**
+ * What we keep of a swap, in basis points: chosen by the operator, the same on every route. It only changes
+ * what `withFee` shows: nobody pays it yet (ADR 0056, section 7).
+ */
+export const swapFeeResponse = z.object({ keepBps: z.number().int(), maxBps: z.number().int() });
+export type SwapFeeResponse = z.infer<typeof swapFeeResponse>;
+
+/** Needs a recent passkey check. */
+export const swapFeeBody = z.object({ keepBps: z.number().int().min(0).max(200) });
+export type SwapFeeBody = z.infer<typeof swapFeeBody>;
 
 /** Whether an address can receive a coin: checked by the API, and never sent any further. */
 export const depositSwapAddressBody = z.object({ asset, address });
@@ -92,6 +105,53 @@ export const openDepositSwapBody = z
   .refine((body) => body.sell !== body.buy, { message: 'Choose two different coins', path: ['buy'] });
 export type OpenDepositSwapBody = z.infer<typeof openDepositSwapBody>;
 
+export const depositSwapStage = z.enum([
+  'waiting',
+  'incomplete',
+  'received',
+  'swapping',
+  'refunding',
+  'delivered',
+  'refunded',
+  'failed',
+  'expired',
+]);
+export type DepositSwapStageName = z.infer<typeof depositSwapStage>;
+
+export const depositSwapTrouble = z.enum([
+  'price-moved',
+  'wrong-amount',
+  'wrong-coin',
+  'too-late',
+  'blocked',
+  'refund-stuck',
+  'other',
+]);
+export type DepositSwapTroubleName = z.infer<typeof depositSwapTrouble>;
+
+/** Where a swap stands, as its service tells it. */
+export const depositSwapStatus = z.object({
+  stage: depositSwapStage,
+  /** Nothing more can happen. */
+  over: z.boolean(),
+  /** The deposit was seen long ago, and there is no end yet. */
+  late: z.boolean(),
+  /** The service has not answered for a while: what is here may be old. */
+  silent: z.boolean(),
+  trouble: depositSwapTrouble.nullable(),
+  /** Base units: of `sell`, received and given back; of `buy`, delivered. Null while not known. */
+  received: baseUnits.nullable(),
+  refunded: baseUnits.nullable(),
+  delivered: baseUnits.nullable(),
+  depositTx: z.string().nullable(),
+  payoutTx: z.string().nullable(),
+  refundTx: z.string().nullable(),
+  changedAt: z.iso.datetime(),
+  /** When the service last answered; null when it has not yet. */
+  readAt: z.iso.datetime().nullable(),
+});
+export type DepositSwapStatusView = z.infer<typeof depositSwapStatus>;
+
 export const depositSwapView = z.object({
   id: z.uuid(),
   provider: z.string(),
@@ -104,12 +164,17 @@ export const depositSwapView = z.object({
   seconds: z.number().int().nonnegative().nullable(),
   recipient: z.string(),
   refundTo: z.string(),
-  /** Null once `depositBefore` has passed: a late deposit may not be swapped (ADR 0056, section 5). */
+  pricedOnArrival: z.boolean(),
+  /**
+   * Null once `depositBefore` has passed, as a late deposit may not be swapped (ADR 0056, section 5), and once a
+   * deposit was seen: the address is good for one.
+   */
   depositAddress: z.string().nullable(),
   depositBefore: z.iso.datetime(),
   /** The swap's name at the service, for its support. */
   reference: z.string(),
   createdAt: z.iso.datetime(),
+  status: depositSwapStatus,
 });
 export type DepositSwapView = z.infer<typeof depositSwapView>;
 

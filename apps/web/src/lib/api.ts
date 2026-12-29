@@ -119,6 +119,7 @@ import {
   depositSwapQuoteResponse,
   depositSwapsResponse,
   depositSwapView,
+  swapFeeResponse,
   type DepositSwapAddressBody,
   type DepositSwapAddressResponse,
   type DepositSwapCoinsResponse,
@@ -127,6 +128,7 @@ import {
   type DepositSwapsResponse,
   type DepositSwapView,
   type OpenDepositSwapBody,
+  type SwapFeeResponse,
   strategyCatalogResponse,
   operatorStrategy,
   type OperatorStrategiesResponse,
@@ -476,6 +478,10 @@ export const api = {
     request('GET', '/deposit-swaps/coins', depositSwapCoinsResponse),
   depositSwapQuote: (body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> =>
     request('POST', '/deposit-swaps/quote', depositSwapQuoteResponse, body),
+  /** What we keep of a swap. Choosing it needs a fresh passkey check (`withReauth`). */
+  depositSwapFee: (): Promise<SwapFeeResponse> => request('GET', '/deposit-swaps/fee', swapFeeResponse),
+  chooseDepositSwapFee: (keepBps: number): Promise<SwapFeeResponse> =>
+    request('PUT', '/deposit-swaps/fee', swapFeeResponse, { keepBps }),
   depositSwapAddress: (body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> =>
     request('POST', '/deposit-swaps/address', depositSwapAddressResponse, body),
   depositSwaps: (tenantId: string): Promise<DepositSwapsResponse> =>

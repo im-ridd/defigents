@@ -11,7 +11,7 @@ import { DIRECT_SWAP } from './direct-swap.ts';
 
 /** How long the quotes are collected for, from the first round (docs/piani/fase-swap.md). */
 export const SWAP_COMPARISON_DAYS = 7;
-/** The fee the week of quotes is collected with: 0.40%. The one we want now is `SWAP_KEEP_BPS`. */
+/** The fee the week of quotes is collected with: 0.40%. The one we want now is `DEFAULT_SWAP_KEEP_BPS`. */
 export const SWAP_FEE_BPS = 40;
 
 const BPS = 10_000n;
@@ -20,9 +20,6 @@ const ONE = decimal('1');
 const HUNDRED = decimal('100');
 const PERCENT_DECIMALS = 4;
 const SHARE_DECIMALS = 12;
-
-/** The least NEAR Intents keeps of a fee of ours; it splits in half what is above twice this. */
-const NEAR_INTENTS_LEAST_BPS = 20;
 
 /**
  * What one transfer from an address of ours costs, in base units of the coin sent, at the network fees of
@@ -71,19 +68,21 @@ export interface SwapWay {
   readonly kept: DecimalString;
 }
 
-/** What is left to us of a fee asked to a service: NEAR Intents keeps a part, the others none. */
+/** What is left to us of a fee asked to a service: NEAR Intents keeps half, the others nothing. */
 export function keptFeeBps(provider: string, feeBps: number): number {
-  if (provider !== 'near-intents') return feeBps;
-  return Math.max(0, feeBps - Math.max(NEAR_INTENTS_LEAST_BPS, Math.ceil(feeBps / 2)));
+  return provider === 'near-intents' ? Math.ceil(feeBps / 2) : feeBps;
 }
 
-/** What stays with us of every swap, whatever the route: 1%, chosen by the user on 2026-12-28. Not collected yet. */
-export const SWAP_KEEP_BPS = 100;
+/**
+ * What stays with us of every swap, whatever the route: 1% until the operator chooses another figure, and
+ * never more than 2%. Not collected yet (ADR 0056, section 7).
+ */
+export const DEFAULT_SWAP_KEEP_BPS = 100;
+export const MAX_SWAP_KEEP_BPS = 200;
 
 /** The fee to ask a service for so that `keepBps` stay with us: more where it keeps a part. */
 export function feeToAskBps(provider: string, keepBps: number): number {
-  if (keepBps === 0 || provider !== 'near-intents') return keepBps;
-  return keepBps + Math.max(NEAR_INTENTS_LEAST_BPS, keepBps);
+  return provider === 'near-intents' ? keepBps * 2 : keepBps;
 }
 
 const bpsToPercent = (bps: number): DecimalString => divideDecimals(decimal(String(bps)), HUNDRED, 2) ?? ZERO;

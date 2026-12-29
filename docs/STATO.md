@@ -487,8 +487,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    15:20 UTC, poi S-1c, il risultato. Nel Lab c'è la pagina che mette a confronto tutte le strade, anche quelle dai nostri wallet, con quanto
    paga l'utente e quanto resta a noi. **S-2a** ([piano](piani/fase-swap-2.md)) in produzione dal 2026-12-28: pagina
    **Swap** nel menu, solo per l'operatore, con preventivi veri e senza indirizzo di deposito. **S-2b**, l'indirizzo di deposito con NEAR Intents
-   e Relay, sviluppata il 2026-12-29 e non ancora in produzione; poi S-2c, lo stato, prima delle prove con fondi veri. Commissione voluta
-   dall'utente: 1% netto per noi, spenta fino al parere legale. Chiesto anche un **referral** sugli swap: si fa insieme alla commissione. Apertura ad altri e commissione solo dopo un parere legale.
+   e Relay, e **S-2c**, stato, rimborsi, avvisi su Telegram e percentuale scelta dall'operatore, sviluppate il 2026-12-29 e non ancora in
+   produzione; poi le prove con fondi veri. Commissione voluta dall'utente: 1% netto per noi, spenta fino al parere legale. Chiesto anche un **referral** sugli swap: si fa insieme alla commissione. Apertura ad altri e commissione solo dopo un parere legale.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

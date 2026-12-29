@@ -1,0 +1,17 @@
+{
+  "recordedAt": "2026-12-28T23:48:40.967Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.relay.link/requests/v3?depositAddress=bc1qhcqpyw7ymg0ykhpj4pjftzpz4s9d4w7zq8r6yc&includePendingRequests=true&sortBy=createdAt&sortDirection=asc"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "requests": []
+        }
+      }
+    }
+  ]
+}

@@ -5,21 +5,28 @@ import type {
   DepositSwapQuoteBody,
   DepositSwapQuoteResponse,
   DepositSwapsResponse,
+  DepositSwapStatusView,
   DepositSwapView,
   OpenDepositSwapBody,
+  SwapFeeResponse,
 } from '@defigents/api-contract';
 import {
   amount,
   decimal,
   divideDecimals,
+  hasDeposit,
+  isDepositSwapOver,
+  isLateDepositSwap,
   keepsPromise,
+  MAX_SWAP_KEEP_BPS,
   OFFERED_SWAP_COINS,
   parseAssetId,
-  SWAP_KEEP_BPS,
+  pricedOnArrival,
   swapCostPercent,
   type DepositSwapCoin,
+  type DepositSwapStage,
 } from '@defigents/core';
-import type { TenantContext } from '@defigents/db';
+import type { AuditEvent, TenantContext } from '@defigents/db';
 import type { OpenDepositSwapResult, QuoteDepositSwapResult } from '@defigents/jobs';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
@@ -39,9 +46,11 @@ const HUNDRED = decimal('100');
 export interface DepositSwapServiceDeps {
   readonly asker: DepositSwapAsker;
   readonly logos: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, { readonly logoUrl: string | null }>>;
-  readonly repository: Pick<DepositSwapRepository, 'add' | 'recent'>;
+  readonly repository: Pick<DepositSwapRepository, 'add' | 'recent' | 'keepBps' | 'chooseKeepBps'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
+  /** Writes a platform event into the audit of those workspaces. */
+  readonly audit: (userId: string, tenantIds: readonly string[], event: AuditEvent) => Promise<void>;
   readonly policy: SessionPolicy;
   readonly now?: () => Date;
 }
@@ -77,8 +86,36 @@ const REFUSALS: Readonly<Record<Refusal, string>> = {
   rejected: 'The service refused this swap',
 };
 
-function viewOf(row: DepositSwapRow, now: Date): DepositSwapView {
+/** Every service is asked far more often than this. */
+const SILENT_MS = 15 * 60_000;
+
+function statusOf({ swap, progress }: DepositSwapRow, now: Date): DepositSwapStatusView {
+  // Both are held to their lists by the database, or by the worker that writes them.
+  const stage = progress.stage as DepositSwapStage;
+  const { received, refunded, delivered, depositTx, payoutTx, refundTx, seenAt, readAt, nextLookAt } = progress;
+  return {
+    stage,
+    over: isDepositSwapOver(stage),
+    silent:
+      nextLookAt !== null && stage !== 'failed' && now.getTime() - (readAt ?? swap.createdAt).getTime() > SILENT_MS,
+    late: isLateDepositSwap(stage, seenAt, swap.seconds, now),
+    trouble: progress.trouble as DepositSwapStatusView['trouble'],
+    received,
+    refunded,
+    delivered,
+    depositTx,
+    payoutTx,
+    refundTx,
+    changedAt: progress.changedAt.toISOString(),
+    readAt: readAt?.toISOString() ?? null,
+  };
+}
+
+function viewOf(saved: DepositSwapRow, now: Date): DepositSwapView {
+  const row = saved.swap;
   const { id, provider, seconds, recipient, refundTo, reference } = row;
+  const status = statusOf(saved, now);
+  const open = now.getTime() < row.depositBefore.getTime() && !hasDeposit(status.stage);
   return {
     id,
     provider,
@@ -90,10 +127,12 @@ function viewOf(row: DepositSwapRow, now: Date): DepositSwapView {
     seconds,
     recipient,
     refundTo,
-    depositAddress: now.getTime() < row.depositBefore.getTime() ? row.depositAddress : null,
+    pricedOnArrival: pricedOnArrival(provider),
+    depositAddress: open ? row.depositAddress : null,
     depositBefore: row.depositBefore.toISOString(),
     reference,
     createdAt: row.createdAt.toISOString(),
+    status,
   };
 }
 
@@ -135,7 +174,7 @@ export class DepositSwapService {
   async quote(session: SessionContext, body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
     await this.#operatorOnly(session);
     const [sell, buy] = [offered(body.sell), offered(body.buy)];
-    const keepBps = body.withFee ? SWAP_KEEP_BPS : 0;
+    const keepBps = body.withFee ? await this.#deps.repository.keepBps() : 0;
     const result = await this.#deps.asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, keepBps });
     const { sellPrice, buyPrice, missing } = result;
     const routeOf = (quote: QuoteDepositSwapResult['quotes'][number]): DepositSwapQuoteResponse['routes'][number] => ({
@@ -145,14 +184,31 @@ export class DepositSwapService {
         { coin: buy, units: quote.expectedBuy, price: buyPrice },
       ),
       kept: bpsToPercent(keepBps),
+      pricedOnArrival: pricedOnArrival(quote.provider),
     });
     return { routes: result.quotes.map(routeOf), missing, sellPriceUsd: sellPrice, buyPriceUsd: buyPrice };
+  }
+
+  async fee(session: SessionContext): Promise<SwapFeeResponse> {
+    await this.#operatorOnly(session);
+    return { keepBps: await this.#deps.repository.keepBps(), maxBps: MAX_SWAP_KEEP_BPS };
+  }
+
+  /** Changes what the quotes with our fee show. A swap still opens without any (ADR 0056, section 7). */
+  async chooseFee(session: SessionContext, keepBps: number): Promise<SwapFeeResponse> {
+    const workspaces = await this.#operatorOnly(session);
+    requireRecentReauth(session, this.#deps.policy, this.#now());
+    const { repository, audit } = this.#deps;
+    if (!(await repository.chooseKeepBps(session.userId, keepBps))) throw new NotFoundError('Not found');
+    await audit(session.userId, workspaces, { action: 'deposit_swap.fee_chosen', data: { keepBps } });
+    return this.fee(session);
   }
 
   async checkAddress(session: SessionContext, body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> {
     await this.#operatorOnly(session);
     return { valid: canReceive(offered(body.asset).asset, body.address) };
   }
+
   async list(session: SessionContext, tenantId: string): Promise<DepositSwapsResponse> {
     const ctx = await this.#workspace(session, tenantId);
     const now = this.#now();

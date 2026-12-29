@@ -20,6 +20,13 @@ const CATEGORIES: readonly { value: AlertCategoryName; label: string; hint: stri
     operatorOnly: false,
   },
   {
+    value: 'swap',
+    label: 'Swaps',
+    hint: 'Swaps with a deposit address: deposit seen, coins delivered, refunds, delays.',
+    // Nobody else can open one yet (ADR 0056).
+    operatorOnly: true,
+  },
+  {
     value: 'paper',
     label: 'Simulated bots and trials',
     hint: 'What paper bots and the trials of the Lab open and close. No real funds.',

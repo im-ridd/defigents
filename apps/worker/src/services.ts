@@ -73,6 +73,7 @@ import type {
   VenueCandles,
   VenueCalls,
   VaultListProvider,
+  DepositSwapFollower,
   DepositSwapOpener,
   DepositSwapQuoter,
 } from '@defigents/core';
@@ -180,11 +181,13 @@ import {
   FixedFloatQuotes,
   NEAR_INTENTS_ANSWERED_STATUSES,
   NearIntentsQuotes,
+  NearIntentsStatus,
   NearIntentsSwaps,
   QUOTE_ADDRESSES,
   QUOTE_FEE_ACCOUNTS,
   RELAY_ANSWERED_STATUSES,
   RelayQuotes,
+  RelayStatus,
   RelaySwaps,
 } from '@defigents/adapters-deposit-swaps';
 import {
@@ -477,6 +480,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly swapRoutes: readonly SwapRouteProvider[];
   /** The swap services under comparison (ADR 0056); undefined when it is off. */
   readonly swapComparison: SwapComparison | undefined;
+  /** Where the swaps opened with a deposit address stand (ADR 0056). */
+  readonly depositSwapFollowers: readonly DepositSwapFollower[];
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues reached through their own program: deposits, and on some all the account's moves (Agents 8-3, 9-4). */
@@ -695,6 +700,9 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // the others state no limit we get near. FixedFloat is one file a round.
     'near-intents': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     relay: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1300 },
+    // On their own, so that a quote refused or slowed down never hides where a swap stands.
+    'near-intents-status': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    'relay-status': { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     chainflip: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     exolix: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     fixedfloat: { ...DEFAULT_GATE_POLICY, minIntervalMs: 1000 },
@@ -834,6 +842,16 @@ function depositSwapOpeners(ctx: BuildContext): DepositSwapOpener[] {
     ...(relay === undefined
       ? []
       : [new RelaySwaps({ http: ctx.http('relay', { answered: RELAY_ANSWERED_STATUSES }), apiKey: relay, clock })]),
+  ];
+}
+
+/** Who tells where an opened swap stands: the services a swap can be opened on. */
+function depositSwapFollowers(ctx: BuildContext): DepositSwapFollower[] {
+  const { nearIntents, relay } = ctx.config.keys;
+  // Its answered statuses are left out: a refusal here is an outage, never a swap that is not there.
+  return [
+    new NearIntentsStatus({ http: ctx.http('near-intents-status'), apiKey: nearIntents }),
+    ...(relay === undefined ? [] : [new RelayStatus({ http: ctx.http('relay-status'), apiKey: relay })]),
   ];
 }
 
@@ -1749,6 +1767,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     calls: transfers,
     swapRoutes: swapRoutes(ctx),
     swapComparison: swapComparison(ctx),
+    depositSwapFollowers: depositSwapFollowers(ctx),
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],

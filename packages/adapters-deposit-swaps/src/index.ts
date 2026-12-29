@@ -13,6 +13,8 @@ export {
   NearIntentsSwaps,
   type NearIntentsOptions,
 } from './near-intents.ts';
+export { NearIntentsStatus } from './near-intents-status.ts';
 export { QUOTE_ADDRESSES, QUOTE_FEE_ACCOUNTS } from './public-addresses.ts';
 export { RELAY_ANSWERED_STATUSES, RELAY_API, RelayQuotes, RelaySwaps, type RelayOptions } from './relay.ts';
+export { RelayStatus, type RelayStatusOptions } from './relay-status.ts';
 export { MAX_APP_FEE_BPS, QUOTE_LIFETIME_MS } from './shared.ts';

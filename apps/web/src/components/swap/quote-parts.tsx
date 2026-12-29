@@ -2,12 +2,13 @@
 
 import type { DepositSwapCoinView, DepositSwapQuoteResponse, DepositSwapRouteView } from '@defigents/api-contract';
 import type { JSX, ReactNode } from 'react';
-import { cn, Fold, Toggle } from '@/components/ui.tsx';
+import { cn, Fold } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { swapRate } from '@/lib/agents-swap.ts';
 import {
   arrivalTime,
   bestRoute,
+  leastNote,
   marketGap,
   marketGapUsd,
   missingReason,
@@ -17,6 +18,9 @@ import {
 import { formatAmount, formatPercent } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { swapProvider } from '@/lib/swap-comparison.ts';
+import { OurFee } from './our-fee.tsx';
+
+export const DETAILS = 'divide-y divide-zinc-800 rounded-xl border border-zinc-800 px-3 text-sm';
 
 export function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
@@ -25,6 +29,11 @@ export function Row({ label, children }: Readonly<{ label: string; children: Rea
       <dd className="text-right text-zinc-100 tabular-nums">{children}</dd>
     </div>
   );
+}
+
+/** An address, a hash or a reference: never cut, it is there to be compared. */
+export function SmallText({ value }: Readonly<{ value: string }>): JSX.Element {
+  return <span className="font-mono text-xs break-all">{value}</span>;
 }
 
 /** The best route read back: the rate, the least that arrives, what it costs and when it arrives. */
@@ -46,11 +55,11 @@ export function QuoteDetails({
 }>): JSX.Element {
   const rate = swapRate(amount, sell.decimals, route.expectedBuy, buy.decimals);
   return (
-    <dl className="divide-y divide-zinc-800 rounded-xl border border-zinc-800 px-3 text-sm">
+    <dl className={DETAILS}>
       <Row label="Rate">{rate === null ? '—' : `1 ${sell.symbol} ≈ ${formatAmount(rate)} ${buy.symbol}`}</Row>
       <Row label="At least">
         {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
-        <span className="block text-xs text-zinc-500">or your {sell.symbol} comes back</span>
+        <span className="block text-xs text-zinc-500">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
       </Row>
       <Row label="Vs market price">
         {route.cost === null ? 'Unknown' : (marketGapUsd(route.cost, sentUsd, money.format) ?? marketGap(route.cost))}
@@ -62,11 +71,6 @@ export function QuoteDetails({
     </dl>
   );
 }
-
-const FEES = [
-  { value: 'none', label: 'No fee' },
-  { value: 'ours', label: 'With our 1%' },
-] as const;
 
 const CELL = 'py-2 pr-3 align-top last:pr-0';
 
@@ -118,6 +122,8 @@ export function AllRoutes({
   sentUsd,
   withFee,
   onFee,
+  onFeeChosen,
+  asking,
   money,
 }: Readonly<{
   /** Undefined while it is asked: the card stays, or it would fold up at every change. */
@@ -126,6 +132,9 @@ export function AllRoutes({
   sentUsd: string | null;
   withFee: boolean;
   onFee: (withFee: boolean) => void;
+  /** The percentage we keep changed: the quotes with it are to be asked again. */
+  onFeeChosen: () => void;
+  asking: boolean;
   money: Money;
 }>): JSX.Element {
   const offered = quote && bestRoute(quote.routes);
@@ -135,15 +144,7 @@ export function AllRoutes({
       count={quote?.routes.length}
       hint="Only you see this: what each one delivers and leaves us."
     >
-      <Toggle
-        label="Our fee"
-        options={FEES}
-        value={withFee ? 'ours' : 'none'}
-        onChange={(fee) => {
-          onFee(fee === 'ours');
-        }}
-        className="w-fit"
-      />
+      <OurFee withFee={withFee} onFee={onFee} onChosen={onFeeChosen} />
       {quote === undefined || quote.routes.length === 0 ? null : (
         <table className="w-full text-left text-sm text-zinc-200">
           <thead className="text-xs text-zinc-500">
@@ -173,7 +174,9 @@ export function AllRoutes({
           </tbody>
         </table>
       )}
-      {quote === undefined ? <p className="text-sm text-zinc-500">Asking…</p> : null}
+      {quote === undefined ? (
+        <p className="text-sm text-zinc-500">{asking ? 'Asking…' : 'Type how much to send to compare them.'}</p>
+      ) : null}
       {quote?.missing.map((m) => (
         <p key={m.provider} className="text-xs text-zinc-500">
           {swapProvider(m.provider)}: {missingReason(m)}.

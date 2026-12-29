@@ -1,5 +1,17 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, numeric, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  check,
+  foreignKey,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { tenants, users } from './tenancy.ts';
 
 /**
@@ -35,10 +47,68 @@ export const depositSwaps = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    unique('deposit_swaps_tenant_id_id').on(t.tenantId, t.id),
     index('deposit_swaps_recent_idx').on(t.tenantId, t.createdAt),
     check('deposit_swaps_amounts', sql`${t.sellAmount} > 0 AND ${t.minBuy} > 0 AND ${t.expectedBuy} >= ${t.minBuy}`),
     // Nobody pays a fee of ours before the legal opinion (ADR 0056, section 7): turning it on takes a migration.
     check('deposit_swaps_no_fee', sql`${t.appFeeBps} = 0`),
     check('deposit_swaps_pair', sql`${t.sellAsset} <> ${t.buyAsset}`),
   ],
+);
+
+/**
+ * Where each swap stands, as its service tells it: apart from the swap, which never changes. Written with it, and
+ * then by the worker alone.
+ */
+export const depositSwapProgress = pgTable(
+  'deposit_swap_progress',
+  {
+    swapId: uuid('swap_id').primaryKey(),
+    tenantId: uuid('tenant_id').notNull(),
+    stage: text('stage').notNull().default('waiting'),
+    /** Base units: of the coin sent, received and given back; of the coin bought, delivered. */
+    received: numeric('received', { precision: 78, scale: 0 }),
+    refunded: numeric('refunded', { precision: 78, scale: 0 }),
+    delivered: numeric('delivered', { precision: 78, scale: 0 }),
+    depositTx: text('deposit_tx'),
+    payoutTx: text('payout_tx'),
+    refundTx: text('refund_tx'),
+    /** Why it did not go through. */
+    trouble: text('trouble'),
+    /** When the deposit was first seen. */
+    seenAt: timestamp('seen_at', { withTimezone: true }),
+    changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When the service last answered; null when it never did. */
+    readAt: timestamp('read_at', { withTimezone: true }),
+    /** When to ask it again; null when there is nothing left to follow. */
+    nextLookAt: timestamp('next_look_at', { withTimezone: true }).defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'deposit_swap_progress_swap_fk',
+      columns: [t.tenantId, t.swapId],
+      foreignColumns: [depositSwaps.tenantId, depositSwaps.id],
+    }).onDelete('cascade'),
+    index('deposit_swap_progress_due_idx')
+      .on(t.nextLookAt)
+      .where(sql`${t.nextLookAt} IS NOT NULL`),
+    check(
+      'deposit_swap_progress_stage',
+      sql`${t.stage} IN ('waiting', 'incomplete', 'received', 'swapping', 'refunding', 'delivered', 'refunded', 'failed', 'expired')`,
+    ),
+  ],
+);
+
+/**
+ * What stays with us of a swap, as the operator chose it: the newest row counts, and the others say what it was
+ * before. Global. Until a legal opinion it only changes what the page shows (ADR 0056, section 7).
+ */
+export const swapFeeChoices = pgTable(
+  'swap_fee_choices',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    keepBps: integer('keep_bps').notNull(),
+    chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check('swap_fee_choices_range', sql`${t.keepBps} BETWEEN 0 AND 200`)],
 );

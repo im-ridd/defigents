@@ -1,10 +1,24 @@
-import { recordAudit, schema, withTenant, type Database, type TenantContext } from '@defigents/db';
-import { desc } from 'drizzle-orm';
+import {
+  chooseSwapFee,
+  recordAudit,
+  schema,
+  swapKeepBps,
+  withTenant,
+  withUser,
+  type Database,
+  type TenantContext,
+} from '@defigents/db';
+import { desc, eq } from 'drizzle-orm';
 
-const { depositSwaps } = schema;
+const { depositSwapProgress, depositSwaps } = schema;
 
-export type DepositSwapRow = typeof depositSwaps.$inferSelect;
-export type NewDepositSwap = Omit<DepositSwapRow, 'id' | 'tenantId' | 'appFeeBps' | 'createdBy' | 'createdAt'>;
+type SavedSwap = typeof depositSwaps.$inferSelect;
+/** A swap as it was opened, and where it stands. */
+export interface DepositSwapRow {
+  readonly swap: SavedSwap;
+  readonly progress: typeof depositSwapProgress.$inferSelect;
+}
+export type NewDepositSwap = Omit<SavedSwap, 'id' | 'tenantId' | 'appFeeBps' | 'createdBy' | 'createdAt'>;
 
 /** How many the page lists. */
 const RECENT = 20;
@@ -19,11 +33,19 @@ export class DepositSwapRepository {
 
   recent(ctx: TenantContext): Promise<DepositSwapRow[]> {
     return withTenant(this.#db, ctx, (tx) =>
-      tx.select().from(depositSwaps).orderBy(desc(depositSwaps.createdAt)).limit(RECENT),
+      tx
+        .select({ swap: depositSwaps, progress: depositSwapProgress })
+        .from(depositSwaps)
+        .innerJoin(depositSwapProgress, eq(depositSwapProgress.swapId, depositSwaps.id))
+        .orderBy(desc(depositSwaps.createdAt))
+        .limit(RECENT),
     );
   }
 
-  /** Written with its line in the audit log: an address is shown only from what was saved here. */
+  /**
+   * Written with its line in the audit log, and with the row the worker follows it by: an address is shown only
+   * from what was saved here.
+   */
   add(ctx: TenantContext, swap: NewDepositSwap): Promise<DepositSwapRow> {
     return withTenant(this.#db, ctx, async (tx) => {
       const [row] = await tx
@@ -31,13 +53,28 @@ export class DepositSwapRepository {
         .values({ ...swap, tenantId: ctx.tenantId, createdBy: ctx.userId ?? null })
         .returning();
       if (!row) throw new Error('deposit swap insert returned no row');
+      const [progress] = await tx
+        .insert(depositSwapProgress)
+        .values({ swapId: row.id, tenantId: ctx.tenantId })
+        .returning();
+      if (!progress) throw new Error('deposit swap progress insert returned no row');
       const { provider, sellAsset, buyAsset, sellAmount, recipient, refundTo, depositAddress, reference } = row;
       await recordAudit(tx, ctx, {
         action: 'deposit_swap.opened',
         target: row.id,
         data: { provider, sellAsset, buyAsset, sellAmount, recipient, refundTo, depositAddress, reference },
       });
-      return row;
+      return { swap: row, progress };
     });
+  }
+
+  /** What stays with us of a swap, in basis points. */
+  keepBps(): Promise<number> {
+    return swapKeepBps(this.#db);
+  }
+
+  /** False when the user is not the platform's own account: the database checks it again. */
+  chooseKeepBps(userId: string, keepBps: number): Promise<boolean> {
+    return withUser(this.#db, userId, (tx) => chooseSwapFee(tx, keepBps));
   }
 }

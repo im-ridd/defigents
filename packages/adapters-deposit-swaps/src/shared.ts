@@ -2,6 +2,7 @@ import {
   DEPOSIT_SWAP_COINS,
   depositSwapCoin,
   DepositSwapRefusedError,
+  MAX_SWAP_KEEP_BPS,
   type AssetId,
   type DecimalString,
   type DepositSwapCoin,
@@ -13,8 +14,8 @@ import type { z } from 'zod';
 
 /** A quote is compared and shown for this long, then asked again: none of the services holds a price for free. */
 export const QUOTE_LIFETIME_MS = 60_000;
-/** The most that may be asked for as our fee, in basis points: 2%, of which NEAR Intents keeps half. */
-export const MAX_APP_FEE_BPS = 200;
+/** The most that may be asked for as our fee, in basis points: 4%, half of which NEAR Intents keeps. */
+export const MAX_APP_FEE_BPS = 2 * MAX_SWAP_KEEP_BPS;
 
 const BPS = 10_000n;
 /** Long runs of letters and digits: addresses, hashes, tokens. They never belong in a log. */
@@ -27,7 +28,7 @@ export function checkRequest(request: DepositSwapRequest): void {
   if (request.sell === request.buy) throw new DepositSwapRefusedError('rejected', 'The two coins are the same');
   const { appFeeBps } = request;
   if (!Number.isInteger(appFeeBps) || appFeeBps < 0 || appFeeBps > MAX_APP_FEE_BPS) {
-    throw new DepositSwapRefusedError('rejected', 'Our fee must be between 0 and 2%');
+    throw new DepositSwapRefusedError('rejected', 'Our fee must be between 0 and 4%');
   }
 }
 
@@ -79,6 +80,12 @@ export function unitsDown(value: DecimalString, decimals: number): bigint {
   if (value.startsWith('-')) return 0n;
   const [whole = '0', fraction = ''] = value.split('.');
   return BigInt(whole + fraction.slice(0, decimals).padEnd(decimals, '0'));
+}
+
+/** Base units in an answer; null when there are none, or none yet. */
+export function positive(units: string | null | undefined): bigint | null {
+  const value = BigInt(units ?? '0');
+  return value > 0n ? value : null;
 }
 
 /** A refusal with the service's own words, addresses cut out. */

@@ -1,16 +1,19 @@
-import type { DepositSwapCoinView, DepositSwapRouteView } from '@defigents/api-contract';
+import type { DepositSwapCoinView, DepositSwapRouteView, DepositSwapView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
 import {
   arrivalTime,
   bestRoute,
+  feeBps,
   firstDraft,
   flipped,
   marketGap,
   marketGapUsd,
+  needsReference,
   noRouteText,
   notReady,
   shareUsd,
   shortTime,
+  swapStatusText,
   withCoin,
 } from './deposit-swap.ts';
 
@@ -85,6 +88,7 @@ describe('the route offered', () => {
     cost: null,
     kept: '0',
     opens,
+    pricedOnArrival: false,
   });
 
   it('is the best one that can be opened, or the best price when none can', () => {
@@ -102,5 +106,92 @@ describe('the route offered', () => {
     expect(notReady({ ...ready, recipient: undefined })).toBe('Add where to receive');
     expect(notReady({ ...ready, refundTo: false })).toBe('Add a refund address');
     expect(notReady({ ...ready, withFee: true })).toMatch(/fee/);
+  });
+});
+
+describe('where a swap stands', () => {
+  const btc = { ...coin('BTC'), decimals: 8 };
+  const eth = coin('ETH');
+  type Status = DepositSwapView['status'];
+  const swap = (status: Partial<Status>, over: Partial<DepositSwapView> = {}): DepositSwapView => ({
+    id: 'id',
+    provider: 'relay',
+    sell: 'BTC',
+    buy: 'ETH',
+    sellAmount: '2000000',
+    expectedBuy: '620000000000000000',
+    minBuy: '610000000000000000',
+    pricedOnArrival: true,
+    seconds: 600,
+    recipient: 'to',
+    refundTo: 'back',
+    depositAddress: null,
+    depositBefore: '2026-12-29T12:30:00Z',
+    reference: 'ref',
+    createdAt: '2026-12-29T11:55:00Z',
+    status: {
+      stage: 'waiting',
+      over: false,
+      late: false,
+      silent: false,
+      trouble: null,
+      received: null,
+      refunded: null,
+      delivered: null,
+      depositTx: null,
+      payoutTx: null,
+      refundTx: null,
+      changedAt: '2026-12-29T11:55:00Z',
+      readAt: '2026-12-29T11:59:00Z',
+      ...status,
+    },
+    ...over,
+  });
+  const read = (view: DepositSwapView) => swapStatusText(view, btc, eth);
+
+  it('changes line with the swap', () => {
+    expect(read(swap({}, { depositAddress: 'address' }))).toEqual({
+      line: 'Waiting for your deposit',
+      tone: 'quiet',
+      notes: [],
+    });
+    expect(read(swap({})).line).toContain('the address is closed');
+    expect(read(swap({ stage: 'swapping' }))).toEqual({ line: 'Swapping', tone: 'moving', notes: [] });
+    expect(read(swap({ stage: 'delivered', over: true, delivered: '618000000000000000' }))).toEqual({
+      line: 'Delivered: 0.618 ETH',
+      tone: 'good',
+      notes: [],
+    });
+  });
+
+  it('says why the coins come back', () => {
+    const back = read(swap({ stage: 'refunded', over: true, refunded: '1990000', trouble: 'price-moved' }));
+    expect(back.line).toBe('Refunded: 0.0199 BTC');
+    expect(back.notes).toEqual(['The price moved too much before it was swapped.']);
+  });
+
+  it('gives the reference when the service may have to be written to', () => {
+    const [stopped, late] = [swap({ stage: 'failed' }), swap({ stage: 'swapping', late: true })];
+    expect([needsReference(stopped), needsReference(late), needsReference(swap({}))]).toEqual([true, true, false]);
+    expect(read(stopped).line).toBe('Stopped: write to Relay with the reference');
+    expect(read(late)).toMatchObject({ tone: 'warning', notes: [expect.stringContaining('Slower')] });
+  });
+
+  it('tells when the news may be old', () => {
+    expect(read(swap({ silent: true })).notes).toEqual([expect.stringContaining('Relay has not answered since')]);
+    expect(read(swap({ silent: true, readAt: null })).notes).toEqual(['Relay has not told us anything yet.']);
+  });
+});
+
+describe('what we keep', () => {
+  it('is typed in percent, up to the most allowed', () => {
+    expect(['1', '0', '0.75', '0,5', ' 2 '].map((typed) => feeBps(typed, 200))).toEqual([100, 0, 75, 50, 200]);
+    expect(['', '2.01', '-1', '0.755', 'one'].map((typed) => feeBps(typed, 200))).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });

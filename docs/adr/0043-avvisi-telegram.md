@@ -2,6 +2,7 @@
 
 - **Stato:** Accettato (2026-12-15, con il piano [Agents 3](../piani/fase-agents-3.md), blocco 3-1); esteso il 2026-12-26
   dall'[ADR 0055](0055-avvisi-su-tutto-quello-che-succede.md) (avvisi su tutto quello che succede, categoria `paper`)
+  e dall'[ADR 0056](0056-swap-con-indirizzo-di-deposito.md) (scambi con indirizzo di deposito, categoria `swap`)
 - **Data:** 2026-12-15
 - **Base:** [brief §7 e §8.7](../PROJECT_BRIEF.md) (Telegram solo per leggere e ridurre il rischio) ·
   [ADR 0004](0004-multi-tenancy-rls.md) (RLS) · [ADR 0006](0006-autenticazione-passkey.md) (tabelle dell'utente) ·

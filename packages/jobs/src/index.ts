@@ -693,7 +693,7 @@ export const quoteDepositSwapData = z.object({
   buy: z.string().min(3).max(200),
   amount: baseUnits,
   /** What would stay with us, whatever each service must be asked for. */
-  keepBps: z.number().int().min(0).max(100),
+  keepBps: z.number().int().min(0).max(200),
 });
 export type QuoteDepositSwapData = z.infer<typeof quoteDepositSwapData>;
 

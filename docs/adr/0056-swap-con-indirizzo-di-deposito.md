@@ -42,7 +42,8 @@ L'app lo dice prima di mostrare l'indirizzo.
   0,40 punti in più su Relay e Chainflip, ma solo 0,20 su NEAR Intents. Sommarla dopo farebbe scegliere il servizio sbagliato.
 - Il preventivo dice: quanto arriva circa, quanto arriva almeno, i costi separati, il tempo, la scadenza. Il costo per mandare il deposito
   lo paga il wallet di chi manda: si mostra a parte.
-- Un preventivo sotto il minimo del servizio, scaduto o senza un minimo garantito resta fuori, con il motivo.
+- Un preventivo sotto il minimo del servizio, scaduto o senza un minimo resta fuori, con il motivo. Il minimo di Relay è una stima, perché
+  rifà il prezzo quando arriva il deposito: la pagina lo dice.
 - Di ogni scambio si salvano promesso e arrivato. Chi promette più di quanto consegna scende nella scelta.
 
 ### 4. Indirizzo di rimborso obbligatorio
@@ -53,7 +54,8 @@ restano fuori dalla prima versione: un memo dimenticato è la causa più facile 
 Chi riuscisse a cambiarlo ruberebbe il deposito. Quindi:
 - si controlla che sia valido per la rete giusta e si salva insieme alla risposta del servizio, firma compresa quando c'è (NEAR Intents);
 - una volta salvato non si può più modificare, e ogni apertura va nell'audit log;
-- alla scadenza l'app smette di mostrarlo. Un canale di Chainflip si chiude dopo 24 ore.
+- alla scadenza, o appena si vede il deposito, l'app smette di mostrarlo. Un canale di Chainflip si chiude dopo 24 ore;
+- lo stato dello scambio sta in una tabella a parte, `deposit_swap_progress`: chi lo aggiorna non può toccare l'indirizzo.
 
 ### 6. Due famiglie di servizi
 
@@ -77,8 +79,8 @@ che facciamo ci somiglia molto anche senza toccare i fondi. In Italia il periodo
 L'obiettivo, da confermare dopo il parere, è l'**1% netto per noi su ogni strada**, scelto dall'utente il 2026-12-28 (prima era lo 0,40%
 chiesto al servizio). L'app usa poi la strada che costa meno. Dove il servizio trattiene una parte si chiede di più: a NEAR Intents il 2%,
 perché ne tiene metà. Con i preventivi raccolti fino a quel giorno l'utente pagherebbe in media l'1,26%, contro lo 0,64% di FixedFloat
-([piano S-2](../piani/fase-swap-2.md)): da riguardare con l'utente prima di accenderla. La commissione è un'impostazione dell'operatore: zero di partenza, e nel codice
-un controllo impedisce di accenderla o di aprire la sezione ad altri per sbaglio.
+([piano S-2](../piani/fase-swap-2.md)): da riguardare con l'utente prima di accenderla. La percentuale è un'impostazione dell'operatore, da 0 a 2%, che oggi cambia solo
+il confronto. Gli scambi si aprono a zero, e nel codice un controllo impedisce di accenderla o di aprire la sezione ad altri per sbaglio.
 
 ### 8. Come ci arriva la commissione
 La trattiene il servizio durante lo scambio e la segna a nostro nome: per averla non serve ricevere i fondi dell'utente. Nel preventivo si
@@ -88,7 +90,7 @@ scrivono la percentuale e il nostro conto.
 |---|---|---|
 | Relay | un saldo in USDC legato a un nostro indirizzo EVM, da ritirare quando si vuole | 0,40% |
 | Chainflip | sul nostro conto broker, da ritirare; il conto va aperto con circa 10 FLIP | 0,40% |
-| NEAR Intents | sul nostro conto NEAR | 0,20%: divide a metà con noi e tiene almeno lo 0,20% |
+| NEAR Intents | sul nostro conto NEAR | 0,20%: ne tiene sempre metà |
 | FixedFloat | sul conto di affiliazione, si ritira da 0,001 BTC (parametri `refcode` e `afftax`) | 0,40%, ma all'utente costa 0,80–0,90% invece di 0,50% |
 | Exolix | ha un programma di affiliazione, ma le sue pagine non si leggono in automatico | da verificare |
 

@@ -46,21 +46,24 @@ export async function recordJobRun(db: Database, run: JobRun): Promise<void> {
 const streaks = new FailureStreaks();
 
 /**
- * Records every finished job of a worker, and tells the operator about a job that keeps failing.
- * Best effort: a failed write is logged and never fails or slows the job (it runs after the job is
- * done).
+ * Records a finished run, and tells the operator about a job that keeps failing. Best effort: a failed
+ * write is logged and never fails or slows the job (it runs after the job is done).
  */
+export function noteJobRun(db: Database, run: JobRun): void {
+  recordJobRun(db, run).catch((error: unknown) => {
+    log.warn('job run not recorded', { job: run.job, error: errorText(error) });
+  });
+  const failing = streaks.record(run);
+  if (failing === undefined) return;
+  raiseOperatorAlert(db, failing.alert, failing.once).catch((error: unknown) => {
+    log.warn('operator alert not raised', { job: run.job, error: errorText(error) });
+  });
+}
+
+/** Records every finished job of a worker. */
 export function watchJobRuns(worker: Worker, queue: string, db: Database): void {
   const save = (run: JobRun | undefined): void => {
-    if (run === undefined) return;
-    recordJobRun(db, run).catch((error: unknown) => {
-      log.warn('job run not recorded', { job: run.job, error: errorText(error) });
-    });
-    const failing = streaks.record(run);
-    if (failing === undefined) return;
-    raiseOperatorAlert(db, failing.alert, failing.once).catch((error: unknown) => {
-      log.warn('operator alert not raised', { job: run.job, error: errorText(error) });
-    });
+    if (run !== undefined) noteJobRun(db, run);
   };
   worker.on('completed', (job, result) => {
     save(jobRun(job, queue, { result }));

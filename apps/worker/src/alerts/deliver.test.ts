@@ -199,6 +199,18 @@ describe('parseAlert', () => {
           network: 'Solana',
         },
       },
+      'swap.progress': {
+        kind: 'swap.progress',
+        data: {
+          news: 'refunded',
+          service: 'Relay',
+          sent: '0.02 BTC on Bitcoin',
+          promised: '0.62 ETH on Ethereum',
+          arrived: null,
+          refunded: '0.0199 BTC',
+          trouble: 'price-moved',
+        },
+      },
       'paper.bot': {
         kind: 'paper.bot',
         data: {

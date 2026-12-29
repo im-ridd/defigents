@@ -1,7 +1,9 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
-import { withTenant } from '../src/context.ts';
-import { depositSwaps } from '../src/schema/index.ts';
+import { withTenant, withUser } from '../src/context.ts';
+import { chooseSwapFee, depositSwapsDue, swapKeepBps } from '../src/deposit-swaps.ts';
+import { depositSwapProgress, depositSwaps, swapFeeChoices } from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, type Workspace } from './helpers.ts';
 
 let app: DatabaseHandle;
@@ -66,5 +68,61 @@ describe('swaps opened with a deposit address (ADR 0056)', () => {
         /check constraint/,
       );
     }
+  });
+});
+
+describe('where a swap stands', () => {
+  const open = (ws: Workspace, nextLookAt: Date): Promise<string> =>
+    withTenant(app.db, ws, async (tx) => {
+      const [swap] = await tx.insert(depositSwaps).values(swapOf(ws)).returning({ id: depositSwaps.id });
+      if (!swap) throw new Error('not saved');
+      await tx.insert(depositSwapProgress).values({ swapId: swap.id, tenantId: ws.tenantId, nextLookAt });
+      return swap.id;
+    });
+
+  it('belongs to the workspace of its swap, and is found when it is time to look', async () => {
+    const due = await open(alice, new Date('2026-12-01T12:00:00Z'));
+    const later = await open(alice, new Date(Date.now() + 3_600_000));
+    const found = await depositSwapsDue(app.db, 100);
+    expect(found).toContainEqual({ tenantId: alice.tenantId, swapId: due });
+    expect(found.map((f) => f.swapId)).not.toContain(later);
+    expect(await withTenant(app.db, bob, (tx) => tx.select().from(depositSwapProgress))).toEqual([]);
+    // Bob cannot follow a swap of Alice's as his own.
+    await expectDbRefusal(
+      withTenant(app.db, bob, (tx) => tx.insert(depositSwapProgress).values({ swapId: due, tenantId: bob.tenantId })),
+      /duplicate key|foreign key/,
+    );
+  });
+
+  it('moves on, and can be neither removed nor given to another swap', async () => {
+    const swapId = await open(alice, new Date('2026-12-01T12:00:00Z'));
+    await withTenant(app.db, alice, (tx) =>
+      tx
+        .update(depositSwapProgress)
+        .set({ stage: 'delivered', nextLookAt: null })
+        .where(eq(depositSwapProgress.swapId, swapId)),
+    );
+    expect((await depositSwapsDue(app.db, 100)).map((f) => f.swapId)).not.toContain(swapId);
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.update(depositSwapProgress).set({ stage: 'lost' })),
+      /check constraint/,
+    );
+    for (const refused of [
+      withTenant(app.db, alice, (tx) => tx.update(depositSwapProgress).set({ swapId: alice.tenantId })),
+      withTenant(app.db, alice, (tx) => tx.delete(depositSwapProgress)),
+    ]) {
+      await expectDbRefusal(refused, /permission denied/);
+    }
+  });
+});
+
+describe('what we keep of a swap', () => {
+  it('is 1% until the operator chooses, and nobody else can', async () => {
+    const before = await swapKeepBps(app.db);
+    expect(before).toBe(100);
+    const choose = (ws: Workspace, bps: number) => withUser(app.db, ws.userId, (tx) => chooseSwapFee(tx, bps));
+    expect(await choose(bob, 5)).toBe(false);
+    await expectDbRefusal(app.db.insert(swapFeeChoices).values({ keepBps: 5 }), /permission denied/);
+    expect(await swapKeepBps(app.db)).toBe(before);
   });
 });

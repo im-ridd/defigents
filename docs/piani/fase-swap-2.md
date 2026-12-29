@@ -1,6 +1,6 @@
 # Swap S-2, la pagina — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-28. S-2a in produzione dallo stesso giorno, alle 12:36 UTC. S-2b sviluppata il 29
+- **Stato:** confermato dall'utente il 2026-12-28. S-2a in produzione dallo stesso giorno, alle 12:36 UTC. S-2b e S-2c sviluppate il 29
   dicembre, non ancora in produzione.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [piano S-1](fase-swap.md).
 - **Obiettivo:** una pagina Swap dove l'operatore sceglie le coin, vede quanto arriva e ottiene un indirizzo di deposito. Commissione zero.
@@ -53,20 +53,39 @@ solo a decidere quali servizi collegare, e dopo 55 giri su 168 la risposta è gi
   intera del servizio, con la firma di NEAR Intents, e ogni apertura va nell'audit log.
 - **Commissione zero, bloccata due volte:** il worker apre sempre con zero e il database rifiuta una riga con una commissione.
 - **Chi prepara i preventivi non può aprire:** sono due oggetti separati, quindi la raccolta del Lab non può creare un indirizzo per errore.
-- **Manca lo stato:** la pagina non segue ancora il deposito. Per questo le prove con fondi veri aspettano S-2c.
+- **Le prove con fondi veri** aspettano S-2c, che segue il deposito.
 
-### S-2c — Stato, rimborsi e prove
-- Stato in una riga che cambia (in attesa, arrivato, in cambio, consegnato, rimborsato), elenco degli scambi, avvisi su Telegram.
-- Per ogni scambio, promesso e arrivato.
-- Prove vere dell'utente con importi piccoli, compreso un rimborso.
-- Relay cambia numero allo scambio se rifà il prezzo: lo stato si cerca per indirizzo di deposito, non per numero.
+### S-2c — Stato, rimborsi, avvisi e percentuale (sviluppata il 2026-12-29)
+- **Stato in una riga che cambia:** in attesa, deposito visto, in cambio, consegnato, in rimborso, rimborsato, fermo, niente arrivato. Sotto,
+  il motivo se qualcosa non va e i link alle transazioni. Se serve scrivere al servizio compare anche il riferimento dello scambio.
+- **Promesso e arrivato** restano salvati per ogni scambio.
+- **Chi guarda:** il worker chiede lo stato al servizio, ogni 15–20 secondi mentre c'è qualcosa da aspettare, poi più di rado. Gira in un
+  ciclo suo, quindi una coda lunga di altri lavori non ritarda la notizia di un deposito.
+- **Si cerca per indirizzo di deposito**, non per numero: Relay cambia numero allo scambio se rifà il prezzo.
+- **Dopo l'orario limite** si continua a guardare per quattro giorni, perché un deposito tardivo può ancora arrivare. L'indirizzo però non si
+  mostra più, e sparisce anche appena si vede il deposito: vale per uno solo.
+- **Lento o muto:** la pagina lo dice se uno scambio dura molto più del previsto, o se il servizio non risponde da 15 minuti.
+- **Telegram:** categoria nuova *Swaps*, che si spegne da sola. Messaggi per deposito visto, consegnato, arrivato meno del dovuto, rimborso in
+  viaggio, rimborsato, fermo, in ritardo. Dentro ci sono importi e nomi, mai indirizzi.
+- **La percentuale che ci teniamo la sceglie l'operatore** (chiesto dall'utente il 2026-12-29): *All routes* → *Change %*, da 0 a 2, con la
+  passkey. Parte dall'1%. Per ora cambia solo il confronto *With our …%*: gli scambi si aprono sempre senza commissione.
+- **Tabelle** (migrazioni 0167 e 0168): `deposit_swap_progress`, del tenant, con lo stato; `swap_fee_choices`, globale, con ogni percentuale
+  scelta. `deposit_swaps` resta com'era: l'indirizzo salvato non si può cambiare.
+
+**Due cose lette nella documentazione dei servizi:**
+- **Relay rifà il prezzo quando arriva il deposito.** L'*At least* con Relay è una stima e non una promessa, e la pagina lo scrive. Con NEAR
+  Intents invece vale: se non ci arriva, rimborsa.
+- **NEAR Intents** può tenere fermo fino a tre giorni un deposito più piccolo del dovuto, prima di rimandarlo.
+
+**Controllato senza fondi:** la lettura dello stato di Relay su 350 scambi veri pubblicati (riusciti, rimborsati e falliti), e i due servizi veri
+su indirizzi mai pagati. **Da controllare con fondi veri:** un giro completo su ogni servizio e un rimborso ([prove](../prove-da-fare.md)).
 
 ### S-2d — Chainflip
 Conto broker con circa 10 FLIP, che deve aprire l'utente. Con l'1% per noi è la strada migliore in circa metà dei casi (sotto).
 
 ## Quanto chiediamo e quanto costa
 Deciso dall'utente il 2026-12-28: **l'1% resta sempre a noi**, e l'app usa la strada che costa meno. Si accende solo dopo il parere legale;
-fino ad allora l'operatore vede l'effetto con *With our 1%*.
+fino ad allora l'operatore vede l'effetto con *With our 1%*. Dal 29 dicembre la percentuale si cambia dalla pagina.
 
 Stima dai 55 giri raccolti fino al 28 dicembre (1.623 casi). Costo medio per l'utente, con l'1% per noi compreso:
 
@@ -79,7 +98,7 @@ Stima dai 55 giri raccolti fino al 28 dicembre (1.623 casi). Costo medio per l'u
 - La media di un servizio conta solo le coppie che ha: Relay e Chainflip non hanno LTC, che ha solo NEAR Intents. Per questo la media di
   Relay può essere più bassa di quella della strada migliore.
 - **Chi vince:** Chainflip nel 48% dei casi, Relay nel 42%, NEAR Intents nel 10%.
-- **NEAR Intents diventa caro**, perché tiene metà di quello che chiediamo: per averne l'1% bisogna chiedere il 2%.
+- **NEAR Intents diventa caro**, perché tiene sempre metà di quello che chiediamo: per averne l'1% bisogna chiedere il 2%.
 - **Con l'1% costiamo sempre più di FixedFloat**, circa il doppio, in tutti i 1.623 casi. La soglia di S-1 chiedeva di costare meno in
   almeno l'80% dei casi; con lo 0,40% chiesto al servizio era l'83%. Da riguardare con l'utente prima di accendere la commissione.
 - È un calcolo sui preventivi raccolti con lo 0,40%, non una misura con l'1% dentro.

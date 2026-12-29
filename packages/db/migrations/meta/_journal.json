@@ -1170,6 +1170,20 @@
       "when": 1798498783419,
       "tag": "0166_deposit_swaps_security",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1798501878988,
+      "tag": "0167_deposit_swap_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1798501886199,
+      "tag": "0168_deposit_swap_progress_security",
+      "breakpoints": true
     }
   ]
 }

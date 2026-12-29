@@ -1,6 +1,11 @@
 'use client';
 
-import type { DepositSwapCoinView, DepositSwapQuoteBody, DepositSwapQuoteResponse } from '@defigents/api-contract';
+import type {
+  DepositSwapCoinView,
+  DepositSwapQuoteBody,
+  DepositSwapQuoteResponse,
+  DepositSwapView,
+} from '@defigents/api-contract';
 import { useCallback, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { BOX, TokenButton, TokenList, valueOf, type TokenRow } from '@/components/agents/swap-parts.tsx';
 import { Sheet } from '@/components/sheet.tsx';
@@ -16,13 +21,16 @@ import { cacheKey, useApiData, useApiDataList } from '@/lib/use-api-data.ts';
 import { useDebounced } from '@/lib/use-debounced.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { AddressField, useAddressCheck } from './address-field.tsx';
-import { OpenedSwaps, OpenSwapSheet } from './open-swap.tsx';
+import { OpenSwapSheet } from './open-swap.tsx';
+import { DepositSheet, OpenedSwaps } from './opened-swaps.tsx';
 import { AllRoutes, QuoteDetails } from './quote-parts.tsx';
 
 /** How long the amount must stay unchanged before it is quoted. */
 const PAUSE_MS = 600;
 /** The quotes hold for a minute. */
 const POLL_MS = 60_000;
+/** While a swap is open, its line follows what the worker reads. */
+const FOLLOW_MS = 10_000;
 
 const rowOf = (coin: DepositSwapCoinView): TokenRow => ({
   asset: coin.asset,
@@ -222,7 +230,7 @@ function SwapForm({
   buy: DepositSwapCoinView;
   draft: SwapDraft;
   onDraft: (change: (now: SwapDraft) => SwapDraft) => void;
-  onOpened: () => void;
+  onOpened: (swap: DepositSwapView) => void;
 }>): JSX.Element {
   const money = useMoney();
   const [picking, setPicking] = useState<Side | null>(null);
@@ -316,8 +324,17 @@ function SwapForm({
           </Button>
         </form>
       </Card>
-      {amount !== null && quoted.error === undefined ? (
-        <AllRoutes quote={quote} buy={buy} sentUsd={sentUsd} withFee={withFee} onFee={setWithFee} money={money} />
+      {quoted.error === undefined ? (
+        <AllRoutes
+          quote={quote}
+          asking={amount !== null}
+          buy={buy}
+          sentUsd={sentUsd}
+          withFee={withFee}
+          onFee={setWithFee}
+          onFeeChosen={quoted.askAgain}
+          money={money}
+        />
       ) : null}
       {confirming && amount !== null ? (
         <OpenSwapSheet
@@ -327,7 +344,10 @@ function SwapForm({
           buy={buy}
           recipient={draft.recipient.trim()}
           refundTo={draft.refundTo.trim()}
-          onOpened={onOpened}
+          onOpened={(swap) => {
+            setConfirming(false);
+            onOpened(swap);
+          }}
           onFailed={quoted.askAgain}
           onClose={() => {
             setConfirming(false);
@@ -358,16 +378,36 @@ function SwapBody({ coins }: Readonly<{ coins: readonly DepositSwapCoinView[] }>
   const tenantId = tenant?.id ?? '';
   const load = useCallback(() => api.depositSwaps(tenantId), [tenantId]);
   const opened = useApiData(load, cacheKey('deposit-swaps', tenantId));
-  const reloadOpened = (): void => {
-    void opened.reload();
+  const { reload } = opened;
+  const swaps = opened.data?.swaps ?? [];
+  const [shown, setShown] = useState<DepositSwapView | null>(null);
+  usePoll(reload, FOLLOW_MS, shown !== null || swaps.some(({ status }) => !status.over));
+  const show = (swap: DepositSwapView): void => {
+    setShown(swap);
+    void reload();
   };
-  const sell = coins.find((c) => c.asset === draft.sell);
-  const buy = coins.find((c) => c.asset === draft.buy);
+  const coinOf = (asset: string): DepositSwapCoinView | undefined => coins.find((c) => c.asset === asset);
+  const sell = coinOf(draft.sell);
+  const buy = coinOf(draft.buy);
+  // As it was just opened, until the list has it with its news.
+  const current = shown && (swaps.find(({ id }) => id === shown.id) ?? shown);
+  const sent = coinOf(current?.sell ?? '');
+  const bought = coinOf(current?.buy ?? '');
   if (!sell || !buy) return null;
   return (
     <div className="space-y-4">
-      <SwapForm coins={coins} sell={sell} buy={buy} draft={draft} onDraft={setDraft} onOpened={reloadOpened} />
-      <OpenedSwaps swaps={opened.data?.swaps ?? []} coins={coins} />
+      <SwapForm coins={coins} sell={sell} buy={buy} draft={draft} onDraft={setDraft} onOpened={show} />
+      <OpenedSwaps swaps={swaps} coins={coins} onShow={show} />
+      {current && sent && bought ? (
+        <DepositSheet
+          swap={current}
+          sell={sent}
+          buy={bought}
+          onClose={() => {
+            setShown(null);
+          }}
+        />
+      ) : null}
       {opened.error === undefined ? null : <Alert tone="error">{errorMessage(opened.error)}</Alert>}
     </div>
   );

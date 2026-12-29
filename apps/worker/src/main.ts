@@ -55,6 +55,8 @@ import {
 import { refreshCampaigns, refreshProtocols, refreshYields } from './jobs/yields.ts';
 import { recordSwapQuoteRound, type SwapQuoteStore } from './jobs/swap-quotes.ts';
 import { PostgresCandleStore } from './candle-store.ts';
+import { PostgresDepositSwapStore } from './deposit-swap-store.ts';
+import { startDepositSwaps } from './deposit-swaps.ts';
 import { PostgresBacktestStore } from './backtest-store.ts';
 import { runStrategyBacktest } from './jobs/backtest.ts';
 import { CoinBasketRunner } from './jobs/coin-baskets.ts';
@@ -547,6 +549,11 @@ async function main(): Promise<void> {
         },
       })
     : undefined;
+  const stopDepositSwaps = startDepositSwaps(database.db, {
+    store: new PostgresDepositSwapStore(database.db),
+    followers: services.depositSwapFollowers,
+    clock: systemClock,
+  });
   watchJobRuns(worker, QUEUE_NAME, database.db);
   watchJobRuns(history, HISTORY_QUEUE, database.db);
   history.on('failed', (job, error) => {
@@ -569,6 +576,7 @@ async function main(): Promise<void> {
     log.info('arresto del worker', { signal });
     stopStatus();
     stopTelegram?.();
+    stopDepositSwaps();
     await worker.close();
     await lookups.close();
     await agents.close();

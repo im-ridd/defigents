@@ -41,6 +41,16 @@ export const OFFERED_SWAP_COINS: readonly DepositSwapCoin[] = Object.values(DEPO
   ({ asset }) => asset !== DEPOSIT_SWAP_COINS.xmr.asset,
 );
 
+/** The services as people know them. */
+const SERVICE_NAMES: Readonly<Record<string, string>> = {
+  'near-intents': 'NEAR Intents',
+  relay: 'Relay',
+  chainflip: 'Chainflip',
+  fixedfloat: 'FixedFloat',
+  exolix: 'Exolix',
+};
+export const swapServiceName = (id: string): string => SERVICE_NAMES[id] ?? id;
+
 const BY_ASSET: ReadonlyMap<AssetId, DepositSwapCoin> = new Map(
   Object.values(DEPOSIT_SWAP_COINS).map((known) => [known.asset, known]),
 );

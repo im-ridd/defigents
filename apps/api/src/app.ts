@@ -616,6 +616,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     logos: (ids) => portfolioRepository.assetMeta(ids),
     repository: new DepositSwapRepository(deps.db),
     operatorWorkspaces,
+    audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
     policy: config.session,
     ...clock,
   });

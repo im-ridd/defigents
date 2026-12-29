@@ -1,4 +1,4 @@
-# Prove da fare (aggiornato il 2026-12-28)
+# Prove da fare (aggiornato il 2026-12-29)
 
 Le prove che può fare solo l'utente, dall'app e con importi piccoli. Le voci già riuscite non ci sono: sono state controllate negli
 ordini e nelle operazioni di produzione il 2026-12-27. Fatta una prova, si spunta con la data. Se qualcosa viene rifiutato ci si ferma e
@@ -42,11 +42,19 @@ il tetto di 20 è tolto con la 9-6c, e dopo il suo deploy vale quello di 500.
 - [ ] Uno **stop loss** su uno swap, fino all'esecuzione.
 
 ## 3b. Pagina Swap e Airdrops dentro Earn (online dal 2026-12-28)
-Niente fondi: la pagina online mostra solo i preventivi. Quando arriva l'indirizzo di deposito, **non mandare niente** finché la pagina non
-segue anche lo stato dello scambio (S-2c).
+Per queste tre non servono fondi.
 - [ ] **Swap:** scrivi un importo e due coin. Dopo pochi secondi compare quanto arriva, e *All routes* mostra ogni strada.
 - [ ] **Indirizzi:** incolla un indirizzo di una rete sbagliata. La pagina deve dirlo.
 - [ ] **Earn → Airdrops:** ci sono tutte le schede di prima, e dal telefono si trovano facilmente.
+
+## 3c. Il primo swap vero (dopo che S-2b e S-2c sono online)
+Importi piccoli, circa 20–30 $, e un wallet tuo come indirizzo di rimborso. Uno alla volta: si parte dal secondo solo se il primo è arrivato.
+- [ ] **Da una rete veloce**, per esempio USDC su Arbitrum → SOL. La riga deve passare da *Waiting for your deposit* a *Delivered*, con gli
+      avvisi su Telegram, e l'importo arrivato deve essere vicino a quello promesso.
+- [ ] **Con l'altro servizio:** la pagina sceglie da sola il migliore, quindi serve un'altra coppia. LTC passa solo da NEAR Intents.
+- [ ] **Un rimborso:** su uno scambio di NEAR Intents manda meno del dovuto. Le coin devono tornare all'indirizzo di rimborso: può volerci
+      fino a tre giorni, e la rete si tiene il suo costo.
+- [ ] **La percentuale:** *All routes* → *Change %*. Il confronto deve cambiare; gli scambi restano senza commissione.
 
 ## 4. Bot
 - [ ] **Primo bot live** su Hyperliquid, dal 2026-12-30 e solo se l'utente lo decide: [come farlo](piani/fase-agents-4.md), "Le prove".

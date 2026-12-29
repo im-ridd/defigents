@@ -26,7 +26,7 @@ export const RELAY_API = 'https://api.relay.link';
 /** Its refusals carry a code in the body. */
 export const RELAY_ANSWERED_STATUSES = [400] as const;
 
-interface RelayName {
+export interface RelayName {
   /** Relay numbers every chain, the ones that are not EVM too. */
   readonly chain: number;
   readonly currency: string;
@@ -34,7 +34,7 @@ interface RelayName {
 
 const { btc, eth, sol, usdtTron, usdcArbitrum, ethArbitrum, usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
 /** Its name for each coin, tried on 2026-12-26. No Litecoin, no Monero. */
-const NAMES: ReadonlyMap<AssetId, RelayName> = new Map([
+export const RELAY_NAMES: ReadonlyMap<AssetId, RelayName> = new Map([
   [btc.asset, { chain: 8_253_038, currency: 'bc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmql8k8' }],
   [eth.asset, { chain: 1, currency: '0x0000000000000000000000000000000000000000' }],
   [sol.asset, { chain: 792_703_809, currency: '11111111111111111111111111111111' }],
@@ -68,9 +68,9 @@ const Opened = z.object({
 const SLIPPAGE_BPS = 100;
 
 /** EVM addresses come back in either case. */
-const sameText = (a: string, b: string): boolean =>
+export const sameText = (a: string, b: string): boolean =>
   a === b || (a.startsWith('0x') && a.toLowerCase() === b.toLowerCase());
-const isCoin = (coin: z.infer<typeof Coin>, name: RelayName): boolean =>
+export const isRelayCoin = (coin: z.infer<typeof Coin>, name: RelayName): boolean =>
   coin.chainId === name.chain && sameText(coin.address, name.currency);
 
 const REASONS: ReadonlyMap<string, DepositSwapRefusal> = new Map([
@@ -124,7 +124,7 @@ class RelayApi {
   /** The service's answer to a request, not read yet; a no is a `DepositSwapRefusedError`. */
   async ask(request: DepositSwapRequest, opening: object = {}): Promise<unknown> {
     checkRequest(request);
-    const names = pairNames(NAMES, request);
+    const names = pairNames(RELAY_NAMES, request);
     const body = await this.#http.json({
       url: `${RELAY_API}/quote/v3`,
       method: 'POST',
@@ -168,7 +168,7 @@ class RelayApi {
   }
 }
 
-const serves = (sell: AssetId, buy: AssetId): boolean => sell !== buy && NAMES.has(sell) && NAMES.has(buy);
+const serves = (sell: AssetId, buy: AssetId): boolean => sell !== buy && RELAY_NAMES.has(sell) && RELAY_NAMES.has(buy);
 
 /** Quotes of Relay, without `useDepositAddress`: it prices the swap and makes no deposit address. */
 export class RelayQuotes implements DepositSwapQuoter {
@@ -212,7 +212,7 @@ export class RelaySwaps implements DepositSwapOpener {
 
   async open(request: DepositSwapRequest): Promise<OpenedDepositSwap> {
     const api = this.#api;
-    const names = pairNames(NAMES, request);
+    const names = pairNames(RELAY_NAMES, request);
     const now = api.clock.now();
     const { depositBefore, deadline } = openingWindow(request.sell, now);
     const body = await api.ask(request, {
@@ -228,8 +228,8 @@ export class RelaySwaps implements DepositSwapOpener {
     }
     const { currencyIn, currencyOut, recipient } = details;
     const sameSwap =
-      isCoin(currencyIn.currency, names.sell) &&
-      isCoin(currencyOut.currency, names.buy) &&
+      isRelayCoin(currencyIn.currency, names.sell) &&
+      isRelayCoin(currencyOut.currency, names.buy) &&
       sameText(recipient, request.recipient);
     if (!sameSwap) throw new ProviderError(api.service, 'invalid-response', 'opened another swap');
     return {

@@ -1,4 +1,4 @@
-import type { Alert } from '@defigents/core';
+import { DEPOSIT_SWAP_TROUBLES, type Alert } from '@defigents/core';
 import type { DueAlert } from '@defigents/db';
 import { z } from 'zod';
 
@@ -234,6 +234,18 @@ const AlertSchema = z.discriminatedUnion('kind', [
       strategy: Text,
       market: Text,
       reason: z.string().max(500).nullable(),
+    }),
+  }),
+  z.object({
+    kind: z.literal('swap.progress'),
+    data: z.object({
+      news: z.enum(['received', 'incomplete', 'refunding', 'delivered', 'refunded', 'failed', 'late']),
+      service: Text,
+      sent: Text,
+      promised: Text,
+      arrived: Text.nullable(),
+      refunded: Text.nullable(),
+      trouble: z.enum(DEPOSIT_SWAP_TROUBLES).nullable(),
     }),
   }),
   z.object({

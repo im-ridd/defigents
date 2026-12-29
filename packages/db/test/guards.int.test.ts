@@ -41,6 +41,7 @@ const GLOBAL_TABLES = new Set([
   'funding_trial_events',
   'funding_limit_probes',
   'swap_quote_samples',
+  'swap_fee_choices',
   'eye_test_decks',
   'eye_test_questions',
 ]);
@@ -122,6 +123,8 @@ const DEFINER_OWNERS: Record<string, string> = {
   alerts_due: 'defigents_notifier',
   bootstrap_token_check: 'defigents_auth',
   bootstrap_token_consume: 'defigents_auth',
+  choose_swap_fee: 'defigents_operator',
+  deposit_swaps_due: 'defigents_scheduler',
   device_link_check: 'defigents_auth',
   device_link_consume: 'defigents_auth',
   engine_claim: 'defigents_scheduler',

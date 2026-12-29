@@ -1,3 +1,4 @@
+import { depositSwapLines, type DepositSwapAlert } from './deposit-swap-alert.ts';
 import { fundsLines, type WalletFundsAlert } from './funds-alert.ts';
 import { escapeHtml } from './html.ts';
 import { paperLines, type PaperAlert } from './paper-alerts.ts';
@@ -10,10 +11,10 @@ import { isVenueAccountAlert, venueAccountLines, type VenueAccountAlert } from '
  */
 
 /**
- * Groups the user can switch off: `paper` for what moves no funds (simulated bots, the Lab's trials);
+ * Groups the user can switch off: `swap` for the swaps with a deposit address; `paper` for what moves no funds (simulated bots, the Lab's trials);
  * `operator` reaches only the platform's own account.
  */
-export const ALERT_CATEGORIES = ['agents', 'paper', 'operator'] as const;
+export const ALERT_CATEGORIES = ['agents', 'swap', 'paper', 'operator'] as const;
 export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
 
 export type TransferOutcome = 'confirmed' | 'failed' | 'dropped';
@@ -266,6 +267,7 @@ export type Alert =
   | KeyRenewalAlert
   | BotAlert
   | TradingSwapAlert
+  | DepositSwapAlert
   | PaperAlert
   | SignerLockedAlert
   | JobFailingAlert
@@ -290,6 +292,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'agents.trading.key',
   'agents.bot',
   'agents.trading.swap',
+  'swap.progress',
   'paper.bot',
   'paper.trial',
   'operator.signer.locked',
@@ -495,6 +498,8 @@ function lines(alert: Alert): readonly string[] {
       return botLines(alert.data);
     case 'agents.trading.swap':
       return swapLines(alert.data);
+    case 'swap.progress':
+      return depositSwapLines(alert.data);
     case 'paper.bot':
     case 'paper.trial':
       return paperLines(alert);
@@ -516,6 +521,7 @@ function lines(alert: Alert): readonly string[] {
 /** Where an alert leads in the app, relative to its origin. */
 function path(alert: Alert): string {
   if (alert.kind.startsWith('paper.')) return '/agents?tab=lab';
+  if (alert.kind.startsWith('swap.')) return '/swap';
   return alert.kind.startsWith('agents.') ? '/agents' : '/admin';
 }
 

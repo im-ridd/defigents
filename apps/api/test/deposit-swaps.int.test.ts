@@ -4,6 +4,7 @@ import {
   depositSwapQuoteResponse,
   depositSwapsResponse,
   depositSwapView,
+  swapFeeResponse,
   type CreateInviteResponse,
 } from '@defigents/api-contract';
 import { DEPOSIT_SWAP_COINS } from '@defigents/core';
@@ -95,6 +96,7 @@ describe('the Swap page (ADR 0056)', () => {
           cost: '0.42',
           kept: '0',
           opens: true,
+          pricedOnArrival: false,
         },
       ],
       missing: [{ provider: 'relay', reason: 'too-small' }],
@@ -105,6 +107,28 @@ describe('the Swap page (ADR 0056)', () => {
     // The same on every route: the worker asks more where the service keeps a part.
     expect(withFee.routes[0]?.kept).toBe('1');
     expect(asker.asked.map((a) => a.keepBps)).toEqual([0, 100]);
+  });
+
+  it('lets the operator alone choose what we keep, with a passkey', async () => {
+    const FEE = '/api/deposit-swaps/fee';
+    const fee = async () => swapFeeResponse.parse((await alice.client.get(FEE)).body);
+    expect(await fee()).toEqual({ keepBps: 100, maxBps: 200 });
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.put(FEE, { keepBps: 60 }))).toBe('REAUTH_REQUIRED');
+    for (const keepBps of [-1, 201, 0.5]) expect((await alice.client.put(FEE, { keepBps })).status).toBe(400);
+
+    expect((await alice.client.put(FEE, { keepBps: 60 })).body).toEqual({ keepBps: 60, maxBps: 200 });
+    asker.asked.length = 0;
+    const quoted = depositSwapQuoteResponse.parse((await alice.client.post(QUOTE, { ...BODY, withFee: true })).body);
+    expect(quoted.routes[0]?.kept).toBe('0.6');
+    expect(asker.asked.map((a) => a.keepBps)).toEqual([60]);
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
+    const audit = await withTenant(t.database.db, ctx, (tx) =>
+      tx.select().from(schema.auditLog).where(eq(schema.auditLog.action, 'deposit_swap.fee_chosen')),
+    );
+    expect(audit).toMatchObject([{ data: { keepBps: 60 } }]);
+    await alice.client.put(FEE, { keepBps: 100 });
+    expect(await fee()).toMatchObject({ keepBps: 100 });
   });
 
   it('still quotes without market prices, and says when nobody answers', async () => {
@@ -135,6 +159,8 @@ describe('the Swap page (ADR 0056)', () => {
     expect(errorCode(await bob.get(COINS))).toBe('NOT_FOUND');
     expect(errorCode(await bob.post(QUOTE, BODY))).toBe('NOT_FOUND');
     expect(errorCode(await bob.post(ADDRESS, address))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.get('/api/deposit-swaps/fee'))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.put('/api/deposit-swaps/fee', { keepBps: 0 }))).toBe('NOT_FOUND');
   });
 });
 
@@ -188,6 +214,25 @@ describe('opening a swap', () => {
     expect(audit).toMatchObject([
       { action: 'deposit_swap.opened', data: { depositAddress: DEPOSIT, recipient: SOLANA } },
     ]);
+  });
+
+  it('waits for the deposit, then shows where it stands and no longer the address', async () => {
+    asker.opened = opened({ reference: 'ref-moving' });
+    const swap = depositSwapView.parse((await alice.client.post(swaps(), body)).body);
+    expect(swap.status).toMatchObject({ stage: 'waiting', over: false, late: false, silent: false, readAt: null });
+    const seenAt = new Date(Date.now() - 3 * 3_600_000);
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
+    await withTenant(t.database.db, ctx, (tx) =>
+      tx
+        .update(schema.depositSwapProgress)
+        .set({ stage: 'swapping', received: body.amount, seenAt, readAt: seenAt })
+        .where(eq(schema.depositSwapProgress.swapId, swap.id)),
+    );
+    const moving = (await listed()).find((s) => s.id === swap.id);
+    expect(moving).toMatchObject({
+      depositAddress: null,
+      status: { stage: 'swapping', late: true, silent: true, received: body.amount, delivered: null },
+    });
   });
 
   it('hides an address whose time is over', async () => {

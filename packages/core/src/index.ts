@@ -672,16 +672,18 @@ export {
   DEPOSIT_SWAP_COINS,
   depositSwapCoin,
   OFFERED_SWAP_COINS,
+  swapServiceName,
   type DepositSwapCoin,
 } from './deposit-swaps/coins.ts';
 export { swapCostPercent, type PricedAmount } from './deposit-swaps/cost.ts';
 export {
   compareSwapWays,
+  DEFAULT_SWAP_KEEP_BPS,
   feeToAskBps,
   keptFeeBps,
+  MAX_SWAP_KEEP_BPS,
   SWAP_COMPARISON_DAYS,
   SWAP_FEE_BPS,
-  SWAP_KEEP_BPS,
   type SwapQuoteHistory,
   type SwapWay,
   type SwapWayKind,
@@ -703,6 +705,26 @@ export {
   type DepositSwapOpener,
   type OpenedDepositSwap,
 } from './deposit-swaps/opening.ts';
+export {
+  advance as advanceDepositSwap,
+  DEPOSIT_SWAP_STAGES,
+  DEPOSIT_SWAP_TROUBLES,
+  hasDeposit,
+  isLate as isLateDepositSwap,
+  isOver as isDepositSwapOver,
+  lookAgainIn,
+  newsOf as depositSwapNews,
+  pricedOnArrival,
+  WAITING as WAITING_DEPOSIT_SWAP,
+  type DepositSwapFollower,
+  type DepositSwapNews,
+  type DepositSwapProgress,
+  type DepositSwapStage,
+  type DepositSwapTrouble,
+  type FollowedDepositSwap,
+  type FollowedTimes,
+} from './deposit-swaps/progress.ts';
+export { type DepositSwapAlert } from './alerts/deposit-swap-alert.ts';
 export {
   mandateMinimum,
   rankSwapQuotes,
