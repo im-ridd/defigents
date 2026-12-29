@@ -1,6 +1,7 @@
-import type { EarnResponse, EarnSource, PositionView } from '@defigents/api-contract';
+import type { EarnResponse, EarnSource, PositionsResponse, PositionView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { PositionCard } from '@/components/position-card.tsx';
+import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
 import { Card, SectionTitle, ShowMore, Stat, Toggle } from '@/components/ui.tsx';
 import {
   byEcosystem,
@@ -19,6 +20,7 @@ import {
 import { formatAmount, formatPercent, formatUsd } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { incomeKey, incomeLabel } from '@/lib/income.ts';
+import type { ApiData } from '@/lib/use-api-data.ts';
 
 const amounts = (source: EarnSource): string =>
   source.amounts.map((a) => `${formatAmount(a.amount)} ${a.symbol ?? ''}`.trim()).join(' · ');
@@ -202,17 +204,17 @@ export function Positions({
 }: Readonly<{
   filter: PositionFilter;
   onFilter: (filter: PositionFilter) => void;
-  /** Both undefined while they load. */
-  earn: EarnResponse | undefined;
-  positions: readonly PositionView[] | undefined;
+  earn: ApiData<EarnResponse | undefined>;
+  positions: ApiData<PositionsResponse | undefined>;
 }>): JSX.Element {
   const money = useMoney();
+  const own = positions.data?.positions;
   const tabs = MECHANISM_TABS.filter((t) => filter === 'all' || t.mechanism === filter);
-  const sources = earn?.sources ?? [];
+  const sources = earn.data?.sources ?? [];
   const income = filter === 'all' ? sources : sourcesOf(filter, sources);
-  const working = tabs.reduce((sum, t) => sum + workingCount(t.mechanism, positions ?? []), 0);
-  const earned = earnedUsd(earn, filter);
-  const loaded = earn !== undefined && positions !== undefined;
+  const working = tabs.reduce((sum, t) => sum + workingCount(t.mechanism, own ?? []), 0);
+  const earned = earnedUsd(earn.data, filter);
+  const loaded = earn.data !== undefined && own !== undefined;
   return (
     <div className="space-y-8">
       <div className="space-y-3">
@@ -225,19 +227,24 @@ export function Positions({
         />
         {filter === 'all' ? null : <p className="text-sm text-zinc-400">{tabs[0]?.blurb}</p>}
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          <Stat label="Earned" value={earned === undefined ? '…' : money.format(earned)} hint="In the period" />
+          <Stat
+            label="Earned"
+            value={earned === undefined ? noFigure(earn) : money.format(earned)}
+            hint="In the period"
+          />
           <Stat
             label="At work"
-            value={positions === undefined ? '…' : working}
+            value={own === undefined ? noFigure(positions) : working}
             hint={filter === 'all' ? 'Positions and delegations' : 'In your wallets'}
           />
         </div>
+        <RefreshError requests={[earn, positions]} />
       </div>
       {loaded && working === 0 && income.length === 0 ? (
         <p className="text-sm text-zinc-500">Nothing here for these wallets yet.</p>
       ) : null}
       {tabs.map((tab) => (
-        <Working key={tab.mechanism} tab={tab} positions={positions ?? []} sources={sources} />
+        <Working key={tab.mechanism} tab={tab} positions={own ?? []} sources={sources} />
       ))}
       {income.length > 0 ? (
         <section>

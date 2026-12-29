@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { useCallback, useState, type JSX } from 'react';
 import { AirdropTile, type TileActions } from '@/components/airdrops/airdrop-tile.tsx';
 import { AlertsCard, RewardsCard } from '@/components/airdrops/alerts.tsx';
-import { Alert, SectionTitle, ShowMore } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { SectionTitle, ShowMore } from '@/components/ui.tsx';
 import { sectionsOf, STATUS_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { waitingCount } from '@/lib/radar.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -173,16 +173,20 @@ function CuratorLinks(): JSX.Element {
 export function AirdropsSection(): JSX.Element {
   const { me, tenant } = useSession();
   const load = useCallback(() => (tenant ? api.airdrops(tenant.id) : Promise.resolve(undefined)), [tenant]);
-  const { data, error, reload } = useApiData(load, cacheKey('airdrops', tenant?.id));
+  const airdrops = useApiData(load, cacheKey('airdrops', tenant?.id));
+  const { data, error, reload } = airdrops;
   const [now] = useState(() => new Date());
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) {
+    if (error !== undefined) return <RefreshError requests={[airdrops]} />;
+    return <p className="text-sm text-zinc-500">Loading…</p>;
+  }
   const sections = sectionsOf(data.projects);
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
   const actions = tenant && canEdit ? { tenantId: tenant.id, onSaved: reload } : undefined;
   return (
     <div className="space-y-6">
       {me.operator ? <CuratorLinks /> : null}
+      <RefreshError requests={[airdrops]} />
       <HowItWorks />
       {tenant ? <MyAlerts tenantId={tenant.id} canDismiss={canEdit} /> : null}
       <Mine projects={sections.mine} now={now} actions={actions} />

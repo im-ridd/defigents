@@ -29,6 +29,14 @@ export async function reloadAllData(): Promise<void> {
   await Promise.all([...reloaders].map((reload) => reload()));
 }
 
+/** The mounted `useApiData` whose last request failed. */
+const failed = new Set<() => Promise<void>>();
+
+/** Asks again for what the page could not read: an outage takes several requests down together. */
+export async function retryFailed(): Promise<void> {
+  await Promise.all([...failed].map((reload) => reload()));
+}
+
 /** Cache key of a request: its name and parameters (undefined ones included as empty). */
 export function cacheKey(...parts: readonly (string | number | boolean | undefined)[]): string {
   return parts.map((p) => (p === undefined ? '' : String(p))).join('|');
@@ -173,6 +181,15 @@ export function useApiData<T>(fetcher: () => Promise<T>, key?: string): ApiData<
       reloaders.delete(reload);
     };
   }, [reload]);
+
+  const broken = state.error !== undefined;
+  useEffect(() => {
+    if (!broken) return undefined;
+    failed.add(reload);
+    return () => {
+      failed.delete(reload);
+    };
+  }, [broken, reload]);
 
   return { data: state.data, error: state.error, reload };
 }

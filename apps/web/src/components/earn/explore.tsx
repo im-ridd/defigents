@@ -12,12 +12,12 @@ import type {
 import { useCallback, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { PoolCard, poolKey, tokensLabel, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
-import { Alert, Card, cn, SectionTitle, Toggle } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Card, cn, SectionTitle, Toggle } from '@/components/ui.tsx';
 import { CampaignCard } from '@/components/earn/campaign-card.tsx';
 import { api } from '@/lib/api.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { MECHANISM_TABS } from '@/lib/earn-view.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
 const KINDS: readonly { value: ExploreKind; label: string }[] = [
@@ -363,8 +363,10 @@ export function Explore({
           setFilters({ ...filters, ...next });
         }}
       />
-      {explore.error === undefined ? null : <Alert tone="error">{errorMessage(explore.error)}</Alert>}
-      {explore.data ? null : <p className="text-sm text-zinc-500">Loading…</p>}
+      <RefreshError requests={[explore]} />
+      {explore.data === undefined && explore.error === undefined ? (
+        <p className="text-sm text-zinc-500">Loading…</p>
+      ) : null}
       {explore.data?.pools.length === 0 ? (
         <p className="text-sm text-zinc-500">No pool of this kind with these filters.</p>
       ) : null}

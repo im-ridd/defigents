@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { AlertsBanner } from '@/components/airdrops/alerts.tsx';
 import { PortfolioView } from '@/components/portfolio-view.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
 import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { familyLabel, formatDateTime } from '@/lib/format.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
@@ -87,7 +87,6 @@ function Home(): JSX.Element {
   const loadWallets = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
   const wallets = useApiData(loadWallets, cacheKey('wallets', tenantId));
 
-  if (wallets.error !== undefined) return <Alert tone="error">{errorMessage(wallets.error)}</Alert>;
   if (!tenantId) return <p className="text-sm text-zinc-500">Loading…</p>;
   // The portfolio is asked for right away, next to the wallets: waiting for them made it later.
   const list = wallets.data?.wallets;
@@ -110,7 +109,7 @@ function Home(): JSX.Element {
         tenantId={tenantId}
         walletId={selected}
         totalLabel={wallet ? `${wallet.label} · value` : 'Value'}
-        aside={wallet ? <WalletCard wallet={wallet} /> : null}
+        aside={wallet ? <WalletCard wallet={wallet} /> : <RefreshError requests={[wallets]} className="px-4 sm:px-6" />}
       />
     );
   }

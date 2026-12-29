@@ -4,18 +4,18 @@ import type { CoinHolding, HistoryRange, HistoryResponse, PnlCoin, PortfolioResp
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { matchesCoin } from '@/lib/coin-search.ts';
-import { Alert, Badge, Card, cn, Toggle } from '@/components/ui.tsx';
+import { Badge, Card, cn, Toggle } from '@/components/ui.tsx';
+import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDateTime, formatPercent } from '@/lib/format.ts';
 import { reasonText } from '@/lib/rebuilt.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
 import { inCurrency, percentOf } from '@/lib/pnl.ts';
 import { useChoicePreference, useFlagPreference, usePageState } from '@/lib/preferences.ts';
 import { usePnl } from '@/lib/use-pnl.ts';
-import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
 import { coinHref, walletHref } from '@/lib/wallet-scope.ts';
 import { ActivityList } from './activity-list.tsx';
 import { TokenLogo } from './token-logo.tsx';
@@ -57,18 +57,28 @@ function rebuiltLines(rebuilt: HistoryResponse['rebuilt'] | undefined, money: Mo
  * while another period loads), and how it was built behind a small button: the notes on networks
  * still being read or approximate, marked with an amber dot.
  */
+/** When the balances were read; nothing while they load, nor for holdings entered by hand, never read. */
+function updatedText(data: PortfolioResponse | undefined): string | null {
+  if (data === undefined) return null;
+  if (data.asOf !== null) return `Updated ${formatDateTime(data.asOf)}`;
+  return data.coins.length > 0 ? null : 'Not read yet';
+}
+
 function ChartFooter({
-  asOf,
-  rebuilt,
+  portfolio,
+  history,
   money,
-}: Readonly<{ asOf: string | null | undefined; rebuilt: HistoryResponse['rebuilt'] | undefined; money: Money }>) {
+}: Readonly<{ portfolio: ApiData<PortfolioResponse>; history: ApiData<HistoryResponse>; money: Money }>) {
+  const { data } = portfolio;
+  const rebuilt = history.data?.rebuilt;
   const [open, setOpen] = useState(false);
   const lines = rebuiltLines(rebuilt, money);
+  const updated = updatedText(data);
   const caveat = (rebuilt?.approximate.length ?? 0) > 0 || (rebuilt?.loading.length ?? 0) > 0;
   return (
     <div className="mt-3 text-xs text-zinc-500">
       <div className="flex min-h-5 flex-wrap items-center justify-center gap-x-3 gap-y-1">
-        <span>{asOf ? `Updated ${formatDateTime(asOf)}` : 'Not read yet'}</span>
+        {updated === null ? null : <span>{updated}</span>}
         {lines.length > 0 ? (
           <button
             type="button"
@@ -83,6 +93,12 @@ function ChartFooter({
           </button>
         ) : null}
       </div>
+      {data?.late.map((chain) => (
+        <p key={chain.chainId} className="mt-1 text-center text-amber-300">
+          {chain.name} not read since {formatDateTime(chain.since)}: its last known amounts are shown.
+        </p>
+      ))}
+      <RefreshError requests={history.data ? [portfolio, history] : [portfolio]} className="mt-1 text-center" />
       {open && lines.length > 0 ? (
         <div className="mt-2 space-y-1">
           {lines.map((line) => (
@@ -98,7 +114,7 @@ function ChartFooter({
  * The total in dollars, euros or bitcoin: a click moves to the next, for every value of the page
  * (remembered on this device).
  */
-function TotalValue({ value, money }: Readonly<{ value: string | undefined; money: Money }>): JSX.Element {
+function TotalValue({ value, money }: Readonly<{ value: string; money: Money }>): JSX.Element {
   return (
     <button
       type="button"
@@ -106,7 +122,7 @@ function TotalValue({ value, money }: Readonly<{ value: string | undefined; mone
       title={`Show in ${CURRENCY_NAMES[money.next]}`}
       className="mt-1 block rounded-lg text-left text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums transition hover:text-emerald-200 sm:text-5xl"
     >
-      {value ?? '…'}
+      {value}
     </button>
   );
 }
@@ -137,35 +153,56 @@ function AnalyticsButton({ href }: Readonly<{ href: string }>): JSX.Element {
   );
 }
 
+/** The chart, or why there is none: the total above it does not depend on it. */
+function HistoryChart({
+  history,
+  points,
+  range,
+  money,
+  onActive,
+}: Readonly<{
+  history: ApiData<HistoryResponse>;
+  points: ChartPoint[];
+  range: HistoryRange;
+  money: Money;
+  onActive: (point: ChartPoint | null) => void;
+}>): JSX.Element {
+  if (history.data === undefined && history.error !== undefined) {
+    return <RefreshError requests={[history]} className="px-4 py-12 text-center" />;
+  }
+  return (
+    <ValueChart points={points} busy={history.data?.range !== range} onActive={onActive} format={money.formatAmount} />
+  );
+}
+
 /** Total, change and the value chart: the first thing on the page. Hovering shows that point. */
 function SummaryCard({
   label,
-  data,
+  portfolio,
   money,
   history,
   range,
   onRange,
-  busy,
-  rebuilt,
   analyticsHref,
 }: Readonly<{
   label: string;
   analyticsHref: string;
-  data: PortfolioResponse | undefined;
+  portfolio: ApiData<PortfolioResponse>;
   money: Money;
-  history: HistoryResponse['points'];
-  rebuilt: HistoryResponse['rebuilt'] | undefined;
+  history: ApiData<HistoryResponse>;
   range: HistoryRange;
   onRange: (r: HistoryRange) => void;
-  busy: boolean;
 }>): JSX.Element {
   const [hovered, setHovered] = useState<ChartPoint | null>(null);
   // Each point in the currency shown, at the rate of its moment.
-  const points: ChartPoint[] = history.map((p) => ({ ts: p.ts, value: String(money.convert(p.totalUsd, p.rates)) }));
+  const points: ChartPoint[] = (history.data?.points ?? NO_POINTS).map((p) => ({
+    ts: p.ts,
+    value: String(money.convert(p.totalUsd, p.rates)),
+  }));
   // Found again by time: the points are rebuilt at every render (and on a change of currency).
   const at = hovered === null ? -1 : points.findIndex((p) => p.ts === hovered.ts);
   const active = points[at];
-  const now = data === undefined ? undefined : money.format(data.totalUsd);
+  const now = portfolio.data === undefined ? noFigure(portfolio) : money.format(portfolio.data.totalUsd);
   const value = active ? money.formatAmount(Number(active.value)) : now;
   const upTo = active ? points.slice(0, at + 1) : points;
   // The moment under the pointer; the last update is under the chart.
@@ -187,12 +224,12 @@ function SummaryCard({
         {when ? <span className="text-xs text-zinc-500">{when}</span> : null}
       </div>
       <div className="-mx-4 mt-4 sm:-mx-6">
-        <ValueChart points={points} busy={busy} onActive={setHovered} format={money.formatAmount} />
+        <HistoryChart history={history} points={points} range={range} money={money} onActive={setHovered} />
       </div>
       <div className="mt-3 flex justify-center">
         <RangePicker value={range} onChange={onRange} />
       </div>
-      <ChartFooter asOf={data?.asOf} rebuilt={rebuilt} money={money} />
+      <ChartFooter portfolio={portfolio} history={history} money={money} />
     </Card>
   );
 }
@@ -299,7 +336,8 @@ const RECENT_ACTIVITY = 6;
 
 function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string | undefined }>) {
   const load = useCallback(() => api.activity(tenantId, { walletId, limit: RECENT_ACTIVITY }), [tenantId, walletId]);
-  const { data, error } = useApiData(load, cacheKey('activity-recent', tenantId, walletId));
+  const recent = useApiData(load, cacheKey('activity-recent', tenantId, walletId));
+  const { data, error } = recent;
   const href =
     walletId === undefined ? '/activity' : `/activity?${new URLSearchParams({ wallet: walletId }).toString()}`;
   return (
@@ -311,7 +349,7 @@ function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string;
         </Link>
       }
     >
-      {error !== undefined ? <p className="text-sm text-zinc-500">{errorMessage(error)}</p> : null}
+      <RefreshError requests={[recent]} className={data ? 'mb-3' : ''} />
       {data ? <ActivityList items={data.items} showWallet={walletId === undefined} /> : null}
       {data?.syncing ? <p className="mt-3 text-xs text-zinc-500">Older transactions are still being read.</p> : null}
       {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
@@ -602,32 +640,76 @@ function coinsToList(
   return { shown, listed, small: coins.length - visible.length };
 }
 
+/**
+ * The portfolio with spam and tokens without a price, asked for only when they are shown: whether it
+ * arrives or not, the total and the coins of the page stay.
+ */
+function useHiddenTokens(
+  tenantId: string,
+  walletId: string | undefined,
+  shown: boolean,
+): ApiData<PortfolioResponse | undefined> {
+  const load = useCallback(
+    () => (shown ? api.portfolio(tenantId, { walletId, includeHidden: 'true' }) : Promise.resolve(undefined)),
+    [tenantId, walletId, shown],
+  );
+  return useApiData(load, shown ? cacheKey('portfolio', tenantId, walletId, true) : undefined);
+}
+
+/** The first coins and the button for the rest, or that the search found none. */
+function CoinResults({
+  search,
+  shown,
+  all,
+  onAll,
+  children,
+}: Readonly<{ search: string; shown: number; all: boolean; onAll: (all: boolean) => void; children: ReactNode }>) {
+  const searched = search.trim();
+  if (searched !== '') {
+    return <>{shown === 0 ? <p className="text-sm text-zinc-500">No coin matches “{searched}”.</p> : children}</>;
+  }
+  return (
+    <>
+      {children}
+      {shown > TOP_ASSETS ? (
+        <button
+          type="button"
+          onClick={() => {
+            onAll(!all);
+          }}
+          className="mt-3 block text-sm font-medium text-emerald-400 hover:text-emerald-300"
+        >
+          {all ? 'Show top assets only' : `Show all ${String(shown)} assets`}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 function AssetsCard({
   tenantId,
-  data,
+  portfolio,
   money,
   walletId,
-  includeHidden,
-  onToggle,
   chartReady,
 }: Readonly<{
   tenantId: string;
-  data: PortfolioResponse | undefined;
+  portfolio: ApiData<PortfolioResponse>;
   money: Money;
   walletId: string | undefined;
-  includeHidden: boolean;
-  onToggle: (on: boolean) => void;
   chartReady: boolean;
 }>) {
+  const [includeHidden, setIncludeHidden] = usePageState('assets-hidden', false);
+  const withHidden = useHiddenTokens(tenantId, walletId, includeHidden);
+  const data = (includeHidden ? withHidden.data : undefined) ?? portfolio.data;
   const [hideSmall, setHideSmall] = useFlagPreference('hide-small-balances', true);
   const [all, setAll] = usePageState('assets-all', false);
   const [figure, setFigure] = useChoicePreference<ListFigure>('coin-list-figure', ['24h', 'pnl'], '24h');
   const [search, setSearch] = useState('');
-  const searching = search.trim() !== '';
   // The profit and loss is read only when shown (it goes through the whole history), and after the
   // total and the chart: together they would wait for it in the database.
-  const pnl = usePnl(figure === 'pnl' && data && chartReady ? tenantId : undefined, walletId).data;
-  const pnlByCoin = new Map((pnl?.coins ?? []).map((c) => [c.key, c]));
+  const pnl = usePnl(figure === 'pnl' && data && chartReady ? tenantId : undefined, walletId);
+  const pnlByCoin = new Map((pnl.data?.coins ?? []).map((c) => [c.key, c]));
   const chainNames = new Map((data?.byChain ?? []).map((c) => [c.chainId, c.name]));
   const { shown, listed, small } = coinsToList(data?.coins ?? [], { hideSmall, search, all });
   return (
@@ -651,11 +733,14 @@ function AssetsCard({
         onHideSmall={setHideSmall}
         small={small}
       />
+      <RefreshError
+        // With coins on screen, the total's own line already says it could not be refreshed.
+        requests={[...(data ? [] : [portfolio]), withHidden, ...(figure === 'pnl' ? [pnl] : [])]}
+        className={data ? 'mb-3' : ''}
+      />
       {data ? (
         <>
-          {searching && shown.length === 0 ? (
-            <p className="text-sm text-zinc-500">No coin matches “{search.trim()}”.</p>
-          ) : (
+          <CoinResults search={search} shown={shown.length} all={all} onAll={setAll}>
             <CoinList
               coins={listed}
               chains={chainNames}
@@ -664,23 +749,11 @@ function AssetsCard({
               figure={figure}
               pnl={pnlByCoin}
             />
-          )}
-          {!searching && shown.length > TOP_ASSETS ? (
-            <button
-              type="button"
-              onClick={() => {
-                setAll(!all);
-              }}
-              className="mt-3 block text-sm font-medium text-emerald-400 hover:text-emerald-300"
-            >
-              {all ? 'Show top assets only' : `Show all ${String(shown.length)} assets`}
-            </button>
-          ) : null}
-          <HiddenTokensToggle hidden={data.hidden} includeHidden={includeHidden} onToggle={onToggle} />
+          </CoinResults>
+          <HiddenTokensToggle hidden={data.hidden} includeHidden={includeHidden} onToggle={setIncludeHidden} />
         </>
-      ) : (
-        <p className="text-sm text-zinc-500">Loading…</p>
-      )}
+      ) : null}
+      {data === undefined && portfolio.error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
     </Card>
   );
 }
@@ -700,18 +773,15 @@ export type PortfolioViewProps = Readonly<{
  */
 export function PortfolioView({ tenantId, walletId, totalLabel, aside }: PortfolioViewProps): JSX.Element {
   const [range, setRange] = useRangePreference('portfolio');
-  const [includeHidden, setIncludeHidden] = usePageState('assets-hidden', false);
   const loadPortfolio = useCallback(
-    () => api.portfolio(tenantId, { walletId, includeHidden: includeHidden ? 'true' : 'false' }),
-    [tenantId, walletId, includeHidden],
+    () => api.portfolio(tenantId, { walletId, includeHidden: 'false' }),
+    [tenantId, walletId],
   );
   const loadHistory = useCallback(() => api.history(tenantId, { walletId, range }), [tenantId, walletId, range]);
-  const portfolio = useApiData(loadPortfolio, cacheKey('portfolio', tenantId, walletId, includeHidden));
+  const portfolio = useApiData(loadPortfolio, cacheKey('portfolio', tenantId, walletId, false));
   const history = useApiData(loadHistory, cacheKey('history', tenantId, walletId, range));
   const money = useMoney(portfolio.data);
 
-  const failure = portfolio.error ?? history.error;
-  if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
   const data = portfolio.data;
   const side = aside ?? (data && walletId === undefined ? <WalletsCard portfolio={data} money={money} /> : null);
 
@@ -725,24 +795,20 @@ export function PortfolioView({ tenantId, walletId, totalLabel, aside }: Portfol
             <SummaryCard
               label={totalLabel}
               analyticsHref={walletHref(walletId, '/analytics')}
-              data={data}
+              portfolio={portfolio}
               money={money}
-              history={history.data?.points ?? NO_POINTS}
-              rebuilt={history.data?.rebuilt}
+              history={history}
               range={range}
               onRange={setRange}
-              busy={history.data?.range !== range}
             />
           </div>
           <div className="order-2 min-w-0 lg:order-none">
             <AssetsCard
               tenantId={tenantId}
-              data={data}
+              portfolio={portfolio}
               money={money}
               walletId={walletId}
-              includeHidden={includeHidden}
-              onToggle={setIncludeHidden}
-              chartReady={history.data !== undefined}
+              chartReady={history.data !== undefined || history.error !== undefined}
             />
           </div>
           <div className="order-4 min-w-0 lg:order-none">
