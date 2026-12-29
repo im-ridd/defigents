@@ -171,28 +171,18 @@
         "agent_operations_created_by_users_id_fk": {
           "name": "agent_operations_created_by_users_id_fk",
           "tableFrom": "agent_operations",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "agent_operations_wallet_fk": {
           "name": "agent_operations_wallet_fk",
           "tableFrom": "agent_operations",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -257,26 +247,18 @@
         "agents_activations_tenant_id_tenants_id_fk": {
           "name": "agents_activations_tenant_id_tenants_id_fk",
           "tableFrom": "agents_activations",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "agents_activations_activated_by_users_id_fk": {
           "name": "agents_activations_activated_by_users_id_fk",
           "tableFrom": "agents_activations",
-          "columnsFrom": [
-            "activated_by"
-          ],
+          "columnsFrom": ["activated_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -316,13 +298,9 @@
         "airdrop_alert_dismissals_tenant_id_tenants_id_fk": {
           "name": "airdrop_alert_dismissals_tenant_id_tenants_id_fk",
           "tableFrom": "airdrop_alert_dismissals",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -330,10 +308,7 @@
       "compositePrimaryKeys": {
         "airdrop_alert_dismissals_tenant_id_key_pk": {
           "name": "airdrop_alert_dismissals_tenant_id_key_pk",
-          "columns": [
-            "tenant_id",
-            "key"
-          ]
+          "columns": ["tenant_id", "key"]
         }
       },
       "uniqueConstraints": {},
@@ -403,13 +378,9 @@
         "airdrop_candidates_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_candidates_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_candidates",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -530,13 +501,9 @@
         "airdrop_facts_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_facts_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_facts",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -599,13 +566,9 @@
         "airdrop_logos_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_logos_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_logos",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -666,26 +629,18 @@
         "airdrop_points_tenant_id_tenants_id_fk": {
           "name": "airdrop_points_tenant_id_tenants_id_fk",
           "tableFrom": "airdrop_points",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "airdrop_points_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_points_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_points",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -693,11 +648,7 @@
       "compositePrimaryKeys": {
         "airdrop_points_tenant_id_project_id_day_pk": {
           "name": "airdrop_points_tenant_id_project_id_day_pk",
-          "columns": [
-            "tenant_id",
-            "project_id",
-            "day"
-          ]
+          "columns": ["tenant_id", "project_id", "day"]
         }
       },
       "uniqueConstraints": {},
@@ -826,10 +777,7 @@
       "compositePrimaryKeys": {
         "airdrop_posts_source_post_id_pk": {
           "name": "airdrop_posts_source_post_id_pk",
-          "columns": [
-            "source",
-            "post_id"
-          ]
+          "columns": ["source", "post_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1288,41 +1236,27 @@
         "airdrop_proposals_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_proposals_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_proposals",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "airdrop_proposals_candidate_id_airdrop_candidates_id_fk": {
           "name": "airdrop_proposals_candidate_id_airdrop_candidates_id_fk",
           "tableFrom": "airdrop_proposals",
-          "columnsFrom": [
-            "candidate_id"
-          ],
+          "columnsFrom": ["candidate_id"],
           "tableTo": "airdrop_candidates",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "airdrop_proposals_source_post_id_airdrop_posts_source_post_id_fk": {
           "name": "airdrop_proposals_source_post_id_airdrop_posts_source_post_id_fk",
           "tableFrom": "airdrop_proposals",
-          "columnsFrom": [
-            "source",
-            "post_id"
-          ],
+          "columnsFrom": ["source", "post_id"],
           "tableTo": "airdrop_posts",
-          "columnsTo": [
-            "source",
-            "post_id"
-          ],
+          "columnsTo": ["source", "post_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1382,26 +1316,18 @@
         "airdrop_task_log_tenant_id_tenants_id_fk": {
           "name": "airdrop_task_log_tenant_id_tenants_id_fk",
           "tableFrom": "airdrop_task_log",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "airdrop_task_log_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_task_log_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_task_log",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1409,12 +1335,7 @@
       "compositePrimaryKeys": {
         "airdrop_task_log_tenant_id_project_id_task_id_day_pk": {
           "name": "airdrop_task_log_tenant_id_project_id_task_id_day_pk",
-          "columns": [
-            "tenant_id",
-            "project_id",
-            "task_id",
-            "day"
-          ]
+          "columns": ["tenant_id", "project_id", "task_id", "day"]
         }
       },
       "uniqueConstraints": {},
@@ -1510,13 +1431,9 @@
         "airdrop_tasks_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_tasks_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_tasks",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1622,26 +1539,18 @@
         "airdrop_tracking_tenant_id_tenants_id_fk": {
           "name": "airdrop_tracking_tenant_id_tenants_id_fk",
           "tableFrom": "airdrop_tracking",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "airdrop_tracking_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_tracking_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_tracking",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1649,10 +1558,7 @@
       "compositePrimaryKeys": {
         "airdrop_tracking_tenant_id_project_id_pk": {
           "name": "airdrop_tracking_tenant_id_project_id_pk",
-          "columns": [
-            "tenant_id",
-            "project_id"
-          ]
+          "columns": ["tenant_id", "project_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1755,13 +1661,9 @@
         "airdrop_updates_project_id_airdrop_projects_id_fk": {
           "name": "airdrop_updates_project_id_airdrop_projects_id_fk",
           "tableFrom": "airdrop_updates",
-          "columnsFrom": [
-            "project_id"
-          ],
+          "columnsFrom": ["project_id"],
           "tableTo": "airdrop_projects",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1912,13 +1814,9 @@
         "alerts_user_id_users_id_fk": {
           "name": "alerts_user_id_users_id_fk",
           "tableFrom": "alerts",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1985,15 +1883,9 @@
         "arch_accounts_wallet_fk": {
           "name": "arch_accounts_wallet_fk",
           "tableFrom": "arch_accounts",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2001,10 +1893,7 @@
       "compositePrimaryKeys": {
         "arch_accounts_pkey": {
           "name": "arch_accounts_pkey",
-          "columns": [
-            "tenant_id",
-            "managed_wallet_id"
-          ]
+          "columns": ["tenant_id", "managed_wallet_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2106,13 +1995,9 @@
         "assets_chain_id_chains_id_fk": {
           "name": "assets_chain_id_chains_id_fk",
           "tableFrom": "assets",
-          "columnsFrom": [
-            "chain_id"
-          ],
+          "columnsFrom": ["chain_id"],
           "tableTo": "chains",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2208,13 +2093,9 @@
         "audit_log_tenant_id_tenants_id_fk": {
           "name": "audit_log_tenant_id_tenants_id_fk",
           "tableFrom": "audit_log",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2223,10 +2104,7 @@
       "uniqueConstraints": {
         "audit_log_tenant_seq_unique": {
           "name": "audit_log_tenant_seq_unique",
-          "columns": [
-            "tenant_id",
-            "seq"
-          ],
+          "columns": ["tenant_id", "seq"],
           "nullsNotDistinct": false
         }
       },
@@ -2321,13 +2199,9 @@
         "auth_events_user_id_users_id_fk": {
           "name": "auth_events_user_id_users_id_fk",
           "tableFrom": "auth_events",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2420,26 +2294,18 @@
         "balance_snapshot_runs_tenant_id_tenants_id_fk": {
           "name": "balance_snapshot_runs_tenant_id_tenants_id_fk",
           "tableFrom": "balance_snapshot_runs",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "balance_snapshot_runs_wallet_id_wallets_id_fk": {
           "name": "balance_snapshot_runs_wallet_id_wallets_id_fk",
           "tableFrom": "balance_snapshot_runs",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2448,10 +2314,7 @@
       "uniqueConstraints": {
         "balance_snapshot_runs_wallet_ts_unique": {
           "name": "balance_snapshot_runs_wallet_ts_unique",
-          "columns": [
-            "wallet_id",
-            "ts"
-          ],
+          "columns": ["wallet_id", "ts"],
           "nullsNotDistinct": false
         }
       },
@@ -2533,26 +2396,18 @@
         "balance_snapshots_tenant_id_tenants_id_fk": {
           "name": "balance_snapshots_tenant_id_tenants_id_fk",
           "tableFrom": "balance_snapshots",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "balance_snapshots_wallet_id_wallets_id_fk": {
           "name": "balance_snapshots_wallet_id_wallets_id_fk",
           "tableFrom": "balance_snapshots",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2560,12 +2415,7 @@
       "compositePrimaryKeys": {
         "balance_snapshots_tenant_id_wallet_id_asset_id_ts_pk": {
           "name": "balance_snapshots_tenant_id_wallet_id_asset_id_ts_pk",
-          "columns": [
-            "tenant_id",
-            "wallet_id",
-            "asset_id",
-            "ts"
-          ]
+          "columns": ["tenant_id", "wallet_id", "asset_id", "ts"]
         }
       },
       "uniqueConstraints": {},
@@ -2655,13 +2505,9 @@
         "bootstrap_tokens_created_by_users_id_fk": {
           "name": "bootstrap_tokens_created_by_users_id_fk",
           "tableFrom": "bootstrap_tokens",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2670,9 +2516,7 @@
       "uniqueConstraints": {
         "bootstrap_tokens_id_unique": {
           "name": "bootstrap_tokens_id_unique",
-          "columns": [
-            "id"
-          ],
+          "columns": ["id"],
           "nullsNotDistinct": false
         }
       },
@@ -2742,15 +2586,9 @@
         "bot_equity_bot_fk": {
           "name": "bot_equity_bot_fk",
           "tableFrom": "bot_equity",
-          "columnsFrom": [
-            "tenant_id",
-            "bot_id"
-          ],
+          "columnsFrom": ["tenant_id", "bot_id"],
           "tableTo": "bots",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2758,10 +2596,7 @@
       "compositePrimaryKeys": {
         "bot_equity_pkey": {
           "name": "bot_equity_pkey",
-          "columns": [
-            "bot_id",
-            "at"
-          ]
+          "columns": ["bot_id", "at"]
         }
       },
       "uniqueConstraints": {},
@@ -2852,15 +2687,9 @@
         "bot_events_bot_fk": {
           "name": "bot_events_bot_fk",
           "tableFrom": "bot_events",
-          "columnsFrom": [
-            "tenant_id",
-            "bot_id"
-          ],
+          "columnsFrom": ["tenant_id", "bot_id"],
           "tableTo": "bots",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2927,15 +2756,9 @@
         "bot_state_bot_fk": {
           "name": "bot_state_bot_fk",
           "tableFrom": "bot_state",
-          "columnsFrom": [
-            "tenant_id",
-            "bot_id"
-          ],
+          "columnsFrom": ["tenant_id", "bot_id"],
           "tableTo": "bots",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3075,15 +2898,9 @@
         "bot_trades_bot_fk": {
           "name": "bot_trades_bot_fk",
           "tableFrom": "bot_trades",
-          "columnsFrom": [
-            "tenant_id",
-            "bot_id"
-          ],
+          "columnsFrom": ["tenant_id", "bot_id"],
           "tableTo": "bots",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3252,28 +3069,18 @@
         "bots_created_by_users_id_fk": {
           "name": "bots_created_by_users_id_fk",
           "tableFrom": "bots",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "bots_wallet_fk": {
           "name": "bots_wallet_fk",
           "tableFrom": "bots",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3282,10 +3089,7 @@
       "uniqueConstraints": {
         "bots_tenant_id_key": {
           "name": "bots_tenant_id_key",
-          "columns": [
-            "tenant_id",
-            "id"
-          ],
+          "columns": ["tenant_id", "id"],
           "nullsNotDistinct": false
         }
       },
@@ -3397,13 +3201,9 @@
         "candidate_positions_address_trader_candidates_address_fk": {
           "name": "candidate_positions_address_trader_candidates_address_fk",
           "tableFrom": "candidate_positions",
-          "columnsFrom": [
-            "address"
-          ],
+          "columnsFrom": ["address"],
           "tableTo": "trader_candidates",
-          "columnsTo": [
-            "address"
-          ],
+          "columnsTo": ["address"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3411,10 +3211,7 @@
       "compositePrimaryKeys": {
         "candidate_positions_address_asset_pk": {
           "name": "candidate_positions_address_asset_pk",
-          "columns": [
-            "address",
-            "asset"
-          ]
+          "columns": ["address", "asset"]
         }
       },
       "uniqueConstraints": {},
@@ -3565,26 +3362,18 @@
         "claimable_rewards_tenant_id_tenants_id_fk": {
           "name": "claimable_rewards_tenant_id_tenants_id_fk",
           "tableFrom": "claimable_rewards",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "claimable_rewards_wallet_id_wallets_id_fk": {
           "name": "claimable_rewards_wallet_id_wallets_id_fk",
           "tableFrom": "claimable_rewards",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3592,12 +3381,7 @@
       "compositePrimaryKeys": {
         "claimable_rewards_wallet_id_source_chain_id_asset_id_pk": {
           "name": "claimable_rewards_wallet_id_source_chain_id_asset_id_pk",
-          "columns": [
-            "wallet_id",
-            "source",
-            "chain_id",
-            "asset_id"
-          ]
+          "columns": ["wallet_id", "source", "chain_id", "asset_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3740,15 +3524,9 @@
         "deposit_swap_progress_swap_fk": {
           "name": "deposit_swap_progress_swap_fk",
           "tableFrom": "deposit_swap_progress",
-          "columnsFrom": [
-            "tenant_id",
-            "swap_id"
-          ],
+          "columnsFrom": ["tenant_id", "swap_id"],
           "tableTo": "deposit_swaps",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3907,26 +3685,18 @@
         "deposit_swaps_tenant_id_tenants_id_fk": {
           "name": "deposit_swaps_tenant_id_tenants_id_fk",
           "tableFrom": "deposit_swaps",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "deposit_swaps_created_by_users_id_fk": {
           "name": "deposit_swaps_created_by_users_id_fk",
           "tableFrom": "deposit_swaps",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -3935,10 +3705,7 @@
       "uniqueConstraints": {
         "deposit_swaps_tenant_id_id": {
           "name": "deposit_swaps_tenant_id_id",
-          "columns": [
-            "tenant_id",
-            "id"
-          ],
+          "columns": ["tenant_id", "id"],
           "nullsNotDistinct": false
         }
       },
@@ -4023,13 +3790,9 @@
         "device_links_user_id_users_id_fk": {
           "name": "device_links_user_id_users_id_fk",
           "tableFrom": "device_links",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4038,9 +3801,7 @@
       "uniqueConstraints": {
         "device_links_token_hash_unique": {
           "name": "device_links_token_hash_unique",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "nullsNotDistinct": false
         }
       },
@@ -4194,26 +3955,18 @@
         "exchange_accounts_tenant_id_tenants_id_fk": {
           "name": "exchange_accounts_tenant_id_tenants_id_fk",
           "tableFrom": "exchange_accounts",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "exchange_accounts_wallet_id_wallets_id_fk": {
           "name": "exchange_accounts_wallet_id_wallets_id_fk",
           "tableFrom": "exchange_accounts",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -4347,26 +4100,18 @@
         "eye_test_entries_user_id_users_id_fk": {
           "name": "eye_test_entries_user_id_users_id_fk",
           "tableFrom": "eye_test_entries",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "eye_test_entries_deck_id_eye_test_decks_id_fk": {
           "name": "eye_test_entries_deck_id_eye_test_decks_id_fk",
           "tableFrom": "eye_test_entries",
-          "columnsFrom": [
-            "deck_id"
-          ],
+          "columnsFrom": ["deck_id"],
           "tableTo": "eye_test_decks",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -4374,11 +4119,7 @@
       "compositePrimaryKeys": {
         "eye_test_entries_pkey": {
           "name": "eye_test_entries_pkey",
-          "columns": [
-            "user_id",
-            "deck_id",
-            "position"
-          ]
+          "columns": ["user_id", "deck_id", "position"]
         }
       },
       "uniqueConstraints": {},
@@ -4451,13 +4192,9 @@
         "eye_test_questions_deck_id_eye_test_decks_id_fk": {
           "name": "eye_test_questions_deck_id_eye_test_decks_id_fk",
           "tableFrom": "eye_test_questions",
-          "columnsFrom": [
-            "deck_id"
-          ],
+          "columnsFrom": ["deck_id"],
           "tableTo": "eye_test_decks",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -4465,10 +4202,7 @@
       "compositePrimaryKeys": {
         "eye_test_questions_pkey": {
           "name": "eye_test_questions_pkey",
-          "columns": [
-            "deck_id",
-            "number"
-          ]
+          "columns": ["deck_id", "number"]
         }
       },
       "uniqueConstraints": {},
@@ -4524,13 +4258,9 @@
         "followed_wallets_tenant_id_tenants_id_fk": {
           "name": "followed_wallets_tenant_id_tenants_id_fk",
           "tableFrom": "followed_wallets",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4539,10 +4269,7 @@
       "uniqueConstraints": {
         "followed_wallets_tenant_address": {
           "name": "followed_wallets_tenant_address",
-          "columns": [
-            "tenant_id",
-            "address"
-          ],
+          "columns": ["tenant_id", "address"],
           "nullsNotDistinct": false
         }
       },
@@ -4650,13 +4377,9 @@
         "funding_trial_equity_trial_id_funding_trials_id_fk": {
           "name": "funding_trial_equity_trial_id_funding_trials_id_fk",
           "tableFrom": "funding_trial_equity",
-          "columnsFrom": [
-            "trial_id"
-          ],
+          "columnsFrom": ["trial_id"],
           "tableTo": "funding_trials",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4664,10 +4387,7 @@
       "compositePrimaryKeys": {
         "funding_trial_equity_trial_id_at_pk": {
           "name": "funding_trial_equity_trial_id_at_pk",
-          "columns": [
-            "trial_id",
-            "at"
-          ]
+          "columns": ["trial_id", "at"]
         }
       },
       "uniqueConstraints": {},
@@ -4745,13 +4465,9 @@
         "funding_trial_events_trial_id_funding_trials_id_fk": {
           "name": "funding_trial_events_trial_id_funding_trials_id_fk",
           "tableFrom": "funding_trial_events",
-          "columnsFrom": [
-            "trial_id"
-          ],
+          "columnsFrom": ["trial_id"],
           "tableTo": "funding_trials",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4919,39 +4635,27 @@
         "history_sync_tenant_id_tenants_id_fk": {
           "name": "history_sync_tenant_id_tenants_id_fk",
           "tableFrom": "history_sync",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "history_sync_wallet_id_wallets_id_fk": {
           "name": "history_sync_wallet_id_wallets_id_fk",
           "tableFrom": "history_sync",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "history_sync_chain_id_chains_id_fk": {
           "name": "history_sync_chain_id_chains_id_fk",
           "tableFrom": "history_sync",
-          "columnsFrom": [
-            "chain_id"
-          ],
+          "columnsFrom": ["chain_id"],
           "tableTo": "chains",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -4959,10 +4663,7 @@
       "compositePrimaryKeys": {
         "history_sync_wallet_id_chain_id_pk": {
           "name": "history_sync_wallet_id_chain_id_pk",
-          "columns": [
-            "wallet_id",
-            "chain_id"
-          ]
+          "columns": ["wallet_id", "chain_id"]
         }
       },
       "uniqueConstraints": {},
@@ -5283,28 +4984,18 @@
         "liquidation_guards_updated_by_users_id_fk": {
           "name": "liquidation_guards_updated_by_users_id_fk",
           "tableFrom": "liquidation_guards",
-          "columnsFrom": [
-            "updated_by"
-          ],
+          "columnsFrom": ["updated_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "liquidation_guards_wallet_fk": {
           "name": "liquidation_guards_wallet_fk",
           "tableFrom": "liquidation_guards",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -5376,15 +5067,9 @@
         "managed_keys_wallet_fk": {
           "name": "managed_keys_wallet_fk",
           "tableFrom": "managed_keys",
-          "columnsFrom": [
-            "tenant_id",
-            "wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -5392,10 +5077,7 @@
       "compositePrimaryKeys": {
         "managed_keys_pkey": {
           "name": "managed_keys_pkey",
-          "columns": [
-            "tenant_id",
-            "wallet_id"
-          ]
+          "columns": ["tenant_id", "wallet_id"]
         }
       },
       "uniqueConstraints": {},
@@ -5561,26 +5243,18 @@
         "managed_wallets_tenant_id_tenants_id_fk": {
           "name": "managed_wallets_tenant_id_tenants_id_fk",
           "tableFrom": "managed_wallets",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "managed_wallets_created_by_users_id_fk": {
           "name": "managed_wallets_created_by_users_id_fk",
           "tableFrom": "managed_wallets",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -5589,10 +5263,7 @@
       "uniqueConstraints": {
         "managed_wallets_tenant_id_key": {
           "name": "managed_wallets_tenant_id_key",
-          "columns": [
-            "tenant_id",
-            "id"
-          ],
+          "columns": ["tenant_id", "id"],
           "nullsNotDistinct": false
         }
       },
@@ -5696,12 +5367,7 @@
       "compositePrimaryKeys": {
         "market_candles_market_interval_source_start_at_pk": {
           "name": "market_candles_market_interval_source_start_at_pk",
-          "columns": [
-            "market",
-            "interval",
-            "source",
-            "start_at"
-          ]
+          "columns": ["market", "interval", "source", "start_at"]
         }
       },
       "uniqueConstraints": {},
@@ -5756,12 +5422,7 @@
       "compositePrimaryKeys": {
         "market_metrics_metric_subject_venue_ts_pk": {
           "name": "market_metrics_metric_subject_venue_ts_pk",
-          "columns": [
-            "metric",
-            "subject",
-            "venue",
-            "ts"
-          ]
+          "columns": ["metric", "subject", "venue", "ts"]
         }
       },
       "uniqueConstraints": {},
@@ -5837,11 +5498,7 @@
       "compositePrimaryKeys": {
         "market_signals_kind_subject_day_pk": {
           "name": "market_signals_kind_subject_day_pk",
-          "columns": [
-            "kind",
-            "subject",
-            "day"
-          ]
+          "columns": ["kind", "subject", "day"]
         }
       },
       "uniqueConstraints": {},
@@ -5901,26 +5558,18 @@
         "memberships_tenant_id_tenants_id_fk": {
           "name": "memberships_tenant_id_tenants_id_fk",
           "tableFrom": "memberships",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "memberships_user_id_users_id_fk": {
           "name": "memberships_user_id_users_id_fk",
           "tableFrom": "memberships",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -5928,10 +5577,7 @@
       "compositePrimaryKeys": {
         "memberships_tenant_id_user_id_pk": {
           "name": "memberships_tenant_id_user_id_pk",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ]
+          "columns": ["tenant_id", "user_id"]
         }
       },
       "uniqueConstraints": {},
@@ -6074,26 +5720,18 @@
         "news_posts_source_news_sources_source_fk": {
           "name": "news_posts_source_news_sources_source_fk",
           "tableFrom": "news_posts",
-          "columnsFrom": [
-            "source"
-          ],
+          "columnsFrom": ["source"],
           "tableTo": "news_sources",
-          "columnsTo": [
-            "source"
-          ],
+          "columnsTo": ["source"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "news_posts_story_id_news_stories_id_fk": {
           "name": "news_posts_story_id_news_stories_id_fk",
           "tableFrom": "news_posts",
-          "columnsFrom": [
-            "story_id"
-          ],
+          "columnsFrom": ["story_id"],
           "tableTo": "news_stories",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -6101,10 +5739,7 @@
       "compositePrimaryKeys": {
         "news_posts_source_post_id_pk": {
           "name": "news_posts_source_post_id_pk",
-          "columns": [
-            "source",
-            "post_id"
-          ]
+          "columns": ["source", "post_id"]
         }
       },
       "uniqueConstraints": {},
@@ -6358,13 +5993,9 @@
         "passkeys_user_id_users_id_fk": {
           "name": "passkeys_user_id_users_id_fk",
           "tableFrom": "passkeys",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -6471,11 +6102,7 @@
       "compositePrimaryKeys": {
         "positioning_history_cohort_asset_ts_pk": {
           "name": "positioning_history_cohort_asset_ts_pk",
-          "columns": [
-            "cohort",
-            "asset",
-            "ts"
-          ]
+          "columns": ["cohort", "asset", "ts"]
         }
       },
       "uniqueConstraints": {},
@@ -6548,11 +6175,7 @@
       "compositePrimaryKeys": {
         "price_candles_asset_id_interval_start_at_pk": {
           "name": "price_candles_asset_id_interval_start_at_pk",
-          "columns": [
-            "asset_id",
-            "interval",
-            "start_at"
-          ]
+          "columns": ["asset_id", "interval", "start_at"]
         }
       },
       "uniqueConstraints": {},
@@ -6594,10 +6217,7 @@
       "compositePrimaryKeys": {
         "prices_asset_id_ts_pk": {
           "name": "prices_asset_id_ts_pk",
-          "columns": [
-            "asset_id",
-            "ts"
-          ]
+          "columns": ["asset_id", "ts"]
         }
       },
       "uniqueConstraints": {},
@@ -6749,13 +6369,9 @@
         "recovery_codes_user_id_users_id_fk": {
           "name": "recovery_codes_user_id_users_id_fk",
           "tableFrom": "recovery_codes",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -6764,9 +6380,7 @@
       "uniqueConstraints": {
         "recovery_codes_code_hash_unique": {
           "name": "recovery_codes_code_hash_unique",
-          "columns": [
-            "code_hash"
-          ],
+          "columns": ["code_hash"],
           "nullsNotDistinct": false
         }
       },
@@ -6875,13 +6489,9 @@
         "sessions_user_id_users_id_fk": {
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -6890,9 +6500,7 @@
       "uniqueConstraints": {
         "sessions_token_hash_unique": {
           "name": "sessions_token_hash_unique",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "nullsNotDistinct": false
         }
       },
@@ -7022,11 +6630,7 @@
       "compositePrimaryKeys": {
         "smart_money_lists_source_scope_address_pk": {
           "name": "smart_money_lists_source_scope_address_pk",
-          "columns": [
-            "source",
-            "scope",
-            "address"
-          ]
+          "columns": ["source", "scope", "address"]
         }
       },
       "uniqueConstraints": {},
@@ -7248,10 +6852,7 @@
       "compositePrimaryKeys": {
         "strategy_versions_strategy_version_pk": {
           "name": "strategy_versions_strategy_version_pk",
-          "columns": [
-            "strategy",
-            "version"
-          ]
+          "columns": ["strategy", "version"]
         }
       },
       "uniqueConstraints": {},
@@ -7658,41 +7259,27 @@
         "swap_orders_mandate_id_trade_mandates_id_fk": {
           "name": "swap_orders_mandate_id_trade_mandates_id_fk",
           "tableFrom": "swap_orders",
-          "columnsFrom": [
-            "mandate_id"
-          ],
+          "columnsFrom": ["mandate_id"],
           "tableTo": "trade_mandates",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "swap_orders_created_by_users_id_fk": {
           "name": "swap_orders_created_by_users_id_fk",
           "tableFrom": "swap_orders",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "swap_orders_wallet_fk": {
           "name": "swap_orders_wallet_fk",
           "tableFrom": "swap_orders",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -7908,13 +7495,7 @@
       "compositePrimaryKeys": {
         "swap_quote_samples_pk": {
           "name": "swap_quote_samples_pk",
-          "columns": [
-            "round_at",
-            "provider",
-            "sell_asset",
-            "buy_asset",
-            "usd"
-          ]
+          "columns": ["round_at", "provider", "sell_asset", "buy_asset", "usd"]
         }
       },
       "uniqueConstraints": {},
@@ -7973,13 +7554,9 @@
         "telegram_link_codes_user_id_users_id_fk": {
           "name": "telegram_link_codes_user_id_users_id_fk",
           "tableFrom": "telegram_link_codes",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -8048,13 +7625,9 @@
         "telegram_links_user_id_users_id_fk": {
           "name": "telegram_links_user_id_users_id_fk",
           "tableFrom": "telegram_links",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -8280,13 +7853,9 @@
         "tracked_balances_address_tracked_addresses_address_fk": {
           "name": "tracked_balances_address_tracked_addresses_address_fk",
           "tableFrom": "tracked_balances",
-          "columnsFrom": [
-            "address"
-          ],
+          "columnsFrom": ["address"],
           "tableTo": "tracked_addresses",
-          "columnsTo": [
-            "address"
-          ],
+          "columnsTo": ["address"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -8294,10 +7863,7 @@
       "compositePrimaryKeys": {
         "tracked_balances_address_asset_pk": {
           "name": "tracked_balances_address_asset_pk",
-          "columns": [
-            "address",
-            "asset"
-          ]
+          "columns": ["address", "asset"]
         }
       },
       "uniqueConstraints": {},
@@ -8428,12 +7994,7 @@
       "compositePrimaryKeys": {
         "tracked_events_address_source_ref_ts_pk": {
           "name": "tracked_events_address_source_ref_ts_pk",
-          "columns": [
-            "address",
-            "source",
-            "ref",
-            "ts"
-          ]
+          "columns": ["address", "source", "ref", "ts"]
         }
       },
       "uniqueConstraints": {},
@@ -8512,13 +8073,9 @@
         "tracked_perp_positions_address_tracked_addresses_address_fk": {
           "name": "tracked_perp_positions_address_tracked_addresses_address_fk",
           "tableFrom": "tracked_perp_positions",
-          "columnsFrom": [
-            "address"
-          ],
+          "columnsFrom": ["address"],
           "tableTo": "tracked_addresses",
-          "columnsTo": [
-            "address"
-          ],
+          "columnsTo": ["address"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -8526,10 +8083,7 @@
       "compositePrimaryKeys": {
         "tracked_perp_positions_address_asset_pk": {
           "name": "tracked_perp_positions_address_asset_pk",
-          "columns": [
-            "address",
-            "asset"
-          ]
+          "columns": ["address", "asset"]
         }
       },
       "uniqueConstraints": {},
@@ -8596,13 +8150,9 @@
         "tracked_sync_address_tracked_addresses_address_fk": {
           "name": "tracked_sync_address_tracked_addresses_address_fk",
           "tableFrom": "tracked_sync",
-          "columnsFrom": [
-            "address"
-          ],
+          "columnsFrom": ["address"],
           "tableTo": "tracked_addresses",
-          "columnsTo": [
-            "address"
-          ],
+          "columnsTo": ["address"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -8610,10 +8160,7 @@
       "compositePrimaryKeys": {
         "tracked_sync_address_chain_id_pk": {
           "name": "tracked_sync_address_chain_id_pk",
-          "columns": [
-            "address",
-            "chain_id"
-          ]
+          "columns": ["address", "chain_id"]
         }
       },
       "uniqueConstraints": {},
@@ -8716,28 +8263,18 @@
         "trade_events_order_id_trade_orders_id_fk": {
           "name": "trade_events_order_id_trade_orders_id_fk",
           "tableFrom": "trade_events",
-          "columnsFrom": [
-            "order_id"
-          ],
+          "columnsFrom": ["order_id"],
           "tableTo": "trade_orders",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "trade_events_wallet_fk": {
           "name": "trade_events_wallet_fk",
           "tableFrom": "trade_events",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -8939,28 +8476,18 @@
         "trade_fills_order_id_trade_orders_id_fk": {
           "name": "trade_fills_order_id_trade_orders_id_fk",
           "tableFrom": "trade_fills",
-          "columnsFrom": [
-            "order_id"
-          ],
+          "columnsFrom": ["order_id"],
           "tableTo": "trade_orders",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "trade_fills_wallet_fk": {
           "name": "trade_fills_wallet_fk",
           "tableFrom": "trade_fills",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -9137,28 +8664,18 @@
         "trade_flattens_requested_by_users_id_fk": {
           "name": "trade_flattens_requested_by_users_id_fk",
           "tableFrom": "trade_flattens",
-          "columnsFrom": [
-            "requested_by"
-          ],
+          "columnsFrom": ["requested_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "trade_flattens_wallet_fk": {
           "name": "trade_flattens_wallet_fk",
           "tableFrom": "trade_flattens",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -9278,15 +8795,9 @@
         "trade_funding_wallet_fk": {
           "name": "trade_funding_wallet_fk",
           "tableFrom": "trade_funding",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -9294,13 +8805,7 @@
       "compositePrimaryKeys": {
         "trade_funding_pkey": {
           "name": "trade_funding_pkey",
-          "columns": [
-            "managed_wallet_id",
-            "venue",
-            "network",
-            "market",
-            "at"
-          ]
+          "columns": ["managed_wallet_id", "venue", "network", "market", "at"]
         }
       },
       "uniqueConstraints": {},
@@ -9354,26 +8859,18 @@
         "trade_idea_choices_user_id_users_id_fk": {
           "name": "trade_idea_choices_user_id_users_id_fk",
           "tableFrom": "trade_idea_choices",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "trade_idea_choices_idea_id_trade_ideas_id_fk": {
           "name": "trade_idea_choices_idea_id_trade_ideas_id_fk",
           "tableFrom": "trade_idea_choices",
-          "columnsFrom": [
-            "idea_id"
-          ],
+          "columnsFrom": ["idea_id"],
           "tableTo": "trade_ideas",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -9381,10 +8878,7 @@
       "compositePrimaryKeys": {
         "trade_idea_choices_pkey": {
           "name": "trade_idea_choices_pkey",
-          "columns": [
-            "user_id",
-            "idea_id"
-          ]
+          "columns": ["user_id", "idea_id"]
         }
       },
       "uniqueConstraints": {},
@@ -9785,41 +9279,27 @@
         "trade_mandates_bot_id_bots_id_fk": {
           "name": "trade_mandates_bot_id_bots_id_fk",
           "tableFrom": "trade_mandates",
-          "columnsFrom": [
-            "bot_id"
-          ],
+          "columnsFrom": ["bot_id"],
           "tableTo": "bots",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "trade_mandates_created_by_users_id_fk": {
           "name": "trade_mandates_created_by_users_id_fk",
           "tableFrom": "trade_mandates",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "trade_mandates_wallet_fk": {
           "name": "trade_mandates_wallet_fk",
           "tableFrom": "trade_mandates",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -10228,93 +9708,63 @@
         "trade_orders_mandate_id_trade_mandates_id_fk": {
           "name": "trade_orders_mandate_id_trade_mandates_id_fk",
           "tableFrom": "trade_orders",
-          "columnsFrom": [
-            "mandate_id"
-          ],
+          "columnsFrom": ["mandate_id"],
           "tableTo": "trade_mandates",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "trade_orders_bot_id_bots_id_fk": {
           "name": "trade_orders_bot_id_bots_id_fk",
           "tableFrom": "trade_orders",
-          "columnsFrom": [
-            "bot_id"
-          ],
+          "columnsFrom": ["bot_id"],
           "tableTo": "bots",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "trade_orders_created_by_users_id_fk": {
           "name": "trade_orders_created_by_users_id_fk",
           "tableFrom": "trade_orders",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "trade_orders_wallet_fk": {
           "name": "trade_orders_wallet_fk",
           "tableFrom": "trade_orders",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "trade_orders_parent_fk": {
           "name": "trade_orders_parent_fk",
           "tableFrom": "trade_orders",
-          "columnsFrom": [
-            "parent_order_id"
-          ],
+          "columnsFrom": ["parent_order_id"],
           "tableTo": "trade_orders",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "trade_orders_managed_by_fk": {
           "name": "trade_orders_managed_by_fk",
           "tableFrom": "trade_orders",
-          "columnsFrom": [
-            "managed_by"
-          ],
+          "columnsFrom": ["managed_by"],
           "tableTo": "trade_orders",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "trade_orders_replaces_fk": {
           "name": "trade_orders_replaces_fk",
           "tableFrom": "trade_orders",
-          "columnsFrom": [
-            "replaces"
-          ],
+          "columnsFrom": ["replaces"],
           "tableTo": "trade_orders",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -10455,15 +9905,9 @@
         "trade_positions_wallet_fk": {
           "name": "trade_positions_wallet_fk",
           "tableFrom": "trade_positions",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -10471,12 +9915,7 @@
       "compositePrimaryKeys": {
         "trade_positions_pkey": {
           "name": "trade_positions_pkey",
-          "columns": [
-            "managed_wallet_id",
-            "venue",
-            "network",
-            "market"
-          ]
+          "columns": ["managed_wallet_id", "venue", "network", "market"]
         }
       },
       "uniqueConstraints": {},
@@ -10836,15 +10275,9 @@
         "venue_account_values_wallet_fk": {
           "name": "venue_account_values_wallet_fk",
           "tableFrom": "venue_account_values",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -10852,12 +10285,7 @@
       "compositePrimaryKeys": {
         "venue_account_values_pkey": {
           "name": "venue_account_values_pkey",
-          "columns": [
-            "managed_wallet_id",
-            "venue",
-            "network",
-            "at"
-          ]
+          "columns": ["managed_wallet_id", "venue", "network", "at"]
         }
       },
       "uniqueConstraints": {},
@@ -10962,26 +10390,18 @@
         "venue_accounts_tenant_id_tenants_id_fk": {
           "name": "venue_accounts_tenant_id_tenants_id_fk",
           "tableFrom": "venue_accounts",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "venue_accounts_wallet_id_wallets_id_fk": {
           "name": "venue_accounts_wallet_id_wallets_id_fk",
           "tableFrom": "venue_accounts",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -10989,10 +10409,7 @@
       "compositePrimaryKeys": {
         "venue_accounts_wallet_id_venue_pk": {
           "name": "venue_accounts_wallet_id_venue_pk",
-          "columns": [
-            "wallet_id",
-            "venue"
-          ]
+          "columns": ["wallet_id", "venue"]
         }
       },
       "uniqueConstraints": {},
@@ -11095,26 +10512,18 @@
         "venue_fills_tenant_id_tenants_id_fk": {
           "name": "venue_fills_tenant_id_tenants_id_fk",
           "tableFrom": "venue_fills",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "venue_fills_wallet_id_wallets_id_fk": {
           "name": "venue_fills_wallet_id_wallets_id_fk",
           "tableFrom": "venue_fills",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -11122,11 +10531,7 @@
       "compositePrimaryKeys": {
         "venue_fills_wallet_id_venue_fill_id_pk": {
           "name": "venue_fills_wallet_id_venue_fill_id_pk",
-          "columns": [
-            "wallet_id",
-            "venue",
-            "fill_id"
-          ]
+          "columns": ["wallet_id", "venue", "fill_id"]
         }
       },
       "uniqueConstraints": {},
@@ -11310,15 +10715,9 @@
         "venue_keys_wallet_fk": {
           "name": "venue_keys_wallet_fk",
           "tableFrom": "venue_keys",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -11379,11 +10778,7 @@
       "compositePrimaryKeys": {
         "venue_nonces_pkey": {
           "name": "venue_nonces_pkey",
-          "columns": [
-            "venue",
-            "network",
-            "signer"
-          ]
+          "columns": ["venue", "network", "signer"]
         }
       },
       "uniqueConstraints": {},
@@ -11516,15 +10911,9 @@
         "venue_signatures_wallet_fk": {
           "name": "venue_signatures_wallet_fk",
           "tableFrom": "venue_signatures",
-          "columnsFrom": [
-            "tenant_id",
-            "managed_wallet_id"
-          ],
+          "columnsFrom": ["tenant_id", "managed_wallet_id"],
           "tableTo": "managed_wallets",
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
+          "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -11603,39 +10992,27 @@
         "wallet_chains_tenant_id_tenants_id_fk": {
           "name": "wallet_chains_tenant_id_tenants_id_fk",
           "tableFrom": "wallet_chains",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "wallet_chains_wallet_id_wallets_id_fk": {
           "name": "wallet_chains_wallet_id_wallets_id_fk",
           "tableFrom": "wallet_chains",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "wallet_chains_chain_id_chains_id_fk": {
           "name": "wallet_chains_chain_id_chains_id_fk",
           "tableFrom": "wallet_chains",
-          "columnsFrom": [
-            "chain_id"
-          ],
+          "columnsFrom": ["chain_id"],
           "tableTo": "chains",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -11643,10 +11020,7 @@
       "compositePrimaryKeys": {
         "wallet_chains_wallet_id_chain_id_pk": {
           "name": "wallet_chains_wallet_id_chain_id_pk",
-          "columns": [
-            "wallet_id",
-            "chain_id"
-          ]
+          "columns": ["wallet_id", "chain_id"]
         }
       },
       "uniqueConstraints": {},
@@ -11722,30 +11096,18 @@
         "wallet_movements_tenant_id_tenants_id_fk": {
           "name": "wallet_movements_tenant_id_tenants_id_fk",
           "tableFrom": "wallet_movements",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "wallet_movements_wallet_id_chain_id_hash_wallet_transactions_wallet_id_chain_id_hash_fk": {
           "name": "wallet_movements_wallet_id_chain_id_hash_wallet_transactions_wallet_id_chain_id_hash_fk",
           "tableFrom": "wallet_movements",
-          "columnsFrom": [
-            "wallet_id",
-            "chain_id",
-            "hash"
-          ],
+          "columnsFrom": ["wallet_id", "chain_id", "hash"],
           "tableTo": "wallet_transactions",
-          "columnsTo": [
-            "wallet_id",
-            "chain_id",
-            "hash"
-          ],
+          "columnsTo": ["wallet_id", "chain_id", "hash"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -11753,12 +11115,7 @@
       "compositePrimaryKeys": {
         "wallet_movements_wallet_id_chain_id_hash_asset_id_pk": {
           "name": "wallet_movements_wallet_id_chain_id_hash_asset_id_pk",
-          "columns": [
-            "wallet_id",
-            "chain_id",
-            "hash",
-            "asset_id"
-          ]
+          "columns": ["wallet_id", "chain_id", "hash", "asset_id"]
         }
       },
       "uniqueConstraints": {},
@@ -11910,39 +11267,27 @@
         "wallet_transactions_tenant_id_tenants_id_fk": {
           "name": "wallet_transactions_tenant_id_tenants_id_fk",
           "tableFrom": "wallet_transactions",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "wallet_transactions_wallet_id_wallets_id_fk": {
           "name": "wallet_transactions_wallet_id_wallets_id_fk",
           "tableFrom": "wallet_transactions",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "wallet_transactions_chain_id_chains_id_fk": {
           "name": "wallet_transactions_chain_id_chains_id_fk",
           "tableFrom": "wallet_transactions",
-          "columnsFrom": [
-            "chain_id"
-          ],
+          "columnsFrom": ["chain_id"],
           "tableTo": "chains",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -11950,11 +11295,7 @@
       "compositePrimaryKeys": {
         "wallet_transactions_wallet_id_chain_id_hash_pk": {
           "name": "wallet_transactions_wallet_id_chain_id_hash_pk",
-          "columns": [
-            "wallet_id",
-            "chain_id",
-            "hash"
-          ]
+          "columns": ["wallet_id", "chain_id", "hash"]
         }
       },
       "uniqueConstraints": {},
@@ -12054,13 +11395,9 @@
         "wallets_tenant_id_tenants_id_fk": {
           "name": "wallets_tenant_id_tenants_id_fk",
           "tableFrom": "wallets",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -12069,11 +11406,7 @@
       "uniqueConstraints": {
         "wallets_tenant_address_unique": {
           "name": "wallets_tenant_address_unique",
-          "columns": [
-            "tenant_id",
-            "namespace",
-            "address"
-          ],
+          "columns": ["tenant_id", "namespace", "address"],
           "nullsNotDistinct": false
         }
       },
@@ -12153,39 +11486,27 @@
         "withdrawal_addresses_tenant_id_tenants_id_fk": {
           "name": "withdrawal_addresses_tenant_id_tenants_id_fk",
           "tableFrom": "withdrawal_addresses",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "withdrawal_addresses_wallet_id_wallets_id_fk": {
           "name": "withdrawal_addresses_wallet_id_wallets_id_fk",
           "tableFrom": "withdrawal_addresses",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "withdrawal_addresses_created_by_users_id_fk": {
           "name": "withdrawal_addresses_created_by_users_id_fk",
           "tableFrom": "withdrawal_addresses",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -12194,11 +11515,7 @@
       "uniqueConstraints": {
         "withdrawal_addresses_unique": {
           "name": "withdrawal_addresses_unique",
-          "columns": [
-            "tenant_id",
-            "family",
-            "address"
-          ],
+          "columns": ["tenant_id", "family", "address"],
           "nullsNotDistinct": false
         }
       },
@@ -12452,39 +11769,27 @@
         "positions_tenant_id_tenants_id_fk": {
           "name": "positions_tenant_id_tenants_id_fk",
           "tableFrom": "positions",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "positions_wallet_id_wallets_id_fk": {
           "name": "positions_wallet_id_wallets_id_fk",
           "tableFrom": "positions",
-          "columnsFrom": [
-            "wallet_id"
-          ],
+          "columnsFrom": ["wallet_id"],
           "tableTo": "wallets",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "positions_chain_id_chains_id_fk": {
           "name": "positions_chain_id_chains_id_fk",
           "tableFrom": "positions",
-          "columnsFrom": [
-            "chain_id"
-          ],
+          "columnsFrom": ["chain_id"],
           "tableTo": "chains",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -12492,11 +11797,7 @@
       "compositePrimaryKeys": {
         "positions_wallet_id_chain_id_key_pk": {
           "name": "positions_wallet_id_chain_id_key_pk",
-          "columns": [
-            "wallet_id",
-            "chain_id",
-            "key"
-          ]
+          "columns": ["wallet_id", "chain_id", "key"]
         }
       },
       "uniqueConstraints": {},
@@ -12539,13 +11840,9 @@
         "protocol_preferences_tenant_id_tenants_id_fk": {
           "name": "protocol_preferences_tenant_id_tenants_id_fk",
           "tableFrom": "protocol_preferences",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -12553,10 +11850,7 @@
       "compositePrimaryKeys": {
         "protocol_preferences_tenant_id_protocol_pk": {
           "name": "protocol_preferences_tenant_id_protocol_pk",
-          "columns": [
-            "tenant_id",
-            "protocol"
-          ]
+          "columns": ["tenant_id", "protocol"]
         }
       },
       "uniqueConstraints": {},
@@ -12569,19 +11863,12 @@
     "public.membership_role": {
       "name": "membership_role",
       "schema": "public",
-      "values": [
-        "owner",
-        "admin",
-        "viewer"
-      ]
+      "values": ["owner", "admin", "viewer"]
     },
     "public.wallet_kind": {
       "name": "wallet_kind",
       "schema": "public",
-      "values": [
-        "read-only",
-        "execution"
-      ]
+      "values": ["read-only", "execution"]
     }
   },
   "schemas": {},
