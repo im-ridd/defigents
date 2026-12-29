@@ -121,8 +121,14 @@ class RelayApi {
     return { appFees: [{ recipient: this.#feeRecipient, fee: String(request.appFeeBps) }] };
   }
 
-  /** The service's answer to a request, not read yet; a no is a `DepositSwapRefusedError`. */
-  async ask(request: DepositSwapRequest, opening: object = {}): Promise<unknown> {
+  /**
+   * The service's answer to a request, not read yet; a no is a `DepositSwapRefusedError`. A price asks for the
+   * deposit address too, as `indicativeQuote`, which makes none: what Relay spends to collect a deposit is taken out
+   * of what arrives, and without it the price would promise more than the opening gives (0.6% of 5 dollars on
+   * Arbitrum, tried on 2026-12-29). The slippage is ours, not the automatic one, so the minimum means the same as on
+   * the other services.
+   */
+  async ask(request: DepositSwapRequest, seconds: number, priceOnly: boolean): Promise<unknown> {
     checkRequest(request);
     const names = pairNames(RELAY_NAMES, request);
     const body = await this.#http.json({
@@ -139,8 +145,12 @@ class RelayApi {
         destinationCurrency: names.buy.currency,
         amount: request.amount.toString(),
         tradeType: 'EXACT_INPUT',
+        useDepositAddress: true,
+        strict: true,
+        slippageTolerance: String(SLIPPAGE_BPS),
+        ttl: seconds,
+        ...(priceOnly ? { indicativeQuote: true } : {}),
         ...this.#fee(request),
-        ...opening,
       },
     });
     const refusal = Refusal.safeParse(body);
@@ -170,7 +180,10 @@ class RelayApi {
 
 const serves = (sell: AssetId, buy: AssetId): boolean => sell !== buy && RELAY_NAMES.has(sell) && RELAY_NAMES.has(buy);
 
-/** Quotes of Relay, without `useDepositAddress`: it prices the swap and makes no deposit address. */
+/** How long the address of a request stays good, in seconds. */
+const lifetime = (deadline: number, now: number): number => Math.ceil((deadline - now) / 1000);
+
+/** Quotes of Relay: it prices the swap through a deposit address, and makes none. */
 export class RelayQuotes implements DepositSwapQuoter {
   readonly id: string;
   readonly takesAppFee: boolean;
@@ -188,15 +201,13 @@ export class RelayQuotes implements DepositSwapQuoter {
 
   async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
     const now = this.#api.clock.now();
-    const body = await this.#api.ask(request);
+    const { deadline } = openingWindow(request.sell, now);
+    const body = await this.#api.ask(request, lifetime(deadline, now), true);
     return this.#api.amounts(request, readAnswer(this.#api.service, Answer, body, 'quote').details, now);
   }
 }
 
-/**
- * Opens a swap on Relay. The address is `strict`: it serves one deposit, and a second one is refunded.
- * The slippage is ours, not the automatic one, so the minimum means the same as on the other services.
- */
+/** Opens a swap on Relay. The address is `strict`: it serves one deposit, and a second one is refunded. */
 export class RelaySwaps implements DepositSwapOpener {
   readonly id: string;
   readonly #api: RelayApi;
@@ -215,12 +226,7 @@ export class RelaySwaps implements DepositSwapOpener {
     const names = pairNames(RELAY_NAMES, request);
     const now = api.clock.now();
     const { depositBefore, deadline } = openingWindow(request.sell, now);
-    const body = await api.ask(request, {
-      useDepositAddress: true,
-      strict: true,
-      slippageTolerance: String(SLIPPAGE_BPS),
-      ttl: Math.ceil((deadline - now) / 1000),
-    });
+    const body = await api.ask(request, lifetime(deadline, now), false);
     const { details, requestId, steps } = readAnswer(api.service, Opened, body, 'opened swap');
     const [address, ...others] = new Set(steps.flatMap(({ depositAddress }) => depositAddress?.address ?? []));
     if (address === undefined || others.length > 0) {

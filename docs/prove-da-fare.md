@@ -49,7 +49,9 @@ Per queste tre non servono fondi.
 
 ## 3c. Il primo swap vero (online dal 2026-12-29)
 Importi piccoli, circa 20–30 $, e un wallet tuo come indirizzo di rimborso. Uno alla volta: si parte dal secondo solo se il primo è arrivato.
-- [ ] **Da una rete veloce**, per esempio USDC su Arbitrum → SOL. La riga deve passare da *Waiting for your deposit* a *Delivered*, con gli
+Fatti dall'utente il 2026-12-29: due scambi, entrambi con NEAR Intents, arrivati in 3 minuti e in 1 minuto e mezzo con lo 0,07% in meno del
+previsto. Nel secondo *The price moved* si ripeteva: era il preventivo di Relay, corretto lo stesso giorno (piano S-3, "Relay").
+- [x] **Da una rete veloce**, per esempio USDC su Arbitrum → SOL. La riga deve passare da *Waiting for your deposit* a *Delivered*, con gli
       avvisi su Telegram, e l'importo arrivato deve essere vicino a quello promesso.
 - [ ] **Con l'altro servizio:** la pagina sceglie da sola il migliore, quindi serve un'altra coppia. LTC passa solo da NEAR Intents.
 - [ ] **Un rimborso:** su uno scambio di NEAR Intents manda meno del dovuto. Le coin devono tornare all'indirizzo di rimborso: può volerci

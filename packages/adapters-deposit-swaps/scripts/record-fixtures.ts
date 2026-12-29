@@ -2,7 +2,8 @@
  * Records the fixtures of the deposit swap quotes, ONCE: for each service a quote, one with our fee
  * where it can be taken, an amount too small and one too large. Run manually:
  * `pnpm --filter @defigents/adapters-deposit-swaps record-fixtures`. It asks prices only, for public
- * addresses: no order, no deposit address. Check afterwards that no key ended up in the files.
+ * addresses: no order, no deposit address. With the name of a service, only that one. Check afterwards that no key
+ * ended up in the files.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -72,19 +73,30 @@ async function recordFixedFloat(): Promise<void> {
   save('fixedfloat.xml', `<rates>\n${body}</rates>\n`);
 }
 
-await Promise.all([
-  record(
-    'near-intents',
-    NEAR_INTENTS_ANSWERED_STATUSES,
-    (http, clock) =>
-      new NearIntentsQuotes({ http, clock, apiKey: nearKey, feeRecipient: QUOTE_FEE_ACCOUNTS.nearIntents }),
-  ),
-  record(
-    'relay',
-    RELAY_ANSWERED_STATUSES,
-    (http, clock) => new RelayQuotes({ http, clock, apiKey: relayKey, feeRecipient: QUOTE_FEE_ACCOUNTS.relay }),
-  ),
-  record('chainflip', CHAINFLIP_ANSWERED_STATUSES, (http, clock) => new ChainflipQuotes({ http, clock })),
-  record('exolix', EXOLIX_ANSWERED_STATUSES, (http, clock) => new ExolixQuotes({ http, clock })),
-  recordFixedFloat(),
-]);
+const services: Readonly<Record<string, () => Promise<void>>> = {
+  'near-intents': () =>
+    record(
+      'near-intents',
+      NEAR_INTENTS_ANSWERED_STATUSES,
+      (http, clock) =>
+        new NearIntentsQuotes({ http, clock, apiKey: nearKey, feeRecipient: QUOTE_FEE_ACCOUNTS.nearIntents }),
+    ),
+  relay: () =>
+    record(
+      'relay',
+      RELAY_ANSWERED_STATUSES,
+      (http, clock) => new RelayQuotes({ http, clock, apiKey: relayKey, feeRecipient: QUOTE_FEE_ACCOUNTS.relay }),
+    ),
+  chainflip: () =>
+    record('chainflip', CHAINFLIP_ANSWERED_STATUSES, (http, clock) => new ChainflipQuotes({ http, clock })),
+  exolix: () => record('exolix', EXOLIX_ANSWERED_STATUSES, (http, clock) => new ExolixQuotes({ http, clock })),
+  fixedfloat: recordFixedFloat,
+};
+const only = process.argv[2];
+const chosen = only === undefined ? Object.values(services) : [services[only]];
+await Promise.all(
+  chosen.map((run) => {
+    if (run === undefined) throw new Error(`which service? ${Object.keys(services).join(', ')}`);
+    return run();
+  }),
+);

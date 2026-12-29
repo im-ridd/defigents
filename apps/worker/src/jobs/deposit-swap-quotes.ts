@@ -1,6 +1,7 @@
 import {
   DepositSwapRefusedError,
   feeToAskBps,
+  keepsPromise,
   keptFeeBps,
   rankDepositSwapQuotes,
   type SwapOutages,
@@ -10,6 +11,7 @@ import {
   type DepositSwapQuote,
   type DepositSwapQuoter,
   type DepositSwapRequest,
+  type OpenedDepositSwap,
   type Price,
   type PriceProvider,
 } from '@defigents/core';
@@ -19,7 +21,7 @@ import {
   type OpenDepositSwapResult,
   type QuoteDepositSwapResult,
 } from '@defigents/jobs';
-import type { Clock } from '@defigents/providers';
+import { ProviderError, type Clock } from '@defigents/providers';
 import { errorText, log } from '../log.ts';
 import { within } from './within.ts';
 
@@ -52,6 +54,13 @@ export interface DepositSwapServices {
 type Missing = QuoteDepositSwapResult['missing'][number];
 type Answer = { readonly quote: DepositSwapQuote } | { readonly missing: Missing };
 
+/**
+ * Not the provider's fault: we asked too often (Relay takes five requests a minute for the same addresses), or our
+ * own gate is waiting before it asks again.
+ */
+const isOurPace = (error: unknown): boolean =>
+  error instanceof ProviderError && (error.kind === 'rate-limited' || error.kind === 'circuit-open');
+
 /** Asks one provider and keeps count of its outages; a refusal is an answer like any other. */
 async function counted<T>(
   { outages, onPaused }: Pick<DepositSwapServices, 'outages' | 'onPaused'>,
@@ -64,7 +73,7 @@ async function counted<T>(
     return result;
   } catch (error) {
     if (error instanceof DepositSwapRefusedError) outages.answered(provider, kind);
-    else if (outages.failed(provider, kind)) onPaused?.(provider, kind);
+    else if (!isOurPace(error) && outages.failed(provider, kind)) onPaused?.(provider, kind);
     throw error;
   }
 }
@@ -156,9 +165,22 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
   };
 }
 
-/** Makes the deposit address of a swap. An outage throws: the API then says that nothing was opened. */
+/** The service gives clearly less than the price the user was shown. */
+class LessThanShownError extends Error {}
+
+/** The offer, when it is still the one the user agreed to. */
+async function offerAsShown(opening: Promise<OpenedDepositSwap>, shown: bigint): Promise<OpenedDepositSwap> {
+  const swap = await opening;
+  if (!keepsPromise(shown, swap.expectedBuy)) throw new LessThanShownError('it gives less than its own price');
+  return swap;
+}
+
+/**
+ * Makes the deposit address of a swap. An outage throws: the API then says that nothing was opened. A provider
+ * that keeps offering less than its price counts as one that does not open, and the user gets the next best.
+ */
 export async function openDepositSwap(services: DepositSwapServices, data: unknown): Promise<OpenDepositSwapResult> {
-  const { provider, sell, buy, amount, recipient, refundTo } = openDepositSwapData.parse(data);
+  const { provider, sell, buy, amount, expectedBuy, recipient, refundTo } = openDepositSwapData.parse(data);
   const opener = services.openers.find((o) => o.id === provider);
   if (opener === undefined) return { status: 'refused', reason: 'unsupported' };
   const request: DepositSwapRequest = {
@@ -171,7 +193,8 @@ export async function openDepositSwap(services: DepositSwapServices, data: unkno
   };
   try {
     const opening = within(services.patienceMs ?? OPENING_PATIENCE_MS, opener.open(request));
-    const swap = await counted(services, { provider, kind: 'open' }, opening);
+    const offer = offerAsShown(opening, BigInt(expectedBuy));
+    const swap = await counted(services, { provider, kind: 'open' }, offer);
     // Without a minimum the user would not know what they agree to (ADR 0056, section 3).
     if (swap.minBuy === null || swap.minBuy <= 0n) return { status: 'refused', reason: 'rejected' };
     return {
@@ -187,6 +210,7 @@ export async function openDepositSwap(services: DepositSwapServices, data: unkno
   } catch (error) {
     if (error instanceof DepositSwapRefusedError) return { status: 'refused', reason: error.reason };
     log.warn('deposit swap not opened', { provider, error: errorText(error) });
+    if (error instanceof LessThanShownError) return { status: 'refused', reason: 'price-moved' };
     throw error;
   }
 }

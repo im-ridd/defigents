@@ -237,8 +237,7 @@ describe('opening a swap', () => {
     expect(answer.status).toBe(201);
     const swap = depositSwapView.parse(answer.body);
     expect(swap).toMatchObject({ depositAddress: DEPOSIT, expectedBuy: '995700000', refundTo: SOLANA });
-    const { provider, sell, buy, amount, recipient, refundTo } = body;
-    expect(asker.opening).toEqual([{ provider, sell, buy, amount, recipient, refundTo }]);
+    expect(asker.opening).toEqual([body]);
     expect(await listed()).toEqual([swap]);
     const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
     const audit = await withTenant(t.database.db, ctx, (tx) =>
@@ -281,7 +280,7 @@ describe('opening a swap', () => {
     expect(await refused({ recipient: '0x52908400098527886E0F7030069857D2E4169EE7' })).toBe('SWAP_REFUSED');
     expect(await refused({ refundTo: 'nowhere' })).toBe('SWAP_REFUSED');
     expect(asker.opening).toEqual([]);
-    asker.opened = opened({ expectedBuy: '980000000', minBuy: '970000000' });
+    asker.opened = { status: 'refused', reason: 'price-moved' };
     expect(await refused()).toBe('SWAP_REFUSED');
     asker.opened = opened({ depositAddress: 'not-an-address' });
     expect(await refused()).toBe('SWAP_REFUSED');

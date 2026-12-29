@@ -744,6 +744,8 @@ export const openDepositSwapData = z.object({
   sell: z.string().min(3).max(200),
   buy: z.string().min(3).max(200),
   amount: baseUnits,
+  /** What the user was shown: an offer that gives clearly less is refused. */
+  expectedBuy: baseUnits,
   recipient: z.string().min(1).max(120),
   refundTo: z.string().min(1).max(120),
 });
@@ -764,7 +766,17 @@ export const openDepositSwapResult = z.discriminatedUnion('status', [
   }),
   z.object({
     status: z.literal('refused'),
-    reason: z.enum(['unsupported', 'too-small', 'too-large', 'no-route', 'fee-too-high', 'blocked', 'rejected']),
+    /** `price-moved`: it now gives less than what the user was shown. */
+    reason: z.enum([
+      'unsupported',
+      'too-small',
+      'too-large',
+      'no-route',
+      'fee-too-high',
+      'blocked',
+      'rejected',
+      'price-moved',
+    ]),
   }),
 ]);
 export type OpenDepositSwapResult = z.infer<typeof openDepositSwapResult>;

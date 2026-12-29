@@ -160,7 +160,9 @@ describe('what is asked', () => {
   it('never asks for a deposit address', () => {
     const bodies = ['near-intents', 'relay'].map((s) => fixture(s).exchanges.map((e) => e.request.body));
     expect(bodies[0]?.every((body) => (body as { dry: unknown }).dry === true)).toBe(true);
-    expect(bodies[1]?.every((body) => !('useDepositAddress' in (body as object)))).toBe(true);
+    // With the cost of its deposit address, which an indicative price does not make.
+    expect(bodies[1]?.every((b) => (b as { indicativeQuote: unknown }).indicativeQuote === true)).toBe(true);
+    expect(JSON.stringify(fixture('relay').exchanges)).not.toContain('"depositAddress"');
   });
 
   it('sends the key as a header, when there is one', async () => {

@@ -10,6 +10,7 @@ import {
   type OpenedDepositSwap,
 } from '@defigents/core';
 import { openDepositSwapResult, quoteDepositSwapResult } from '@defigents/jobs';
+import { ProviderError } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
 import { openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
 
@@ -181,12 +182,28 @@ describe('the providers left out of the choice', () => {
   });
 });
 
+describe('a provider we ask too often', () => {
+  it('has no quote for a while, and is never taken for one that fails', async () => {
+    const told: string[] = [];
+    const busy = (kind: 'rate-limited' | 'circuit-open') =>
+      service('relay', () => Promise.reject(new ProviderError('relay', kind, 'HTTP 429')));
+    for (const kind of ['rate-limited', 'circuit-open'] as const) {
+      const at = services([busy(kind)], { onPaused: (provider) => told.push(provider) });
+      for (let i = 0; i < 5; i++) {
+        expect((await quoteDepositSwap(at, DATA)).missing).toEqual([{ provider: 'relay', reason: 'unavailable' }]);
+      }
+    }
+    expect(told).toEqual([]);
+  });
+});
+
 describe('opening a swap', () => {
   const OPEN = {
     provider: 'relay',
     sell: btc.asset,
     buy: eth.asset,
     amount: '2000000',
+    expectedBuy: '1000',
     recipient: 'user-eth',
     refundTo: 'user-btc',
   };
@@ -235,6 +252,21 @@ describe('opening a swap', () => {
     expect(await openDepositSwap(at(refuses), OPEN)).toEqual({ status: 'refused', reason: 'blocked' });
     expect(await openDepositSwap(at(vague), OPEN)).toEqual({ status: 'refused', reason: 'rejected' });
     await expect(openDepositSwap(at(asleep), OPEN)).rejects.toThrow('no answer');
+  });
+
+  it('refuses an offer clearly below its price, and leaves out one that always does so', async () => {
+    const offering = (expectedBuy: bigint) =>
+      services([answer('relay', 1000n), answer('across', 900n)], {
+        openers: [opener('relay', (request) => Promise.resolve({ ...opened(request), expectedBuy }))],
+      });
+    expect(await openDepositSwap(offering(995n), OPEN)).toMatchObject({ status: 'opened', expectedBuy: '995' });
+    const less = offering(994n);
+    const refused = { status: 'refused', reason: 'price-moved' };
+    for (let i = 0; i < 3; i++) {
+      expect(openDepositSwapResult.parse(await openDepositSwap(less, OPEN))).toEqual(refused);
+    }
+    // The user is now offered the next best.
+    expect((await quoteDepositSwap(less, DATA)).quotes.map((q) => q.provider)).toEqual(['across']);
   });
 
   it('leaves out of the quotes one that never opens', async () => {

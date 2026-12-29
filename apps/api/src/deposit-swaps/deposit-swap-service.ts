@@ -19,7 +19,6 @@ import {
   isDepositSwapOver,
   isLateDepositSwap,
   isSignedRoute,
-  keepsPromise,
   MAX_SWAP_KEEP_BPS,
   OFFERED_SWAP_COINS,
   parseAssetId,
@@ -91,6 +90,7 @@ const REFUSALS: Readonly<Record<Refusal, string>> = {
   'fee-too-high': 'The service does not allow a fee this high',
   blocked: 'The service refused one of the addresses',
   rejected: 'The service refused this swap',
+  'price-moved': 'The price moved: look at the new quote and confirm again',
 };
 
 /** Every service is asked far more often than this. */
@@ -252,18 +252,15 @@ export class DepositSwapService {
     const ctx = await this.#workspace(session, tenantId);
     requireRecentReauth(session, this.#deps.policy, this.#now());
     const [sell, buy] = [offered(body.sell), offered(body.buy)];
-    const { provider, amount: sellAmount, recipient, refundTo } = body;
+    const { provider, amount: sellAmount, expectedBuy, recipient, refundTo } = body;
     if (!canReceive(buy.asset, recipient)) throw new SwapRefusedError(`Not a valid ${buy.network} address`);
     if (!canReceive(sell.asset, refundTo)) throw new SwapRefusedError(`Not a valid ${sell.network} refund address`);
     if ((await this.#deps.repository.providersOff()).includes(provider)) {
       throw new SwapRefusedError('This route was just turned off: look at the new quote');
     }
-    const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, recipient, refundTo };
+    const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, expectedBuy, recipient, refundTo };
     const opened = await this.#deps.asker.open(asked);
     if (opened.status === 'refused') throw new SwapRefusedError(REFUSALS[opened.reason]);
-    if (!keepsPromise(BigInt(body.expectedBuy), BigInt(opened.expectedBuy))) {
-      throw new SwapRefusedError('The price moved: look at the new quote and confirm again');
-    }
     if (!canReceive(sell.asset, opened.depositAddress)) {
       throw new SwapRefusedError('The service gave an address that does not fit the network: nothing was opened');
     }

@@ -34,6 +34,14 @@ provare in S-3d. Per Bitcoin il conto serve.
   ore per fornitore. Un rifiuto, per esempio "importo troppo piccolo", non conta. Conta a parte chi dà il prezzo ma non riesce ad aprire.
 - Il confronto nel Lab chiede anche le cinque strade nuove. Fino al 2 gennaio un giro ogni ora, poi uno ogni sei ore senza data di fine. Interroga
   anche i fornitori spenti, così si vede se migliorano. La pagina mostra gli ultimi sette giorni.
+- **Relay, corretto il 2026-12-29** dopo la prima prova dell'utente. Il preventivo non contava quanto Relay spende per raccogliere il deposito
+  dal suo indirizzo: circa 0,03 $ su Arbitrum e 1,20 $ su Ethereum. Su 5 $ l'apertura dava lo 0,6% in meno, oltre la nostra soglia dello 0,5%, e veniva
+  sempre rifiutata con *The price moved*. Ora il preventivo chiede il prezzo con l'indirizzo compreso, senza crearlo (`indicativeQuote`).
+- Chi all'apertura offre troppo poco per tre volte di fila esce dalla scelta come chi non risponde, e all'utente si propone il secondo migliore.
+- Relay accetta circa 5 richieste al minuto dagli stessi indirizzi, e il preventivo indicativo pesa come uno normale (misurato il 2026-12-29). Se
+  chiediamo troppo in fretta manca il suo prezzo per un minuto, ma non conta come guasto e non arrivano avvisi.
+- **Per S-1c:** nei giri prima di questa correzione Relay sembra più economico di quanto è, soprattutto da Ethereum e su importi piccoli. Vale anche
+  per la ricerca 24.
 - **Da togliere dopo S-1c:** la voce `direct`, cioè la migliore delle nostre strade su una rete. Resta solo per non cambiare la settimana in corso.
 - **Finito quando** la pagina sceglie tra tutte le strade e una raccolta di qualche giorno conferma la ricerca 24.
 
