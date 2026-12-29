@@ -1,5 +1,5 @@
 import type { AssetId, ChainId } from '../ids/caip.ts';
-import { nativeAssetId, parseAssetId } from '../ids/caip.ts';
+import { chainId, nativeAssetId, parseAssetId, parseChainId } from '../ids/caip.ts';
 import type { DepositSwapStage, DepositSwapTrouble } from './progress.ts';
 
 /**
@@ -33,6 +33,10 @@ const USUAL_SECONDS: Readonly<Record<string, number>> = {
 };
 
 /** The networks where an address of ours can take a deposit: the signer has the same list. */
+export const OWN_SWAP_CHAINS: readonly ChainId[] = Object.keys(SETTLE_MS).map((chain) => {
+  const { namespace, reference } = parseChainId(chain);
+  return chainId(namespace, reference);
+});
 export const isOwnSwapChain = (chain: string): boolean => Object.hasOwn(SETTLE_MS, chain);
 /** The coin those networks are paid with. */
 export function ownSwapCoin(chain: ChainId): AssetId | undefined {

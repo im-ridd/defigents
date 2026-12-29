@@ -1,10 +1,12 @@
 import { TransferRefusedError, type ArchTransaction, type VenueSignature } from '@defigents/core';
 import { z } from 'zod';
+import type { DepositSwapSigner, OwnDepositsStatus, SwapTicketTerms } from '../deposit-swaps/own-swap-signer.ts';
 import {
   DestinationNotAllowedError,
   InvalidSecretError,
   MandateRefusedError,
   NotFoundError,
+  OwnSwapsOffError,
   PlatformLimitError,
   SignerLockedError,
   SignerRefusedError,
@@ -189,6 +191,23 @@ function notConfigured(): SignerUnavailableError {
 }
 
 const addresses = z.object({ evm: z.string().optional(), solana: z.string().optional() });
+const dollars = z.string().regex(/^\d+(?:\.\d+)?$/);
+const depositsStatus = z.object({
+  phrase: z.enum(['none', 'unconfirmed', 'confirmed']),
+  paused: z.boolean(),
+  gasWallet: z.object({ evm: z.string().min(1), solana: z.string().min(1) }).nullable(),
+  limits: z.object({
+    perSwap: dollars,
+    perDay: dollars,
+    gasPerDay: dollars,
+    swappedToday: dollars,
+    gasToday: dollars,
+  }),
+});
+const newPhrase = z.object({
+  phrase: z.string().min(1),
+  confirmPositions: z.array(z.number().int().min(1).max(24)),
+});
 const okAnswer = z.object({ ok: z.literal(true) });
 const errorAnswer = z.object({ error: z.object({ code: z.string(), message: z.string().max(300).optional() }) });
 const signedTransfer = z.object({
@@ -280,10 +299,26 @@ function venueError(code: string, message: string | undefined): Error | undefine
   }
 }
 
+/** The signer's refusals about its deposit addresses (ADR 0063). */
+function depositsError(code: string, message: string | undefined): Error | undefined {
+  switch (code) {
+    case 'DEPOSITS_NOT_READY':
+      return new OwnSwapsOffError('The phrase of our deposit addresses is not confirmed yet');
+    case 'DEPOSITS_PAUSED':
+      return new OwnSwapsOffError();
+    case 'PHRASE_EXISTS':
+      return new WalletStateError('The phrase of our deposit addresses is confirmed, and never replaced');
+    case 'TICKET_REFUSED':
+      return new SignerRefusedError(`The signer refused this swap: ${message ?? 'refused'}`);
+    default:
+      return undefined;
+  }
+}
+
 /** The signer's error code as the API's typed error; undefined when it is not the user's concern. */
 function knownError(code: string, message?: string): Error | undefined {
-  const transfer = transferError(code, message) ?? venueError(code, message);
-  if (transfer) return transfer;
+  const refusal = transferError(code, message) ?? venueError(code, message) ?? depositsError(code, message);
+  if (refusal) return refusal;
   switch (code) {
     case 'SIGNER_LOCKED':
       return new SignerLockedError();
@@ -323,7 +358,7 @@ export interface HttpSignerOptions {
 }
 
 /** Talks to the signer over its private network with the shared bearer token. */
-export class HttpSigner implements Signer {
+export class HttpSigner implements Signer, DepositSwapSigner {
   readonly #base: URL;
   readonly #token: string;
   readonly #fetch: typeof fetch;
@@ -468,6 +503,43 @@ export class HttpSigner implements Signer {
       WALLET_TIMEOUT_MS,
       signedArchTransaction,
     );
+  }
+
+  depositsStatus(): Promise<OwnDepositsStatus> {
+    return this.#call('/deposits/status', undefined, STATUS_TIMEOUT_MS, depositsStatus);
+  }
+
+  async openTicket(terms: SwapTicketTerms): Promise<string> {
+    const body = { ...terms, feeBps: 0, feeTo: null, expiresAt: terms.expiresAt.toISOString() };
+    const answer = await this.#call(
+      '/deposits/open',
+      body,
+      WALLET_TIMEOUT_MS,
+      z.object({ address: z.string().min(32).max(64) }),
+    );
+    return answer.address;
+  }
+
+  createDepositPhrase(): Promise<{ phrase: string; confirmPositions: number[] }> {
+    return this.#call('/deposits/phrase', {}, WALLET_TIMEOUT_MS, newPhrase);
+  }
+
+  async confirmDepositPhrase(answers: readonly ConfirmationAnswer[]): Promise<boolean> {
+    const answer = await this.#call(
+      '/deposits/phrase/confirm',
+      { answers },
+      WALLET_TIMEOUT_MS,
+      z.object({ confirmed: z.boolean() }),
+    );
+    return answer.confirmed;
+  }
+
+  async pauseDeposits(): Promise<void> {
+    await this.#call('/deposits/pause', {}, WALLET_TIMEOUT_MS, okAnswer);
+  }
+
+  async resumeDeposits(): Promise<void> {
+    await this.#call('/deposits/resume', {}, WALLET_TIMEOUT_MS, okAnswer);
   }
 
   async #call<S extends z.ZodType>(

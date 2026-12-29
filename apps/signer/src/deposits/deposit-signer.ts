@@ -18,6 +18,7 @@ import { decodeEvmApproval, NATIVE_TOKEN } from '../swaps/evm-routers.ts';
 import { swapValue } from '../swaps/policy.ts';
 import { prepareEvmSwap, prepareSolanaSwap, readEvmCall, signEvmCall, type PreparedSwap } from '../swaps/prepare.ts';
 import type { KeyStore } from '../vault/key-store.ts';
+import { formatUnits } from '../venues/decimal.ts';
 import type { KeyedQueue } from '../vault/serial.ts';
 import { GAS_KEY_INDEX, type KeyFamily, type NewPhrase, type PhraseKeeper } from './phrase.ts';
 import {
@@ -59,6 +60,8 @@ export interface DepositsStatus {
   paused: boolean;
   /** Where to send ETH and SOL for gas; null until the phrase is confirmed, and while the signer is locked. */
   gasWallet: { evm: string; solana: string } | null;
+  /** Dollars, as decimals: the caps, and what counts against them now. */
+  limits: { perSwap: string; perDay: string; gasPerDay: string; swappedToday: string; gasToday: string };
 }
 
 export interface DepositSigner {
@@ -249,6 +252,17 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
     }
   };
 
+  const limits = async (): Promise<DepositsStatus['limits']> => {
+    const { swapped, gas: spent } = await signedToday();
+    return {
+      perSwap: formatUnits(caps.perSwap),
+      perDay: formatUnits(caps.perDay),
+      gasPerDay: formatUnits(caps.gasPerDay),
+      swappedToday: formatUnits(swapped),
+      gasToday: formatUnits(spent),
+    };
+  };
+
   const open = async (asked: TicketTerms): Promise<{ address: string }> => {
     const terms = normalised(asked);
     const known = await tickets.readTicket(terms.id);
@@ -323,10 +337,9 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
   return {
     async status() {
       const stored = await tickets.readPhrase();
-      if (!stored) return { phrase: 'none', paused: false, gasWallet: null };
-      const paused = stored.pausedAt !== null;
-      if (!stored.confirmedAt) return { phrase: 'unconfirmed', paused, gasWallet: null };
-      return { phrase: 'confirmed', paused, gasWallet: await gasWallet() };
+      const state = { paused: (stored?.pausedAt ?? null) !== null, limits: await limits() };
+      if (!stored?.confirmedAt) return { ...state, phrase: stored ? 'unconfirmed' : 'none', gasWallet: null };
+      return { ...state, phrase: 'confirmed', gasWallet: await gasWallet() };
     },
 
     async createPhrase() {

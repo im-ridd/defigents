@@ -104,6 +104,9 @@ import { StrategyService } from './operator/strategy-service.ts';
 import { noDepositSwapAsker, type DepositSwapAsker } from './deposit-swaps/deposit-swap-quoter.ts';
 import { DepositSwapRepository } from './deposit-swaps/deposit-swap-repository.ts';
 import { DepositSwapService } from './deposit-swaps/deposit-swap-service.ts';
+import { noOwnSwapGasReader, type OwnSwapGasReader } from './deposit-swaps/own-swap-gas.ts';
+import { noDepositSwapSigner, type DepositSwapSigner } from './deposit-swaps/own-swap-signer.ts';
+import { OwnSwapsService } from './deposit-swaps/own-swaps.ts';
 import { EyeTestRepository } from './eye-test/eye-test-repository.ts';
 import { EyeTestService } from './eye-test/eye-test-service.ts';
 import { NewsRepository } from './news/news-repository.ts';
@@ -197,6 +200,9 @@ export interface AppDeps {
   swapQuoter?: SwapQuoter;
   /** The services of the Swap page, asked through the worker (ADR 0056). */
   depositSwapAsker?: DepositSwapAsker;
+  /** The signer's deposit addresses, and the gas of their wallet (ADR 0063). */
+  depositSwapSigner?: DepositSwapSigner;
+  ownSwapGas?: OwnSwapGasReader;
   /** Live looks at managed wallets through the worker (ADR 0052); absent = pages show the last snapshot. */
   walletLooker?: WalletLooker;
   /** Clock override for tests. */
@@ -619,7 +625,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     quotes: { rounds: () => swapQuoteRounds(deps.db), summaries: () => swapQuoteSummaries(deps.db) },
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
   });
+  const ownSwaps = new OwnSwapsService({
+    signer: deps.depositSwapSigner ?? noDepositSwapSigner,
+    gas: deps.ownSwapGas ?? noOwnSwapGasReader,
+    operatorWorkspaces,
+    audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
+    policy: config.session,
+    ...clock,
+  });
   const depositSwaps = new DepositSwapService({
+    own: ownSwaps,
     asker: deps.depositSwapAsker ?? noDepositSwapAsker,
     logos: (ids) => portfolioRepository.assetMeta(ids),
     repository: new DepositSwapRepository(deps.db),
@@ -666,7 +681,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }),
     { prefix: '/api' },
   );
-  await app.register(depositSwapRoutes(depositSwaps), { prefix: '/api' });
+  await app.register(depositSwapRoutes(depositSwaps, ownSwaps), { prefix: '/api' });
   await app.register(eyeTestRoutes(eyeTest), { prefix: '/api' });
   await app.register(tradeIdeaRoutes(tradeIdeas), { prefix: '/api' });
   await app.register(newsRoutes(news), { prefix: '/api' });

@@ -7,8 +7,12 @@ import {
   depositSwapQuoteResponse,
   depositSwapsResponse,
   depositSwapView,
+  confirmOwnSwapPhraseBody,
   keepSwapTokenBody,
   openDepositSwapBody,
+  ownSwapPauseBody,
+  ownSwapPhraseResponse,
+  ownSwapsResponse,
   swapFeeBody,
   swapFeeResponse,
   swapProviderBody,
@@ -20,10 +24,11 @@ import {
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import type { DepositSwapService } from '../deposit-swaps/deposit-swap-service.ts';
+import type { OwnSwapsService } from '../deposit-swaps/own-swaps.ts';
 import { requireSession } from '../http/session.ts';
 
 /** The Swap page (ADR 0056). An address travels in a body, never in a URL, which is logged. */
-export function depositSwapRoutes(swaps: DepositSwapService): FastifyPluginCallbackZod {
+export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsService): FastifyPluginCallbackZod {
   const tags = ['deposit-swaps'];
   return (app, _options, done) => {
     app.get('/deposit-swaps/coins', { schema: { tags, response: { 200: depositSwapCoinsResponse } } }, (request) =>
@@ -66,6 +71,27 @@ export function depositSwapRoutes(swaps: DepositSwapService): FastifyPluginCallb
         schema: { tags, params: swapProviderParams, body: swapProviderBody, response: { 200: swapProvidersResponse } },
       },
       (request) => swaps.chooseProvider(requireSession(request), request.params.provider, request.body.enabled),
+    );
+    app.get('/deposit-swaps/own', { schema: { tags, response: { 200: ownSwapsResponse } } }, (request) =>
+      own.panel(requireSession(request)),
+    );
+    app.put(
+      '/deposit-swaps/own/pause',
+      { schema: { tags, body: ownSwapPauseBody, response: { 200: ownSwapsResponse } } },
+      (request) => own.setPaused(requireSession(request), request.body.paused),
+    );
+    app.post(
+      '/deposit-swaps/own/phrase',
+      { schema: { tags, response: { 201: ownSwapPhraseResponse } } },
+      async (request, reply) => {
+        const created = await own.createPhrase(requireSession(request));
+        return reply.code(201).header('cache-control', 'no-store').send(created);
+      },
+    );
+    app.post(
+      '/deposit-swaps/own/phrase/confirm',
+      { schema: { tags, body: confirmOwnSwapPhraseBody, response: { 200: ownSwapsResponse } } },
+      (request) => own.confirmPhrase(requireSession(request), request.body),
     );
     app.get(
       '/tenants/:tenantId/deposit-swaps',

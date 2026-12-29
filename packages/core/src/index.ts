@@ -795,6 +795,7 @@ export {
   isOwnSwapChain,
   lookAtOwnSwapIn,
   nextOwnSwapStep,
+  OWN_SWAP_CHAINS,
   OWN_SWAP_LIFE_MS,
   OWN_SWAP_SHOWN_MS,
   OWN_SWAP_SOLANA,

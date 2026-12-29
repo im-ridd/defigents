@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type {
   DepositSwapAddressBody,
   DepositSwapAddressResponse,
@@ -19,29 +20,33 @@ import {
   canSwapCoins,
   decimal,
   divideDecimals,
+  formatUnits,
   hasDeposit,
   isDepositSwapOver,
   isLateDepositSwap,
   isSignedRoute,
   isOfferedSwapCoin,
   MAX_SWAP_KEEP_BPS,
+  multiplyDecimals,
   parseAssetId,
   pricedOnArrival,
   SWAP_PROVIDERS,
   swapCostPercent,
   type AssetId,
+  type DecimalString,
   type DepositSwapCoin,
   type DepositSwapStage,
   type SwapCoin,
 } from '@defigents/core';
 import type { AuditEvent, TenantContext } from '@defigents/db';
-import type { OpenDepositSwapResult, QuoteDepositSwapResult } from '@defigents/jobs';
+import type { OpenDepositSwapData, OpenDepositSwapResult, QuoteDepositSwapResult } from '@defigents/jobs';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
 import { NotFoundError, SwapRefusedError } from '../errors.ts';
 import { canReceive } from './addresses.ts';
 import type { DepositSwapAsker } from './deposit-swap-quoter.ts';
 import type { DepositSwapRepository, DepositSwapRow } from './deposit-swap-repository.ts';
+import type { OwnSwapsService } from './own-swaps.ts';
 
 /**
  * The Swap page (ADR 0056): the coins, what each service would deliver, whether an address is right for its
@@ -58,6 +63,8 @@ export interface DepositSwapServiceDeps {
     DepositSwapRepository,
     'add' | 'coins' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider'
   >;
+  /** The swaps through addresses of ours (ADR 0063). */
+  readonly own: Pick<OwnSwapsService, 'open' | 'takes'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   /** Writes a platform event into the audit of those workspaces. */
@@ -107,6 +114,16 @@ function costOf(
   return swapCostPercent(sell, buy) ?? null;
 }
 
+/** Dollars that a swap is worth, by whichever coin has a price; undefined without any. */
+function worthOf(
+  sold: { readonly coin: DepositSwapCoin; readonly units: string; readonly price: string | null },
+  bought: { readonly coin: DepositSwapCoin; readonly units: string; readonly price: string | null },
+): DecimalString | undefined {
+  const { coin, units, price } = sold.price === null ? bought : sold;
+  if (price === null) return undefined;
+  return multiplyDecimals(decimal(formatUnits(amount(BigInt(units), coin.decimals))), decimal(price));
+}
+
 const bpsToPercent = (bps: number): string => divideDecimals(decimal(String(bps)), HUNDRED, 2) ?? '0';
 
 type Refusal = Extract<OpenDepositSwapResult, { status: 'refused' }>['reason'];
@@ -125,15 +142,19 @@ const REFUSALS: Readonly<Record<Refusal, string>> = {
 /** Every service is asked far more often than this. */
 const SILENT_MS = 15 * 60_000;
 
-function statusOf({ swap, progress }: DepositSwapRow, now: Date): DepositSwapStatusView {
+function statusOf({ swap, progress, nextStepAt }: DepositSwapRow, now: Date): DepositSwapStatusView {
   // Both are held to their lists by the database, or by the worker that writes them.
   const stage = progress.stage as DepositSwapStage;
-  const { received, refunded, delivered, depositTx, payoutTx, refundTx, seenAt, readAt, nextLookAt } = progress;
+  const { received, refunded, delivered, depositTx, payoutTx, refundTx, seenAt, readAt } = progress;
+  const followed = (progress.nextLookAt ?? nextStepAt) !== null;
   return {
     stage,
     over: isDepositSwapOver(stage),
     silent:
-      nextLookAt !== null && stage !== 'failed' && now.getTime() - (readAt ?? swap.createdAt).getTime() > SILENT_MS,
+      followed &&
+      !isDepositSwapOver(stage) &&
+      stage !== 'failed' &&
+      now.getTime() - (readAt ?? swap.createdAt).getTime() > SILENT_MS,
     late: isLateDepositSwap(stage, seenAt, swap.seconds, now),
     trouble: progress.trouble as DepositSwapStatusView['trouble'],
     received,
@@ -155,6 +176,7 @@ function viewOf(saved: DepositSwapRow, now: Date): DepositSwapView {
   return {
     id,
     provider,
+    signed: isSignedRoute(provider),
     sell: row.sellAsset,
     buy: row.buyAsset,
     sellAmount: row.sellAmount,
@@ -246,16 +268,28 @@ export class DepositSwapService {
     const [sell, buy] = swapped(coins, body);
     const result = await asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, keepBps, off });
     const { sellPrice, buyPrice, missing } = result;
-    const routeOf = (quote: QuoteDepositSwapResult['quotes'][number]): DepositSwapQuoteResponse['routes'][number] => ({
-      ...quote,
-      cost: costOf(
-        { coin: sell, units: body.amount, price: sellPrice },
-        { coin: buy, units: quote.expectedBuy, price: buyPrice },
-      ),
-      kept: bpsToPercent(keepBps),
-      pricedOnArrival: pricedOnArrival(quote.provider),
-    });
-    return { routes: result.quotes.map(routeOf), missing, sellPriceUsd: sellPrice, buyPriceUsd: buyPrice };
+    const routeOf = async (
+      quote: QuoteDepositSwapResult['quotes'][number],
+    ): Promise<DepositSwapQuoteResponse['routes'][number]> => {
+      const sent = { coin: sell, units: body.amount, price: sellPrice };
+      const received = { coin: buy, units: quote.expectedBuy, price: buyPrice };
+      const signed = isSignedRoute(quote.provider);
+      const takes = !signed || !quote.opens || (await this.#deps.own.takes(worthOf(sent, received)));
+      return {
+        ...quote,
+        signed,
+        opens: quote.opens && takes,
+        cost: costOf(sent, received),
+        kept: bpsToPercent(keepBps),
+        pricedOnArrival: pricedOnArrival(quote.provider),
+      };
+    };
+    return {
+      routes: await Promise.all(result.quotes.map(routeOf)),
+      missing,
+      sellPriceUsd: sellPrice,
+      buyPriceUsd: buyPrice,
+    };
   }
 
   async fee(session: SessionContext): Promise<SwapFeeResponse> {
@@ -323,6 +357,7 @@ export class DepositSwapService {
       throw new SwapRefusedError('This route was just turned off: look at the new quote');
     }
     const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, expectedBuy, recipient, refundTo };
+    if (isSignedRoute(provider)) return viewOf(await this.#openOwn(ctx, asked), this.#now());
     const opened = await this.#deps.asker.open(asked);
     if (opened.status === 'refused') throw new SwapRefusedError(REFUSALS[opened.reason]);
     if (!canReceive(sell.asset, opened.depositAddress, coins)) {
@@ -344,5 +379,30 @@ export class DepositSwapService {
       proof: opened.proof,
     });
     return viewOf(row, this.#now());
+  }
+
+  /** The same through an address of ours: the price is agreed first, then the signer writes the terms down. */
+  async #openOwn(ctx: TenantContext, asked: OpenDepositSwapData): Promise<DepositSwapRow> {
+    const { asker, own, repository } = this.#deps;
+    const agreed = await asker.agreeOwn(asked);
+    if (agreed.status === 'refused') throw new SwapRefusedError(REFUSALS[agreed.reason]);
+    const { provider, sell, buy, amount: sellAmount, recipient, refundTo } = asked;
+    const { expectedBuy, minBuy, seconds } = agreed;
+    const id = randomUUID();
+    const { depositAddress, depositBefore, ...times } = await own.open({
+      id,
+      tenantId: ctx.tenantId,
+      chain: parseAssetId(sell).chainId,
+      sellAsset: sell,
+      buyAsset: buy,
+      sellAmount,
+      minBuy,
+      recipient,
+      refundTo,
+    });
+    // Until it is saved nobody has seen the address: if this fails nothing can be lost.
+    const swap = { provider, sellAsset: sell, buyAsset: buy, sellAmount, expectedBuy, minBuy, seconds };
+    const place = { recipient, refundTo, depositAddress, depositBefore, reference: id, proof: '{}' };
+    return repository.add(ctx, { ...swap, ...place }, { id, ...times });
   }
 }

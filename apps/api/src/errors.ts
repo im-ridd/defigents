@@ -320,6 +320,14 @@ export class SwapsUnavailableError extends DomainError {
   }
 }
 
+/** Swaps through addresses of ours are paused, or not set up yet (ADR 0063). */
+export class OwnSwapsOffError extends DomainError {
+  readonly code = 'OWN_SWAPS_OFF';
+  constructor(message = 'Swaps through our own addresses are paused') {
+    super(message);
+  }
+}
+
 /** The swap is already on its way to the chain, or over. */
 export class SwapNotCancellableError extends DomainError {
   readonly code = 'SWAP_NOT_CANCELLABLE';

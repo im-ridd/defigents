@@ -1,9 +1,11 @@
 import {
+  agreeOwnSwapResult,
   findSwapTokensResult,
   keepSwapTokenResult,
   LOOKUP_JOB,
   openDepositSwapResult,
   quoteDepositSwapResult,
+  type AgreeOwnSwapResult,
   type FindSwapTokensData,
   type FindSwapTokensResult,
   type KeepSwapTokenResult,
@@ -25,6 +27,8 @@ export interface DepositSwapAsker {
    * nothing can be lost, and asking again makes another.
    */
   open(data: OpenDepositSwapData): Promise<OpenDepositSwapResult>;
+  /** The same for a swap we sign (ADR 0063): its terms now, without an address. */
+  agreeOwn(data: OpenDepositSwapData): Promise<AgreeOwnSwapResult>;
   /** Tokens besides the coins of the page; throws like `quote`. */
   findTokens(data: FindSwapTokensData): Promise<FindSwapTokensResult>;
   /** Adds one to the coins of the page, as the service that swaps it describes it. */
@@ -52,6 +56,10 @@ export class QueueDepositSwapAsker implements DepositSwapAsker {
     return this.#ask(LOOKUP_JOB.openDepositSwap, data, (answer) => openDepositSwapResult.parse(answer), NOT_OPENED);
   }
 
+  agreeOwn(data: OpenDepositSwapData): Promise<AgreeOwnSwapResult> {
+    return this.#ask(LOOKUP_JOB.agreeOwnSwap, data, (answer) => agreeOwnSwapResult.parse(answer), NOT_OPENED);
+  }
+
   findTokens(data: FindSwapTokensData): Promise<FindSwapTokensResult> {
     return this.#ask(LOOKUP_JOB.findSwapTokens, data, (answer) => findSwapTokensResult.parse(answer), NO_SEARCH);
   }
@@ -73,6 +81,7 @@ export class QueueDepositSwapAsker implements DepositSwapAsker {
 export const noDepositSwapAsker: DepositSwapAsker = {
   quote: () => Promise.reject(new SwapsUnavailableError()),
   open: () => Promise.reject(new SwapsUnavailableError(NOT_OPENED)),
+  agreeOwn: () => Promise.reject(new SwapsUnavailableError(NOT_OPENED)),
   findTokens: () => Promise.reject(new SwapsUnavailableError(NO_SEARCH)),
   keepToken: () => Promise.reject(new SwapsUnavailableError(NO_SEARCH)),
 };

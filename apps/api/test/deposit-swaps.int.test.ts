@@ -5,6 +5,8 @@ import {
   depositSwapQuoteResponse,
   depositSwapsResponse,
   depositSwapView,
+  ownSwapPhraseResponse,
+  ownSwapsResponse,
   swapFeeResponse,
   swapProvidersResponse,
   swapTokenSearchResponse,
@@ -13,6 +15,7 @@ import {
 import { DEPOSIT_SWAP_COINS, type AssetId, type SwapCoin } from '@defigents/core';
 import { schema, saveSwapCoins, withTenant } from '@defigents/db';
 import type {
+  AgreeOwnSwapResult,
   FindSwapTokensResult,
   KeepSwapTokenResult,
   OpenDepositSwapData,
@@ -23,7 +26,8 @@ import type {
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DepositSwapAsker } from '../src/deposit-swaps/deposit-swap-quoter.ts';
-import { SwapsUnavailableError } from '../src/errors.ts';
+import type { DepositSwapSigner, OwnDepositsStatus, SwapTicketTerms } from '../src/deposit-swaps/own-swap-signer.ts';
+import { PlatformLimitError, SwapsUnavailableError } from '../src/errors.ts';
 import {
   acceptInvite,
   errorCode,
@@ -79,14 +83,66 @@ class FakeAsker implements DepositSwapAsker {
     this.opening.push(data);
     return this.opened ? Promise.resolve(this.opened) : Promise.reject(new SwapsUnavailableError());
   }
+
+  agreed: AgreeOwnSwapResult = { status: 'agreed', expectedBuy: '299000000', minBuy: '296010000', seconds: 60 };
+
+  agreeOwn(data: OpenDepositSwapData): Promise<AgreeOwnSwapResult> {
+    this.opening.push(data);
+    return Promise.resolve(this.agreed);
+  }
+}
+
+const OUR_ADDRESS = '7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj';
+
+class FakeDepositSigner implements DepositSwapSigner {
+  readonly tickets: SwapTicketTerms[] = [];
+  refusal: Error | undefined;
+  status: OwnDepositsStatus = {
+    phrase: 'none',
+    paused: false,
+    gasWallet: null,
+    limits: { perSwap: '500', perDay: '2000', gasPerDay: '20', swappedToday: '0', gasToday: '0' },
+  };
+
+  depositsStatus(): Promise<OwnDepositsStatus> {
+    return Promise.resolve(this.status);
+  }
+
+  openTicket(terms: SwapTicketTerms): Promise<string> {
+    if (this.refusal) return Promise.reject(this.refusal);
+    this.tickets.push(terms);
+    return Promise.resolve(OUR_ADDRESS);
+  }
+
+  createDepositPhrase(): Promise<{ phrase: string; confirmPositions: number[] }> {
+    this.status = { ...this.status, phrase: 'unconfirmed' };
+    return Promise.resolve({ phrase: 'one two three', confirmPositions: [2] });
+  }
+
+  confirmDepositPhrase(answers: readonly { position: number; word: string }[]): Promise<boolean> {
+    const right = answers.every((a) => a.word === 'two');
+    if (right) this.status = { ...this.status, phrase: 'confirmed', gasWallet: { evm: EVM, solana: OUR_ADDRESS } };
+    return Promise.resolve(right);
+  }
+
+  pauseDeposits(): Promise<void> {
+    this.status = { ...this.status, paused: true };
+    return Promise.resolve();
+  }
+
+  resumeDeposits(): Promise<void> {
+    this.status = { ...this.status, paused: false };
+    return Promise.resolve();
+  }
 }
 
 const asker = new FakeAsker();
+const depositSwapSigner = new FakeDepositSigner();
 let t: TestApp;
 let alice: Account;
 
 beforeAll(async () => {
-  t = await startApp({}, { depositSwapAsker: asker });
+  t = await startApp({}, { depositSwapAsker: asker, depositSwapSigner });
   alice = await setupAccount(t.app, 'Alice deposit swaps');
 });
 
@@ -199,6 +255,7 @@ describe('the Swap page (ADR 0056)', () => {
       routes: [
         {
           provider: 'near-intents',
+          signed: false,
           expectedBuy: '995800000',
           minBuy: '985800000',
           seconds: 30,
@@ -409,5 +466,100 @@ describe('opening a swap', () => {
     expect(errorCode(await bob.client.post(swaps(), body))).toBe('NOT_FOUND');
     expect(errorCode(await alice.client.post(other, body))).toBe('NOT_FOUND');
     expect(asker.opening).toEqual([]);
+  });
+});
+
+describe('a swap through an address of ours (ADR 0063)', () => {
+  const OWN = '/api/deposit-swaps/own';
+  const SOLANA = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
+  /** 3 SOL: 300 dollars. */
+  const pair = { sell: sol.asset, buy: usdcSolana.asset, amount: '3000000000' };
+  const body = { ...pair, provider: 'jupiter', expectedBuy: '299500000', recipient: SOLANA, refundTo: SOLANA };
+  const swaps = (): string => `/api/tenants/${alice.me.tenants[0]?.id ?? ''}/deposit-swaps`;
+  const opens = async (amount: string): Promise<boolean | undefined> => {
+    const answer = await alice.client.post(QUOTE, { ...pair, amount, withFee: false });
+    return depositSwapQuoteResponse.parse(answer.body).routes[0]?.opens;
+  };
+
+  beforeEach(() => {
+    asker.opening.length = 0;
+    depositSwapSigner.refusal = undefined;
+    const quote = { provider: 'jupiter', expectedBuy: '299500000', minBuy: '296505000', seconds: 60, opens: true };
+    asker.answer = { ...ANSWER, quotes: [quote], missing: [] };
+  });
+
+  it('opens nothing until the operator has made and confirmed the phrase', async () => {
+    expect(await opens(pair.amount)).toBe(false);
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(`${OWN}/phrase`, {}))).toBe('REAUTH_REQUIRED');
+    const created = await alice.client.post(`${OWN}/phrase`, {});
+    expect(created.status).toBe(201);
+    expect(ownSwapPhraseResponse.parse(created.body).confirmPositions).toEqual([2]);
+    expect(ownSwapsResponse.parse((await alice.client.get(OWN)).body).state).toBe('unconfirmed');
+    const confirm = (word: string) => alice.client.post(`${OWN}/phrase/confirm`, { answers: [{ position: 2, word }] });
+    expect(errorCode(await confirm('three'))).toBe('SWAP_REFUSED');
+    const panel = ownSwapsResponse.parse((await confirm('two')).body);
+    expect(panel).toMatchObject({ state: 'ready', limits: { perSwap: '500' } });
+    expect(panel.gas.map((g) => g.network)).toEqual(['Ethereum', 'Arbitrum', 'Solana']);
+  });
+
+  it('can be opened up to the limit of the signer', async () => {
+    expect(await opens(pair.amount)).toBe(true);
+    expect(await opens('5100000000')).toBe(false);
+  });
+
+  it('agrees the price, has the terms written down and leaves the swap to the engine', async () => {
+    const answer = await alice.client.post(swaps(), body);
+    expect(answer.status).toBe(201);
+    const swap = depositSwapView.parse(answer.body);
+    expect(swap).toMatchObject({
+      signed: true,
+      depositAddress: OUR_ADDRESS,
+      expectedBuy: '299000000',
+      minBuy: '296010000',
+      status: { stage: 'waiting', silent: false },
+    });
+    expect(asker.opening).toEqual([body]);
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
+    expect(depositSwapSigner.tickets).toMatchObject([
+      { id: swap.id, ...ctx, chain: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', minBuy: '296010000', refundTo: SOLANA },
+    ]);
+    const { depositSwapProgress, depositSwapRuns } = schema;
+    const [progress, run] = await withTenant(t.database.db, ctx, async (tx) => [
+      await tx.select().from(depositSwapProgress).where(eq(depositSwapProgress.swapId, swap.id)),
+      await tx.select().from(depositSwapRuns).where(eq(depositSwapRuns.swapId, swap.id)),
+    ]);
+    // The worker follows only the swaps of a service.
+    expect(progress).toMatchObject([{ nextLookAt: null }]);
+    expect(run).toMatchObject([{ expiresAt: depositSwapSigner.tickets[0]?.expiresAt }]);
+    expect(run[0]?.nextStepAt).not.toBeNull();
+  });
+
+  it('saves nothing when the price moved or the signer says no', async () => {
+    const count = async () => depositSwapsResponse.parse((await alice.client.get(swaps())).body).swaps.length;
+    const before = await count();
+    depositSwapSigner.refusal = new PlatformLimitError('over the limit');
+    expect(errorCode(await alice.client.post(swaps(), body))).toBe('SWAP_REFUSED');
+    asker.agreed = { status: 'refused', reason: 'price-moved' };
+    expect(errorCode(await alice.client.post(swaps(), body))).toBe('SWAP_REFUSED');
+    expect(await count()).toBe(before);
+  });
+
+  it('is stopped at once by the operator, and starts again with a passkey', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const paused = await later.put(`${OWN}/pause`, { paused: true });
+    expect(ownSwapsResponse.parse(paused.body).state).toBe('paused');
+    expect(await opens(pair.amount)).toBe(false);
+    expect(errorCode(await later.put(`${OWN}/pause`, { paused: false }))).toBe('REAUTH_REQUIRED');
+    const resumed = await alice.client.put(`${OWN}/pause`, { paused: false });
+    expect(ownSwapsResponse.parse(resumed.body).state).toBe('ready');
+  });
+
+  it('has no panel for anybody else', async () => {
+    const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
+    const bob = (await acceptInvite(t.app, invite.url, 'Bob own swaps')).client;
+    expect(errorCode(await bob.get(OWN))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.post(`${OWN}/phrase`, {}))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.put(`${OWN}/pause`, { paused: true }))).toBe('NOT_FOUND');
   });
 });

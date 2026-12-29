@@ -5,6 +5,7 @@ import {
   InvalidSecretError,
   MandateRefusedError,
   NotFoundError,
+  OwnSwapsOffError,
   PlatformLimitError,
   SignerLockedError,
   SignerRefusedError,
@@ -13,6 +14,7 @@ import {
   TooManyAttemptsError,
   TradingNotEnabledError,
   WalletPausedError,
+  WalletStateError,
   WrongPassphraseError,
 } from '../errors.ts';
 import { HttpSigner, noSigner, SignerRequestError } from './signer-client.ts';
@@ -168,6 +170,46 @@ describe('HttpSigner', () => {
       fakeFetch(status, { error: { code, message: 'this signer signs only for the testnet' } }),
     );
     await expect(signer.approveVenueAgent(venueRef)).rejects.toBeInstanceOf(type);
+  });
+
+  it('opens a deposit address without any fee, until a given time', async () => {
+    const seen: Seen[] = [];
+    const address = '0x52908400098527886E0F7030069857D2E4169EE7';
+    const terms = {
+      id: REF.walletId,
+      tenantId: REF.tenantId,
+      chain: 'eip155:1',
+      sellAsset: 'a',
+      buyAsset: 'b',
+      sellAmount: '10',
+      minBuy: '9',
+      recipient: 'r',
+      refundTo: 'f',
+    };
+    const expiresAt = new Date('2026-12-30T10:00:00Z');
+    expect(await signerWith(fakeFetch(200, { address }, seen)).openTicket({ ...terms, expiresAt })).toBe(address);
+    expect(seen[0]).toMatchObject({
+      url: 'http://localhost:3002/deposits/open',
+      body: { ...terms, feeBps: 0, feeTo: null, expiresAt: '2026-12-30T10:00:00.000Z' },
+    });
+  });
+
+  it('reads the deposit addresses, and refuses a gas wallet with half of its addresses', async () => {
+    const limits = { perSwap: '500', perDay: '2000', gasPerDay: '20', swappedToday: '0', gasToday: '0.12' };
+    const status = { phrase: 'confirmed', paused: false, gasWallet: { evm: '0xabc', solana: 'abc' }, limits };
+    expect(await signerWith(fakeFetch(200, status)).depositsStatus()).toEqual(status);
+    const half = signerWith(fakeFetch(200, { ...status, gasWallet: { evm: '0xabc' } }));
+    await expect(half.depositsStatus()).rejects.toBeInstanceOf(SignerRequestError);
+  });
+
+  it.each([
+    ['DEPOSITS_NOT_READY', 409, OwnSwapsOffError],
+    ['DEPOSITS_PAUSED', 423, OwnSwapsOffError],
+    ['PHRASE_EXISTS', 409, WalletStateError],
+    ['TICKET_REFUSED', 422, SignerRefusedError],
+  ])("turns the signer's %s on a deposit address into the API error", async (code, status, type) => {
+    const signer = signerWith(fakeFetch(status, { error: { code, message: 'no' } }));
+    await expect(signer.createDepositPhrase()).rejects.toBeInstanceOf(type);
   });
 
   it('calls a network failure or a timeout unavailable', async () => {

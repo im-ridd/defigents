@@ -198,7 +198,7 @@ describe('the phrase of the deposit addresses', () => {
     const second = await vault.deposits.createPhrase();
     expect(second.phrase).not.toBe(first.phrase);
     expect(second.phrase.split(' ')).toHaveLength(24);
-    expect(await vault.deposits.status()).toEqual({ phrase: 'unconfirmed', paused: false, gasWallet: null });
+    expect(await vault.deposits.status()).toMatchObject({ phrase: 'unconfirmed', paused: false, gasWallet: null });
     await expect(vault.deposits.open(terms())).rejects.toBeInstanceOf(DepositsNotReadyError);
     const wrong = second.confirmPositions.map((position) => ({ position, word: 'zebra-not-a-word' }));
     expect(await vault.deposits.confirmPhrase(wrong)).toBe(false);
@@ -222,7 +222,7 @@ describe('the phrase of the deposit addresses', () => {
     await expect(vault.deposits.swap({ ticketId: ticketId(1), transaction: evmSwap() })).rejects.toBeInstanceOf(
       SignerLockedError,
     );
-    expect(await vault.deposits.status()).toEqual({ phrase: 'confirmed', paused: false, gasWallet: null });
+    expect(await vault.deposits.status()).toMatchObject({ phrase: 'confirmed', paused: false, gasWallet: null });
   });
 });
 
@@ -398,6 +398,13 @@ describe('the gas wallet', () => {
     await gas(coinTransfer(address, 3n * 10n ** 15n));
     await gas(coinTransfer(address, 3n * 10n ** 15n));
     expect(store.tickets.signed[0]?.gasValue).toBe(usd('9.03'));
+    expect((await vault.deposits.status()).limits).toEqual({
+      perSwap: '500',
+      perDay: '2000',
+      gasPerDay: '20',
+      swappedToday: '0',
+      gasToday: '18.06',
+    });
     await expect(gas(coinTransfer(address, 10n ** 15n))).rejects.toThrow(/gas-cap/u);
     // A fee nobody needs would burn it just as well.
     await expect(gas(coinTransfer(address, 1n, { gas: 1_000_000n, maxFeePerGas: 1_000_000_000n }))).rejects.toThrow(

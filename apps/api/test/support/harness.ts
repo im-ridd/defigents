@@ -59,6 +59,8 @@ export async function startApp(
     | 'engineWaker'
     | 'swapQuoter'
     | 'depositSwapAsker'
+    | 'depositSwapSigner'
+    | 'ownSwapGas'
     | 'walletLooker'
     | 'fundingStepper'
     | 'basketStepper'

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { baseUnits } from './agents.ts';
+import { baseUnits, confirmManagedWalletBody } from './agents.ts';
 import { decimalString } from './portfolio.ts';
 
 /**
@@ -64,6 +64,8 @@ export type DepositSwapQuoteBody = z.infer<typeof depositSwapQuoteBody>;
 
 export const depositSwapRoute = z.object({
   provider: z.string(),
+  /** The deposit would go to an address of ours, and we would sign the swap (ADR 0063). */
+  signed: z.boolean(),
   /** Base units of `buy`: what should arrive, and the least it delivers before refunding instead. */
   expectedBuy: baseUnits,
   minBuy: baseUnits,
@@ -136,6 +138,55 @@ export type SwapProvidersResponse = z.infer<typeof swapProvidersResponse>;
 export const swapProviderParams = z.object({ provider: z.string().min(1).max(64) });
 /** Turning one on needs a recent passkey check; turning one off does not. */
 export const swapProviderBody = z.object({ enabled: z.boolean() });
+
+const dollars = decimalString;
+
+/** The swaps through deposit addresses of ours, for the operator (ADR 0063). */
+export const ownSwapsResponse = z.object({
+  /**
+   * `none` and `unconfirmed`: their phrase is still to be made or to be confirmed. `locked`: the signer waits for its
+   * passphrase. `unreachable`: it does not answer.
+   */
+  state: z.enum(['none', 'unconfirmed', 'ready', 'paused', 'locked', 'unreachable']),
+  /** The wallet that pays the network for them: one address for the EVM networks, one for Solana. */
+  gas: z.array(
+    z.object({
+      chain: z.string(),
+      network: z.string(),
+      symbol: z.string(),
+      decimals: z.number().int(),
+      address: z.string(),
+      /** Base units; null when it could not be read. */
+      balance: baseUnits.nullable(),
+    }),
+  ),
+  /** Dollars, over 24 hours; null when the signer does not answer. */
+  limits: z
+    .object({
+      perSwap: dollars,
+      perDay: dollars,
+      gasPerDay: dollars,
+      swappedToday: dollars,
+      gasToday: dollars,
+    })
+    .nullable(),
+});
+export type OwnSwapsResponse = z.infer<typeof ownSwapsResponse>;
+
+/** The phrase of those addresses, shown this once; a new one each time until it is confirmed. Needs a passkey check. */
+export const ownSwapPhraseResponse = z.object({
+  phrase: z.string(),
+  /** Which words to type again, counting from 1. */
+  confirmPositions: z.array(z.number().int()),
+});
+export type OwnSwapPhraseResponse = z.infer<typeof ownSwapPhraseResponse>;
+
+export const confirmOwnSwapPhraseBody = confirmManagedWalletBody;
+export type ConfirmOwnSwapPhraseBody = z.infer<typeof confirmOwnSwapPhraseBody>;
+
+/** Pausing takes risk away, so it asks for no passkey; going on again does. */
+export const ownSwapPauseBody = z.object({ paused: z.boolean() });
+export type OwnSwapPauseBody = z.infer<typeof ownSwapPauseBody>;
 
 /** Whether an address can receive a coin: checked by the API, and never sent any further. */
 export const depositSwapAddressBody = z.object({ asset, address });
@@ -210,6 +261,8 @@ export type DepositSwapStatusView = z.infer<typeof depositSwapStatus>;
 export const depositSwapView = z.object({
   id: z.uuid(),
   provider: z.string(),
+  /** The deposit goes to an address of ours, and we sign the swap (ADR 0063). */
+  signed: z.boolean(),
   sell: z.string(),
   buy: z.string(),
   /** Base units: what to send, what should arrive and the least that does. */
