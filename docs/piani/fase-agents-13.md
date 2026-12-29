@@ -1,6 +1,6 @@
 # Agents 13 — Il modello a 69 dati — piano breve
 
-- **Stato:** proposto il 2026-12-29, da confermare. Niente è stato costruito.
+- **Stato:** il 13-1, il diario sul PC, è confermato dall'utente il 2026-12-29 e iniziato lo stesso giorno. Il bot (13-2) non è costruito e aspetta la decisione.
 - **Base:** [ricerca 23](../research/23-tutti-i-dati-a-breve.md). L'ultima prova, sulle monete piccole, è bocciata: per le regole scritte prima, un bot non si propone. Provarlo su BTC, ETH e SOL è un'eccezione.
 - **Obiettivo:** sapere se la previsione funziona ancora, spendendo il meno possibile. Il bot si costruisce solo dopo.
 - **Fuori da questa fase:** soldi veri, altre monete, ritocchi al modello.
@@ -20,6 +20,19 @@
 
    Se a inizio aprile 2027 la previsione è a zero o sotto, ci si ferma prima.
 3. **13-2, il bot in paper, solo se passa.** Una prova a sé nel Lab, come Crowded coins, con un ADR suo.
+
+## Il diario
+`spikes/strategies/src/r23_diary.py <primo giorno> <ultimo giorno>`. Rifà ogni volta anche novembre: le previsioni devono essere uguali a quelle salvate dalla ricerca.
+
+| Mese | Previsioni | Quanto ci prende | Operazioni simulate | Vinte | Sul capitale |
+|---|---:|---:|---:|---:|---:|
+| Novembre 2026 (già nella ricerca) | 8.640 | 0,025 ± 0,018 | 17 | 11 | +4,1% |
+| 1 – 28 dicembre 2026, **mai visto** | 8.055 | 0,026 ± 0,023 | 24 | 13 | **−7,6%** |
+
+- **Dicembre, da solo, non decide:** la previsione è come nel primo semestre del 2026 e non si distingue da zero.
+- **La perdita viene quasi tutta dalla sera del 4 dicembre:** il modello ha comprato il calo di SOL e di BTC e i due stop hanno perso l'11% e il 12% della posizione. È il difetto già visto nella ricerca: tante vincite
+  piccole e poche perdite grandi.
+- Cancella il +6,1% fatto da gennaio a novembre.
 
 ## Come sarebbe il bot (13-2)
 | | Regola |
