@@ -64,19 +64,19 @@ describe('the trade ideas on Postgres', () => {
   });
 
   it('tells of each new idea, five a day at most, and of how many are open on the same side', async () => {
-    await operator.told();
+    await operator.told('ideas.new');
     const nextDay = AT + 24 * 3_600_000;
     const on = (coin: string, at: number): Promise<boolean> =>
       store.add('range-break', { ...IDEA, plan: { ...IDEA.plan, coin, at } }, progress);
     for (const coin of ['UNI', 'UNI', 'AAVE', 'CRV', 'ENA', 'ICP', 'NEAR']) await on(coin, nextDay);
-    const told = await operator.told();
+    const told = await operator.told('ideas.new');
     expect(told.map((a) => a.kind)).toEqual(Array.from({ length: 5 }, () => 'ideas.new'));
     const all = told.map((a) => JSON.stringify(a.data));
     expect(all[0]).toContain('UNI broke out of its range');
     expect(all[1]).toContain('1 other short idea is open');
     expect(all.map((text) => text.includes('"last":true'))).toEqual([false, false, false, false, true]);
     await on('ZRO', nextDay + 24 * 3_600_000);
-    expect(await operator.told()).toHaveLength(1);
+    expect(await operator.told('ideas.new')).toHaveLength(1);
   });
 
   it('does not know Bitcoin’s swings without its history', async () => {

@@ -107,10 +107,10 @@ describe('what a step of a trial tells', () => {
     const id = await started({ kind: 'coin-basket' });
     const store = new PostgresCoinBasketStore(handle.db);
     await store.save(id, stepAt(1));
-    expect(await operator.told()).toEqual([]);
+    expect(await operator.told('paper.trial')).toEqual([]);
 
     await store.save(id, stepAt(2, event('opened', 'Opened BTC, long'), event('reviewed', 'Reviewed 20 coins')));
-    expect(await operator.told()).toEqual([
+    expect(await operator.told('paper.trial')).toEqual([
       {
         kind: 'paper.trial',
         data: { trial: 'Crowded coins', lines: ['Reviewed 20 coins', 'Opened BTC, long'], more: 0 },
@@ -126,12 +126,12 @@ describe('what a step of a trial tells', () => {
     const store = new PostgresFundingTrialStore(handle.db);
     await store.save(id, stepAt(1, event('skipped', 'Round 1 misses 1 of its 3 pairs')));
     await store.save(id, stepAt(2, event('error', 'Could not close BTC')));
-    expect((await operator.told()).map((a) => a.data)).toEqual([
+    expect((await operator.told('paper.trial')).map((a) => a.data)).toEqual([
       { trial: 'Airdrop points', lines: ['Round 1 misses 1 of its 3 pairs'], more: 0 },
     ]);
 
     await store.save(id, stepAt(3, event('closed', 'Closed BTC')));
-    expect(await operator.told()).toHaveLength(1);
+    expect(await operator.told('paper.trial')).toHaveLength(1);
   });
 
   it('says nothing of a trial that is already over', async () => {
@@ -139,8 +139,8 @@ describe('what a step of a trial tells', () => {
     const store = new PostgresFundingTrialStore(handle.db);
     await stopFundingTrial(handle.db, id);
     await store.save(id, { ...stepAt(1, event('stopped', 'Stopped: +1 USDC in all')), stopped: true });
-    expect(await operator.told()).toHaveLength(1);
+    expect(await operator.told('paper.trial')).toHaveLength(1);
     expect(await store.save(id, stepAt(2, event('opened')))).toBe(false);
-    expect(await operator.told()).toEqual([]);
+    expect(await operator.told('paper.trial')).toEqual([]);
   });
 });

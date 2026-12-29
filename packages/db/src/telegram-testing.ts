@@ -9,8 +9,11 @@ import { bootstrapTokens, memberships, users } from './schema/index.ts';
  * exported as `@defigents/db/testing/telegram`.
  */
 export interface TelegramMember {
-  /** The alerts raised since the last call, in the order they are sent. */
-  readonly told: () => Promise<{ readonly kind: string; readonly data: unknown }[]>;
+  /**
+   * The alerts raised since the last call, in the order they are sent; only those of one kind when given: the
+   * platform's own account also hears what the other tests running now raise.
+   */
+  readonly told: (only?: string) => Promise<{ readonly kind: string; readonly data: unknown }[]>;
 }
 
 /** `owner`, a connection of the database's owner, makes them the platform's own account (ADR 0031). */
@@ -26,10 +29,10 @@ export async function telegramMember(db: Database, tenantId: string, owner?: Dat
   await withUser(db, userId, (tx) => createTelegramLinkCode(tx, userId, code, new Date(Date.now() + 60_000)));
   await linkTelegramChat(db, code, chatId, undefined);
   return {
-    told: async () => {
+    told: async (only) => {
       const mine = (await dueAlerts(db, 100)).filter((a) => a.chatId === chatId);
       for (const { id } of mine) await alertDelivered(db, id, 'sent', undefined);
-      return mine.map(({ kind, data }) => ({ kind, data }));
+      return mine.filter(({ kind }) => only === undefined || kind === only).map(({ kind, data }) => ({ kind, data }));
     },
   };
 }
