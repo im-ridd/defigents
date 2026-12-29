@@ -27,7 +27,7 @@ provare in S-3d. Per Bitcoin il conto serve.
 - Uniswap letto dalla catena non serve: nella ricerca 24 gli aggregatori lo battono quasi sempre.
 - **Non contato:** aprire il conto USDC su Solana di chi riceve, se non ce l'ha (circa 0,002 SOL). Va visto all'apertura, in S-3c.
 
-**Seconda parte, sviluppata il 2026-12-29:**
+**Seconda parte, in produzione dal 2026-12-29 (13:25 UTC):**
 - *All routes* → *Choose providers*: l'operatore accende e spegne ogni fornitore, e vale dal preventivo dopo. Spegnere non chiede la passkey,
   riaccendere sì. Un fornitore spento non si può usare per aprire uno scambio; quelli già aperti vanno avanti.
 - Chi non risponde tre volte di fila resta fuori cinque minuti, poi si riprova. L'operatore riceve un avviso su Telegram, al massimo uno ogni sei

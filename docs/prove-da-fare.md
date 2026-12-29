@@ -58,7 +58,7 @@ previsto. Nel secondo *The price moved* si ripeteva: era il preventivo di Relay,
       fino a tre giorni, e la rete si tiene il suo costo.
 - [ ] **La percentuale:** *All routes* → *Change %*. Si va da 0 a 10. Il confronto deve cambiare; gli
       scambi restano senza commissione. Sopra il 2,5% NEAR Intents esce dall'elenco, con il motivo accanto al nome.
-- [ ] **I fornitori** (dopo la prossima pubblicazione): *All routes* → *Choose providers*. Spegnine uno: deve sparire dal confronto e finire in
+- [ ] **I fornitori** (online dal 2026-12-29): *All routes* → *Choose providers*. Spegnine uno: deve sparire dal confronto e finire in
       *Turned off*. Per riaccenderlo serve la passkey.
 
 ## 4. Bot
