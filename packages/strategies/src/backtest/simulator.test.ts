@@ -2,6 +2,7 @@ import { decimal, type DecimalString } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import { parseBotParams } from '../definition/params.ts';
 import type { StrategyDefinitionInput } from '../definition/schema.ts';
+import { BtcSwings } from '../market/btc-swings.ts';
 import { compileStrategy } from '../strategy/compile.ts';
 import { bindStrategy } from '../strategy/step.ts';
 import { BTC_PERP, CROSS_CLOSES, crossDefinition, d, HOUR, START } from '../strategy/strategy-fixtures.test-support.ts';
@@ -64,6 +65,7 @@ function run(
       candles: series,
       funding: options.funding ?? new Map(),
       regimes: { market: [], btc: [] },
+      btcSwings: new BtcSwings([]),
       from: options.from ?? START,
       to: START + series.length * HOUR,
     },

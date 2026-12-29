@@ -91,6 +91,7 @@ function entryBar(): number {
       kind: 'bar',
       bar: { time: c.start.getTime(), open: +c.open, high: +c.high, low: +c.low, close: +c.close, volume: 1000 },
       regimes: { market: null, btc: null },
+      btcSwings: null,
       account,
     });
     state = step.state;

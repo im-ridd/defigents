@@ -2,13 +2,15 @@ import { regimeSeries, type CandleSource, type DecimalString, type Instrument } 
 import type { BotParams } from '../definition/params.ts';
 import { timeframeMs, type Timeframe } from '../definition/timeframe.ts';
 import { InvalidBacktestError } from '../errors.ts';
+import { BtcSwings } from '../market/btc-swings.ts';
+import type { DailyReadings } from '../market/readings.ts';
 import type { CompiledStrategy } from '../strategy/compile.ts';
 import type { EntryBlock } from '../strategy/events.ts';
 import { bindStrategy, type BotStrategy } from '../strategy/step.ts';
 import type { CostModel } from './costs.ts';
 import type { BacktestCandle, BacktestHistory } from './history.ts';
 import { dailyCurve, metricsOf, phaseMetrics, type CurvePoint, type Metrics, type PhaseMetrics } from './metrics.ts';
-import { simulate, type BacktestTrade, type SimulationInput } from './simulator.ts';
+import { simulate, type BacktestTrade } from './simulator.ts';
 
 /**
  * A backtest of one strategy version on one market (ADR 0044): the period is cut in two, a
@@ -114,12 +116,11 @@ function gapsOf(traded: readonly BacktestCandle[], from: number, to: number, bar
   return gaps + Math.max(0, (to - expected) / barMs);
 }
 
-interface Shared {
+interface Shared extends DailyReadings {
   readonly request: BacktestRequest;
   readonly strategy: BotStrategy;
   readonly barMs: number;
   readonly funding: ReadonlyMap<number, DecimalString>;
-  readonly regimes: SimulationInput['regimes'];
 }
 
 function segment(shared: Shared, from: number, to: number): SegmentReport {
@@ -137,6 +138,7 @@ function segment(shared: Shared, from: number, to: number): SegmentReport {
       candles: candles.slice(start, end),
       funding: shared.funding,
       regimes: shared.regimes,
+      btcSwings: shared.btcSwings,
       from,
       to,
     },
@@ -179,6 +181,7 @@ export function runBacktest(request: BacktestRequest): BacktestReport {
     barMs,
     funding: new Map(history.funding.map((f) => [f.at.getTime(), f.rate])),
     regimes: { market: regimeSeries(history.daily.market), btc: regimeSeries(history.daily.btc) },
+    btcSwings: new BtcSwings(history.daily.btc),
   };
   return {
     strategy: {

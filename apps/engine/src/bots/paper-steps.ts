@@ -10,7 +10,13 @@ import {
   type AssetId,
   type DecimalString,
 } from '@defigents/core';
-import type { BacktestCandle, FillAt, IntentOutcome, StrategyIntent } from '@defigents/strategies';
+import {
+  readingsAt,
+  type BacktestCandle,
+  type FillAt,
+  type IntentOutcome,
+  type StrategyIntent,
+} from '@defigents/strategies';
 import type { Mark } from '../market.ts';
 import {
   event,
@@ -45,7 +51,7 @@ function freshMark(bot: RunningBot, context: PaperContext): Mark | null {
 }
 
 function phaseNow(bot: RunningBot, context: PaperContext): FillAt['phase'] {
-  return regimeAt(context.data.regimes(bot.signals).market, context.now) ?? 'unknown';
+  return regimeAt(context.data.daily(bot.signals).regimes.market, context.now) ?? 'unknown';
 }
 
 /** Why the entry of an `open` intent is refused, by its market or the risk engine; null when it may go. */
@@ -127,11 +133,10 @@ function execute(bot: RunningBot, intents: readonly StrategyIntent[], candle: Ba
 function stepBar(bot: RunningBot, candle: BacktestCandle, context: PaperContext): void {
   const { now } = context;
   const closeAt = candle.start.getTime() + bot.barMs;
-  const regimes = context.data.regimes(bot.signals);
   const unwatched = bot.watchedFrom === null || candle.start.getTime() < bot.watchedFrom;
   const { step, trades } = bot.paper.bar({
     candle,
-    regimes: { market: regimeAt(regimes.market, closeAt), btc: regimeAt(regimes.btc, closeAt) },
+    ...readingsAt(context.data.daily(bot.signals), closeAt),
     unwatched,
     price: tradedPrice(bot, context.mark, closeAt, now),
   });

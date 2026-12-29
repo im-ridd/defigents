@@ -7,7 +7,7 @@ import { bindStrategy, type BotStrategy } from '../strategy/step.ts';
 import { BTC_PERP, CROSS_CLOSES, crossDefinition, d, HOUR, START } from '../strategy/strategy-fixtures.test-support.ts';
 import { bookEquity, bookSize, liveBook, LiveBot, newLiveBot, type TradeLabels } from './live-bot.ts';
 
-const NO_REGIME = { market: null, btc: null } as const;
+const NO_READINGS = { regimes: { market: null, btc: null }, btcSwings: null } as const;
 const BTC = BTC_PERP.market;
 
 function strategy(): BotStrategy {
@@ -86,7 +86,7 @@ describe('a live bot (Agents 4-7)', () => {
     expect(bot.record(book, LABELS)).toEqual([]);
     expect(bot.state().closed).toEqual(['9.81']);
     // The next bar hears of it, then forgets it.
-    bot.bar(candle(0, 100), NO_REGIME, bot.account(book, null, START));
+    bot.bar(candle(0, 100), NO_READINGS, bot.account(book, null, START));
     expect(bot.state().closed).toEqual([]);
   });
 
@@ -106,7 +106,7 @@ describe('a live bot (Agents 4-7)', () => {
     let opened = false;
     CROSS_CLOSES.slice(0, 6).forEach((close, i) => {
       const bot = new LiveBot(JSON.parse(JSON.stringify(state)) as typeof state, { strategy: s, budget: d('1000') });
-      const step = bot.bar(candle(i, close), NO_REGIME, bot.account(flat, text(close), START + (i + 1) * HOUR));
+      const step = bot.bar(candle(i, close), NO_READINGS, bot.account(flat, text(close), START + (i + 1) * HOUR));
       opened ||= step.intents.some((intent) => intent.kind === 'open');
       state = bot.state();
     });
@@ -120,7 +120,7 @@ describe('a live bot (Agents 4-7)', () => {
     const flat = liveBook(d('1000'), { fills: [], funding: [] });
     const intents = CROSS_CLOSES.slice(0, 6).flatMap((close, i) => {
       const account = bot.account(flat, text(close), START + (i + 1) * HOUR);
-      return bot.bar(candle(i, close), NO_REGIME, account, d('105')).intents;
+      return bot.bar(candle(i, close), NO_READINGS, account, d('105')).intents;
     });
     const [open] = intents;
     expect(open?.kind === 'open' && open.ticket.entry.type).toMatchObject({ kind: 'market', worstPrice: '106' });

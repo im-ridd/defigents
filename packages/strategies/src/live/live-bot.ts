@@ -10,13 +10,12 @@ import {
   type DecimalString,
   type HistoryFill,
   type HistoryFunding,
-  type MarketRegime,
   type OpenTrip,
 } from '@defigents/core';
 import type { BacktestCandle, Phase } from '../backtest/history.ts';
 import type { BotTrade } from '../backtest/ledger.ts';
 import type { ExitReason } from '../backtest/position.ts';
-import type { RegimeOf } from '../conditions/condition.ts';
+import type { MarketReadings } from '../conditions/condition.ts';
 import { timeframeMs } from '../definition/timeframe.ts';
 import { barOf } from '../indicators/bar.ts';
 import type { BotAccount, StepResult } from '../strategy/events.ts';
@@ -184,7 +183,7 @@ export class LiveBot {
    */
   bar(
     candle: BacktestCandle,
-    regimes: Readonly<Record<RegimeOf, MarketRegime | null>>,
+    { regimes, btcSwings }: MarketReadings,
     account: BotAccount,
     price?: DecimalString | null,
   ): StepResult<StrategyState> {
@@ -193,7 +192,14 @@ export class LiveBot {
     let state = this.#state.strategy;
     for (const result of this.#state.closed)
       state = strategy.step(state, { kind: 'position-closed', at, result }).state;
-    const step = strategy.step(state, { kind: 'bar', bar: barOf(candle), regimes, account, price });
+    const step = strategy.step(state, {
+      kind: 'bar',
+      bar: barOf(candle),
+      regimes,
+      btcSwings,
+      account,
+      price,
+    });
     this.#state = { ...this.#state, strategy: step.state, closed: [] };
     return step;
   }

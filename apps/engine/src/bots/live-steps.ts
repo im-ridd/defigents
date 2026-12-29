@@ -28,6 +28,7 @@ import {
   MANDATE_NOTICE_TEXT,
   mandateNotice,
   mandateRefusal,
+  readingsAt,
   type BacktestCandle,
   type BotAccount,
   type ExitReason,
@@ -189,7 +190,7 @@ async function followEntry(bot: LiveRunning, look: Look, ctx: LiveContext): Prom
 
 /** The trades that closed and the position that opened since the last look. */
 function observe(bot: LiveRunning, look: Look, ctx: LiveContext): void {
-  const regimes = ctx.deps.data.regimes(bot.signals).market;
+  const regimes = ctx.deps.data.daily(bot.signals).regimes.market;
   const trades = bot.live.record(look.book, {
     reasonOf: (closed, closes) => exitReason(closed, closes, look.data.orders),
     phaseOf: (at) => regimeAt(regimes, at) ?? 'unknown',
@@ -392,11 +393,10 @@ async function blocked(bot: LiveRunning, block: { reason: string; message: strin
 async function stepBar(bot: LiveRunning, candle: BacktestCandle, look: Look, ctx: LiveContext): Promise<boolean> {
   const { now } = ctx;
   const closeAt = candle.start.getTime() + bot.barMs;
-  const regimes = ctx.deps.data.regimes(bot.signals);
   const account = bot.live.account(look.book, look.mark?.price ?? candle.close, now);
   const step = bot.live.bar(
     candle,
-    { market: regimeAt(regimes.market, closeAt), btc: regimeAt(regimes.btc, closeAt) },
+    readingsAt(ctx.deps.data.daily(bot.signals), closeAt),
     account,
     tradedPrice(bot, ctx.deps.mark, closeAt, now),
   );

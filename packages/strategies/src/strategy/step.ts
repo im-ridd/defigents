@@ -209,7 +209,7 @@ function pick(values: Readonly<Record<string, number | null>>, keys: readonly st
 }
 
 function onBar(bound: Bound, state: StrategyState, event: Extract<StrategyEvent, { kind: 'bar' }>): Result {
-  const { bar, account, regimes } = event;
+  const { bar, account, regimes, btcSwings } = event;
   checkTime(bound, state, bar.time);
   const { compiled } = bound;
   const { series, values } = advance(compiled, state.series, bar);
@@ -217,7 +217,7 @@ function onBar(bound: Bound, state: StrategyState, event: Extract<StrategyEvent,
   const ready = compiled.keys.every((key) => snapshot[key] !== null);
   const counters = ready ? [...state.counters] : state.counters.map(() => 0);
   const signals = ready
-    ? signalsOf(bound, { values: snapshot, previous: state.previous, regimes }, counters)
+    ? signalsOf(bound, { values: snapshot, previous: state.previous, regimes, btcSwings }, counters)
     : NO_SIGNALS;
   const next: StrategyState = { ...state, lastBar: bar.time, series, previous: snapshot, counters };
   if (!ready) return quiet(next);

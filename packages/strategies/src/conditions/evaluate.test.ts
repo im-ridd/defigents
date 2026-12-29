@@ -16,8 +16,9 @@ function inputs(
   values: Record<string, number | null>,
   previous: Record<string, number | null> = {},
   regimes: ConditionInputs['regimes'] = NO_REGIME,
+  btcSwings: ConditionInputs['btcSwings'] = null,
 ): ConditionInputs {
-  return { values, previous, regimes };
+  return { values, previous, regimes, btcSwings };
 }
 
 const fast: Operand = { indicator: 'fast' };
@@ -89,6 +90,14 @@ describe('conditions', () => {
     expect(evaluate(inputs({}, {}, NO_REGIME), [])).toBe(false);
     const btc = compiled({ op: 'regime', of: 'btc', is: ['bull'] }).evaluate;
     expect(btc(inputs({}, {}, { market: 'bear', btc: 'bull' }), [])).toBe(true);
+  });
+
+  it('reads the swings of Bitcoin, false while unknown', () => {
+    const { evaluate } = compiled({ op: 'btc-swings', is: 'calm' });
+    const told = (swings: ConditionInputs['btcSwings']) => evaluate(inputs({}, {}, NO_REGIME, swings), []);
+    expect([told('calm'), told('agitated'), told(null)]).toEqual([true, false, false]);
+    expect(conditionLookback({ op: 'btc-swings', is: 'calm' })).toBe(0);
+    expect(conditionSchema.safeParse({ op: 'btc-swings', is: 'sleepy' }).success).toBe(false);
   });
 
   it('gathers the keys it reads and the bars it looks back', () => {

@@ -7,7 +7,7 @@ import {
   type MarketCandleProvider,
   type MarketCandleRequest,
 } from '@defigents/core';
-import type { BacktestCandle } from '@defigents/strategies';
+import { readingsAt, type BacktestCandle } from '@defigents/strategies';
 import { describe, expect, it } from 'vitest';
 import { BotMarketData, type MissingCandles } from '../src/bots/market-data.ts';
 
@@ -102,5 +102,44 @@ describe('the market data the bots share (Agents 4-6)', () => {
     await data.follow(BTC, '1h', SHORT);
     expect(newest(2)).toEqual([9, 11]);
     expect(world.gaps).toEqual([{ market: BTC, interval: '1h', count: 1, first: new Date(T0 + 10 * HOUR) }]);
+  });
+
+  it('knows whether Bitcoin is calm, whatever the market, and reads it again when a day closes', async () => {
+    const DAY = 24 * HOUR;
+    const DAYS = 600;
+    // Smaller and smaller moves, then a day of 30%: the one that closes while the engine runs.
+    const closes = new Map<number, string>();
+    let price = 1000;
+    for (let i = DAYS; i >= 0; i -= 1) {
+      const small = (0.01 + i * 1e-5) * (i % 2 === 0 ? 1 : -1);
+      price *= 1 + (i === 0 ? 0.3 : small);
+      closes.set(T0 - i * DAY, price.toFixed(4));
+    }
+    const world = { now: T0 + 23 * HOUR };
+    const daily = (from: Date, to: Date): BacktestCandle[] =>
+      [...closes.keys()]
+        .filter((t) => t >= from.getTime() && t <= to.getTime())
+        .map((t) => ({ ...candle(t), close: decimal(closes.get(t) ?? '100') }));
+    const candles = (interval: MarketCandleInterval, from: Date, to: Date): Promise<BacktestCandle[]> =>
+      Promise.resolve(interval === '1d' ? daily(from, to) : candlesOf(interval, from, to));
+    const data = new BotMarketData({
+      history: { candles: (_market, interval, from, to) => candles(interval, from, to) },
+      venue: {
+        id: 'fake-candles',
+        source: 'hyperliquid',
+        maxCandles: 5000,
+        supports: () => true,
+        marketCandles: ({ interval, from, to }) => candles(interval, from, to),
+      },
+      funding: [],
+      now: () => world.now,
+    });
+    const ETH = perpAssetId(HYPERLIQUID, 'ETH');
+    await data.follow(ETH, '1h', SHORT);
+    expect(readingsAt(data.daily(ETH), world.now).btcSwings).toBe('calm');
+    world.now = T0 + DAY + 5000;
+    await data.poll();
+    expect(readingsAt(data.daily(ETH), T0 + DAY).btcSwings).toBe('agitated');
+    expect(readingsAt(data.daily(ETH), T0 + DAY - 1).btcSwings).toBe('calm');
   });
 });

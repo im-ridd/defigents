@@ -276,6 +276,32 @@ describe('the strategy step', () => {
     expect(step(null)).toBe(0);
   });
 
+  it('opens only while Bitcoin is calm, and closes whatever it is', () => {
+    const calmOnly = crossDefinition({
+      entry: {
+        long: {
+          op: 'and',
+          conditions: [
+            { op: 'crosses-above', left: { indicator: 'fast' }, right: { indicator: 'slow' } },
+            { op: 'btc-swings', is: 'calm' },
+          ],
+        },
+      },
+      exit: { long: { op: 'crosses-below', left: { indicator: 'fast' }, right: { indicator: 'slow' } } },
+    });
+    const bot = botOf(calmOnly);
+    const kinds = (swings: 'calm' | 'agitated' | null, held: string) => {
+      let state = bot.init();
+      return CROSS_CLOSES.flatMap((close, i) => {
+        const step = bot.step(state, barEvent(i, close, { position: d(held) }, null, swings));
+        state = step.state;
+        return step.intents.filter(({ kind }) => kind !== 'trail').map(({ kind }) => kind);
+      });
+    };
+    expect([kinds('calm', '0'), kinds('agitated', '0'), kinds(null, '0')]).toEqual([['open'], [], []]);
+    expect([kinds('calm', '1'), kinds('agitated', '1'), kinds(null, '1')]).toEqual([['close'], ['close'], ['close']]);
+  });
+
   it('gives the same decisions when its state goes through JSON at every bar', () => {
     const bot = botOf();
     const closes = [100, 101, 99, 103, 104, 102, 98, 97, 101, 105, 108, 104, 99, 95, 98, 102, 107];
@@ -299,6 +325,7 @@ describe('the strategy step', () => {
       kind: 'bar',
       bar: { ...hourBar(2, 100), time: START + 2 * HOUR + 1 },
       regimes: { market: null, btc: null },
+      btcSwings: null,
       account: FLAT,
     };
     expect(() => bot.step(state, off)).toThrow(StrategyEventError);

@@ -1,8 +1,8 @@
 import { InvalidStrategyError } from '../errors.ts';
 import { compileStrategy, type CompiledStrategy } from '../strategy/compile.ts';
 import type { StrategyDefinitionInput } from '../definition/schema.ts';
-import { BREAKOUT_V1 } from './breakout.ts';
-import { SUPPORT_RESISTANCE_V1 } from './support-resistance.ts';
+import { BREAKOUT_V1, BREAKOUT_CALM_V1 } from './breakout.ts';
+import { SUPPORT_RESISTANCE_V1, SUPPORT_RESISTANCE_CALM_V1 } from './support-resistance.ts';
 import { TREND_FOLLOWING_V1 } from './trend-following.ts';
 
 /**
@@ -12,7 +12,9 @@ import { TREND_FOLLOWING_V1 } from './trend-following.ts';
 export const STRATEGY_CATALOG: readonly StrategyDefinitionInput[] = [
   TREND_FOLLOWING_V1,
   BREAKOUT_V1,
+  BREAKOUT_CALM_V1,
   SUPPORT_RESISTANCE_V1,
+  SUPPORT_RESISTANCE_CALM_V1,
 ];
 
 /**

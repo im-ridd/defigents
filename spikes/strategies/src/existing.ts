@@ -47,8 +47,7 @@ const engineCandle = (c: Candle): BacktestCandle => ({
 const closesOf = (rows: readonly [number, number][]) => rows.map(([t, c]) => ({ start: new Date(t), close: text(c) }));
 
 /** The engine on one strategy and coin: `from` to `to` is the part reported (the engine's verification part). */
-export function engineRun(strategy: string, coin: string, periods: readonly [number, number][], fees = 1) {
-  const compiled = catalogStrategy(strategy)!;
+export function engineRun(strategy: string, coin: string, periods: readonly [number, number][], fees = 1, compiled = catalogStrategy(strategy, 1)) {
   const raw = fiveMinutes(coin);
   const daily = dailyCloses(coin, resample(raw, DAY));
   const btc = coin === 'BTC' ? daily : dailyCloses('BTC', resample(fiveMinutes('BTC'), DAY));

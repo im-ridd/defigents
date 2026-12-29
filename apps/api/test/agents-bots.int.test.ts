@@ -227,7 +227,13 @@ function followedStrategy(): StrategyState {
   for (let i = 0; i < 720; i += 1) {
     const close = 100_000 + 2000 * Math.sin(i / 15);
     const bar = { time: from + i * 3_600_000, open: close, high: close + 50, low: close - 50, close, volume: 1 };
-    state = bot.step(state, { kind: 'bar', bar, regimes: { market: null, btc: null }, account: flat }).state;
+    state = bot.step(state, {
+      kind: 'bar',
+      bar,
+      regimes: { market: null, btc: null },
+      btcSwings: null,
+      account: flat,
+    }).state;
   }
   return state;
 }

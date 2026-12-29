@@ -1,16 +1,14 @@
-import type { MarketRegime } from '@defigents/core';
-import type { Condition, Operand, RegimeOf } from './condition.ts';
+import type { Condition, MarketReadings, Operand } from './condition.ts';
 
 /** An operand once the strategy resolved it: a value of the bar's snapshot, or a fixed number. */
 export type OperandRef = { readonly key: string } | { readonly constant: number };
 
 /** What the conditions read at one bar. */
-export interface ConditionInputs {
+export interface ConditionInputs extends MarketReadings {
   /** The snapshot of the bar: each operand's value, `null` while its indicator warms up. */
   readonly values: Readonly<Record<string, number | null>>;
   /** The snapshot of the bar before (empty at the first bar), for crossings. */
   readonly previous: Readonly<Record<string, number | null>>;
-  readonly regimes: Readonly<Record<RegimeOf, MarketRegime | null>>;
 }
 
 /**
@@ -76,6 +74,10 @@ export class ConditionCompiler {
           return regime !== null && allowed.has(regime);
         };
       }
+      case 'btc-swings': {
+        const { is } = condition;
+        return (inputs) => inputs.btcSwings === is;
+      }
     }
   }
 
@@ -131,6 +133,7 @@ export function conditionLookback(condition: Condition): number {
     case 'above':
     case 'below':
     case 'regime':
+    case 'btc-swings':
       return 0;
     case 'crosses-above':
     case 'crosses-below':

@@ -1,4 +1,5 @@
-import type { StrategyDefinitionInput } from '../definition/schema.ts';
+import { strategyDefinitionSchema, type StrategyDefinitionInput } from '../definition/schema.ts';
+import { calmOnly } from './calm-only.ts';
 
 /**
  * A faster strategy than the trend following one (about seven trades a month on each market): the
@@ -67,3 +68,17 @@ export const BREAKOUT_V1: StrategyDefinitionInput = {
     },
   },
 };
+
+/**
+ * Version 1 of the strategy above, but no entry while Bitcoin is agitated: there it lost, on average, in 2020 to 2026
+ * (docs/research/17-fasi-di-mercato.md). The two run side by side in paper to see whether it still holds.
+ */
+export const BREAKOUT_CALM_V1: StrategyDefinitionInput = calmOnly(strategyDefinitionSchema.parse(BREAKOUT_V1), {
+  id: 'breakout-calm',
+  name: 'Breakout, 3-day high, calm BTC only',
+  summary:
+    'Like “Breakout, 3-day high”, but it opens only while Bitcoin is calm: its daily moves of the last 30 days are ' +
+    'not above their usual size in the last 3 years, checked once a day at 00:00 UTC. It goes long above the highest ' +
+    'price of the last 3 days with the 4-hour trend up, short in the mirror case. An open position keeps its stop and ' +
+    'exits even if Bitcoin becomes agitated. It can open nothing for weeks.',
+});

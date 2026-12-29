@@ -1,9 +1,9 @@
-import type { DecimalString, MarketRegime } from '@defigents/core';
+import type { DecimalString } from '@defigents/core';
 import type { FillAt, IntentOutcome } from '../backtest/execution.ts';
 import type { BacktestCandle } from '../backtest/history.ts';
 import type { BotTrade } from '../backtest/ledger.ts';
 import type { ExitReason } from '../backtest/position.ts';
-import type { RegimeOf } from '../conditions/condition.ts';
+import type { MarketReadings } from '../conditions/condition.ts';
 import { timeframeMs } from '../definition/timeframe.ts';
 import { barOf } from '../indicators/bar.ts';
 import type { StepResult, StrategyIntent } from '../strategy/events.ts';
@@ -27,9 +27,8 @@ export interface PaperBotSetup extends PaperSetup {
   readonly strategy: BotStrategy;
 }
 
-export interface BarInput {
+export interface BarInput extends MarketReadings {
   readonly candle: BacktestCandle;
-  readonly regimes: Readonly<Record<RegimeOf, MarketRegime | null>>;
   /**
    * The engine did not follow the prices during this candle (it was stopped): its exits are checked
    * on its high and low first.
@@ -87,7 +86,7 @@ export class PaperBot {
    * positions closed since the last bar, then the strategy's step at the close.
    */
   bar(input: BarInput): BarOutcome {
-    const { candle, regimes, price } = input;
+    const { candle, regimes, btcSwings, price } = input;
     const trades: BotTrade[] = [];
     if (input.unwatched) this.#record(this.#book.candle(candle), trades);
     const barMs = timeframeMs(this.#setup.strategy.compiled.definition.timeframe);
@@ -98,7 +97,14 @@ export class PaperBot {
     }
     this.#closed = [];
     const account = this.#book.account(price ?? candle.close, at);
-    const step = strategy.step(this.#strategy, { kind: 'bar', bar: barOf(candle), regimes, account, price });
+    const step = strategy.step(this.#strategy, {
+      kind: 'bar',
+      bar: barOf(candle),
+      regimes,
+      btcSwings,
+      account,
+      price,
+    });
     this.#strategy = step.state;
     return { step, trades };
   }

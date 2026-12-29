@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBotParams } from '../definition/params.ts';
 import type { StrategyDefinitionInput } from '../definition/schema.ts';
+import type { SwingsState } from '../market/btc-swings.ts';
 import { compileStrategy } from './compile.ts';
 import { strategyPlan } from './plan.ts';
 import { bindStrategy } from './step.ts';
@@ -32,7 +33,12 @@ const CHANNEL: Partial<StrategyDefinitionInput> = {
   exit: { long: { op: 'below', left: { bar: 'close' }, right: { indicator: 'range', output: 'lower' } } },
 };
 
-function planAfter(closes: readonly number[], price: number, definition: Partial<StrategyDefinitionInput> = CHANNEL) {
+function planAfter(
+  closes: readonly number[],
+  price: number,
+  definition: Partial<StrategyDefinitionInput> = CHANNEL,
+  btcSwings: SwingsState | null = null,
+) {
   const compiled = compileStrategy(crossDefinition(definition));
   const params = parseBotParams(compiled.definition, { market: 'BTC', budget: '1000' });
   const bot = bindStrategy(compiled, { params, instrument: BTC_PERP, bot: null });
@@ -40,7 +46,7 @@ function planAfter(closes: readonly number[], price: number, definition: Partial
   closes.forEach((close, i) => {
     state = bot.step(state, barEvent(i, close)).state;
   });
-  return strategyPlan(compiled, state, price);
+  return strategyPlan(compiled, state, price, btcSwings);
 }
 
 describe('the plan of a strategy', () => {
@@ -69,5 +75,12 @@ describe('the plan of a strategy', () => {
       entry: { long: { op: 'regime', is: ['bull'] } },
     });
     expect(plan).toMatchObject({ long: { price: null, clear: null }, short: null });
+  });
+
+  it('says whether Bitcoin is calm as the entry asks, when it is told', () => {
+    const calmOnly = { ...CHANNEL, entry: { long: { op: 'btc-swings', is: 'calm' } } } as const;
+    const clear = (swings: SwingsState | null) =>
+      planAfter([101, 102, 103, 110, 104], 105, calmOnly, swings)?.long?.clear;
+    expect([clear('calm'), clear('agitated'), clear(null)]).toEqual([true, false, null]);
   });
 });

@@ -5,9 +5,9 @@ import {
   type CandleSource,
   type DecimalString,
   type Instrument,
-  type RegimePoint,
 } from '@defigents/core';
 import { barOf } from '../indicators/bar.ts';
+import { readingsAt, type DailyReadings } from '../market/readings.ts';
 import type { EntryBlock, StrategyIntent } from '../strategy/events.ts';
 import type { BotStrategy, StrategyState } from '../strategy/step.ts';
 import type { CostModel } from './costs.ts';
@@ -38,7 +38,7 @@ export interface BarRecord {
   readonly source: CandleSource;
 }
 
-export interface SimulationInput {
+export interface SimulationInput extends DailyReadings {
   readonly strategy: BotStrategy;
   readonly instrument: Instrument;
   readonly costs: CostModel;
@@ -46,7 +46,6 @@ export interface SimulationInput {
   readonly candles: readonly BacktestCandle[];
   /** Funding rate of each hour (keyed by the hour's start). */
   readonly funding: ReadonlyMap<number, DecimalString>;
-  readonly regimes: { readonly market: readonly RegimePoint[]; readonly btc: readonly RegimePoint[] };
   /** The first candle traded and the end of the period (excluded), as candle starts. */
   readonly from: number;
   readonly to: number;
@@ -132,7 +131,7 @@ class Simulation {
 
   /** The step at the candle's close: first the positions that closed in it, then the bar. */
   #decide(candle: BacktestCandle, keep: boolean): void {
-    const { strategy, regimes } = this.#input;
+    const { strategy } = this.#input;
     const at = candle.start.getTime() + this.#barMs;
     for (const result of this.#closed) {
       this.#state = strategy.step(this.#state, { kind: 'position-closed', at, result }).state;
@@ -147,7 +146,7 @@ class Simulation {
     const step = strategy.step(this.#state, {
       kind: 'bar',
       bar: barOf(candle),
-      regimes: { market: regimeAt(regimes.market, at), btc: regimeAt(regimes.btc, at) },
+      ...readingsAt(this.#input, at),
       account: {
         position: this.#ledger.signedSize(),
         equity,

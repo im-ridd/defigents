@@ -66,5 +66,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0059](0059-ichimoku-su-molte-monete.md) | Ichimoku su molte monete, solo in paper: ogni notte le 30 più scambiate, si apre il primo giorno in cui valgono tutte le condizioni e si chiude oltre la Kijun, stop di sicurezza fisso; conto e letture in comune con Crowded coins | Accettato |
 | [0060](0060-arch-nell-app.md) | Arch nell'app: terzo indirizzo (Taproot) dalla stessa frase, il denaro esce solo verso lo stesso wallet o la rubrica dei prelievi, deposito dal ponte con indirizzo salvato e confrontato, ARCH procurato prima di versare; prima si prova a entrare e uscire, poi gli ordini, con la chiave rinnovata dal motore | Accettato |
 | [0061](0061-prova-dell-occhio.md) | Eye test nel Lab: decisioni su grafici del passato senza moneta né data, mazzi che non cambiano più, risposte solo aggiunte, cinque condizioni lette dopo l'ultima domanda | Accettato |
+| [0062](0062-filtro-bitcoin-calmo.md) | Filtro «Bitcoin calmo»: oscillazione di 30 giorni contro la mediana di 3 anni, letta una volta al giorno e solo per gli ingressi; due strategie a sé (`breakout-calm`, `support-resistance-calm`), solo in paper, accanto a quelle di oggi | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

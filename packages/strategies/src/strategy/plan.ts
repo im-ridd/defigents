@@ -1,5 +1,6 @@
 import type { Condition, Operand } from '../conditions/condition.ts';
 import { timeframeMs } from '../definition/timeframe.ts';
+import type { SwingsState } from '../market/btc-swings.ts';
 import { barKey, resolvedKey, type CompiledStrategy } from './compile.ts';
 import { advance } from './series.ts';
 import type { StrategyState } from './step.ts';
@@ -26,6 +27,13 @@ export interface StrategyPlan {
 }
 
 type Values = Readonly<Record<string, number | null>>;
+
+/** What the plan is read on: the forming candle and Bitcoin's swings now. */
+interface Now {
+  readonly compiled: CompiledStrategy;
+  readonly values: Values;
+  readonly btcSwings: SwingsState | null;
+}
 type Comparison = Extract<Condition, { left: Operand }>;
 
 function valueOf(compiled: CompiledStrategy, operand: Operand, values: Values): number | null {
@@ -42,7 +50,8 @@ function isPriceTrigger(condition: Condition): condition is Comparison {
   return condition.left.bar === 'close' && (condition.left.series ?? 'main') === 'main';
 }
 
-function holds(compiled: CompiledStrategy, condition: Condition, values: Values): boolean | null {
+function holds({ compiled, values, btcSwings }: Now, condition: Condition): boolean | null {
+  if (condition.op === 'btc-swings') return btcSwings === null ? null : btcSwings === condition.is;
   if (condition.op !== 'above' && condition.op !== 'below') return null;
   const left = valueOf(compiled, condition.left, values);
   const right = valueOf(compiled, condition.right, values);
@@ -66,20 +75,21 @@ function triggerPrice(compiled: CompiledStrategy, condition: Condition | undefin
   return trigger === undefined || triggers.length > 1 ? null : valueOf(compiled, trigger.right, values);
 }
 
-function plannedEntry(
-  compiled: CompiledStrategy,
-  condition: Condition | undefined,
-  values: Values,
-): PlannedEntry | null {
+function plannedEntry(now: Now, condition: Condition | undefined): PlannedEntry | null {
   if (condition === undefined) return null;
   // A crossing is what the entry waits for, not a condition that already holds or not.
   const gates = parts(condition).filter((c) => !isPriceTrigger(c) && !c.op.startsWith('crosses'));
-  const states = gates.map((gate) => holds(compiled, gate, values));
-  return { price: triggerPrice(compiled, condition, values), clear: allHold(states) };
+  const states = gates.map((gate) => holds(now, gate));
+  return { price: triggerPrice(now.compiled, condition, now.values), clear: allHold(states) };
 }
 
-/** The plan at `price`, or null while the strategy warms up. */
-export function strategyPlan(compiled: CompiledStrategy, state: StrategyState, price: number): StrategyPlan | null {
+/** The plan at `price` and with Bitcoin's swings as they are now, or null while the strategy warms up. */
+export function strategyPlan(
+  compiled: CompiledStrategy,
+  state: StrategyState,
+  price: number,
+  btcSwings: SwingsState | null = null,
+): StrategyPlan | null {
   if (state.lastBar === null) return null;
   const { definition } = compiled;
   const time = state.lastBar + timeframeMs(definition.timeframe);
@@ -87,9 +97,10 @@ export function strategyPlan(compiled: CompiledStrategy, state: StrategyState, p
   const { values } = advance(compiled, state.series, forming);
   if (compiled.keys.some((key) => (values[key] ?? null) === null)) return null;
   const { entry, exit } = definition;
+  const now: Now = { compiled, values, btcSwings };
   return {
-    long: plannedEntry(compiled, entry.long, values),
-    short: plannedEntry(compiled, entry.short, values),
+    long: plannedEntry(now, entry.long),
+    short: plannedEntry(now, entry.short),
     exitLong: triggerPrice(compiled, exit.long, values),
     exitShort: triggerPrice(compiled, exit.short, values),
   };

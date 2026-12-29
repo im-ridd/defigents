@@ -1,4 +1,5 @@
-import type { StrategyDefinitionInput } from '../definition/schema.ts';
+import { strategyDefinitionSchema, type StrategyDefinitionInput } from '../definition/schema.ts';
+import { calmOnly } from './calm-only.ts';
 
 /**
  * Entries at the market's own levels: the break of the nearest turning point on hourly candles, with
@@ -67,3 +68,20 @@ export const SUPPORT_RESISTANCE_V1: StrategyDefinitionInput = {
     },
   },
 };
+
+/**
+ * Version 1 of the strategy above, but no entry while Bitcoin is agitated: there it lost, on average, in 2020 to 2026
+ * (docs/research/17-fasi-di-mercato.md). The two run side by side in paper to see whether it still holds.
+ */
+export const SUPPORT_RESISTANCE_CALM_V1: StrategyDefinitionInput = calmOnly(
+  strategyDefinitionSchema.parse(SUPPORT_RESISTANCE_V1),
+  {
+    id: 'support-resistance-calm',
+    name: 'Breakout, nearest level, calm BTC only',
+    summary:
+      'Like “Breakout, nearest level”, but it opens only while Bitcoin is calm: its daily moves of the last 30 days are ' +
+      'not above their usual size in the last 3 years, checked once a day at 00:00 UTC. It goes long above the nearest ' +
+      'resistance with the 4-hour trend up, short below the nearest support with it down. An open position keeps its ' +
+      'stop and exits even if Bitcoin becomes agitated. It can open nothing for weeks.',
+  },
+);

@@ -1,5 +1,5 @@
-import type { DecimalString, MarketRegime, OrderIntent, Ticket, TrailDistance } from '@defigents/core';
-import type { RegimeOf } from '../conditions/condition.ts';
+import type { DecimalString, OrderIntent, Ticket, TrailDistance } from '@defigents/core';
+import type { MarketReadings } from '../conditions/condition.ts';
 import type { Bar } from '../indicators/bar.ts';
 import type { ProtectionBlock } from './protections.ts';
 
@@ -22,18 +22,16 @@ export interface BotAccount {
 
 export type StrategyEvent =
   /** A candle of the strategy's timeframe has closed. */
-  | {
+  | (MarketReadings & {
       readonly kind: 'bar';
       readonly bar: Bar;
-      /** The regime (ADR 0034) from the daily candles, `null` while unknown. */
-      readonly regimes: Readonly<Record<RegimeOf, MarketRegime | null>>;
       readonly account: BotAccount;
       /**
        * The price now where the bot trades, when that is not the venue of the candles (ADR 0054): the
        * orders start from it, the indicators stay on the candles. Without it they start from the close.
        */
       readonly price?: DecimalString | null | undefined;
-    }
+    })
   /** A position of the bot closed (by any exit), with its net result: for the losing streak. */
   | { readonly kind: 'position-closed'; readonly at: number; readonly result: DecimalString };
 

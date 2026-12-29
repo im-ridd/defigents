@@ -9,6 +9,7 @@ import {
 } from '@defigents/core';
 import type { StrategyDefinitionInput } from '../definition/schema.ts';
 import type { Bar } from '../indicators/bar.ts';
+import type { SwingsState } from '../market/btc-swings.ts';
 import type { BotAccount, StrategyEvent } from './events.ts';
 
 /** Shared test data of the strategy step. */
@@ -87,11 +88,13 @@ export function barEvent(
   close: number,
   account: Partial<BotAccount> = {},
   regime: 'bull' | 'range' | 'bear' | null = null,
+  btcSwings: SwingsState | null = null,
 ): StrategyEvent {
   return {
     kind: 'bar',
     bar: hourBar(index, close),
     regimes: { market: regime, btc: regime },
+    btcSwings,
     account: { ...FLAT, ...account },
   };
 }

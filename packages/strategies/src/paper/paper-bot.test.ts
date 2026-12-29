@@ -4,6 +4,7 @@ import type { CostModel } from '../backtest/costs.ts';
 import type { BacktestCandle } from '../backtest/history.ts';
 import { simulate } from '../backtest/simulator.ts';
 import { parseBotParams } from '../definition/params.ts';
+import { BtcSwings } from '../market/btc-swings.ts';
 import { compileStrategy } from '../strategy/compile.ts';
 import { bindStrategy, type BotStrategy } from '../strategy/step.ts';
 import { BTC_PERP, CROSS_CLOSES, crossDefinition, d, HOUR, START } from '../strategy/strategy-fixtures.test-support.ts';
@@ -11,7 +12,7 @@ import { newPaperBot, PaperBot, type PaperBotState } from './paper-bot.ts';
 
 /** No slippage and a 0.1% fee, as in the simulator's tests: the numbers can be followed by hand. */
 const COSTS: CostModel = { takerFee: d('0.001'), makerFee: d('0'), spreadBps: 0, impact: 0, stopBps: 0 };
-const NO_REGIME = { market: null, btc: null } as const;
+const NO_READINGS = { regimes: { market: null, btc: null }, btcSwings: null } as const;
 
 interface Shape {
   readonly open: number;
@@ -58,8 +59,8 @@ function botOf(state?: PaperBotState): PaperBot {
 /** Steps the warm-up candles; returns the bot and the intents of the last one. */
 function decided(unwatched = false) {
   const bot = botOf();
-  let intents = bot.bar({ candle: WARM[0]!, regimes: NO_REGIME, unwatched }).step.intents;
-  for (const c of WARM.slice(1)) intents = bot.bar({ candle: c, regimes: NO_REGIME, unwatched }).step.intents;
+  let intents = bot.bar({ candle: WARM[0]!, ...NO_READINGS, unwatched }).step.intents;
+  for (const c of WARM.slice(1)) intents = bot.bar({ candle: c, ...NO_READINGS, unwatched }).step.intents;
   return { bot, intents };
 }
 
@@ -89,7 +90,7 @@ describe('PaperBot', () => {
     bot.execute(intents, { reference: d('104'), candle: LAST, at: OPENED_AT, phase: 'unknown' });
     const trade = bot.tick(d('118'), OPENED_AT + 60_000, LAST);
     expect(trade).toMatchObject({ reason: 'take-profit', exitPrice: '118' });
-    bot.bar({ candle: candle(6, flat(118)), regimes: NO_REGIME, unwatched: false });
+    bot.bar({ candle: candle(6, flat(118)), ...NO_READINGS, unwatched: false });
     expect(bot.state().closed).toEqual([]);
   });
 
@@ -98,7 +99,7 @@ describe('PaperBot', () => {
     bot.execute(intents, { reference: d('104'), candle: LAST, at: OPENED_AT, phase: 'unknown' });
     const { trades } = bot.bar({
       candle: candle(6, { open: 103, high: 104, low: 95, close: 99 }),
-      regimes: NO_REGIME,
+      ...NO_READINGS,
       unwatched: true,
     });
     expect(trades).toHaveLength(1);
@@ -120,6 +121,7 @@ describe('PaperBot', () => {
         candles: series,
         funding: new Map(),
         regimes: { market: [], btc: [] },
+        btcSwings: new BtcSwings([]),
         from: START,
         to: START + series.length * HOUR,
       },
@@ -128,8 +130,8 @@ describe('PaperBot', () => {
     const { bot, intents } = decided(true);
     const next = series[6]!;
     bot.execute(intents, { reference: next.open, candle: next, at: OPENED_AT, phase: 'unknown' });
-    const { trades } = bot.bar({ candle: next, regimes: NO_REGIME, unwatched: true });
-    const second = bot.bar({ candle: series[7]!, regimes: NO_REGIME, unwatched: true });
+    const { trades } = bot.bar({ candle: next, ...NO_READINGS, unwatched: true });
+    const second = bot.bar({ candle: series[7]!, ...NO_READINGS, unwatched: true });
     expect([...trades, ...second.trades]).toEqual(backtest.trades);
     expect(bot.book.ledger.cash).toBe(backtest.endEquity);
   });
@@ -139,7 +141,7 @@ describe('PaperBot', () => {
     let state: PaperBotState | undefined;
     for (const c of WARM) {
       const bot = botOf(state);
-      bot.bar({ candle: c, regimes: NO_REGIME, unwatched: false });
+      bot.bar({ candle: c, ...NO_READINGS, unwatched: false });
       state = JSON.parse(JSON.stringify(bot.state())) as PaperBotState;
     }
     expect(state).toEqual(plain.state());

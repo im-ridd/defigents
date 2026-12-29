@@ -31,8 +31,26 @@ describe('the strategy catalog', () => {
     expect(STRATEGY_CATALOG.map(strategyTitle)).toEqual([
       'Trend following',
       'Breakout, 3-day high',
+      'Breakout, 3-day high, calm BTC only',
       'Breakout, nearest level',
+      'Breakout, nearest level, calm BTC only',
     ]);
+  });
+
+  it('has a strategy for a calm Bitcoin beside each breakout, different in that alone', () => {
+    for (const id of ['breakout', 'support-resistance']) {
+      const { definition: always, warmupBars } = catalogStrategy(id);
+      const calm = catalogStrategy(`${id}-calm`);
+      const { name, summary, entry } = always;
+      expect({ ...calm.definition, id, name, summary, entry }).toEqual(always);
+      expect(calm.warmupBars).toBe(warmupBars);
+      for (const side of ['long', 'short'] as const) {
+        const from = entry[side];
+        const gate = { op: 'btc-swings', is: 'calm' };
+        const conditions = [...(from?.op === 'and' ? from.conditions : []), gate];
+        expect(calm.definition.entry[side]).toEqual({ op: 'and', conditions });
+      }
+    }
   });
 
   it('says which strategies may not trade real money yet', () => {

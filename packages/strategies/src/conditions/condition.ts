@@ -1,11 +1,12 @@
 import type { MarketRegime } from '@defigents/core';
 import { z } from 'zod';
 import { priceSourceSchema, type PriceSource } from '../indicators/bar.ts';
+import { SWINGS_STATES, type SwingsState } from '../market/btc-swings.ts';
 
 /**
  * The conditions of a strategy (ADR 0040, "blocchi del motore"): comparisons, crossings, thresholds,
- * durations ("for N bars"), the market regime, combined in an `and` / `or` / `not` tree. They read
- * values at the close of the bar the strategy decides on.
+ * durations ("for N bars"), the market regime, Bitcoin's swings, combined in an `and` / `or` / `not`
+ * tree. They read values at the close of the bar the strategy decides on.
  */
 
 /** Which candles a value comes from: the strategy's timeframe, or the higher one used as a filter. */
@@ -35,6 +36,14 @@ export const operandSchema: z.ZodType<Operand> = z.union([
 /** Whose regime a condition reads: the bot's market, or Bitcoin's (the market's leader). */
 export type RegimeOf = 'market' | 'btc';
 
+/** What the daily candles say at the close of a bar, `null` while unknown. */
+export interface MarketReadings {
+  /** The regime (ADR 0034). */
+  readonly regimes: Readonly<Record<RegimeOf, MarketRegime | null>>;
+  /** Whether Bitcoin is calm or agitated (ADR 0062). */
+  readonly btcSwings: SwingsState | null;
+}
+
 /** Longest "for N bars" a condition may ask: bounds the warm-up. */
 export const MAX_FOR_BARS = 500;
 
@@ -48,7 +57,9 @@ export type Condition =
   | { readonly op: 'and' | 'or'; readonly conditions: readonly Condition[] }
   | { readonly op: 'not'; readonly condition: Condition }
   /** The regime (ADR 0034) is one of these; false while it is unknown. */
-  | { readonly op: 'regime'; readonly of?: RegimeOf | undefined; readonly is: readonly MarketRegime[] };
+  | { readonly op: 'regime'; readonly of?: RegimeOf | undefined; readonly is: readonly MarketRegime[] }
+  /** Bitcoin's swings (ADR 0062) are these, whatever market the bot trades; false while unknown. */
+  | { readonly op: 'btc-swings'; readonly is: SwingsState };
 
 export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
   z.union([
@@ -66,5 +77,6 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
       of: z.enum(['market', 'btc']).optional(),
       is: z.array(z.enum(['bull', 'range', 'bear'])).min(1),
     }),
+    z.strictObject({ op: z.literal('btc-swings'), is: z.enum(SWINGS_STATES) }),
   ]),
 );

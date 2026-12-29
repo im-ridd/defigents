@@ -5,6 +5,7 @@ export {
   MAX_FOR_BARS,
   operandSchema,
   type Condition,
+  type MarketReadings,
   type Operand,
   type RegimeOf,
   type Series,
@@ -48,6 +49,8 @@ export {
   venueCosts,
   type CostModel,
 } from './backtest/costs.ts';
+export { BTC_SWINGS, BtcSwings, SWINGS_STATES, type SwingsPoint, type SwingsState } from './market/btc-swings.ts';
+export { readingsAt, type DailyReadings } from './market/readings.ts';
 export { MAX_PRICE_GAP_BPS, priceGapRefusal, SIGNAL_VENUE, signalMarket } from './strategy/signals.ts';
 export { PHASES, type BacktestCandle, type BacktestHistory, type Phase } from './backtest/history.ts';
 export {

@@ -2,25 +2,26 @@ import {
   MARKET_CANDLE_MS,
   regimeSeries,
   type AssetId,
+  type DailyClose,
   type DecimalString,
   type FundingHistoryProvider,
   type MarketCandleInterval,
   type MarketCandleProvider,
   type RegimePoint,
 } from '@defigents/core';
-import { signalMarket, type BacktestCandle } from '@defigents/strategies';
+import { BtcSwings, signalMarket, type BacktestCandle, type DailyReadings } from '@defigents/strategies';
 import { CandleFeed, type FeedSeries } from '../candle-feed.ts';
 
 /**
  * The market data of the bots (Agents 4-6), shared by every bot of the engine: the closed candles
  * of each market and timeframe a bot follows (the stored history for the warm-up, then the venue's
- * candles as they close, through the candle feed), the daily candles for the regime, and the
+ * candles as they close, through the candle feed), the daily candles for the regime and Bitcoin's swings, and the
  * funding rates each venue paid. The candles are those of the signals, the same whatever venue the bot
  * trades on (ADR 0054).
  */
 
 const HOUR = 3_600_000;
-/** Daily candles from the start of every history: the regime needs 200 days and more. */
+/** Daily candles from the start of every history: Bitcoin's swings need three years and more. */
 const HISTORY_START = Date.UTC(2017, 0, 1);
 /** Candles read before the warm-up, for the gaps a history may have. */
 const MARGIN_BARS = 50;
@@ -72,6 +73,7 @@ export class BotMarketData {
   readonly #series = new Map<string, Series>();
   readonly #loading = new Map<string, Promise<void>>();
   readonly #regimes = new Map<AssetId, RegimePoint[]>();
+  #btcSwings: BtcSwings | undefined;
   readonly #funding = new Map<AssetId, FundingCache>();
   #polling: Promise<FeedSeries[]> | undefined;
 
@@ -86,7 +88,8 @@ export class BotMarketData {
 
   /**
    * Makes sure a series is followed with at least `bars` closed candles before now (the warm-up of
-   * a bot); with it the daily candles of the market and of BTC, for the regime.
+   * a bot); with it the daily candles of the market and of BTC, for the regime and for
+   * Bitcoin's swings.
    */
   async follow(market: AssetId, interval: MarketCandleInterval, bars: number): Promise<void> {
     const btc = signalMarket('BTC');
@@ -153,7 +156,7 @@ export class BotMarketData {
       series.candles.push(...fresh);
       const extra = series.candles.length - (series.keep + KEEP_EXTRA);
       if (extra > 0) series.candles.splice(0, extra);
-      if (batch.interval === '1d') this.#regimes.delete(batch.market);
+      if (batch.interval === '1d') this.#forgetDaily(batch.market);
     }
     return read.map(({ market, interval }) => ({ market, interval }));
   }
@@ -182,20 +185,27 @@ export class BotMarketData {
     return candles.find((c) => c.start.getTime() === start) ?? null;
   }
 
-  /** The regimes known from the daily closes of the market and of BTC. */
-  regimes(market: AssetId): { readonly market: readonly RegimePoint[]; readonly btc: readonly RegimePoint[] } {
+  /** What the daily closes of the market and of BTC tell, day after day. */
+  daily(market: AssetId): DailyReadings {
     const btc = signalMarket('BTC');
-    return { market: this.#regimeOf(market), btc: this.#regimeOf(btc) };
+    this.#btcSwings ??= new BtcSwings(this.#closesOf(btc));
+    return { regimes: { market: this.#regimeOf(market), btc: this.#regimeOf(btc) }, btcSwings: this.#btcSwings };
+  }
+
+  #forgetDaily(market: AssetId): void {
+    this.#regimes.delete(market);
+    if (market === signalMarket('BTC')) this.#btcSwings = undefined;
+  }
+
+  #closesOf(market: AssetId): DailyClose[] {
+    const days = this.#series.get(keyOf(market, '1d'))?.candles ?? [];
+    return days.map(({ start, close }) => ({ start, close }));
   }
 
   #regimeOf(market: AssetId): RegimePoint[] {
     const cached = this.#regimes.get(market);
     if (cached !== undefined) return cached;
-    const days = (this.#series.get(keyOf(market, '1d'))?.candles ?? []).map((c) => ({
-      start: c.start,
-      close: c.close,
-    }));
-    const points = regimeSeries(days);
+    const points = regimeSeries(this.#closesOf(market));
     this.#regimes.set(market, points);
     return points;
   }
