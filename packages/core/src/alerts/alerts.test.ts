@@ -193,6 +193,15 @@ describe('renderAlert', () => {
     expect(text).toBe('<b>⛽ zerion used its daily budget</b>\n250 of 250 calls.');
   });
 
+  it('names the swap provider left out, and leads to the Swap page', () => {
+    const quoting = { kind: 'operator.swap.paused', data: { provider: 'near-intents', opening: false } } as const;
+    const text = renderAlert(quoting, 'https://app.example');
+    expect(text).toContain('<b>⏸️ NEAR Intents left out of the swaps</b>\nIt did not answer 3 times in a row.');
+    expect(text).toContain('https://app.example/swap');
+    const opening = renderAlert({ ...quoting, data: { provider: 'relay', opening: true } });
+    expect(opening).toContain('It could not open a swap 3 times in a row.');
+  });
+
   it('says how old the last backup is, or that there is none', () => {
     const late = renderAlert({ kind: 'operator.backup.stale', data: { lastAt: '2026-12-16T03:15:00Z', hours: 30 } });
     expect(late).toContain('The last database backup is 30 hours old');

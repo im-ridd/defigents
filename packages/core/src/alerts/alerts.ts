@@ -1,3 +1,5 @@
+import { swapServiceName } from '../deposit-swaps/coins.ts';
+import { SWAP_OUTAGES_TO_PAUSE, SWAP_PAUSE_MINUTES } from '../deposit-swaps/outages.ts';
 import { depositSwapLines, type DepositSwapAlert } from './deposit-swap-alert.ts';
 import { fundsLines, type WalletFundsAlert } from './funds-alert.ts';
 import { escapeHtml } from './html.ts';
@@ -243,6 +245,13 @@ export interface ProviderQuotaAlert {
   };
 }
 
+/** A provider of the Swap page failed several times in a row: it is left out for a while (ADR 0063). */
+export interface SwapProviderPausedAlert {
+  readonly kind: 'operator.swap.paused';
+  /** `opening`: it still quotes, and makes no deposit address. */
+  readonly data: { readonly provider: string; readonly opening: boolean };
+}
+
 /** The nightly database backup is late or was never made (ADR 0013, Agents 4-1). */
 export interface BackupStaleAlert {
   readonly kind: 'operator.backup.stale';
@@ -272,6 +281,7 @@ export type Alert =
   | SignerLockedAlert
   | JobFailingAlert
   | ProviderQuotaAlert
+  | SwapProviderPausedAlert
   | BackupStaleAlert;
 export type AlertKind = Alert['kind'];
 
@@ -298,6 +308,7 @@ export const ALERT_KINDS: readonly AlertKind[] = [
   'operator.signer.locked',
   'operator.job.failing',
   'operator.provider.quota',
+  'operator.swap.paused',
   'operator.backup.stale',
 ];
 
@@ -513,6 +524,13 @@ function lines(alert: Alert): readonly string[] {
       const { provider, period, used, limit } = alert.data;
       return [`<b>⛽ ${e(provider)} used its ${PERIODS[period]} budget</b>`, `${used} of ${limit} calls.`];
     }
+    case 'operator.swap.paused': {
+      const { provider, opening } = alert.data;
+      return [
+        `<b>⏸️ ${e(swapServiceName(provider))} left out of the swaps</b>`,
+        `It ${opening ? 'could not open a swap' : 'did not answer'} ${SWAP_OUTAGES_TO_PAUSE} times in a row. It is tried again after ${SWAP_PAUSE_MINUTES} minutes, and meanwhile the others are used.`,
+      ];
+    }
     case 'operator.backup.stale':
       return backupLines(alert.data);
   }
@@ -521,7 +539,7 @@ function lines(alert: Alert): readonly string[] {
 /** Where an alert leads in the app, relative to its origin. */
 function path(alert: Alert): string {
   if (alert.kind.startsWith('paper.')) return '/agents?tab=lab';
-  if (alert.kind.startsWith('swap.')) return '/swap';
+  if (alert.kind.startsWith('swap.') || alert.kind === 'operator.swap.paused') return '/swap';
   return alert.kind.startsWith('agents.') ? '/agents' : '/admin';
 }
 

@@ -108,7 +108,8 @@ KyberSwap, Velora o Jupiter. I suoi costi sono tutti dentro: lo swap, la consegn
 solo per la coin della rete: un token avrebbe bisogno di gas mandato da noi. Le righe diventano 198 a giro.
 
 **In produzione dal 2026-12-26.** Primo giro alle 16:20 UTC: 120 righe su 120 in 39 secondi, 93 con un preventivo e 27 per coppie che il
-servizio non offre; nessun servizio fermo. L'ultimo giro è il 2 gennaio 2027 alle 15:20 UTC.
+servizio non offre; nessun servizio fermo. L'ultimo giro della settimana è il 2 gennaio 2027 alle 15:20 UTC. Poi i giri continuano, uno ogni sei
+ore ([S-3a](fase-swap-3.md)): per S-1c si leggono solo quelli della settimana.
 
 ### Pagina nel Lab
 Chiesta dall'utente il 2026-12-26: Agents → Lab → Swaps, visibile solo all'operatore (`/agents/lab/swaps`).

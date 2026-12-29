@@ -9,6 +9,9 @@ import {
   openDepositSwapBody,
   swapFeeBody,
   swapFeeResponse,
+  swapProviderBody,
+  swapProviderParams,
+  swapProvidersResponse,
   tenantParams,
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
@@ -39,6 +42,16 @@ export function depositSwapRoutes(swaps: DepositSwapService): FastifyPluginCallb
       '/deposit-swaps/fee',
       { schema: { tags, body: swapFeeBody, response: { 200: swapFeeResponse } } },
       (request) => swaps.chooseFee(requireSession(request), request.body.keepBps),
+    );
+    app.get('/deposit-swaps/providers', { schema: { tags, response: { 200: swapProvidersResponse } } }, (request) =>
+      swaps.providers(requireSession(request)),
+    );
+    app.put(
+      '/deposit-swaps/providers/:provider',
+      {
+        schema: { tags, params: swapProviderParams, body: swapProviderBody, response: { 200: swapProvidersResponse } },
+      },
+      (request) => swaps.chooseProvider(requireSession(request), request.params.provider, request.body.enabled),
     );
     app.get(
       '/tenants/:tenantId/deposit-swaps',

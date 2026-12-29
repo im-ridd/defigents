@@ -22,7 +22,7 @@ import { usePoll } from '@/lib/use-poll.ts';
 import { Select } from './select.tsx';
 import { TrialPage } from './trial-parts.tsx';
 
-/** There is a new round every hour. */
+/** There is a new round every hour at most. */
 const POLL_MS = 300_000;
 /** The size shown first, when it was collected. */
 const USUAL_USD = 1000;
@@ -86,7 +86,7 @@ function Ways({ swap }: Readonly<{ swap: ComparedSwap }>): JSX.Element {
         <p className="text-sm text-zinc-500">Nobody quoted this swap.</p>
       ) : (
         <table className="w-full text-left text-sm text-zinc-200">
-          <Head names={['Way', 'User pays', 'Last hour', 'We keep']} />
+          <Head names={['Way', 'User pays', 'Last round', 'We keep']} />
           <tbody>
             {ways.map((way) => (
               <WayRow key={`${way.provider} ${way.kind}`} way={way} usd={usd} />
@@ -188,8 +188,8 @@ function Comparison({ data }: Readonly<{ data: OperatorSwapComparisonResponse }>
           <Ways swap={swap} />
         )}
         <p className="mt-3 text-xs text-zinc-500">
-          “User pays” is everything lost against the market price, our fee included, in the median hour. What the user’s
-          own wallet pays to send the deposit is not counted: it is the same for every way.
+          “User pays” is everything lost against the market price, our fee included, in the median round of the last
+          seven days. What the user’s own wallet pays to send the deposit is not counted: it is the same for every way.
         </p>
       </Card>
       <Card
@@ -198,9 +198,10 @@ function Comparison({ data }: Readonly<{ data: OperatorSwapComparisonResponse }>
       >
         <AllSwaps swaps={ofSize} shown={shown} onPick={setPicked} />
         <p className="mt-3 text-xs text-zinc-500">
-          Through our wallets one transfer more is counted, at the network fees of Dec 26, 2026. NEAR Intents is not
-          there because its terms forbid a wallet in between that hides the sender; Relay and Chainflip because they
-          already leave us the whole fee.
+          Through our wallets one transfer more is counted, at the network fees of Dec 26, 2026. A route we would sign
+          ourselves already counts every transaction of ours. NEAR Intents is never paid from our wallets because its
+          terms forbid a wallet in between that hides the sender; Relay and Chainflip because they already leave us the
+          whole fee.
         </p>
       </Card>
     </>
@@ -215,7 +216,7 @@ export function SwapComparisonPage(): JSX.Element {
   if (data?.first === null) {
     return (
       <Page title="Swap with a deposit address">
-        <Alert tone="info">No quotes yet: they are collected once an hour.</Alert>
+        <Alert tone="info">No quotes yet: the first ones come within an hour.</Alert>
       </Page>
     );
   }

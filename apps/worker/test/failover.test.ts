@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { evmChainId, walletAddress } from '@defigents/core';
+import { evmChainId, SWAP_PROVIDERS, walletAddress } from '@defigents/core';
 import { MemoryQuotaStore, MemoryReadingStore, type FetchFn } from '@defigents/providers';
 import {
   jsonResponse,
@@ -197,8 +197,28 @@ describe('comparison of the swap services', () => {
       'chainflip',
       'exolix',
       'fixedfloat',
+      'kyberswap',
+      'velora',
+      'jupiter',
+      'across',
+      'mayan',
       'direct',
     ]);
+  });
+
+  it('lets the operator turn off every provider the Swap page asks', () => {
+    const clock = new ManualClock();
+    const { lookups } = buildServices(
+      { ...CONFIG, keys: { ...CONFIG.keys, nearIntents: 'test-key', relay: 'test-key', alchemy: 'test-key' } },
+      {
+        quotaStore: new MemoryQuotaStore(clock),
+        readings: new MemoryReadingStore(clock),
+        knownTokens: () => Promise.resolve([]),
+        clock,
+        fetch: () => Promise.reject(new Error('nothing is asked at the start')),
+      },
+    );
+    expect(lookups.depositSwaps?.quoters.map((q) => q.id)).toEqual(SWAP_PROVIDERS);
   });
 });
 

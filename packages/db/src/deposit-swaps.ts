@@ -1,7 +1,7 @@
 import { DEFAULT_SWAP_KEEP_BPS } from '@defigents/core';
 import { desc, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
-import { swapFeeChoices } from './schema/index.ts';
+import { swapFeeChoices, swapProviderChoices } from './schema/index.ts';
 
 /** Swaps with a deposit address (ADR 0056): which ones to ask about, and what we keep of each. */
 type Executor = Database | Transaction;
@@ -32,5 +32,23 @@ export async function swapKeepBps(db: Executor): Promise<number> {
 /** Inside `withUser`; false when the user is not the platform's own account. */
 export async function chooseSwapFee(tx: Transaction, keepBps: number): Promise<boolean> {
   const result = await tx.execute<{ chosen: boolean }>(sql`SELECT app.choose_swap_fee(${keepBps}) AS chosen`);
+  return result.rows[0]?.chosen ?? false;
+}
+
+/** The services and routes the operator turned off: their newest choice says so. */
+export async function swapProvidersOff(db: Executor): Promise<string[]> {
+  const c = swapProviderChoices;
+  const newest = await db
+    .selectDistinctOn([c.provider], { provider: c.provider, enabled: c.enabled })
+    .from(c)
+    .orderBy(c.provider, desc(c.id));
+  return newest.filter((choice) => !choice.enabled).map((choice) => choice.provider);
+}
+
+/** Inside `withUser`; false when the user is not the platform's own account. */
+export async function chooseSwapProvider(tx: Transaction, provider: string, enabled: boolean): Promise<boolean> {
+  const result = await tx.execute<{ chosen: boolean }>(
+    sql`SELECT app.choose_swap_provider(${provider}, ${enabled}) AS chosen`,
+  );
   return result.rows[0]?.chosen ?? false;
 }

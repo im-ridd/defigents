@@ -332,7 +332,7 @@ function SwapForm({
           sentUsd={sentUsd}
           withFee={withFee}
           onFee={setWithFee}
-          onFeeChosen={quoted.askAgain}
+          onChosen={quoted.askAgain}
           money={money}
         />
       ) : null}

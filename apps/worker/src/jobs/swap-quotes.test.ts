@@ -152,15 +152,19 @@ describe('the comparison of the swap services', () => {
     expect(saved).toHaveLength(1);
   });
 
-  it('asks once an hour, and stops by itself after seven days', async () => {
+  it('asks once an hour for seven days, then once in six hours without an end', async () => {
     const round = (at: number) => new Date(at);
     const again = setup({ first: round(ROUND), last: round(ROUND) });
     expect(await recordSwapQuoteRound(again.deps)).toBe(0);
     const week = 7 * 24 * HOUR;
     const lastHour = setup({ first: round(ROUND + HOUR - week), last: round(ROUND - HOUR) });
     expect(await recordSwapQuoteRound(lastHour.deps)).toBe(66);
-    const over = setup({ first: round(ROUND - week), last: round(ROUND - HOUR) });
-    expect(await recordSwapQuoteRound(over.deps)).toBe(0);
-    expect(over.services[0].asked).toEqual([]);
+    const over = (hours: number) => setup({ first: round(ROUND - week), last: round(ROUND - hours * HOUR) });
+    const early = over(5);
+    expect(await recordSwapQuoteRound(early.deps)).toBe(0);
+    expect(early.services[0].asked).toEqual([]);
+    expect(await recordSwapQuoteRound(over(6).deps)).toBe(66);
+    const later = setup({ first: round(ROUND - 50 * week), last: round(ROUND - 9 * HOUR) });
+    expect(await recordSwapQuoteRound(later.deps)).toBe(66);
   });
 });

@@ -19,6 +19,7 @@ import { formatAmount, formatPercent } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { swapProvider } from '@/lib/swap-comparison.ts';
 import { OurFee } from './our-fee.tsx';
+import { SwapProviders } from './swap-providers.tsx';
 
 export const DETAILS = 'divide-y divide-zinc-800 rounded-xl border border-zinc-800 px-3 text-sm';
 
@@ -122,7 +123,7 @@ export function AllRoutes({
   sentUsd,
   withFee,
   onFee,
-  onFeeChosen,
+  onChosen,
   asking,
   money,
 }: Readonly<{
@@ -132,8 +133,8 @@ export function AllRoutes({
   sentUsd: string | null;
   withFee: boolean;
   onFee: (withFee: boolean) => void;
-  /** The percentage we keep changed: the quotes with it are to be asked again. */
-  onFeeChosen: () => void;
+  /** What we keep, or who is asked, changed: the quotes are to be asked again. */
+  onChosen: () => void;
   asking: boolean;
   money: Money;
 }>): JSX.Element {
@@ -144,7 +145,7 @@ export function AllRoutes({
       count={quote?.routes.length}
       hint="Only you see this: what each one delivers and leaves us."
     >
-      <OurFee withFee={withFee} onFee={onFee} onChosen={onFeeChosen} />
+      <OurFee withFee={withFee} onFee={onFee} onChosen={onChosen} />
       {quote === undefined || quote.routes.length === 0 ? null : (
         <table className="w-full text-left text-sm text-zinc-200">
           <thead className="text-xs text-zinc-500">
@@ -182,6 +183,7 @@ export function AllRoutes({
           {line}
         </p>
       ))}
+      <SwapProviders onChosen={onChosen} />
     </Fold>
   );
 }

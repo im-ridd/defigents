@@ -66,6 +66,10 @@ export const depositSwapMissing = z.object({
     'blocked',
     'rejected',
     'unavailable',
+    /** Left out for a few minutes, after failing several times in a row. */
+    'paused',
+    /** Turned off by the operator. */
+    'off',
   ]),
 });
 export type DepositSwapMissingView = z.infer<typeof depositSwapMissing>;
@@ -90,6 +94,23 @@ export type SwapFeeResponse = z.infer<typeof swapFeeResponse>;
 /** Needs a recent passkey check. */
 export const swapFeeBody = z.object({ keepBps: z.number().int().min(0).max(1000) });
 export type SwapFeeBody = z.infer<typeof swapFeeBody>;
+
+/** The services and routes the platform chooses from. */
+export const swapProvidersResponse = z.object({
+  providers: z.array(
+    z.object({
+      id: z.string(),
+      /** The deposit would reach an address of ours, and we would sign the swap (ADR 0063). */
+      signed: z.boolean(),
+      enabled: z.boolean(),
+    }),
+  ),
+});
+export type SwapProvidersResponse = z.infer<typeof swapProvidersResponse>;
+
+export const swapProviderParams = z.object({ provider: z.string().min(1).max(64) });
+/** Turning one on needs a recent passkey check; turning one off does not. */
+export const swapProviderBody = z.object({ enabled: z.boolean() });
 
 /** Whether an address can receive a coin: checked by the API, and never sent any further. */
 export const depositSwapAddressBody = z.object({ asset, address });

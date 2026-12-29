@@ -3,6 +3,8 @@
 - **Stato:** confermato dall'utente il 2026-12-29. In corso: S-3a.
 - **Base:** [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) ·
   [piano S-2](fase-swap-2.md).
+- **Bitcoin, Litecoin e Tron:** nessun indirizzo nostro, si va dal servizio. Nella ricerca 24 firmare noi non vince mai: ci sarebbero una transazione in
+  più da pagare e altre conferme da aspettare. Gli indirizzi nostri sono solo su Ethereum, Arbitrum e Solana.
 - **Obiettivo:** l'utente deposita a un indirizzo nostro, noi firmiamo, e la piattaforma scambia al prezzo migliore di quel momento. Se il
   migliore è un servizio che dà un suo indirizzo, usa quello.
 - **Solo operatore, con fondi suoi e commissione zero**, fino al parere legale.
@@ -25,9 +27,14 @@ provare in S-3d. Per Bitcoin il conto serve.
 - Uniswap letto dalla catena non serve: nella ricerca 24 gli aggregatori lo battono quasi sempre.
 - **Non contato:** aprire il conto USDC su Solana di chi riceve, se non ce l'ha (circa 0,002 SOL). Va visto all'apertura, in S-3c.
 
-**Seconda parte, da fare:**
-- Elenco dei fornitori attivi scelto dall'operatore dalla pagina, con esclusione automatica di chi fallisce più volte di fila.
-- Il confronto continua dopo il 2 gennaio, con le strade nuove dentro, meno scambi al giorno e senza data di fine.
+**Seconda parte, sviluppata il 2026-12-29:**
+- *All routes* → *Choose providers*: l'operatore accende e spegne ogni fornitore, e vale dal preventivo dopo. Spegnere non chiede la passkey,
+  riaccendere sì. Un fornitore spento non si può usare per aprire uno scambio; quelli già aperti vanno avanti.
+- Chi non risponde tre volte di fila resta fuori cinque minuti, poi si riprova. L'operatore riceve un avviso su Telegram, al massimo uno ogni sei
+  ore per fornitore. Un rifiuto, per esempio "importo troppo piccolo", non conta. Conta a parte chi dà il prezzo ma non riesce ad aprire.
+- Il confronto nel Lab chiede anche le cinque strade nuove. Fino al 2 gennaio un giro ogni ora, poi uno ogni sei ore senza data di fine. Interroga
+  anche i fornitori spenti, così si vede se migliorano. La pagina mostra gli ultimi sette giorni.
+- **Da togliere dopo S-1c:** la voce `direct`, cioè la migliore delle nostre strade su una rete. Resta solo per non cambiare la settimana in corso.
 - **Finito quando** la pagina sceglie tra tutte le strade e una raccolta di qualche giorno conferma la ricerca 24.
 
 ### S-3b — Il signer

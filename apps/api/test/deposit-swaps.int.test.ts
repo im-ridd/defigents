@@ -5,6 +5,7 @@ import {
   depositSwapsResponse,
   depositSwapView,
   swapFeeResponse,
+  swapProvidersResponse,
   type CreateInviteResponse,
 } from '@defigents/api-contract';
 import { DEPOSIT_SWAP_COINS } from '@defigents/core';
@@ -131,6 +132,36 @@ describe('the Swap page (ADR 0056)', () => {
     expect((await alice.client.put(FEE, { keepBps: 1000 })).status).toBe(200);
     await alice.client.put(FEE, { keepBps: 100 });
     expect(await fee()).toMatchObject({ keepBps: 100 });
+  });
+
+  it('lets the operator turn a provider off at once, and back on with a passkey', async () => {
+    const PROVIDERS = '/api/deposit-swaps/providers';
+    const RELAY = `${PROVIDERS}/relay`;
+    const list = async () => swapProvidersResponse.parse((await alice.client.get(PROVIDERS)).body).providers;
+    const off = async () => (await list()).filter((p) => !p.enabled).map((p) => p.id);
+    expect(await list()).toHaveLength(8);
+    expect(await list()).toContainEqual({ id: 'relay', signed: false, enabled: true });
+    expect(await list()).toContainEqual({ id: 'across', signed: true, enabled: true });
+
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect((await later.put(RELAY, { enabled: false })).status).toBe(200);
+    expect(await off()).toEqual(['relay']);
+    asker.answer = ANSWER;
+    asker.asked.length = 0;
+    await alice.client.post(QUOTE, BODY);
+    expect(asker.asked.map((a) => a.off)).toEqual([['relay']]);
+
+    expect(errorCode(await later.put(RELAY, { enabled: true }))).toBe('REAUTH_REQUIRED');
+    expect(await off()).toEqual(['relay']);
+    expect((await alice.client.put(RELAY, { enabled: true })).status).toBe(200);
+    expect(await off()).toEqual([]);
+    expect((await alice.client.put(`${PROVIDERS}/nobody`, { enabled: false })).status).toBe(404);
+    const audit = await withTenant(t.database.db, { tenantId: alice.me.tenants[0]?.id ?? '' }, (tx) =>
+      tx.select().from(schema.auditLog).where(eq(schema.auditLog.target, 'relay')),
+    );
+    expect(new Set(audit.map((line) => line.action))).toEqual(
+      new Set(['deposit_swap.provider_off', 'deposit_swap.provider_on']),
+    );
   });
 
   it('still quotes without market prices, and says when nobody answers', async () => {

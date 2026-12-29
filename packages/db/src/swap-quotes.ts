@@ -1,10 +1,10 @@
-import { max, min, sql } from 'drizzle-orm';
+import { gt, max, min, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import { swapQuoteSamples } from './schema/global.ts';
 
 /**
- * The comparison of the swap services (docs/piani/fase-swap.md, ADR 0056): the quotes of a week, written
- * by the worker. A global table: nothing here belongs to a workspace.
+ * The comparison of the swap services (docs/piani/fase-swap.md, ADR 0056): every hour for a
+ * week, then a few times a day, written by the worker. A global table: nothing here belongs to a workspace.
  */
 type Executor = Database | Transaction;
 
@@ -85,11 +85,15 @@ export interface SwapQuoteSummary {
   readonly latest: string | null;
 }
 
-/** The rounds in short, worked out by the database: a week of them is over thirty thousand rows. */
+/** What the summary covers: the seven days up to the last round. */
+const SUMMARY_DAYS = 7;
+
+/** The last rounds in short, worked out by the database: a week of them is over thirty thousand rows. */
 export async function swapQuoteSummaries(db: Executor): Promise<SwapQuoteSummary[]> {
   const q = swapQuoteSamples;
   const share = sql`${q.expectedBuy} * ${q.buyPrice} / (${q.sellAmount} * ${q.sellPrice})`;
   const lastRound = sql`(select max(${q.roundAt}) from ${q})`;
+  const since = sql`${lastRound} - make_interval(days => ${SUMMARY_DAYS})`;
   const rows = await db
     .select({
       provider: q.provider,
@@ -102,6 +106,7 @@ export async function swapQuoteSummaries(db: Executor): Promise<SwapQuoteSummary
       latest: sql<string | null>`(max(${share}) filter (where ${q.roundAt} = ${lastRound}))::text`,
     })
     .from(q)
+    .where(gt(q.roundAt, since))
     .groupBy(q.provider, q.sellAsset, q.buyAsset, q.usd, q.appFeeBps);
   return rows.map((row) => ({ ...row, sellAmount: BigInt(row.sellAmount) }));
 }

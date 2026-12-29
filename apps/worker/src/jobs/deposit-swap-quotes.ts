@@ -3,6 +3,8 @@ import {
   feeToAskBps,
   keptFeeBps,
   rankDepositSwapQuotes,
+  type SwapOutages,
+  type SwapRequestKind,
   type AssetId,
   type DepositSwapOpener,
   type DepositSwapQuote,
@@ -39,6 +41,10 @@ export interface DepositSwapServices {
   /** Public addresses to ask for: nothing is ever sent to them. */
   readonly addresses: ReadonlyMap<AssetId, string>;
   readonly clock: Pick<Clock, 'now'>;
+  /** Leaves out for a while the ones that keep failing. */
+  readonly outages: SwapOutages;
+  /** Told once when one starts being left out. */
+  readonly onPaused?: (provider: string, kind: SwapRequestKind) => void;
   /** Milliseconds a service has to answer; for the tests. */
   readonly patienceMs?: number;
 }
@@ -46,16 +52,51 @@ export interface DepositSwapServices {
 type Missing = QuoteDepositSwapResult['missing'][number];
 type Answer = { readonly quote: DepositSwapQuote } | { readonly missing: Missing };
 
+/** Asks one provider and keeps count of its outages; a refusal is an answer like any other. */
+async function counted<T>(
+  { outages, onPaused }: Pick<DepositSwapServices, 'outages' | 'onPaused'>,
+  { provider, kind }: { readonly provider: string; readonly kind: SwapRequestKind },
+  answer: Promise<T>,
+): Promise<T> {
+  try {
+    const result = await answer;
+    outages.answered(provider, kind);
+    return result;
+  } catch (error) {
+    if (error instanceof DepositSwapRefusedError) outages.answered(provider, kind);
+    else if (outages.failed(provider, kind)) onPaused?.(provider, kind);
+    throw error;
+  }
+}
+
+/** Why a provider is not even asked; undefined when it is. */
+function leftOut(
+  quoter: DepositSwapQuoter,
+  { sell, buy }: DepositSwapRequest,
+  { off, outages }: { readonly off: readonly string[]; readonly outages: SwapOutages },
+): Missing['reason'] | undefined {
+  if (!quoter.supports(sell, buy)) return 'unsupported';
+  if (off.includes(quoter.id)) return 'off';
+  return outages.paused(quoter.id) ? 'paused' : undefined;
+}
+
 /**
  * A quote, or why there is none: one service down never stops the others. The request says what we keep; each
  * service is asked for the fee that leaves us that, so the quotes compare on what the user receives.
  */
-async function ask(quoter: DepositSwapQuoter, request: DepositSwapRequest, patienceMs: number): Promise<Answer> {
+async function ask(
+  services: DepositSwapServices,
+  quoter: DepositSwapQuoter,
+  request: DepositSwapRequest,
+  off: readonly string[],
+): Promise<Answer> {
   const provider = quoter.id;
-  if (!quoter.supports(request.sell, request.buy)) return { missing: { provider, reason: 'unsupported' } };
+  const out = leftOut(quoter, request, { off, outages: services.outages });
+  if (out !== undefined) return { missing: { provider, reason: out } };
   const appFeeBps = feeToAskBps(provider, request.appFeeBps);
   try {
-    const quote = await within(patienceMs, quoter.quote({ ...request, appFeeBps }));
+    const asked = within(services.patienceMs ?? PATIENCE_MS, quoter.quote({ ...request, appFeeBps }));
+    const quote = await counted(services, { provider, kind: 'quote' }, asked);
     return { quote: { ...quote, appFeeBps: keptFeeBps(provider, quote.appFeeBps) } };
   } catch (error) {
     if (error instanceof DepositSwapRefusedError) return { missing: { provider, reason: error.reason } };
@@ -75,7 +116,7 @@ async function marketPrices(services: DepositSwapServices, assets: readonly Asse
 }
 
 export async function quoteDepositSwap(services: DepositSwapServices, data: unknown): Promise<QuoteDepositSwapResult> {
-  const { keepBps, ...asked } = quoteDepositSwapData.parse(data);
+  const { keepBps, off, ...asked } = quoteDepositSwapData.parse(data);
   const [sell, buy] = [asked.sell as AssetId, asked.buy as AssetId];
   const request: DepositSwapRequest = {
     sell,
@@ -87,7 +128,7 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
   };
   const [prices, answers] = await Promise.all([
     marketPrices(services, [sell, buy]),
-    Promise.all(services.quoters.map((quoter) => ask(quoter, request, services.patienceMs ?? PATIENCE_MS))),
+    Promise.all(services.quoters.map((quoter) => ask(services, quoter, request, off))),
   ]);
   const { ranked, excluded } = rankDepositSwapQuotes(
     answers.flatMap((a) => ('quote' in a ? [a.quote] : [])),
@@ -129,7 +170,8 @@ export async function openDepositSwap(services: DepositSwapServices, data: unkno
     appFeeBps: 0,
   };
   try {
-    const swap = await within(services.patienceMs ?? OPENING_PATIENCE_MS, opener.open(request));
+    const opening = within(services.patienceMs ?? OPENING_PATIENCE_MS, opener.open(request));
+    const swap = await counted(services, { provider, kind: 'open' }, opening);
     // Without a minimum the user would not know what they agree to (ADR 0056, section 3).
     if (swap.minBuy === null || swap.minBuy <= 0n) return { status: 'refused', reason: 'rejected' };
     return {

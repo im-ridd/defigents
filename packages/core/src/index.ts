@@ -416,6 +416,7 @@ export {
   type PauseChangedAlert,
   type PauseChannel,
   type ProviderQuotaAlert,
+  type SwapProviderPausedAlert,
   type BackupStaleAlert,
   type SignerLockedAlert,
   type SignerTrouble,
@@ -683,11 +684,19 @@ export {
   keptFeeBps,
   MAX_SWAP_KEEP_BPS,
   SWAP_COMPARISON_DAYS,
+  SWAP_COMPARISON_HOURS_AFTER,
   SWAP_FEE_BPS,
   type SwapQuoteHistory,
   type SwapWay,
   type SwapWayKind,
 } from './deposit-swaps/comparison.ts';
+export {
+  SWAP_OUTAGES_TO_PAUSE,
+  SWAP_PAUSE_MINUTES,
+  SwapOutages,
+  type SwapRequestKind,
+} from './deposit-swaps/outages.ts';
+export { isSignedRoute, SWAP_PROVIDERS } from './deposit-swaps/providers.ts';
 export { DIRECT_SWAP, DirectSwapQuotes, type DirectSwapOptions } from './deposit-swaps/direct-swap.ts';
 export { MarketNetworkCosts, type MarketNetworkCostsOptions } from './deposit-swaps/network-costs.ts';
 export {

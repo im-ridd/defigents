@@ -65,6 +65,7 @@ describe('the comparison of the swap ways', () => {
     expect(running?.soFar).toContain('in 1 of 2 cases');
     expect(swapTrial(DATA, at('2027-01-03T00:00:00Z'))).toMatchObject({
       needsYou: 'Ready to decide',
+      setup: 'Quotes only, every six hours',
       answerAt: null,
       goals: [{ done: 7, of: 7 }],
     });

@@ -67,4 +67,16 @@ describe('the ways behind a deposit address', () => {
       ['near-intents', 'service', '0.4', '0.2'],
     ]);
   });
+
+  it('counts the routes we would sign as ours, and does not repeat the best of them', () => {
+    const ways = compareSwapWays(eth, usdcEthereum, [
+      history('direct', '0.000000000000996'),
+      history('velora', '0.000000000000996'),
+      history('across', '0.000000000000995'),
+    ]);
+    expect(ways.map((w) => [w.provider, w.kind, w.kept])).toEqual([
+      ['velora', 'direct', '0.4'],
+      ['across', 'direct', '0.4'],
+    ]);
+  });
 });

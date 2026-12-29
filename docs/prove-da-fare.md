@@ -54,8 +54,10 @@ Importi piccoli, circa 20–30 $, e un wallet tuo come indirizzo di rimborso. Un
 - [ ] **Con l'altro servizio:** la pagina sceglie da sola il migliore, quindi serve un'altra coppia. LTC passa solo da NEAR Intents.
 - [ ] **Un rimborso:** su uno scambio di NEAR Intents manda meno del dovuto. Le coin devono tornare all'indirizzo di rimborso: può volerci
       fino a tre giorni, e la rete si tiene il suo costo.
-- [ ] **La percentuale:** *All routes* → *Change %*. Si va da 0 a 2, e da 0 a 10 dopo la prossima pubblicazione. Il confronto deve cambiare; gli
+- [ ] **La percentuale:** *All routes* → *Change %*. Si va da 0 a 10. Il confronto deve cambiare; gli
       scambi restano senza commissione. Sopra il 2,5% NEAR Intents esce dall'elenco, con il motivo accanto al nome.
+- [ ] **I fornitori** (dopo la prossima pubblicazione): *All routes* → *Choose providers*. Spegnine uno: deve sparire dal confronto e finire in
+      *Turned off*. Per riaccenderlo serve la passkey.
 
 ## 4. Bot
 - [ ] **Primo bot live** su Hyperliquid, dal 2026-12-30 e solo se l'utente lo decide: [come farlo](piani/fase-agents-4.md), "Le prove".

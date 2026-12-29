@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   foreignKey,
   index,
@@ -111,4 +112,22 @@ export const swapFeeChoices = pgTable(
     chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check('swap_fee_choices_range', sql`${t.keepBps} BETWEEN 0 AND 1000`)],
+);
+
+/**
+ * Which services and routes the platform may choose from: the newest row of each counts, and one without a row
+ * is on (ADR 0063). Global. A swap already opened is followed to its end either way.
+ */
+export const swapProviderChoices = pgTable(
+  'swap_provider_choices',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    provider: text('provider').notNull(),
+    enabled: boolean('enabled').notNull(),
+    chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('swap_provider_choices_provider', sql`${t.provider} ~ '^[a-z0-9-]{1,64}$'`),
+    index('swap_provider_choices_newest_idx').on(t.provider, t.id.desc()),
+  ],
 );

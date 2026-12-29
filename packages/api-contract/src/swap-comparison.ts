@@ -10,7 +10,7 @@ import { decimalString } from './portfolio.ts';
 const swapSide = z.object({ symbol: z.string(), network: z.string() });
 
 export const swapWay = z.object({
-  /** The service; `direct` is a swap of our own. */
+  /** The service or the route; `direct` is the best of our own routes, before each had its quotes. */
   provider: z.string(),
   /** `our-wallet` and `direct` have the deposit reach an address of ours. */
   kind: z.enum(['service', 'service-no-fee', 'our-wallet', 'direct']),
@@ -38,7 +38,7 @@ export const operatorSwapComparisonResponse = z.object({
   /** The first and the last hour with quotes; null before any. */
   first: isoDate.nullable(),
   last: isoDate.nullable(),
-  /** When the collection stops by itself. */
+  /** The end of the week of hourly rounds; after it they go on, a few times a day. */
   endsAt: isoDate.nullable(),
   swaps: z.array(comparedSwap),
 });

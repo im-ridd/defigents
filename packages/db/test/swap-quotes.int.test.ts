@@ -121,6 +121,9 @@ describe('swap quote samples (ADR 0056)', () => {
     // Without a quote in the last round only the median is left; a service that never had one has neither.
     expect((await read()).get('relay')).toMatchObject({ typical: 0.9, latest: null, sellAmount: 90n });
     expect((await read()).get('exolix')).toMatchObject({ typical: null, latest: null, appFeeBps: 0 });
+    // What is more than seven days older than the last round no longer counts.
+    for (const at of ['2026-12-19T21:00:00Z', '2026-12-19T22:00:00Z', '2026-12-19T23:00:00Z']) await save(at, 10n);
+    expect((await read()).get('relay')).toMatchObject({ typical: 0.9 });
   });
 
   it('refuses rows that do not hold together, and anything but a list', async () => {

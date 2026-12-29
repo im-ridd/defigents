@@ -9,6 +9,7 @@ import type {
   DepositSwapView,
   OpenDepositSwapBody,
   SwapFeeResponse,
+  SwapProvidersResponse,
 } from '@defigents/api-contract';
 import {
   amount,
@@ -17,11 +18,13 @@ import {
   hasDeposit,
   isDepositSwapOver,
   isLateDepositSwap,
+  isSignedRoute,
   keepsPromise,
   MAX_SWAP_KEEP_BPS,
   OFFERED_SWAP_COINS,
   parseAssetId,
   pricedOnArrival,
+  SWAP_PROVIDERS,
   swapCostPercent,
   type DepositSwapCoin,
   type DepositSwapStage,
@@ -46,7 +49,10 @@ const HUNDRED = decimal('100');
 export interface DepositSwapServiceDeps {
   readonly asker: DepositSwapAsker;
   readonly logos: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, { readonly logoUrl: string | null }>>;
-  readonly repository: Pick<DepositSwapRepository, 'add' | 'recent' | 'keepBps' | 'chooseKeepBps'>;
+  readonly repository: Pick<
+    DepositSwapRepository,
+    'add' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider'
+  >;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   /** Writes a platform event into the audit of those workspaces. */
@@ -175,8 +181,9 @@ export class DepositSwapService {
   async quote(session: SessionContext, body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
     await this.#operatorOnly(session);
     const [sell, buy] = [offered(body.sell), offered(body.buy)];
-    const keepBps = body.withFee ? await this.#deps.repository.keepBps() : 0;
-    const result = await this.#deps.asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, keepBps });
+    const { asker, repository } = this.#deps;
+    const [keepBps, off] = await Promise.all([body.withFee ? repository.keepBps() : 0, repository.providersOff()]);
+    const result = await asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, keepBps, off });
     const { sellPrice, buyPrice, missing } = result;
     const routeOf = (quote: QuoteDepositSwapResult['quotes'][number]): DepositSwapQuoteResponse['routes'][number] => ({
       ...quote,
@@ -205,6 +212,30 @@ export class DepositSwapService {
     return this.fee(session);
   }
 
+  /** Every service and route the platform can choose from, and which ones it may use now (ADR 0063). */
+  async providers(session: SessionContext): Promise<SwapProvidersResponse> {
+    await this.#operatorOnly(session);
+    const off = await this.#deps.repository.providersOff();
+    return {
+      providers: SWAP_PROVIDERS.map((id) => ({ id, signed: isSignedRoute(id), enabled: !off.includes(id) })),
+    };
+  }
+
+  /**
+   * Holds from the next quote on; the swaps already open go on. Turning one off only takes risk away, so it asks
+   * for no passkey.
+   */
+  async chooseProvider(session: SessionContext, provider: string, enabled: boolean): Promise<SwapProvidersResponse> {
+    const workspaces = await this.#operatorOnly(session);
+    if (!SWAP_PROVIDERS.includes(provider)) throw new NotFoundError('Provider not found');
+    if (enabled) requireRecentReauth(session, this.#deps.policy, this.#now());
+    const { repository, audit } = this.#deps;
+    if (!(await repository.chooseProvider(session.userId, provider, enabled))) throw new NotFoundError('Not found');
+    const action = enabled ? 'deposit_swap.provider_on' : 'deposit_swap.provider_off';
+    await audit(session.userId, workspaces, { action, target: provider });
+    return this.providers(session);
+  }
+
   async checkAddress(session: SessionContext, body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> {
     await this.#operatorOnly(session);
     return { valid: canReceive(offered(body.asset).asset, body.address) };
@@ -224,6 +255,9 @@ export class DepositSwapService {
     const { provider, amount: sellAmount, recipient, refundTo } = body;
     if (!canReceive(buy.asset, recipient)) throw new SwapRefusedError(`Not a valid ${buy.network} address`);
     if (!canReceive(sell.asset, refundTo)) throw new SwapRefusedError(`Not a valid ${sell.network} refund address`);
+    if ((await this.#deps.repository.providersOff()).includes(provider)) {
+      throw new SwapRefusedError('This route was just turned off: look at the new quote');
+    }
     const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, recipient, refundTo };
     const opened = await this.#deps.asker.open(asked);
     if (opened.status === 'refused') throw new SwapRefusedError(REFUSALS[opened.reason]);

@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { HYPERLIQUID, type AssetId, type ChainId, type VenueAccounts, type VenueNetwork } from '@defigents/core';
+import {
+  HYPERLIQUID,
+  type AssetId,
+  type ChainId,
+  type SwapRequestKind,
+  type VenueAccounts,
+  type VenueNetwork,
+} from '@defigents/core';
 import {
   alertDelivered,
   createDatabase,
@@ -74,7 +81,7 @@ import { LiveWallets } from './jobs/live-wallets.ts';
 import { createLookupProcessor } from './jobs/lookup-jobs.ts';
 import { createAgentsProcessor } from './jobs/transfer-jobs.ts';
 import { PostgresOperationStore } from './operation-store.ts';
-import { watchJobRuns } from './job-status.ts';
+import { tellOperator, watchJobRuns } from './job-status.ts';
 import { publishWorkerStatus } from './worker-status.ts';
 import { createProcessor, QUEUE_NAME, scheduleRecurringJobs, snapshotNow } from './queue.ts';
 import { startSmartMoney } from './smart-money.ts';
@@ -88,7 +95,7 @@ import { recordVenueValues } from './jobs/venue-values.ts';
 import { buildServices, KNOWN_TOKENS_PER_CHAIN } from './services.ts';
 import { ValkeyQuotaStore } from './valkey-quota-store.ts';
 import { ValkeyReadingStore } from './valkey-reading-store.ts';
-import { quotaAlerts } from './alerts/operator-watch.ts';
+import { quotaAlerts, swapPausedAlert } from './alerts/operator-watch.ts';
 import { PostgresChatAccounts } from './alerts/telegram-store.ts';
 import { startTelegramLoops } from './alerts/telegram-loop.ts';
 
@@ -253,7 +260,13 @@ async function main(): Promise<void> {
     log.error('errore del worker', { error: errorText(error) });
   });
   // Lookups answer a user who is waiting: their own queue, never behind snapshots (ADR 0016).
-  const lookups = new Worker(LOOKUP_QUEUE, createLookupProcessor(services.lookups), {
+  const depositSwaps = services.lookups.depositSwaps && {
+    ...services.lookups.depositSwaps,
+    onPaused: (provider: string, kind: SwapRequestKind): void => {
+      tellOperator(database.db, swapPausedAlert(provider, kind));
+    },
+  };
+  const lookups = new Worker(LOOKUP_QUEUE, createLookupProcessor({ ...services.lookups, depositSwaps }), {
     connection: redis,
     concurrency: 4,
   });

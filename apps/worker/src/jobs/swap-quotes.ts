@@ -6,6 +6,7 @@ import {
   divideDecimals,
   parseUnits,
   SWAP_COMPARISON_DAYS,
+  SWAP_COMPARISON_HOURS_AFTER,
   SWAP_FEE_BPS,
   type AssetId,
   type DecimalString,
@@ -18,13 +19,14 @@ import type { Clock } from '@defigents/providers';
 import { errorText, log } from '../log.ts';
 
 /**
- * The comparison of the swap services (docs/piani/fase-swap.md, ADR 0056): every hour for a week, what
- * each one would deliver for the same swaps. Quotes only, no order and no funds. It stops by itself.
+ * The comparison of the swap services (docs/piani/fase-swap.md, ADR 0056): what each one would
+ * deliver for the same swaps, every hour for a week and then a few times a day. Quotes only, no order and no
+ * funds. The services the operator turned off are asked too: the comparison tells whether they deserve it.
  */
 
 const HOUR = 3_600_000;
-/** From the first round that was saved. */
-const COMPARISON_MS = SWAP_COMPARISON_DAYS * 24 * HOUR;
+/** Every hour for this long, from the first round that was saved; then with the longer step. */
+const HOURLY_MS = SWAP_COMPARISON_DAYS * 24 * HOUR;
 /** Places of a coin in the amount asked: some services take no more. */
 const MAX_AMOUNT_DECIMALS = 8;
 const MAX_DETAIL = 300;
@@ -148,15 +150,16 @@ async function ask(
   }
 }
 
-/** Whether this hour still belongs to the comparison and has no quotes yet. */
+/** Whether the last round is old enough for another. One that failed was not saved: the next hour tries again. */
 function isDue(rounds: SwapQuoteRounds | undefined, round: number): boolean {
   if (rounds === undefined) return true;
-  return round > rounds.last.getTime() && round < rounds.first.getTime() + COMPARISON_MS;
+  const hourly = round < rounds.first.getTime() + HOURLY_MS;
+  return round - rounds.last.getTime() >= (hourly ? HOUR : SWAP_COMPARISON_HOURS_AFTER * HOUR);
 }
 
 /**
- * The quotes of this hour, one swap after the other; returns the rows saved, 0 when there is nothing to
- * do any more. A swap without market prices is left out: nobody's fault, and nothing to compare.
+ * The quotes of this hour, one swap after the other; returns the rows saved, 0 when it is too early for
+ * another round. A swap without market prices is left out: nobody's fault, and nothing to compare.
  */
 export async function recordSwapQuoteRound(deps: SwapQuoteDependencies): Promise<number> {
   const round = Math.floor(deps.clock.now() / HOUR) * HOUR;

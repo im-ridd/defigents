@@ -1,6 +1,6 @@
 import type { GateStatus } from '@defigents/providers';
 import { describe, expect, it } from 'vitest';
-import { FAILURE_STREAK, FailureStreaks, quotaAlerts } from './operator-watch.ts';
+import { FAILURE_STREAK, FailureStreaks, quotaAlerts, swapPausedAlert } from './operator-watch.ts';
 
 const run = (ok: boolean, job = 'snapshot') => ({ job, queue: 'portfolio', ok, error: ok ? null : 'boom' });
 
@@ -52,5 +52,15 @@ describe('quotaAlerts', () => {
 
   it('ignores providers without a budget', () => {
     expect(quotaAlerts([gate([{ period: 'day', used: 0, limit: 0 }])])).toEqual([]);
+  });
+});
+
+describe('swapPausedAlert', () => {
+  it('says which provider is left out and whether it was opening a swap, a few times a day at most', () => {
+    expect(swapPausedAlert('relay', 'open')).toEqual({
+      alert: { kind: 'operator.swap.paused', data: { provider: 'relay', opening: true } },
+      once: { dedupKey: 'swap-provider:relay', cooldownSeconds: 6 * 3600 },
+    });
+    expect(swapPausedAlert('relay', 'quote').alert.data.opening).toBe(false);
   });
 });

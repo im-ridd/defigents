@@ -2,8 +2,14 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant, withUser } from '../src/context.ts';
-import { chooseSwapFee, depositSwapsDue, swapKeepBps } from '../src/deposit-swaps.ts';
-import { depositSwapProgress, depositSwaps, swapFeeChoices } from '../src/schema/index.ts';
+import {
+  chooseSwapFee,
+  chooseSwapProvider,
+  depositSwapsDue,
+  swapKeepBps,
+  swapProvidersOff,
+} from '../src/deposit-swaps.ts';
+import { depositSwapProgress, depositSwaps, swapFeeChoices, swapProviderChoices } from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, type Workspace } from './helpers.ts';
 
 let app: DatabaseHandle;
@@ -124,5 +130,15 @@ describe('what we keep of a swap', () => {
     expect(await choose(bob, 5)).toBe(false);
     await expectDbRefusal(app.db.insert(swapFeeChoices).values({ keepBps: 5 }), /permission denied/);
     expect(await swapKeepBps(app.db)).toBe(before);
+  });
+});
+
+describe('the providers the platform chooses from', () => {
+  it('are all on until the operator chooses, and nobody else can', async () => {
+    expect(await swapProvidersOff(app.db)).toEqual([]);
+    expect(await withUser(app.db, bob.userId, (tx) => chooseSwapProvider(tx, 'relay', false))).toBe(false);
+    const row = { provider: 'relay', enabled: false };
+    await expectDbRefusal(app.db.insert(swapProviderChoices).values(row), /permission denied/);
+    expect(await swapProvidersOff(app.db)).toEqual([]);
   });
 });

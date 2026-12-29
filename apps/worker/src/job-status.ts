@@ -1,7 +1,8 @@
+import type { Alert } from '@defigents/core';
 import { raiseOperatorAlert, type Database } from '@defigents/db';
 import type { Job, Worker } from 'bullmq';
 import { sql } from 'drizzle-orm';
-import { FailureStreaks } from './alerts/operator-watch.ts';
+import { FailureStreaks, type OperatorAlert } from './alerts/operator-watch.ts';
 import { errorText, log } from './log.ts';
 
 /** One run of a job, as the admin page shows it (ADR 0031). */
@@ -54,9 +55,13 @@ export function noteJobRun(db: Database, run: JobRun): void {
     log.warn('job run not recorded', { job: run.job, error: errorText(error) });
   });
   const failing = streaks.record(run);
-  if (failing === undefined) return;
-  raiseOperatorAlert(db, failing.alert, failing.once).catch((error: unknown) => {
-    log.warn('operator alert not raised', { job: run.job, error: errorText(error) });
+  if (failing !== undefined) tellOperator(db, failing);
+}
+
+/** Best effort, like the note of a run: whoever has something to tell never waits for it. */
+export function tellOperator(db: Database, { alert, once }: OperatorAlert<Alert>): void {
+  raiseOperatorAlert(db, alert, once).catch((error: unknown) => {
+    log.warn('operator alert not raised', { alert: alert.kind, key: once.dedupKey, error: errorText(error) });
   });
 }
 

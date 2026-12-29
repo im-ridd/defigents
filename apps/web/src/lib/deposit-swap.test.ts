@@ -78,6 +78,8 @@ describe('how a quote reads', () => {
     expect(noRouteText([{ provider: 'relay', reason: 'unavailable' }])).toContain('did not answer');
     expect(noRouteText([{ provider: 'relay', reason: 'unsupported' }])).toContain('Nobody swaps');
     expect(noRouteText([{ provider: 'near-intents', reason: 'fee-too-high' }])).toContain('lower our fee');
+    expect(noRouteText([{ provider: 'relay', reason: 'paused' }])).toContain('did not answer');
+    expect(noRouteText([{ provider: 'relay', reason: 'off' }])).toContain('turned off');
   });
 });
 
@@ -87,10 +89,14 @@ describe('the services without a price', () => {
       { provider: 'jupiter', reason: 'unsupported' },
       { provider: 'relay', reason: 'unavailable' },
       { provider: 'across', reason: 'unsupported' },
+      { provider: 'mayan', reason: 'paused' },
+      { provider: 'velora', reason: 'off' },
     ] as const;
     expect(missingLines(missing, (id) => id.toUpperCase())).toEqual([
       'RELAY: did not answer.',
+      'MAYAN: keeps failing, tried again in a few minutes.',
       'Not for these coins: JUPITER, ACROSS.',
+      'Turned off: VELORA.',
     ]);
     expect(missingLines([], String)).toEqual([]);
   });

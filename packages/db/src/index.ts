@@ -159,7 +159,14 @@ export {
 } from './alerts.ts';
 export { claimEngineLeases, releaseEngineLeases, type LeasedWallet } from './engine.ts';
 export { raiseSwapAlert } from './swaps.ts';
-export { chooseSwapFee, depositSwapsDue, swapKeepBps, type DepositSwapRef } from './deposit-swaps.ts';
+export {
+  chooseSwapFee,
+  chooseSwapProvider,
+  depositSwapsDue,
+  swapKeepBps,
+  swapProvidersOff,
+  type DepositSwapRef,
+} from './deposit-swaps.ts';
 export { eyeTestDefinitions, eyeTestQuestions, saveEyeTestDeck, type EyeTestQuestionRow } from './eye-test.ts';
 export {
   recordSwapQuotes,

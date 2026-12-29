@@ -83,14 +83,14 @@ export function swapTrial(data: OperatorSwapComparisonResponse, now: number = Da
     group: 'swaps',
     name: 'Swap with a deposit address',
     guide: {
-      what: 'Asks every hour what each way to do the same swap would cost the user, and what it would leave us.',
-      how: 'Each hour it asks five services and our own swap for the same swaps, with our fee of 0.40%, and compares what would arrive with the market price of that moment. It never makes an order.',
+      what: 'Asks again and again what each way to do the same swap would cost the user, and what it would leave us.',
+      how: 'Every hour for a week, then every six hours, it asks the swap services and the routes we could sign ourselves for the same swaps, with our fee of 0.40%, and compares what would arrive with the market price of that moment. It never makes an order.',
       example:
         'The user sends $1,000 of BTC and $995.40 of ETH arrives: it cost them $4.60. If the service leaves us half of our fee, we keep $2.00 of it.',
     },
-    setup: 'Quotes only, every hour',
+    setup: over ? 'Quotes only, every six hours' : 'Quotes only, every hour',
     realFunds: false,
-    verdict: over ? { label: 'Collected', tone: 'good' } : { label: 'Collecting', tone: 'neutral' },
+    verdict: over ? { label: 'Week collected', tone: 'good' } : { label: 'Collecting', tone: 'neutral' },
     result: null,
     goals: [{ label: 'days', done, of: days }],
     needsYou: over ? READY : null,
@@ -98,9 +98,11 @@ export function swapTrial(data: OperatorSwapComparisonResponse, now: number = Da
     next: null,
     question: 'Which way is the cheapest for the user, and is it worth having the deposits on our own wallets?',
     soFar: `Through our wallets the user pays the same or less in ${String(oursWin(swaps))} of ${count(swaps.length, 'case')} (every swap at every size).`,
-    missing: over ? 'Nothing: the week is complete.' : `${whole(days - done)} more days of quotes.`,
+    missing: over
+      ? 'Nothing: the week is complete. The quotes go on, to see who gets better or worse.'
+      : `${whole(days - done)} more days of quotes.`,
     decision:
-      'You choose the services to use. Holding deposits on our wallets also needs a legal opinion first: they are other people’s funds.',
+      'You choose the providers to use, on the Swap page. Holding deposits on our wallets also needs a legal opinion first: they are other people’s funds.',
     finished: false,
   };
 }

@@ -85,6 +85,7 @@ import {
   exchangeOfAddress,
   MarketNetworkCosts,
   SignedRouteQuotes,
+  SwapOutages,
 } from '@defigents/core';
 import {
   BinanceExchangeCandles,
@@ -894,7 +895,7 @@ const krakenPrices = (ctx: BuildContext): KrakenPrices =>
   new KrakenPrices({ http: ctx.http('kraken', { rateLimit: isKrakenRateLimit }), clock: ctx.clock });
 
 /**
- * The services whose quotes are compared for a week (ADR 0056), only when asked for and with both keys:
+ * The services and routes whose quotes are compared (ADR 0056 and 0063), only when asked for and with both keys:
  * without them NEAR Intents costs more than it would and Relay refuses, so the comparison would be wrong.
  */
 function swapComparison(ctx: BuildContext): SwapComparison | undefined {
@@ -911,7 +912,8 @@ function swapComparison(ctx: BuildContext): SwapComparison | undefined {
       new ExolixQuotes({ http: ctx.http('exolix', { answered: EXOLIX_ANSWERED_STATUSES }), clock }),
       // About 1 MB.
       new FixedFloatQuotes({ http: ctx.http('fixedfloat', { timeoutMs: 30_000 }), clock }),
-      // What it would cost to swap the deposits ourselves: quotes of the routes Agents uses, nothing is built.
+      ...signedRouteQuoters(ctx),
+      // The best of our routes on one network, as the first week compared it: to remove once S-1c has read that week.
       new DirectSwapQuotes({ routes: swapRoutes(ctx), now: () => clock.now() }),
     ],
     prices: krakenPrices(ctx),
@@ -1796,6 +1798,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
         prices: krakenPrices(ctx),
         addresses: QUOTE_ADDRESSES,
         clock,
+        outages: new SwapOutages(() => clock.now()),
       },
     },
     transfers,

@@ -1191,6 +1191,20 @@
       "when": 1798540542479,
       "tag": "0169_swap_fee_up_to_ten",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1798545890417,
+      "tag": "0170_swap_provider_choices",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1798545894936,
+      "tag": "0171_swap_provider_choices_security",
+      "breakpoints": true
     }
   ]
 }

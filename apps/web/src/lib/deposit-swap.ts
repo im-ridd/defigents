@@ -85,14 +85,22 @@ const REASONS: Readonly<Record<DepositSwapMissingView['reason'], string>> = {
   blocked: 'refused the address',
   rejected: 'no usable quote',
   unavailable: 'did not answer',
+  paused: 'keeps failing, tried again in a few minutes',
+  off: 'turned off',
 };
 
-/** Why each service has no price; those that never have these coins share one line. */
+/** Why each service has no price; those that never have these coins share one line, those turned off another. */
 export function missingLines(missing: readonly DepositSwapMissingView[], name: (id: string) => string): string[] {
-  const without = missing.filter((m) => m.reason === 'unsupported').map((m) => name(m.provider));
+  const together = (label: string, reason: DepositSwapMissingView['reason']): string[] => {
+    const names = missing.filter((m) => m.reason === reason).map((m) => name(m.provider));
+    return names.length === 0 ? [] : [`${label}: ${names.join(', ')}.`];
+  };
   return [
-    ...missing.filter((m) => m.reason !== 'unsupported').map((m) => `${name(m.provider)}: ${REASONS[m.reason]}.`),
-    ...(without.length === 0 ? [] : [`Not for these coins: ${without.join(', ')}.`]),
+    ...missing
+      .filter(({ reason }) => reason !== 'unsupported' && reason !== 'off')
+      .map((m) => `${name(m.provider)}: ${REASONS[m.reason]}.`),
+    ...together('Not for these coins', 'unsupported'),
+    ...together('Turned off', 'off'),
   ];
 }
 
@@ -102,7 +110,8 @@ export function noRouteText(missing: readonly DepositSwapMissingView[]): string 
   if (has('too-small')) return 'This amount is too small to swap: try a larger one.';
   if (has('too-large')) return 'This amount is too large right now: try a smaller one.';
   if (has('fee-too-high')) return 'No service leaves us this much on this swap: lower our fee.';
-  if (has('unavailable')) return 'The swap services did not answer: this page asks again in a minute.';
+  if (has('unavailable') || has('paused')) return 'The swap services did not answer: this page asks again in a minute.';
+  if (has('off')) return 'The providers of these two coins are turned off: choose them in All routes.';
   return 'Nobody swaps these two coins right now.';
 }
 

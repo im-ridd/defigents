@@ -694,6 +694,8 @@ export const quoteDepositSwapData = z.object({
   amount: baseUnits,
   /** What would stay with us, whatever each service must be asked for. */
   keepBps: z.number().int().min(0).max(1000),
+  /** The providers the operator turned off: never asked. */
+  off: z.array(z.string().max(64)).max(100),
 });
 export type QuoteDepositSwapData = z.infer<typeof quoteDepositSwapData>;
 
@@ -709,7 +711,10 @@ export const quoteDepositSwapResult = z.object({
       opens: z.boolean(),
     }),
   ),
-  /** The services without a usable quote; `unavailable` when they did not answer. */
+  /**
+   * The services without a usable quote; `unavailable` when they did not answer, `paused` when they are left out
+   * for a while after failing several times in a row, `off` when the operator turned them off.
+   */
   missing: z.array(
     z.object({
       provider: z.string().max(64),
@@ -722,6 +727,8 @@ export const quoteDepositSwapResult = z.object({
         'blocked',
         'rejected',
         'unavailable',
+        'paused',
+        'off',
       ]),
     }),
   ),

@@ -2,6 +2,7 @@ import {
   decimal,
   DEPOSIT_SWAP_COINS,
   DepositSwapRefusedError,
+  SwapOutages,
   type DepositSwapOpener,
   type DepositSwapQuote,
   type DepositSwapQuoter,
@@ -14,7 +15,7 @@ import { openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './d
 
 const NOW = Date.UTC(2026, 11, 28, 12);
 const { btc, eth } = DEPOSIT_SWAP_COINS;
-const DATA = { sell: btc.asset, buy: eth.asset, amount: '2000000', keepBps: 100 };
+const DATA = { sell: btc.asset, buy: eth.asset, amount: '2000000', keepBps: 100, off: [] };
 
 const answer = (provider: string, expectedBuy: bigint, change: Partial<DepositSwapQuote> = {}) =>
   service(provider, ({ sell, buy, amount, appFeeBps }) =>
@@ -66,6 +67,7 @@ const services = (quoters: DepositSwapQuoter[], change: Partial<DepositSwapServi
   ]),
   clock: { now: () => NOW },
   patienceMs: 50,
+  outages: new SwapOutages(() => NOW),
   ...change,
 });
 
@@ -140,6 +142,45 @@ describe('the quotes of the Swap page', () => {
   });
 });
 
+describe('the providers left out of the choice', () => {
+  it('never asks one that is turned off, and tells it apart from one without these coins', async () => {
+    const never = () => Promise.reject(new Error('never asked'));
+    const at = services([service('relay', never), service('across', never, false), answer('best', 1000n)]);
+    const result = await quoteDepositSwap(at, { ...DATA, off: ['relay', 'across'] });
+    expect(result.missing).toEqual([
+      { provider: 'relay', reason: 'off' },
+      { provider: 'across', reason: 'unsupported' },
+    ]);
+    expect(result.quotes.map((q) => q.provider)).toEqual(['best']);
+  });
+
+  it('leaves out one that fails three times in a row, tells it once, and goes back to it later', async () => {
+    let now = NOW;
+    let down = true;
+    let asked = 0;
+    const told: string[] = [];
+    const good = answer('relay', 1000n);
+    const relay = service('relay', (request) => {
+      asked += 1;
+      return down ? Promise.reject(new Error('502')) : good.quote(request);
+    });
+    const refuses = service('mayan', () => Promise.reject(new DepositSwapRefusedError('no-route', 'none')));
+    const at = services([relay, refuses], {
+      outages: new SwapOutages(() => now),
+      onPaused: (provider, kind) => told.push(`${provider} ${kind}`),
+    });
+    const reasons = async () => (await quoteDepositSwap(at, DATA)).missing.map((m) => m.reason);
+    for (let i = 0; i < 3; i++) expect(await reasons()).toEqual(['unavailable', 'no-route']);
+    expect(await reasons()).toEqual(['paused', 'no-route']);
+    expect(asked).toBe(3);
+    expect(told).toEqual(['relay quote']);
+    now += 5 * 60_000;
+    down = false;
+    expect(await reasons()).toEqual(['no-route']);
+    expect(asked).toBe(4);
+  });
+});
+
 describe('opening a swap', () => {
   const OPEN = {
     provider: 'relay',
@@ -194,5 +235,16 @@ describe('opening a swap', () => {
     expect(await openDepositSwap(at(refuses), OPEN)).toEqual({ status: 'refused', reason: 'blocked' });
     expect(await openDepositSwap(at(vague), OPEN)).toEqual({ status: 'refused', reason: 'rejected' });
     await expect(openDepositSwap(at(asleep), OPEN)).rejects.toThrow('no answer');
+  });
+
+  it('leaves out of the quotes one that never opens', async () => {
+    const told: string[] = [];
+    const broken = services([answer('relay', 1000n)], {
+      openers: [opener('relay', () => Promise.reject(new Error('401')))],
+      onPaused: (provider, kind) => told.push(`${provider} ${kind}`),
+    });
+    for (let i = 0; i < 3; i++) await expect(openDepositSwap(broken, OPEN)).rejects.toThrow('401');
+    expect(told).toEqual(['relay open']);
+    expect((await quoteDepositSwap(broken, DATA)).missing).toEqual([{ provider: 'relay', reason: 'paused' }]);
   });
 });

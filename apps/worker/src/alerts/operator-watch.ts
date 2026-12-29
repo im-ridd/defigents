@@ -1,4 +1,4 @@
-import type { JobFailingAlert, ProviderQuotaAlert } from '@defigents/core';
+import type { JobFailingAlert, ProviderQuotaAlert, SwapProviderPausedAlert, SwapRequestKind } from '@defigents/core';
 import type { AlertOnce } from '@defigents/db';
 import type { GateStatus } from '@defigents/providers';
 
@@ -60,4 +60,12 @@ export function quotaAlerts(providers: readonly GateStatus[]): OperatorAlert<Pro
         once: { dedupKey: `quota:${p.service}:${q.period}`, cooldownSeconds: QUOTA_COOLDOWN[q.period] },
       })),
   );
+}
+
+/** A provider of the Swap page that is now left out for a while. */
+export function swapPausedAlert(provider: string, kind: SwapRequestKind): OperatorAlert<SwapProviderPausedAlert> {
+  return {
+    alert: { kind: 'operator.swap.paused', data: { provider, opening: kind === 'open' } },
+    once: { dedupKey: `swap-provider:${provider}`, cooldownSeconds: SIX_HOURS },
+  };
 }

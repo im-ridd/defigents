@@ -1,8 +1,10 @@
 import {
   chooseSwapFee,
+  chooseSwapProvider,
   recordAudit,
   schema,
   swapKeepBps,
+  swapProvidersOff,
   withTenant,
   withUser,
   type Database,
@@ -76,5 +78,15 @@ export class DepositSwapRepository {
   /** False when the user is not the platform's own account: the database checks it again. */
   chooseKeepBps(userId: string, keepBps: number): Promise<boolean> {
     return withUser(this.#db, userId, (tx) => chooseSwapFee(tx, keepBps));
+  }
+
+  /** The providers the operator turned off. */
+  providersOff(): Promise<string[]> {
+    return swapProvidersOff(this.#db);
+  }
+
+  /** False when the user is not the platform's own account: the database checks it again. */
+  chooseProvider(userId: string, provider: string, enabled: boolean): Promise<boolean> {
+    return withUser(this.#db, userId, (tx) => chooseSwapProvider(tx, provider, enabled));
   }
 }

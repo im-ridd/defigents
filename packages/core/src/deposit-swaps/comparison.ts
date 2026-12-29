@@ -3,14 +3,19 @@ import { decimal, type DecimalString } from '../decimal.ts';
 import type { AssetId } from '../ids/caip.ts';
 import { DEPOSIT_SWAP_COINS, type DepositSwapCoin } from './coins.ts';
 import { DIRECT_SWAP } from './direct-swap.ts';
+import { isSignedRoute } from './providers.ts';
 
 /**
  * Every way behind the deposit address, with what the user pays next to what stays with us (ADR 0056,
  * section 9): the services, the same services paid from a wallet of ours, and a swap of our own.
  */
 
-/** How long the quotes are collected for, from the first round (docs/piani/fase-swap.md). */
+/**
+ * The quotes are collected every hour for this long, from the first round (docs/piani/fase-swap.md); then they go
+ * on without an end, once in these many hours, to see a provider getting better or worse.
+ */
 export const SWAP_COMPARISON_DAYS = 7;
+export const SWAP_COMPARISON_HOURS_AFTER = 6;
 /** The fee the week of quotes is collected with: 0.40%. The one we want now is `DEFAULT_SWAP_KEEP_BPS`. */
 export const SWAP_FEE_BPS = 40;
 
@@ -117,11 +122,17 @@ function waysOf(sell: DepositSwapCoin, buy: DepositSwapCoin, history: SwapQuoteH
     latestCost: latest === null ? null : costOf(multiplyDecimals(latest, share)),
     kept: bpsToPercent(keptBps),
   });
-  if (provider === DIRECT_SWAP) return [way('direct', appFeeBps, ONE)];
+  if (provider === DIRECT_SWAP || isSignedRoute(provider)) return [way('direct', appFeeBps, ONE)];
   if (appFeeBps > 0) return [way('service', keptFeeBps(provider, appFeeBps), ONE)];
   const share = forwardedShare(sell, sellAmount);
   const ours = share === undefined ? [] : [way('our-wallet', SWAP_FEE_BPS, share)];
   return [way('service-no-fee', 0, ONE), ...ours];
+}
+
+/** `direct` is the best of the routes on one network: once each has its own quotes it would only repeat them. */
+function withoutRepeats(histories: readonly SwapQuoteHistory[]): readonly SwapQuoteHistory[] {
+  const single = histories.some(({ provider }) => isSignedRoute(provider));
+  return single ? histories.filter(({ provider }) => provider !== DIRECT_SWAP) : histories;
 }
 
 /** Every way to do a swap, the cheapest for the user first; what we keep only settles a tie. */
@@ -130,7 +141,7 @@ export function compareSwapWays(
   buy: DepositSwapCoin,
   histories: readonly SwapQuoteHistory[],
 ): SwapWay[] {
-  return histories
+  return withoutRepeats(histories)
     .flatMap((history) => waysOf(sell, buy, history))
     .sort(
       (a, b) =>
