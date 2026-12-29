@@ -104,10 +104,10 @@ export type OwnSwapStep =
   /** Undefined: everything it holds of the coin bought. */
   | { readonly do: 'deliver'; readonly amount: bigint | undefined }
   | { readonly do: 'refund'; readonly trouble: DepositSwapTrouble | null }
-  /** The deposit is gone and nothing of ours explains it: ask again of what the network seemed to refuse. */
+  /** The deposit is gone and nothing of ours explains it: something the network seemed to refuse may have gone through. */
   | { readonly do: 'recheck' }
   /** It came to its end: only what arrives later is looked for. */
-  | { readonly do: 'rest'; readonly stage: DepositSwapStage };
+  | { readonly do: 'rest'; readonly stage: DepositSwapStage; readonly trouble?: DepositSwapTrouble };
 
 /** Times a swap may fail on the network before the deposit goes back: each one costs gas. */
 export const OWN_SWAP_ATTEMPTS = 3;
@@ -192,13 +192,22 @@ export function nextOwnSwapStep(swap: OwnSwap, held: OwnHoldings, now: Date): Ow
   if (confirmed(swap, 'refund') !== undefined) return afterRefund(swap, left, now);
   if (left > 0n) return depositStep(swap, left, now);
   if (swap.seenAt !== null && swap.ignored === 0n) return { do: 'recheck' };
-  const over = now.getTime() >= swap.expiresAt.getTime();
-  return over ? { do: 'rest', stage: 'expired' } : { do: 'wait', stage: 'waiting' };
+  if (now.getTime() < swap.expiresAt.getTime()) return { do: 'wait', stage: 'waiting' };
+  return tookAnother(swap, held)
+    ? { do: 'rest', stage: 'failed', trouble: 'wrong-coin' }
+    : { do: 'rest', stage: 'expired' };
+}
+
+/** Something was sent there, and not the coin agreed. Only the other coins we read are noticed. */
+function tookAnother(swap: OwnSwap, held: OwnHoldings): boolean {
+  if (swap.transactions.length > 0 || swap.ignored > 0n) return false;
+  return held.buy > 0n || (held.native > 0n && !isNative(swap.sell));
 }
 
 /** When to look at a swap again, in milliseconds; null when nobody has to. */
 export function lookAtOwnSwapIn(swap: OwnSwap, step: OwnSwapStep, now: Date): number | null {
-  if (now.getTime() >= swap.watchUntil.getTime() && (step.do === 'rest' || step.do === 'wait')) return null;
+  const idle = step.do === 'rest' || step.do === 'wait' || step.do === 'recheck';
+  if (idle && now.getTime() >= swap.watchUntil.getTime()) return null;
   if (step.do === 'rest') return since(swap.expiresAt, now) < DAY ? 10 * MINUTE : HOUR;
   if (step.do === 'recheck') return MINUTE;
   if (step.do === 'wait' && (step.stage === 'waiting' || step.stage === 'incomplete')) return 15 * SECOND;

@@ -1,0 +1,413 @@
+import {
+  canSendGas,
+  depositSwapAlert,
+  lookAtOwnSwapIn,
+  nextOwnSwapStep,
+  OWN_SWAP_SOLANA,
+  ownSwapCoin,
+  ownSwapProgress,
+  type ChainId,
+  type DepositSwapStage,
+  type DepositSwapTrouble,
+  type OwnHoldings,
+  type OwnSwapStep,
+  type OwnTransactionStatus,
+} from '@defigents/core';
+import type { PrepareOwnStepData, PrepareOwnStepResult } from '@defigents/jobs';
+import { errorText, log } from './log.ts';
+import type {
+  NewTransaction,
+  OwnSwapRef,
+  OwnSwapStore,
+  StoredOwnSwap,
+  StoredRun,
+  StoredTransaction,
+} from './own-swap-store.ts';
+import { SignerRefusedError, SignerUnavailableError, type DepositSigner } from './signer-client.ts';
+import { SwapNetworkUnavailableError, type OwnSwapNetwork } from './swap-network.ts';
+
+/**
+ * Carries on the swaps through deposit addresses of ours (ADR 0063). Each look at a swap moves it one step: what is
+ * on its way is asked of the network; otherwise the address is read, the next step decided (`nextOwnSwapStep`), its
+ * transaction built by the worker, signed by the signer, written down and only then sent. A stop at any point loses
+ * nothing: what was signed is in the database, and the network never takes the same bytes twice.
+ */
+
+export interface OwnSwapDeps {
+  readonly store: OwnSwapStore;
+  readonly network: OwnSwapNetwork;
+  readonly signer: DepositSigner;
+  readonly now: () => Date;
+}
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+/** Swaps moved on at the same time: the worker's queue also serves the users who wait. */
+const AT_ONCE = 3;
+const LOOK_AGAIN_MS = 5 * SECOND;
+/** After a route that gives less than agreed. */
+const RETRY_PRICE_MS = 15 * SECOND;
+/** When something else must change first: the signer locked or paused, a cap reached, no gas, the worker away. */
+const RETRY_LATER_MS = MINUTE;
+/** A coin the network refuses to move is tried again this seldom. */
+const RETRY_STUCK_MS = 10 * MINUTE;
+/** The gas wallet sends one transaction at a time on a network: this long without news, the next may go. */
+const GAS_TURN_MS = 30 * SECOND;
+const SEND_AGAIN_MS = 30 * SECOND;
+/** What was given up is asked about again for this long: the network may have taken it after all. */
+const DOUBTED_MS = 60 * MINUTE;
+/** Refusals of the signer that are not about this transaction. */
+const PASSING = new Set(['DEPOSITS_PAUSED', 'DEPOSITS_NOT_READY', 'PLATFORM_LIMIT']);
+
+type Refused = Extract<PrepareOwnStepResult, { status: 'refused' }>;
+type Ready = Extract<PrepareOwnStepResult, { status: 'ready' }>;
+type Moving = Extract<OwnSwapStep, { do: 'swap' | 'deliver' | 'refund' }>;
+
+/** What a look found or did, to be written down. */
+interface Outcome {
+  readonly stage: DepositSwapStage;
+  readonly trouble?: DepositSwapTrouble | null;
+  readonly missedAt?: Date | null;
+  readonly ignored?: bigint;
+  readonly sending?: NewTransaction;
+  /** Milliseconds; undefined for the usual pace. */
+  readonly wait?: number;
+}
+
+const pendingOf = (run: StoredRun): StoredTransaction | undefined =>
+  run.transactions.find((t) => t.status === 'pending');
+const isSwapped = (run: StoredRun): boolean =>
+  run.transactions.some((t) => t.purpose === 'swap' && t.status === 'confirmed');
+const isSolana = (chain: ChainId): boolean => chain === OWN_SWAP_SOLANA;
+const isOutage = (error: unknown): boolean =>
+  error instanceof SignerUnavailableError || error instanceof SwapNetworkUnavailableError;
+
+/** Where a swap stands while a step is on its way. */
+function stageDuring(swap: StoredOwnSwap, purpose: StoredTransaction['purpose']): DepositSwapStage {
+  if (purpose === 'gas') return swap.known.stage;
+  if (purpose !== 'refund') return 'swapping';
+  // What goes back after a swap is what was left of it.
+  return isSwapped(swap.run) ? 'delivered' : 'refunding';
+}
+
+export class OwnSwaps {
+  readonly #deps: OwnSwapDeps;
+  readonly #working = new Set<Promise<void>>();
+  /** Until when each network's gas wallet has something on its way. */
+  readonly #gasTurn = new Map<ChainId, number>();
+  /** When each transaction was last sent again. */
+  readonly #sentAgain = new Map<string, number>();
+  #claiming: Promise<void> | undefined;
+  #gasWallet: { readonly evm: string; readonly solana: string } | undefined;
+
+  constructor(deps: OwnSwapDeps) {
+    this.#deps = deps;
+  }
+
+  /** Takes the swaps whose time has come, as many as there is room for; never waits for them. */
+  kick(): void {
+    this.#claiming ??= this.#claim()
+      .catch((error: unknown) => {
+        log.warn('own swaps not read', { error: errorText(error) });
+      })
+      .finally(() => {
+        this.#claiming = undefined;
+      });
+  }
+
+  /** Resolves when what is under way is written down. */
+  async idle(): Promise<void> {
+    await this.#claiming;
+    await Promise.all(this.#working);
+  }
+
+  async #claim(): Promise<void> {
+    const room = AT_ONCE - this.#working.size;
+    if (room <= 0) return;
+    for (const ref of await this.#deps.store.claim(room)) {
+      const work = this.#look(ref).finally(() => this.#working.delete(work));
+      this.#working.add(work);
+    }
+  }
+
+  async #look(ref: OwnSwapRef): Promise<void> {
+    try {
+      const swap = await this.#deps.store.read(ref);
+      if (swap !== undefined) await this.#step(ref, swap);
+    } catch (error) {
+      const level = isOutage(error) ? 'warn' : 'error';
+      log[level]('own swap not moved on', { swapId: ref.swapId, error: errorText(error) });
+      await this.#deps.store
+        .later(ref, new Date(this.#deps.now().getTime() + RETRY_LATER_MS))
+        // It comes back by itself, when the claim runs out.
+        .catch(() => undefined);
+    }
+  }
+
+  async #step(ref: OwnSwapRef, stored: StoredOwnSwap): Promise<void> {
+    const swap = { ...stored, run: await this.#followed(ref, stored.run) };
+    const pending = pendingOf(swap.run);
+    if (pending !== undefined) {
+      const outcome = { stage: stageDuring(swap, pending.purpose), wait: LOOK_AGAIN_MS };
+      await this.#save(ref, swap, outcome, { run: swap.run, held: undefined, step: undefined });
+      return;
+    }
+    const held = await this.#holdings(swap);
+    const now = this.#deps.now();
+    const seenAt = swap.run.seenAt ?? (held.sell > swap.run.ignored ? now : null);
+    const run: StoredRun = { ...swap.run, seenAt };
+    const step = nextOwnSwapStep(run, held, now);
+    const outcome = await this.#act({ ...swap, run }, step, held);
+    const id = await this.#save(ref, swap, outcome, { run, held, step });
+    if (outcome.sending !== undefined && id !== undefined) await this.#send(ref, run.chain, id, outcome.sending);
+  }
+
+  /** Asks the network about what is on its way, and about what was given up not long ago. */
+  async #followed(ref: OwnSwapRef, run: StoredRun): Promise<StoredRun> {
+    const doubted = this.#deps.now().getTime() - DOUBTED_MS;
+    const transactions: StoredTransaction[] = [];
+    for (const t of run.transactions) {
+      const asked = t.status === 'pending' || (t.status === 'dropped' && t.sentAt.getTime() > doubted);
+      transactions.push(asked ? await this.#asked(ref, run.chain, t) : t);
+    }
+    return { ...run, transactions };
+  }
+
+  async #asked(ref: OwnSwapRef, chain: ChainId, t: StoredTransaction): Promise<StoredTransaction> {
+    const answer = await this.#deps.network.status({ chain, hash: t.hash, sentAt: t.sentAt.toISOString() });
+    if (answer === undefined)
+      throw new SwapNetworkUnavailableError('the worker did not tell where a transaction stands');
+    const { status } = answer;
+    if (status === 'pending') {
+      if (t.status === 'pending') await this.#sendAgain(chain, t);
+      return t;
+    }
+    if (status === t.status) return t;
+    return this.#ended(ref, chain, t, status);
+  }
+
+  async #ended(
+    ref: OwnSwapRef,
+    chain: ChainId,
+    t: StoredTransaction,
+    status: Exclude<OwnTransactionStatus, 'pending'>,
+  ): Promise<StoredTransaction> {
+    const endedAt = this.#deps.now();
+    await this.#deps.store.ended(ref, t.id, status, endedAt);
+    this.#sentAgain.delete(t.hash);
+    if (t.purpose === 'gas') this.#gasTurn.delete(chain);
+    log.info('own swap transaction', { swapId: ref.swapId, purpose: t.purpose, status });
+    return { ...t, status, endedAt };
+  }
+
+  /** The bytes may never have left, or have been forgotten. */
+  async #sendAgain(chain: ChainId, t: StoredTransaction): Promise<void> {
+    const now = this.#deps.now().getTime();
+    if (now - (this.#sentAgain.get(t.hash) ?? t.sentAt.getTime()) < SEND_AGAIN_MS) return;
+    this.#sentAgain.set(t.hash, now);
+    await this.#deps.network.broadcast({ chain, signed: t.signed });
+  }
+
+  async #holdings({ depositAddress, sell, buy, run }: StoredOwnSwap): Promise<OwnHoldings> {
+    const { native, held } = await this.#deps.network.holdings({
+      chain: run.chain,
+      address: depositAddress,
+      assets: [sell, buy],
+    });
+    const [sold, bought] = held;
+    if (sold === undefined || bought === undefined) throw new SwapNetworkUnavailableError('the address was not read');
+    return { sell: BigInt(sold), buy: BigInt(bought), native: BigInt(native) };
+  }
+
+  async #act(swap: StoredOwnSwap, step: OwnSwapStep, held: OwnHoldings): Promise<Outcome> {
+    switch (step.do) {
+      case 'swap':
+      case 'deliver':
+      case 'refund':
+        return this.#move(swap, step, held);
+      case 'wait':
+        return { stage: step.stage };
+      case 'rest':
+        return { stage: step.stage, trouble: step.trouble ?? null };
+      case 'follow':
+      case 'recheck':
+        return { stage: swap.known.stage };
+    }
+  }
+
+  /** Builds and signs the next transaction; it is sent only once written down. */
+  async #move(swap: StoredOwnSwap, step: Moving, held: OwnHoldings): Promise<Outcome> {
+    const idle: Outcome = { stage: idleStage(swap, step) };
+    if (step.do !== 'swap' && this.#failedNow(swap.run, step.do)) return { ...idle, wait: MINUTE };
+    const prepared = await this.#deps.network.prepareOwn(await this.#asks(swap, step));
+    if (prepared.status === 'refused') return this.#refused(swap, step, prepared, held);
+    const { purpose } = prepared;
+    if (purpose === 'gas') {
+      if (!canSendGas(swap.run)) {
+        log.error('an address of ours keeps asking for gas', { chain: swap.run.chain });
+        return { ...idle, wait: RETRY_STUCK_MS };
+      }
+      // The next transaction of the gas wallet would take the number of the one on its way.
+      if (!this.#takeGasTurn(swap.run.chain)) return { ...idle, wait: LOOK_AGAIN_MS };
+    }
+    const sending = await this.#signed(swap, prepared, held);
+    if ('refusal' in sending) {
+      if (purpose === 'gas') this.#gasTurn.delete(swap.run.chain);
+      return this.#notSigned(swap, step, sending.refusal);
+    }
+    const stage = purpose === 'gas' ? idle.stage : stageDuring(swap, purpose);
+    // Once it goes back it goes back, also when its address needs gas first.
+    const missedAt = step.do === 'swap' ? null : swap.run.missedAt;
+    return { stage, trouble: troubleOf(step), missedAt, sending, wait: LOOK_AGAIN_MS };
+  }
+
+  /** The network took it a moment ago and undid it: each try costs gas. */
+  #failedNow({ transactions }: StoredRun, purpose: 'deliver' | 'refund'): boolean {
+    const last = transactions.findLast((t) => t.purpose === purpose);
+    if (last?.status !== 'failed' || last.endedAt === null) return false;
+    return this.#deps.now().getTime() - last.endedAt.getTime() < RETRY_STUCK_MS;
+  }
+
+  async #asks(swap: StoredOwnSwap, step: Moving): Promise<PrepareOwnStepData> {
+    const { run, sell, buy } = swap;
+    const wallet = await this.#gasWalletOn(run.chain);
+    const asked = { chain: run.chain, address: swap.depositAddress, gasWallet: wallet, sell, buy };
+    switch (step.do) {
+      case 'swap':
+        return {
+          ...asked,
+          step: 'swap',
+          amount: swap.sellAmount.toString(),
+          minimum: swap.minBuy.toString(),
+          to: swap.recipient,
+        };
+      case 'deliver':
+        return {
+          ...asked,
+          step: 'deliver',
+          amount: step.amount?.toString() ?? 'max',
+          minimum: '0',
+          to: swap.recipient,
+        };
+      case 'refund':
+        return { ...asked, step: 'refund', amount: 'max', minimum: '0', to: swap.refundTo };
+    }
+  }
+
+  /** It never changes once the phrase is confirmed; a locked signer does not tell it. */
+  async #gasWalletOn(chain: ChainId): Promise<string> {
+    this.#gasWallet ??= (await this.#deps.signer.depositsStatus()).gasWallet ?? undefined;
+    if (this.#gasWallet === undefined) throw new SignerUnavailableError('the signer does not tell the gas wallet');
+    return isSolana(chain) ? this.#gasWallet.solana : this.#gasWallet.evm;
+  }
+
+  #takeGasTurn(chain: ChainId): boolean {
+    const now = this.#deps.now().getTime();
+    if ((this.#gasTurn.get(chain) ?? 0) > now) return false;
+    this.#gasTurn.set(chain, now + GAS_TURN_MS);
+    return true;
+  }
+
+  async #signed(
+    swap: StoredOwnSwap,
+    { purpose, provider, amount, fee, transaction }: Ready,
+    held: OwnHoldings,
+  ): Promise<NewTransaction | { readonly refusal: SignerRefusedError }> {
+    const before = purpose === 'swap' ? await this.#heldBefore(swap, held) : null;
+    try {
+      const signed = await this.#deps.signer.signDepositStep(purpose, { ticketId: swap.run.id, transaction });
+      return { purpose, provider, amount: BigInt(amount), fee: BigInt(fee), before, ...signed };
+    } catch (error) {
+      if (error instanceof SignerRefusedError) return { refusal: error };
+      throw error;
+    }
+  }
+
+  /** What tells, once swapped, how much arrived: the recipient's balance, or on Solana the SOL of the address. */
+  async #heldBefore(swap: StoredOwnSwap, held: OwnHoldings): Promise<bigint | null> {
+    if (!isSolana(swap.run.chain)) return this.#heldByRecipient(swap);
+    return swap.buy === ownSwapCoin(swap.run.chain) ? held.native : null;
+  }
+
+  async #heldByRecipient({ run, recipient, buy }: StoredOwnSwap): Promise<bigint | null> {
+    try {
+      const { held } = await this.#deps.network.holdings({ chain: run.chain, address: recipient, assets: [buy] });
+      return held[0] === undefined ? null : BigInt(held[0]);
+    } catch (error) {
+      // Only the page and the message need it.
+      log.warn('the balance of a recipient was not read', { error: errorText(error) });
+      return null;
+    }
+  }
+
+  /** The signer said no: nothing was signed. */
+  #notSigned(swap: StoredOwnSwap, step: Moving, { code, message }: SignerRefusedError): Outcome {
+    log.warn('own swap step not signed', { swapId: swap.run.id, step: step.do, code, message });
+    const stage = idleStage(swap, step);
+    if (step.do !== 'swap' || PASSING.has(code)) return { stage, wait: RETRY_LATER_MS };
+    return { stage, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };
+  }
+
+  #refused(swap: StoredOwnSwap, step: Moving, { reason, message }: Refused, held: OwnHoldings): Outcome {
+    const stage = idleStage(swap, step);
+    if (reason === 'not-worth') return { stage, ignored: held.sell, wait: LOOK_AGAIN_MS };
+    log.warn('own swap step refused', { swapId: swap.run.id, step: step.do, reason, message });
+    if (reason === 'no-gas') return { stage, wait: RETRY_LATER_MS };
+    if (step.do !== 'swap') return { stage, trouble: troubleOf(step), wait: RETRY_STUCK_MS };
+    return { stage, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };
+  }
+
+  /** What the recipient got, once: only their balance tells it where the swap pays them itself. */
+  async #delivered(swap: StoredOwnSwap, run: StoredRun, stage: DepositSwapStage): Promise<bigint | null> {
+    if (stage !== 'delivered' || swap.known.stage === 'delivered' || isSolana(run.chain)) return null;
+    const before = run.transactions.findLast((t) => t.purpose === 'swap' && t.status === 'confirmed')?.before ?? null;
+    const now = before === null ? null : await this.#heldByRecipient(swap);
+    if (before === null || now === null) return null;
+    // They may have spent some meanwhile: then nobody knows, and the page says what was agreed.
+    return now - before >= swap.minBuy ? now - before : null;
+  }
+
+  async #save(
+    ref: OwnSwapRef,
+    swap: StoredOwnSwap,
+    outcome: Outcome,
+    look: { readonly run: StoredRun; readonly held: OwnHoldings | undefined; readonly step: OwnSwapStep | undefined },
+  ): Promise<number | undefined> {
+    const { run, held, step } = look;
+    const { stage, trouble = null } = outcome;
+    const delivered = await this.#delivered(swap, run, stage);
+    const progress = ownSwapProgress(run, swap.known, { stage, trouble, held: held?.sell, delivered });
+    const at = this.#deps.now();
+    const wait = outcome.wait ?? (step === undefined ? LOOK_AGAIN_MS : lookAtOwnSwapIn(run, step, at));
+    const next = {
+      progress,
+      changed: progress.stage !== swap.known.stage,
+      seenAt: run.seenAt,
+      missedAt: outcome.missedAt === undefined ? run.missedAt : outcome.missedAt,
+      ignored: outcome.ignored ?? run.ignored,
+      at,
+      nextStepAt: wait === null ? null : new Date(at.getTime() + wait),
+    };
+    const alert = depositSwapAlert(swap, swap.known.stage, next, swap.coin);
+    return this.#deps.store.save(ref, next, alert, outcome.sending);
+  }
+
+  async #send(ref: OwnSwapRef, chain: ChainId, id: number, { purpose, signed }: NewTransaction): Promise<void> {
+    log.info('own swap transaction', { swapId: ref.swapId, purpose, status: 'sent' });
+    const answer = await this.#deps.network.broadcast({ chain, signed });
+    // Without an answer it may have left: the network tells, by its hash.
+    if (answer?.status !== 'refused') return;
+    log.warn('own swap transaction refused by the network', { swapId: ref.swapId, purpose, message: answer.message });
+    if (purpose === 'gas') this.#gasTurn.delete(chain);
+    await this.#deps.store.ended(ref, id, 'dropped', this.#deps.now());
+  }
+}
+
+const troubleOf = (step: Moving): DepositSwapTrouble | null => (step.do === 'refund' ? step.trouble : null);
+
+/** Where a swap stands when its step could not be taken. */
+function idleStage(swap: StoredOwnSwap, step: Moving): DepositSwapStage {
+  if (step.do === 'swap') return swap.known.stage === 'swapping' ? 'swapping' : 'received';
+  if (step.do === 'deliver') return 'swapping';
+  return stageDuring(swap, 'refund');
+}

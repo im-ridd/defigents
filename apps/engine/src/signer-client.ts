@@ -1,4 +1,4 @@
-import type { ChainId, SignedVenueAction, UnsignedVenueAction, VenueNetwork } from '@defigents/core';
+import type { ChainId, OwnSwapPurpose, SignedVenueAction, UnsignedVenueAction, VenueNetwork } from '@defigents/core';
 import { z } from 'zod';
 
 /**
@@ -70,6 +70,27 @@ export interface SwapSigner {
   signApproval(request: SwapTransaction): Promise<SignedChainTransaction>;
 }
 
+/** The deposit addresses of ours, as the signer tells them (ADR 0063). */
+export interface DepositsStatus {
+  readonly paused: boolean;
+  /** Who sends gas to the addresses; null while the signer is locked, or before its phrase is confirmed. */
+  readonly gasWallet: { readonly evm: string; readonly solana: string } | null;
+}
+
+/** The signer holds each transaction against the ticket of its swap, which nobody can change. */
+export interface DepositSigner {
+  depositsStatus(): Promise<DepositsStatus>;
+  signDepositStep(
+    purpose: OwnSwapPurpose,
+    request: { readonly ticketId: string; readonly transaction: string },
+  ): Promise<SignedChainTransaction>;
+}
+
+const depositsStatusSchema = z.object({
+  paused: z.boolean(),
+  gasWallet: z.object({ evm: z.string().min(1), solana: z.string().min(1) }).nullable(),
+});
+
 const hex64 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
 const signedFields = {
   action: z.record(z.string(), z.unknown()),
@@ -119,7 +140,7 @@ export interface HttpEngineSignerOptions {
   readonly fetch?: typeof fetch;
 }
 
-export class HttpEngineSigner implements EngineSigner, KeySigner, SwapSigner {
+export class HttpEngineSigner implements EngineSigner, KeySigner, SwapSigner, DepositSigner {
   readonly #base: URL;
   readonly #token: string;
   readonly #fetch: typeof fetch;
@@ -153,20 +174,38 @@ export class HttpEngineSigner implements EngineSigner, KeySigner, SwapSigner {
     return this.#signTransaction('/sign/approve', request);
   }
 
-  async #signTransaction(path: string, request: SwapTransaction): Promise<SignedChainTransaction> {
+  async depositsStatus(): Promise<DepositsStatus> {
+    const path = '/deposits/status';
+    const parsed = depositsStatusSchema.safeParse(await this.#ask(path, { method: 'GET' }));
+    if (!parsed.success) throw new SignerUnavailableError(`unexpected answer from the signer on ${path}`);
+    return parsed.data;
+  }
+
+  signDepositStep(
+    purpose: OwnSwapPurpose,
+    request: { readonly ticketId: string; readonly transaction: string },
+  ): Promise<SignedChainTransaction> {
+    return this.#signTransaction(`/deposits/sign/${purpose}`, request);
+  }
+
+  async #signTransaction(path: string, request: object): Promise<SignedChainTransaction> {
     const parsed = signedTransactionSchema.safeParse(await this.#post(path, request));
     if (!parsed.success) throw new SignerUnavailableError(`unexpected answer from the signer on ${path}`);
     return parsed.data;
   }
 
-  /** The answer of the signer when it signed; its refusals and outages as errors. */
-  async #post(path: string, body: object): Promise<unknown> {
+  #post(path: string, body: object): Promise<unknown> {
+    return this.#ask(path, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  /** The answer of the signer; its refusals and outages as errors. */
+  async #ask(path: string, { method, body }: { readonly method: string; readonly body?: string }): Promise<unknown> {
     let response: Response;
     try {
       response = await this.#fetch(new URL(path, this.#base), {
-        method: 'POST',
+        method,
         headers: { authorization: `Bearer ${this.#token}`, 'content-type': 'application/json' },
-        body: JSON.stringify(body),
+        ...(body === undefined ? {} : { body }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
         redirect: 'error',
       });

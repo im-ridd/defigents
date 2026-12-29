@@ -19,6 +19,17 @@ export async function depositSwapsDue(db: Executor, limit: number): Promise<Depo
   return result.rows.map((row) => ({ tenantId: row.tenant_id, swapId: row.swap_id }));
 }
 
+/**
+ * The swaps through addresses of ours to be moved on now (ADR 0063), the longest waiting first. Whoever gets one has
+ * it for `leaseSeconds`: nobody else is given it meanwhile, and if they stop halfway it comes back by itself.
+ */
+export async function claimOwnSwaps(db: Executor, limit: number, leaseSeconds: number): Promise<DepositSwapRef[]> {
+  const result = await db.execute<{ tenant_id: string; swap_id: string }>(
+    sql`SELECT tenant_id, swap_id FROM app.claim_own_swaps(${limit}, ${leaseSeconds})`,
+  );
+  return result.rows.map((row) => ({ tenantId: row.tenant_id, swapId: row.swap_id }));
+}
+
 /** What stays with us, in basis points: the operator's last choice. */
 export async function swapKeepBps(db: Executor): Promise<number> {
   const [last] = await db

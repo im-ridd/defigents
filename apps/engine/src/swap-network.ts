@@ -2,17 +2,23 @@ import {
   AGENTS_JOB,
   broadcastTransferResult,
   chainTransactionStatusResult,
+  prepareOwnStepResult,
   prepareSwapResult,
   quoteSwapResult,
+  readHoldingsResult,
   type BroadcastTransferData,
   type BroadcastTransferResult,
   type BalancesChangedData,
   type ChainTransactionStatusData,
   type ChainTransactionStatusResult,
+  type PrepareOwnStepData,
+  type PrepareOwnStepResult,
   type PrepareSwapData,
   type PrepareSwapResult,
   type QuoteSwapData,
   type QuoteSwapResult,
+  type ReadHoldingsData,
+  type ReadHoldingsResult,
 } from '@defigents/jobs';
 import type { Queue, QueueEvents } from 'bullmq';
 
@@ -34,6 +40,14 @@ export interface SwapNetwork {
   balancesChanged(data: BalancesChangedData): Promise<void>;
 }
 
+/** The same for the swaps through deposit addresses of ours (ADR 0063). */
+export interface OwnSwapNetwork extends Pick<SwapNetwork, 'broadcast' | 'status'> {
+  /** What an address holds. Throws `SwapNetworkUnavailableError` when nobody could read it. */
+  holdings(data: ReadHoldingsData): Promise<ReadHoldingsResult>;
+  /** The next transaction towards a step. Throws the same way. */
+  prepareOwn(data: PrepareOwnStepData): Promise<PrepareOwnStepResult>;
+}
+
 export class SwapNetworkUnavailableError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -47,7 +61,7 @@ const TIMEOUT_MS = 20_000;
 /** Results stay a few minutes in Valkey, long enough for `waitUntilFinished` to read them. */
 const KEEP = { age: 300 } as const;
 
-export class QueueSwapNetwork implements SwapNetwork {
+export class QueueSwapNetwork implements SwapNetwork, OwnSwapNetwork {
   readonly #queue: Queue;
   readonly #events: QueueEvents;
 
@@ -74,6 +88,22 @@ export class QueueSwapNetwork implements SwapNetwork {
       return prepareSwapResult.parse(await this.#ask(AGENTS_JOB.prepareSwap, data, PREPARE_TIMEOUT_MS));
     } catch (error) {
       throw new SwapNetworkUnavailableError('the worker did not prepare the swap', { cause: error });
+    }
+  }
+
+  async holdings(data: ReadHoldingsData): Promise<ReadHoldingsResult> {
+    try {
+      return readHoldingsResult.parse(await this.#ask(AGENTS_JOB.readHoldings, data, TIMEOUT_MS));
+    } catch (error) {
+      throw new SwapNetworkUnavailableError('the worker did not read an address', { cause: error });
+    }
+  }
+
+  async prepareOwn(data: PrepareOwnStepData): Promise<PrepareOwnStepResult> {
+    try {
+      return prepareOwnStepResult.parse(await this.#ask(AGENTS_JOB.prepareOwnStep, data, PREPARE_TIMEOUT_MS));
+    } catch (error) {
+      throw new SwapNetworkUnavailableError('the worker did not prepare the step', { cause: error });
     }
   }
 

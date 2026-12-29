@@ -808,6 +808,7 @@ export {
   type OwnTransaction,
   type OwnTransactionStatus,
 } from './deposit-swaps/own-swap.ts';
+export { ownSwapProgress, type OwnSwapNow } from './deposit-swaps/own-swap-progress.ts';
 export { ownSwapGas, type OwnSwapGas } from './deposit-swaps/own-swap-gas.ts';
 export { depositSwapAlert, type DepositSwapAlert, type ToldDepositSwap } from './alerts/deposit-swap-alert.ts';
 export {

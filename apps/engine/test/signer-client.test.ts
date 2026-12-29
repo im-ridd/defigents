@@ -107,3 +107,29 @@ describe('HttpEngineSigner swaps (Agents 3-8b)', () => {
     await expect(odd.signApproval(REQUEST)).rejects.toBeInstanceOf(SignerUnavailableError);
   });
 });
+
+describe('HttpEngineSigner deposit addresses', () => {
+  const gasWallet = { evm: '0x01', solana: 'So1' };
+
+  it('asks who pays the gas, and signs a step for the ticket alone', async () => {
+    const seen: { url?: string; body?: unknown } = {};
+    const status = { phrase: 'confirmed', paused: false, gasWallet };
+    expect(await signerAnswering(200, status, seen).depositsStatus()).toEqual({ paused: false, gasWallet });
+    expect(seen).toEqual({ url: 'http://signer.test/deposits/status', body: undefined });
+    const signed = { signed: '0x02', hash: '0xaa' };
+    const request = { ticketId: 'ticket', transaction: '0x01' };
+    expect(await signerAnswering(200, signed, seen).signDepositStep('refund', request)).toEqual(signed);
+    expect(seen).toEqual({ url: 'http://signer.test/deposits/sign/refund', body: request });
+  });
+
+  it('tells a refusal from a signer that cannot sign now', async () => {
+    const request = { ticketId: 'ticket', transaction: '0x01' };
+    const answer = (status: number, code: string) =>
+      signerAnswering(status, { error: { code, message: 'no' } }).signDepositStep('swap', request);
+    await expect(answer(409, 'DEPOSITS_PAUSED')).rejects.toBeInstanceOf(SignerRefusedError);
+    await expect(answer(423, 'SIGNER_LOCKED')).rejects.toBeInstanceOf(SignerUnavailableError);
+    await expect(signerAnswering(200, { phrase: 'none' }).depositsStatus()).rejects.toBeInstanceOf(
+      SignerUnavailableError,
+    );
+  });
+});

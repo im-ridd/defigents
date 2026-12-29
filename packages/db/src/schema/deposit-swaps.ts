@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { tenants, users } from './tenancy.ts';
@@ -98,6 +99,80 @@ export const depositSwapProgress = pgTable(
     check(
       'deposit_swap_progress_stage',
       sql`${t.stage} IN ('waiting', 'incomplete', 'received', 'swapping', 'refunding', 'delivered', 'refunded', 'failed', 'expired')`,
+    ),
+  ],
+);
+
+/**
+ * What the engine needs to carry on a swap through an address of ours (ADR 0063); a swap of a service has none.
+ * What was agreed is in `deposit_swaps`, and in the signer's ticket, which is the one that counts.
+ */
+export const depositSwapRuns = pgTable(
+  'deposit_swap_runs',
+  {
+    swapId: uuid('swap_id').primaryKey(),
+    tenantId: uuid('tenant_id').notNull(),
+    /** After this it is no longer swapped, and what arrives goes back. */
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    /** After this nobody looks at the address any more. */
+    watchUntil: timestamp('watch_until', { withTimezone: true }).notNull(),
+    /** Since when no route gives the minimum. */
+    missedAt: timestamp('missed_at', { withTimezone: true }),
+    /** Base units left there because sending them costs more than they are worth. */
+    ignored: numeric('ignored', { precision: 78, scale: 0 }).notNull().default('0'),
+    /** When to move it on; null when there is nothing left to do. */
+    nextStepAt: timestamp('next_step_at', { withTimezone: true }).defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'deposit_swap_runs_swap_fk',
+      columns: [t.tenantId, t.swapId],
+      foreignColumns: [depositSwaps.tenantId, depositSwaps.id],
+    }).onDelete('cascade'),
+    index('deposit_swap_runs_due_idx')
+      .on(t.nextStepAt)
+      .where(sql`${t.nextStepAt} IS NOT NULL`),
+    check('deposit_swap_runs_times', sql`${t.watchUntil} >= ${t.expiresAt} AND ${t.ignored} >= 0`),
+  ],
+);
+
+/** The transactions signed for those swaps, written down before they are sent. Never removed. */
+export const depositSwapTransactions = pgTable(
+  'deposit_swap_transactions',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    tenantId: uuid('tenant_id').notNull(),
+    swapId: uuid('swap_id').notNull(),
+    purpose: text('purpose').notNull(),
+    /** The route of a swap. */
+    provider: text('provider'),
+    /** Base units of what it moves, and of the network's coin for its cost. */
+    amount: numeric('amount', { precision: 78, scale: 0 }).notNull(),
+    fee: numeric('fee', { precision: 78, scale: 0 }).notNull(),
+    /** What whoever is paid held just before, in base units of what they are paid. */
+    beforeUnits: numeric('before_units', { precision: 78, scale: 0 }),
+    hash: text('hash').notNull(),
+    /** The very bytes, to send again: the network never takes them twice. */
+    signed: text('signed').notNull(),
+    status: text('status').notNull().default('pending'),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: 'deposit_swap_transactions_swap_fk',
+      columns: [t.tenantId, t.swapId],
+      foreignColumns: [depositSwaps.tenantId, depositSwaps.id],
+    }).onDelete('cascade'),
+    index('deposit_swap_transactions_swap_idx').on(t.swapId),
+    // One at a time: whoever loses the race has sent nothing.
+    uniqueIndex('deposit_swap_transactions_pending')
+      .on(t.swapId)
+      .where(sql`${t.status} = 'pending'`),
+    check('deposit_swap_transactions_purpose', sql`${t.purpose} IN ('gas', 'approve', 'swap', 'deliver', 'refund')`),
+    check(
+      'deposit_swap_transactions_status',
+      sql`${t.status} IN ('pending', 'confirmed', 'failed', 'dropped') AND (${t.status} = 'pending') = (${t.endedAt} IS NULL)`,
     ),
   ],
 );

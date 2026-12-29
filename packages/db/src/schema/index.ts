@@ -85,6 +85,14 @@ export {
 } from './trading.ts';
 export { botEquity, botEvents, bots, botState, botTrades } from './bots.ts';
 export { eyeTestDecks, eyeTestEntries, eyeTestQuestions } from './eye-test.ts';
-export { depositSwapProgress, depositSwaps, swapCoins, swapFeeChoices, swapProviderChoices } from './deposit-swaps.ts';
+export {
+  depositSwapProgress,
+  depositSwapRuns,
+  depositSwaps,
+  depositSwapTransactions,
+  swapCoins,
+  swapFeeChoices,
+  swapProviderChoices,
+} from './deposit-swaps.ts';
 export { tradeIdeaChoices, tradeIdeas } from './trade-ideas.ts';
 export { swapDepositPhrase, swapTickets, swapTicketSignatures } from './swap-tickets.ts';

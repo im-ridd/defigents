@@ -1303,6 +1303,20 @@
       "when": 1798582951495,
       "tag": "0185_swap_tickets_security",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1798586892434,
+      "tag": "0186_deposit_swap_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1798586896755,
+      "tag": "0187_deposit_swap_runs_security",
+      "breakpoints": true
     }
   ]
 }

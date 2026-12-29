@@ -152,3 +152,15 @@ describe('the next step of a swap through an address of ours', () => {
     expect(isOwnSwapChain('eip155:8453')).toBe(false);
   });
 });
+
+describe('a deposit of another coin', () => {
+  it('is told when the time is over, for the coins that are read', () => {
+    const wrong = { do: 'rest', stage: 'failed', trouble: 'wrong-coin' };
+    expect(nextOwnSwapStep(swapOf(), holds(0n, { native: 5n }), at(59))).toEqual({ do: 'wait', stage: 'waiting' });
+    expect(nextOwnSwapStep(swapOf(), holds(0n, { native: 5n }), at(60))).toEqual(wrong);
+    expect(nextOwnSwapStep(swapOf(), holds(0n, { buy: 5n }), at(60))).toEqual(wrong);
+    // Gas of ours is no deposit of anybody.
+    const helped = swapOf({ transactions: [sent({ purpose: 'gas' })] });
+    expect(nextOwnSwapStep(helped, holds(0n, { native: 5n }), at(60))).toEqual({ do: 'rest', stage: 'expired' });
+  });
+});

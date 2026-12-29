@@ -135,6 +135,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   bootstrap_token_consume: 'defigents_auth',
   choose_swap_fee: 'defigents_operator',
   choose_swap_provider: 'defigents_operator',
+  claim_own_swaps: 'defigents_scheduler',
   deposit_swaps_due: 'defigents_scheduler',
   device_link_check: 'defigents_auth',
   device_link_consume: 'defigents_auth',

@@ -179,6 +179,7 @@ export { raiseSwapAlert } from './swaps.ts';
 export {
   chooseSwapFee,
   chooseSwapProvider,
+  claimOwnSwaps,
   depositSwapsDue,
   savedSwapCoins,
   saveSwapCoins,

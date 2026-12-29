@@ -21,7 +21,9 @@ import { ConfigError, EngineOffError, loadConfig, type EngineConfig } from './co
 import { botMarketData, hyperliquidParts } from './hyperliquid.ts';
 import { imperialParts } from './imperial.ts';
 import { errorText, log } from './log.ts';
+import { OwnSwaps } from './own-swaps.ts';
 import { pacificaParts } from './pacifica.ts';
+import { PostgresOwnSwapStore } from './postgres-own-swap-store.ts';
 import { PostgresEngineStore } from './postgres-store.ts';
 import { PostgresSwapStore } from './postgres-swap-store.ts';
 import { WalletRunner, type WalletWork } from './runner.ts';
@@ -94,7 +96,21 @@ function swapsOf(url: string, base: Omit<SwapDeps, 'network' | 'prices'>, mark: 
     await queue.close();
     await redis.quit();
   };
-  return { deps, close };
+  return { deps, network, close };
+}
+
+/** How often the swaps through addresses of ours whose time has come are looked for. */
+const OWN_SWAPS_MS = 2000;
+
+/** Carries them on for as long as the engine runs (ADR 0063); returns how to stop, once what is under way is saved. */
+function startOwnSwaps(ownSwaps: OwnSwaps): () => Promise<void> {
+  const timer = setInterval(() => {
+    ownSwaps.kick();
+  }, OWN_SWAPS_MS);
+  return async () => {
+    clearInterval(timer);
+    await ownSwaps.idle();
+  };
 }
 
 /** Swaps run beside the venues and are not waited for: a route takes seconds. */
@@ -178,6 +194,16 @@ async function main(): Promise<void> {
   const mark = config.network === 'mainnet' ? (market: AssetId) => hyperliquid.deps.prices.mark(market) : undefined;
   const swaps = config.valkeyUrl === undefined ? undefined : swapsOf(config.valkeyUrl, swapBase, mark);
   if (!swaps) log.info('swaps off', { reason: 'VALKEY_URL is not set' });
+  const stopOwnSwaps =
+    swaps &&
+    startOwnSwaps(
+      new OwnSwaps({
+        store: new PostgresOwnSwapStore(database.db),
+        network: swaps.network,
+        signer,
+        now: () => new Date(),
+      }),
+    );
   /** The swap work of each wallet, waited for on the way out. */
   const swapExecutors = new Map<string, SwapExecutor>();
   const running = new Supervisor({
@@ -229,6 +255,7 @@ async function main(): Promise<void> {
     // The last orders have left: the sign-in codes go back.
     await imperial?.close();
     await Promise.all([...swapExecutors.values()].map((e) => e.idle()));
+    await stopOwnSwaps?.();
     await swaps?.close();
     await redis?.quit();
     await database.close();

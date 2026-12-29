@@ -1,15 +1,23 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant, withUser } from '../src/context.ts';
 import {
   chooseSwapFee,
   chooseSwapProvider,
+  claimOwnSwaps,
   depositSwapsDue,
   swapKeepBps,
   swapProvidersOff,
 } from '../src/deposit-swaps.ts';
-import { depositSwapProgress, depositSwaps, swapFeeChoices, swapProviderChoices } from '../src/schema/index.ts';
+import {
+  depositSwapProgress,
+  depositSwapRuns,
+  depositSwaps,
+  depositSwapTransactions,
+  swapFeeChoices,
+  swapProviderChoices,
+} from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, type Workspace } from './helpers.ts';
 
 let app: DatabaseHandle;
@@ -140,5 +148,95 @@ describe('the providers the platform chooses from', () => {
     const row = { provider: 'relay', enabled: false };
     await expectDbRefusal(app.db.insert(swapProviderChoices).values(row), /permission denied/);
     expect(await swapProvidersOff(app.db)).toEqual([]);
+  });
+});
+
+describe('a swap through an address of ours (ADR 0063)', () => {
+  const LONG_AGO = new Date('2026-12-01T12:00:00Z');
+  const open = (ws: Workspace, nextStepAt: Date | null): Promise<string> =>
+    withTenant(app.db, ws, async (tx) => {
+      const [swap] = await tx.insert(depositSwaps).values(swapOf(ws)).returning({ id: depositSwaps.id });
+      if (!swap) throw new Error('not saved');
+      const until = new Date('2027-01-28T13:00:00Z');
+      await tx
+        .insert(depositSwapRuns)
+        .values({ swapId: swap.id, tenantId: ws.tenantId, expiresAt: LONG_AGO, watchUntil: until, nextStepAt });
+      return swap.id;
+    });
+  const transaction = (ws: Workspace, swapId: string) => ({
+    tenantId: ws.tenantId,
+    swapId,
+    purpose: 'swap',
+    amount: '1',
+    fee: '0',
+    hash: '0x1',
+    signed: '0x2',
+    sentAt: LONG_AGO,
+  });
+
+  it('is given to one engine at a time, and comes back if nobody moves it on', async () => {
+    const [due, later, over] = [
+      await open(alice, LONG_AGO),
+      await open(bob, new Date(Date.now() + 3_600_000)),
+      await open(bob, null),
+    ];
+    const [one, other] = await Promise.all([claimOwnSwaps(app.db, 100, 60), claimOwnSwaps(app.db, 100, 60)]);
+    const claimed = [...one, ...other].map((ref) => ref.swapId);
+    expect(claimed.filter((id) => id === due)).toHaveLength(1);
+    expect(claimed).not.toContain(later);
+    expect(claimed).not.toContain(over);
+    const [run] = await withTenant(app.db, alice, (tx) =>
+      tx.select().from(depositSwapRuns).where(eq(depositSwapRuns.swapId, due)),
+    );
+    expect(run?.nextStepAt?.getTime()).toBeGreaterThan(Date.now() + 30_000);
+  });
+
+  it('belongs to its workspace, and the app can move it on but not change its terms', async () => {
+    const swapId = await open(alice, null);
+    expect(
+      await withTenant(app.db, bob, (tx) =>
+        tx.select().from(depositSwapRuns).where(eq(depositSwapRuns.swapId, swapId)),
+      ),
+    ).toEqual([]);
+    await withTenant(app.db, alice, (tx) =>
+      tx.update(depositSwapRuns).set({ missedAt: LONG_AGO, ignored: '5' }).where(eq(depositSwapRuns.swapId, swapId)),
+    );
+    for (const refused of [
+      withTenant(app.db, alice, (tx) => tx.update(depositSwapRuns).set({ expiresAt: new Date() })),
+      withTenant(app.db, alice, (tx) => tx.delete(depositSwapRuns)),
+    ]) {
+      await expectDbRefusal(refused, /permission denied/);
+    }
+  });
+
+  it('has one transaction on its way at a time, whose bytes never change', async () => {
+    const swapId = await open(alice, null);
+    const send = () =>
+      withTenant(app.db, alice, (tx) => tx.insert(depositSwapTransactions).values(transaction(alice, swapId)));
+    await send();
+    await expectDbRefusal(send(), /duplicate key/);
+    await expectDbRefusal(
+      withTenant(app.db, bob, (tx) => tx.insert(depositSwapTransactions).values(transaction(bob, swapId))),
+      /duplicate key|foreign key/,
+    );
+    const of = eq(depositSwapTransactions.swapId, swapId);
+    // Over, without saying when.
+    await expectDbRefusal(
+      withTenant(app.db, alice, (tx) => tx.update(depositSwapTransactions).set({ status: 'failed' }).where(of)),
+      /check constraint/,
+    );
+    await withTenant(app.db, alice, (tx) =>
+      tx
+        .update(depositSwapTransactions)
+        .set({ status: 'failed', endedAt: sql`now()` })
+        .where(of),
+    );
+    await send();
+    for (const refused of [
+      withTenant(app.db, alice, (tx) => tx.update(depositSwapTransactions).set({ signed: 'other' })),
+      withTenant(app.db, alice, (tx) => tx.delete(depositSwapTransactions)),
+    ]) {
+      await expectDbRefusal(refused, /permission denied/);
+    }
   });
 });
