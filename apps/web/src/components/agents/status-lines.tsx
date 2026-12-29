@@ -3,10 +3,10 @@ import { cn } from '@/components/ui.tsx';
 import type { StatusLine } from '@/lib/venue-progress.ts';
 
 const TONE: Readonly<Record<StatusLine['state'], string>> = {
-  busy: 'text-zinc-300',
-  done: 'text-emerald-300',
-  warn: 'text-amber-300',
-  failed: 'text-red-300',
+  busy: 'text-sub',
+  done: 'text-gain',
+  warn: 'text-warn',
+  failed: 'text-loss',
 };
 const MARK_PATH = { done: 'M3 8.5l3.5 3.5L13 4.5', warn: 'M8 3v6M8 12.5v.5', failed: 'M4 4l8 8M12 4l-8 8' } as const;
 
@@ -15,7 +15,7 @@ function Mark({ state }: Readonly<{ state: StatusLine['state'] }>): JSX.Element 
     return (
       <span
         aria-hidden
-        className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent motion-reduce:animate-none"
+        className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent motion-reduce:animate-none"
       />
     );
   }

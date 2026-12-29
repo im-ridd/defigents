@@ -156,7 +156,7 @@ function PriceBox({ order }: Readonly<{ order: OrderState }>): JSX.Element {
   const { now } = order;
   return (
     <div className={BOX}>
-      <label htmlFor="order-price" className="text-sm font-medium text-zinc-200">
+      <label htmlFor="order-price" className="text-sm font-medium text-ink">
         When 1 {order.priced} {orderSign(order.kind)}
       </label>
       <div className="mt-1 flex items-center gap-2">
@@ -169,11 +169,11 @@ function PriceBox({ order }: Readonly<{ order: OrderState }>): JSX.Element {
           onChange={(event) => {
             order.change({ typed: event.target.value });
           }}
-          className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-zinc-50 tabular-nums placeholder:text-zinc-600 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-ink tabular-nums placeholder:text-mute focus:outline-none"
         />
-        <span className="shrink-0 text-sm font-medium text-zinc-300">{order.other}</span>
+        <span className="shrink-0 text-sm font-medium text-sub">{order.other}</span>
       </div>
-      <p className="mt-1 flex min-h-4 items-center gap-2 text-xs text-zinc-400 tabular-nums">
+      <p className="mt-1 flex min-h-4 items-center gap-2 text-xs text-sub tabular-nums">
         {now === null ? (
           'No price for this pair now'
         ) : (
@@ -186,7 +186,7 @@ function PriceBox({ order }: Readonly<{ order: OrderState }>): JSX.Element {
               onClick={() => {
                 order.change({ typed: now });
               }}
-              className="rounded-full bg-white/10 px-2 py-0.5 font-semibold text-zinc-100 hover:bg-white/15"
+              className="rounded-full bg-strong px-2 py-0.5 font-semibold text-ink hover:bg-edge"
             >
               Use
             </button>
@@ -213,33 +213,33 @@ function OrderSummary({
   const least = receivedAt(order.kind, amount, worst);
   const row = 'flex items-baseline justify-between gap-3 py-1.5';
   return (
-    <dl className="divide-y divide-zinc-800 rounded-xl border border-zinc-800 px-3 text-sm">
+    <dl className="divide-y divide-line rounded-xl border border-line px-3 text-sm">
       <div className={row}>
-        <dt className="text-zinc-400">Order</dt>
-        <dd className="text-right text-zinc-100">
+        <dt className="text-sub">Order</dt>
+        <dd className="text-right text-ink">
           {orderLabel(order.kind)} · {formatAmount(amount)} {sell.symbol} → {buy.symbol}
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">Starts when</dt>
-        <dd className="text-right text-zinc-100 tabular-nums">
+        <dt className="text-sub">Starts when</dt>
+        <dd className="text-right text-ink tabular-nums">
           1 {order.priced} {orderSign(order.kind)} {trigger} {order.other}
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">Worst price</dt>
-        <dd className="text-right text-zinc-100 tabular-nums">
+        <dt className="text-sub">Worst price</dt>
+        <dd className="text-right text-ink tabular-nums">
           1 {order.priced} = {worst} {order.other}
           {least === null ? null : (
-            <span className="block text-xs text-zinc-500">
+            <span className="block text-xs text-mute">
               at least ≈ {formatAmount(least)} {buy.symbol}
             </span>
           )}
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">Waits</dt>
-        <dd className="text-right text-zinc-200">up to {daysLabel(order.draft.days)}</dd>
+        <dt className="text-sub">Waits</dt>
+        <dd className="text-right text-ink">up to {daysLabel(order.draft.days)}</dd>
       </div>
     </dl>
   );
@@ -278,7 +278,7 @@ export function OrderFields({
         onPick={onPickBuy}
       />
       <PriceBox order={order} />
-      <p className="text-xs text-zinc-400">{HINTS[order.kind](order.priced)}</p>
+      <p className="text-xs text-sub">{HINTS[order.kind](order.priced)}</p>
       <Chips
         label="Max slippage"
         choices={orderSlippageChoices(order.kind)}

@@ -38,15 +38,15 @@ function DecisionPanel({
       : `Watched for ${duration(waitedMinutes)}, ${duration(waitLeftMinutes)} left:`;
   return (
     <div className="space-y-3">
-      <p className="hidden text-sm text-zinc-400 lg:block">{deck.question}</p>
+      <p className="hidden text-sm text-sub lg:block">{deck.question}</p>
       <div>
-        <p className="mb-1.5 text-xs text-zinc-400">{watched}</p>
+        <p className="mb-1.5 text-xs text-sub">{watched}</p>
         <div className="flex gap-2">
           {WAITS.map((minutes) => (
             <Button
               key={minutes}
               variant="ghost"
-              className="min-h-10 flex-1 px-0 ring-1 ring-zinc-800"
+              className="min-h-10 flex-1 px-0 ring-1 ring-line"
               disabled={busy || minutes > waitLeftMinutes}
               onClick={() => {
                 onWait(minutes);
@@ -59,6 +59,7 @@ function DecisionPanel({
       </div>
       <div className="flex gap-2">
         <Button
+          variant="long"
           className="min-h-12 flex-1"
           disabled={busy}
           onClick={() => {
@@ -68,7 +69,8 @@ function DecisionPanel({
           Long
         </Button>
         <Button
-          className="min-h-12 flex-1 bg-rose-500 hover:bg-rose-400 focus-visible:outline-rose-300"
+          variant="short"
+          className="min-h-12 flex-1"
           disabled={busy}
           onClick={() => {
             onSide('short');
@@ -80,7 +82,7 @@ function DecisionPanel({
           Pass
         </Button>
       </div>
-      <p className="hidden text-xs text-zinc-500 lg:block">
+      <p className="hidden text-xs text-mute lg:block">
         Click on a chart to draw a support or a resistance, and on a line to remove it. Yellow is the average of 50
         candles, blue of 200.
       </p>
@@ -190,8 +192,8 @@ export function EyeTestQuestionView({
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {chart('4h', 'flex-1')}
-      {chart('15m', 'hidden flex-1 border-l border-zinc-800 lg:flex')}
-      <aside className="max-h-[62dvh] shrink-0 space-y-2 overflow-y-auto overscroll-contain border-t border-zinc-800 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l lg:p-4">
+      {chart('15m', 'hidden flex-1 border-l border-line lg:flex')}
+      <aside className="max-h-[62dvh] shrink-0 space-y-2 overflow-y-auto overscroll-contain border-t border-line px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l lg:p-4">
         {error === null ? null : (
           <Alert tone="error">
             {error}{' '}

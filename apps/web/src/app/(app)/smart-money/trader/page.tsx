@@ -41,7 +41,7 @@ function CopyAddress({ address }: Readonly<{ address: string }>): JSX.Element {
   };
   return (
     <div className="flex items-center gap-2">
-      <code className="min-w-0 break-all font-mono text-xs text-zinc-400">{address}</code>
+      <code className="min-w-0 break-all font-mono text-xs text-sub">{address}</code>
       <Button variant="ghost" className="shrink-0 px-2 py-0.5 text-xs" onClick={copy}>
         {copied ? 'Copied' : 'Copy'}
       </Button>
@@ -99,7 +99,7 @@ function Header({
   const { analysis } = trader;
   return (
     <header className="space-y-3">
-      <Link href="/smart-money" className="text-sm text-zinc-400 hover:text-zinc-100">
+      <Link href="/smart-money" className="text-sm text-sub hover:text-ink">
         ← Smart Money
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -131,10 +131,10 @@ function TraderView({ address }: Readonly<{ address: string }>): JSX.Element {
     [tenant, address],
   );
   const trader = useApiData(load, cacheKey('smart-trader', tenant?.id, address));
-  if (!tenant) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!tenant) return <p className="text-sm text-mute">Loading…</p>;
   if (trader.error !== undefined) return <Alert tone="error">{errorMessage(trader.error)}</Alert>;
   const data = trader.data;
-  if (!data) return <p className="text-sm text-zinc-500">Reading the account…</p>;
+  if (!data) return <p className="text-sm text-mute">Reading the account…</p>;
   const canEdit = tenant.role === 'owner' || tenant.role === 'admin';
   const { perp, followed } = data;
   return (
@@ -165,13 +165,13 @@ function TraderView({ address }: Readonly<{ address: string }>): JSX.Element {
       </div>
       {followed ? (
         <section className="space-y-3">
-          <h2 className="text-base font-semibold text-zinc-100">Moves</h2>
+          <h2 className="text-base font-semibold text-ink">Moves</h2>
           <Feed
             tenantId={tenant.id}
             followedId={followed.id}
             empty={
               <Card>
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm text-sub">
                   No moves yet. Trades show up within a few minutes; EVM moves from the day you followed this wallet.
                 </p>
               </Card>
@@ -179,7 +179,7 @@ function TraderView({ address }: Readonly<{ address: string }>): JSX.Element {
           />
         </section>
       ) : (
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-mute">
           Moves are recorded from the day you follow this trader. Following never moves any money.
         </p>
       )}
@@ -196,7 +196,7 @@ function Trader(): JSX.Element {
 /** A trader's page (ADR 0032): followed or found in Discover, by address (`?address=0x…`). */
 export default function TraderPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <Trader />
     </Suspense>
   );

@@ -60,11 +60,11 @@ function NewsPage({ news, held }: Readonly<{ news: NewsResponse; held: ReadonlyS
         <AboutNews channels={news.channels} />
       </div>
       <FrontPage stories={front} onOpen={setOpenId} />
-      {front.length + rest.length === 0 ? <p className="py-6 text-sm text-zinc-400">{emptyText(filter)}</p> : null}
+      {front.length + rest.length === 0 ? <p className="py-6 text-sm text-sub">{emptyText(filter)}</p> : null}
       <StoryList key={filter} stories={rest} now={new Date()} onOpen={setOpenId} />
       {filter === 'all' ? <LeftOut posts={news.leftOut} /> : null}
       {news.waiting > 0 ? (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-mute">
           {news.waiting === 1 ? '1 post is' : `${String(news.waiting)} posts are`} still to be read.
         </p>
       ) : null}
@@ -94,7 +94,7 @@ export function News({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element 
     <div className="space-y-5">
       {news.error === undefined ? null : <Alert tone="error">{errorMessage(news.error)}</Alert>}
       {news.data ? <NewsPage news={news.data} held={held} /> : null}
-      {news.data === undefined && news.error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {news.data === undefined && news.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
     </div>
   );
 }

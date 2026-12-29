@@ -98,7 +98,7 @@ function useOffers(
 
 function OrderFacts({ order }: Readonly<{ order: IdeaOrder }>): JSX.Element {
   return (
-    <p className="text-sm text-zinc-300">
+    <p className="text-sm text-sub">
       A position of about {formatUsd(order.value.toFixed(2))}: the stop would lose about{' '}
       {formatUsd(order.loses.toFixed(2))}, before fees.
       {order.isCut ? ' It is the largest order allowed for now.' : null}
@@ -130,7 +130,7 @@ function OrderForm({
   const key = offer?.place.key ?? '';
   const poll = useCallback(() => reload(new Set([key])), [reload, key]);
   usePoll(poll, offer?.place.venue.pollMs ?? 0, offer !== undefined);
-  if (offers === undefined || offer === undefined) return <p className="text-sm text-zinc-500">Reading the markets…</p>;
+  if (offers === undefined || offer === undefined) return <p className="text-sm text-mute">Reading the markets…</p>;
   const { place, markets, order } = offer;
   const ready = 'start' in order ? order : undefined;
   const send = async (body: PlaceOrderBody): Promise<void> => {
@@ -142,7 +142,7 @@ function OrderForm({
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="font-medium text-zinc-200">Exchange</span>
+          <span className="font-medium text-ink">Exchange</span>
           <select
             value={place.key}
             onChange={(event) => {
@@ -236,12 +236,10 @@ function OrderBody({
   const all = usePerpPlaces(tenantId, wallets);
   const places = useTradingPlaces(all, wallets, status);
   if (sentTo !== null) return <Sent place={sentTo} />;
-  if (detail.timing !== 'open') return <p className="text-sm text-zinc-400">{LATE[detail.timing]}</p>;
-  if (places === undefined) return <p className="text-sm text-zinc-500">Reading your accounts…</p>;
+  if (detail.timing !== 'open') return <p className="text-sm text-sub">{LATE[detail.timing]}</p>;
+  if (places === undefined) return <p className="text-sm text-mute">Reading your accounts…</p>;
   if (places.length === 0) {
-    return (
-      <p className="text-sm text-zinc-400">No account of yours can trade now: enable trading in a wallet first.</p>
-    );
+    return <p className="text-sm text-sub">No account of yours can trade now: enable trading in a wallet first.</p>;
   }
   return <OrderForm detail={detail} all={all} places={places} onSent={setSentTo} />;
 }
@@ -268,7 +266,7 @@ export function OrderFromIdea({ detail }: Readonly<{ detail: TradeIdeaDetail }>)
         <OrderBody detail={detail} tenantId={tenantId} wallets={wallets.data.wallets} status={status.data} />
       ) : null}
       {detail.trail === null ? null : (
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="mt-3 text-xs text-mute">
           This signal can also close earlier, by a rule of its own: with a real order that is up to you.
         </p>
       )}

@@ -16,8 +16,8 @@ const ROLE_LABEL: Readonly<Record<PositionRoleView, string>> = {
 
 /** Below 1 the position can be liquidated: red under 1.1, amber under 1.5. */
 function healthTone(factor: number): string {
-  if (factor < 1.1) return 'text-red-300';
-  return factor < 1.5 ? 'text-amber-300' : 'text-emerald-300';
+  if (factor < 1.1) return 'text-loss';
+  return factor < 1.5 ? 'text-warn' : 'text-gain';
 }
 
 /** How a chain's own staking speaks: Steem/Hive Power, Cosmos validators, THORChain nodes. */
@@ -104,14 +104,14 @@ function lineLabel(role: PositionRoleView, position: PositionView, wording: Word
 
 /** Nothing earned is not good news: a pool position out of its price range, for one. */
 function returnTone(rate: number): string {
-  if (rate === 0) return 'text-zinc-400';
-  return rate < 0 ? 'text-red-300' : 'text-emerald-300';
+  if (rate === 0) return 'text-sub';
+  return rate < 0 ? 'text-loss' : 'text-gain';
 }
 
 /** A line's rate: what it earns, or on a loan what it costs. */
 function LineRate({ role, apy }: Readonly<{ role: PositionRoleView; apy: string }>): JSX.Element {
   return role === 'borrowed' ? (
-    <span className="ml-2 text-xs text-amber-300">costs {formatPercent(apy)}</span>
+    <span className="ml-2 text-xs text-warn">costs {formatPercent(apy)}</span>
   ) : (
     <span className={`ml-2 text-xs ${returnTone(Number(apy))}`}>{formatPercent(apy)}</span>
   );
@@ -125,7 +125,7 @@ function YearlyReturn({
   const loan = position.lines.some((l) => l.role === 'borrowed');
   if (position.apy === null) {
     return loan ? (
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         No yearly return: the rate of a deposit or the cost of a loan here is not known.
       </p>
     ) : null;
@@ -134,12 +134,12 @@ function YearlyReturn({
   return (
     <>
       <div className="flex items-baseline justify-between gap-4">
-        <dt className="text-zinc-400">{loan ? 'Yearly return after the loan' : wording.yieldLabel}</dt>
+        <dt className="text-sub">{loan ? 'Yearly return after the loan' : wording.yieldLabel}</dt>
         <dd className={`text-right font-medium tabular-nums ${returnTone(Number(position.apy))}`}>
           {formatPercent(position.apy)} APR
         </dd>
       </div>
-      {note === null ? null : <p className="text-xs text-zinc-500">{note}</p>}
+      {note === null ? null : <p className="text-xs text-mute">{note}</p>}
     </>
   );
 }
@@ -169,11 +169,11 @@ export function PositionCard({
       <dl className="space-y-2 text-sm">
         {position.lines.map((line, i) => (
           <div key={`${line.role}-${line.assetId}-${String(i)}`} className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">{lineLabel(line.role, position, wording)}</dt>
-            <dd className="text-right tabular-nums text-zinc-100">
+            <dt className="text-sub">{lineLabel(line.role, position, wording)}</dt>
+            <dd className="text-right tabular-nums text-ink">
               {shown(line)}
               {line.valueUsd === null ? null : (
-                <span className="ml-2 text-xs text-zinc-500">{money.format(line.valueUsd)}</span>
+                <span className="ml-2 text-xs text-mute">{money.format(line.valueUsd)}</span>
               )}
               {line.apy === null ? null : <LineRate role={line.role} apy={line.apy} />}
             </dd>
@@ -184,20 +184,20 @@ export function PositionCard({
             ? []
             : [
                 <div key={`apr-${e.name}`} className="flex items-baseline justify-between gap-4">
-                  <dt className="min-w-0 truncate text-zinc-400">
+                  <dt className="min-w-0 truncate text-sub">
                     Return from {wording.at}
                     {e.name}
                   </dt>
-                  <dd className="shrink-0 text-right tabular-nums text-emerald-300">{formatPercent(e.apr)} APR</dd>
+                  <dd className="shrink-0 text-right tabular-nums text-gain">{formatPercent(e.apr)} APR</dd>
                 </div>,
               ],
         )}
         <YearlyReturn position={position} wording={wording} />
         {position.health ? (
           <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">Health factor</dt>
+            <dt className="text-sub">Health factor</dt>
             <dd
-              className={`text-right tabular-nums ${position.health.factor === null ? 'text-zinc-100' : healthTone(Number(position.health.factor))}`}
+              className={`text-right tabular-nums ${position.health.factor === null ? 'text-ink' : healthTone(Number(position.health.factor))}`}
             >
               {position.health.factor ?? 'No debt'}
             </dd>
@@ -205,16 +205,16 @@ export function PositionCard({
         ) : null}
         {next ? (
           <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-zinc-400">{wording.next}</dt>
-            <dd className="text-right tabular-nums text-zinc-100">
-              {shown(next)} <span className="text-xs text-zinc-500">next on {formatDate(next.at)}</span>
+            <dt className="text-sub">{wording.next}</dt>
+            <dd className="text-right tabular-nums text-ink">
+              {shown(next)} <span className="text-xs text-mute">next on {formatDate(next.at)}</span>
             </dd>
           </div>
         ) : null}
       </dl>
       {entries.length > 0 ? (
         <details className="mt-4 text-sm">
-          <summary className="cursor-pointer text-zinc-400">
+          <summary className="cursor-pointer text-sub">
             {delegatedOut ? 'Delegated to ' : ''}
             {entries.length} {entries.length === 1 ? wording.entries[0] : wording.entries[1]}
           </summary>
@@ -222,17 +222,17 @@ export function PositionCard({
             {entries.map((e) => (
               <li key={e.name} className="flex justify-between gap-4 tabular-nums">
                 {/* min-w-0: a long validator address is cut, instead of widening the card on phones. */}
-                <span className="min-w-0 truncate text-zinc-300">
+                <span className="min-w-0 truncate text-sub">
                   {wording.at}
                   {e.name}
                 </span>
-                <span className="shrink-0 text-zinc-100">{shown(e)}</span>
+                <span className="shrink-0 text-ink">{shown(e)}</span>
               </li>
             ))}
           </ul>
         </details>
       ) : null}
-      <p className="mt-4 text-xs text-zinc-500">Updated {formatDate(position.updatedAt)}</p>
+      <p className="mt-4 text-xs text-mute">Updated {formatDate(position.updatedAt)}</p>
     </Card>
   );
 }

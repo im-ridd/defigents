@@ -64,11 +64,11 @@ const nowHint = ({ entry }: TradeIdeaView, price: string | null): string =>
 function Reasons({ title, reasons }: Readonly<{ title: string; reasons: readonly string[] }>): JSX.Element {
   return (
     <div>
-      <h3 className="text-xs font-medium tracking-wide text-zinc-400 uppercase">{title}</h3>
+      <h3 className="text-xs font-medium tracking-wide text-sub uppercase">{title}</h3>
       {reasons.length === 0 ? (
-        <p className="mt-1 text-sm text-zinc-500">Nothing in particular</p>
+        <p className="mt-1 text-sm text-mute">Nothing in particular</p>
       ) : (
-        <ul className="mt-1 space-y-1 text-sm text-zinc-200">
+        <ul className="mt-1 space-y-1 text-sm text-ink">
           {reasons.map((reason) => (
             <li key={reason} className="first-letter:uppercase">
               {reason}
@@ -92,13 +92,13 @@ function Decision({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action
   };
   if (idea.choice !== null) {
     return (
-      <p className="text-sm text-zinc-300">
-        <span className="font-medium text-zinc-100">{choiceText(idea)}.</span>{' '}
+      <p className="text-sm text-sub">
+        <span className="font-medium text-ink">{choiceText(idea)}.</span>{' '}
         {idea.end === null ? 'It is followed to its end, with or without a real order.' : null}
       </p>
     );
   }
-  if (timing !== 'open') return <p className="text-sm text-zinc-400">{CLOSED[timing]}</p>;
+  if (timing !== 'open') return <p className="text-sm text-sub">{CLOSED[timing]}</p>;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:max-w-md">
@@ -122,7 +122,7 @@ function Decision({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action
           Pass
         </Button>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         {timeLeft(idea.decideBy)} left. It cannot be changed later. If you take it, you can then order it for real, or
         not.
       </p>
@@ -143,7 +143,7 @@ function Idea({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action: Ke
           marks={ideaMarks(detail)}
         />
         {detail.range === null ? null : (
-          <p className="mt-2 text-xs text-sky-400">Blue lines: the range it came out of.</p>
+          <p className="mt-2 text-xs text-accent">Blue lines: the range it came out of.</p>
         )}
       </Card>
       {idea.end === null ? null : (
@@ -162,9 +162,9 @@ function Idea({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action: Ke
           <Reasons title="For" reasons={inFavour} />
           <Reasons title="Against" reasons={against} />
         </div>
-        <p className="mt-4 text-sm text-zinc-400">In the past: {past}.</p>
+        <p className="mt-4 text-sm text-sub">In the past: {past}.</p>
         {idea.end === null ? (
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-sub">
             {idea.choice === null
               ? `To risk $10 the position is about ${formatUsd(sizeForTen(idea).toFixed(0), true)}. `
               : null}
@@ -187,13 +187,13 @@ export function TradeIdeaPage({ id }: Readonly<{ id: string }>): JSX.Element {
       title="Trade idea"
       {...(data === undefined ? {} : { description: `${data.idea.signal} · ${formatDateTime(data.idea.at)}` })}
       actions={
-        <Link href={IDEAS_HREF} className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href={IDEAS_HREF} className="text-sm text-sub hover:text-ink">
           ← All ideas
         </Link>
       }
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {data === undefined && error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
       {data === undefined ? null : <Idea detail={data} action={action} />}
     </Page>
   );

@@ -42,7 +42,7 @@ export default function LoginPage(): JSX.Element {
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm space-y-6">
         <h1 className="text-center text-2xl font-semibold tracking-tight">
-          DeFi<span className="text-emerald-400">Gents</span>
+          DeFi<span className="text-accent">Gents</span>
         </h1>
         <Card>
           <div className="space-y-4">
@@ -78,9 +78,7 @@ export default function LoginPage(): JSX.Element {
                 <Button busy={busy} className="w-full py-3" onClick={signIn}>
                   Sign in with passkey
                 </Button>
-                <p className="text-center text-xs text-zinc-500">
-                  Fingerprint, face, device PIN or your phone (QR code).
-                </p>
+                <p className="text-center text-xs text-mute">Fingerprint, face, device PIN or your phone (QR code).</p>
                 <Button
                   variant="ghost"
                   className="w-full"

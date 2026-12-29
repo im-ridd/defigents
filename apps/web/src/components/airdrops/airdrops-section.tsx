@@ -40,8 +40,8 @@ function Tiles({
 /** What the section does and does not do, in a few lines (A7). */
 function HowItWorks(): JSX.Element {
   return (
-    <details className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-300">
-      <summary className="cursor-pointer font-medium text-zinc-100">How this section works</summary>
+    <details className="rounded-2xl border border-line bg-panel px-4 py-3 text-sm text-sub">
+      <summary className="cursor-pointer font-medium text-ink">How this section works</summary>
       <ul className="mt-3 list-disc space-y-1.5 pl-5">
         <li>
           A card is a project where there is something to do: farm points or claim tokens. We pick it from a curated
@@ -72,7 +72,7 @@ function Mine({
     <section>
       <SectionTitle title="My airdrops" count={projects.length} hint="The cards you track." />
       {projects.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nothing tracked yet: open an opportunity below and track it.</p>
+        <p className="text-sm text-mute">Nothing tracked yet: open an opportunity below and track it.</p>
       ) : (
         <Tiles projects={projects} now={now} actions={actions} />
       )}
@@ -87,13 +87,13 @@ function Opportunities({
   return (
     <section className="space-y-6">
       <SectionTitle title="Opportunities" hint="Picked from the channel, not tracked yet." />
-      {groups.length === 0 ? <p className="text-sm text-zinc-500">No new opportunity right now.</p> : null}
+      {groups.length === 0 ? <p className="text-sm text-mute">No new opportunity right now.</p> : null}
       {groups.map(([status, list]) => (
         <div key={status}>
-          <h3 className="mb-1 text-sm font-semibold text-zinc-200">
-            {STATUS_LABELS[status]} <span className="font-normal text-zinc-500">· {list.length}</span>
+          <h3 className="mb-1 text-sm font-semibold text-ink">
+            {STATUS_LABELS[status]} <span className="font-normal text-mute">· {list.length}</span>
           </h3>
-          <p className="mb-3 text-xs text-zinc-500">{STATUS_HINTS[status]}</p>
+          <p className="mb-3 text-xs text-mute">{STATUS_HINTS[status]}</p>
           <Tiles projects={list} now={now} />
         </div>
       ))}
@@ -141,11 +141,11 @@ function RadarLink(): JSX.Element {
   return (
     <Link
       href="/airdrops/radar"
-      className="inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700"
+      className="inline-flex items-center gap-2 rounded-lg bg-strong px-4 py-2 text-sm font-medium text-ink hover:bg-edge"
     >
       Radar
       {waiting > 0 ? (
-        <span className="rounded-full bg-emerald-500 px-1.5 text-xs font-semibold text-zinc-950">{waiting}</span>
+        <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-page">{waiting}</span>
       ) : null}
     </Link>
   );
@@ -156,10 +156,7 @@ function CuratorLinks(): JSX.Element {
   return (
     <div className="flex flex-wrap justify-end gap-2">
       <RadarLink />
-      <Link
-        href="/airdrops/edit"
-        className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
-      >
+      <Link href="/airdrops/edit" className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-page hover:bg-white">
         New card
       </Link>
     </div>
@@ -178,7 +175,7 @@ export function AirdropsSection(): JSX.Element {
   const [now] = useState(() => new Date());
   if (!data) {
     if (error !== undefined) return <RefreshError requests={[airdrops]} />;
-    return <p className="text-sm text-zinc-500">Loading…</p>;
+    return <p className="text-sm text-mute">Loading…</p>;
   }
   const sections = sectionsOf(data.projects);
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';

@@ -77,10 +77,10 @@ function Results({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JSX.Ele
             />
           ) : null}
         </div>
-        {result === null ? <p className="text-sm text-zinc-500">{NO_RESULT[kind]}</p> : null}
+        {result === null ? <p className="text-sm text-mute">{NO_RESULT[kind]}</p> : null}
         {points.length > 1 ? <ValueChart points={points} busy={false} format={inPercent} /> : null}
         {result === null ? null : <Figures result={result} />}
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-mute">
           {RESULT_NOTE[kind]}
           {strategy.results === null ? '' : ` Updated ${formatDate(strategy.results.savedAt)}.`}
         </p>
@@ -96,8 +96,8 @@ function HowItTrades({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JSX
       <dl className="space-y-2.5 text-sm">
         {howItTrades(strategy).map(({ label, value }) => (
           <div key={label} className="flex items-baseline justify-between gap-4">
-            <dt className="shrink-0 text-zinc-400">{label}</dt>
-            <dd className="text-right text-zinc-100 tabular-nums">{value}</dd>
+            <dt className="shrink-0 text-sub">{label}</dt>
+            <dd className="text-right text-ink tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
@@ -133,11 +133,11 @@ function Detail({ tenantId, strategy }: Readonly<{ tenantId: string; strategy: C
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">{strategy.name}</h1>
-            <p className="mt-1 text-sm text-zinc-400">{versionLine(strategy)}</p>
+            <p className="mt-1 text-sm text-sub">{versionLine(strategy)}</p>
           </div>
           <CatalogBadges strategy={strategy} />
         </div>
-        <p className="text-sm text-zinc-300">{strategy.summary}</p>
+        <p className="text-sm text-sub">{strategy.summary}</p>
       </header>
       <Results strategy={strategy} />
       <HowItTrades strategy={strategy} />
@@ -182,7 +182,7 @@ export function StrategyPage({
   const back = backOf(strategy);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <Link href={back.href} className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
+      <Link href={back.href} className="inline-flex text-sm text-sub hover:text-ink">
         ← {back.label}
       </Link>
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
@@ -190,7 +190,7 @@ export function StrategyPage({
       {data !== undefined && strategy === undefined ? (
         <Alert tone="info">This strategy is not in the catalog, or a newer version took its place.</Alert>
       ) : null}
-      {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {data === undefined && error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
     </div>
   );
 }

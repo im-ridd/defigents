@@ -28,7 +28,7 @@ export function RefreshError({
     setTrying(false);
   };
   return (
-    <span role="status" className={cn('block text-xs text-amber-300', className)}>
+    <span role="status" className={cn('block text-xs text-warn', className)}>
       {missing === undefined ? 'Could not refresh' : `Could not load: ${errorMessage(missing.error)}`} ·{' '}
       <button
         type="button"
@@ -36,7 +36,7 @@ export function RefreshError({
         onClick={() => {
           void again();
         }}
-        className="font-medium underline underline-offset-2 hover:text-amber-200 disabled:opacity-60"
+        className="font-medium underline underline-offset-2 hover:text-warn disabled:opacity-60"
       >
         {trying ? 'Trying…' : 'Try again'}
       </button>

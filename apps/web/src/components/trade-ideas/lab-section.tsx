@@ -30,18 +30,18 @@ export function TradeIdeasSection(): JSX.Element | null {
       />
       <Link
         href={IDEAS_HREF}
-        className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900 sm:p-5"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-edge hover:bg-raised sm:p-5"
       >
         <span className="min-w-0">
-          <span className="block font-semibold text-zinc-100">Trade ideas</span>
-          <span className="mt-0.5 block text-xs text-zinc-400 tabular-nums">{summaryOf(data)}</span>
+          <span className="block font-semibold text-ink">Trade ideas</span>
+          <span className="mt-0.5 block text-xs text-sub tabular-nums">{summaryOf(data)}</span>
           {waiting.length === 0 ? null : (
-            <span className="mt-1 block text-xs font-medium text-amber-300">
+            <span className="mt-1 block text-xs font-medium text-warn">
               Waiting for you: {waiting.map((idea) => `${idea.coin} ${idea.side}`).join(', ')}
             </span>
           )}
         </span>
-        <span aria-hidden className="text-zinc-500">
+        <span aria-hidden className="text-mute">
           ›
         </span>
       </Link>

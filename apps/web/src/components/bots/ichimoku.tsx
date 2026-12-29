@@ -37,15 +37,13 @@ function DayCoin({ coin: view }: Readonly<{ coin: IchimokuCoinView }>): JSX.Elem
     <li className="flex items-start justify-between gap-3 py-2">
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-sm font-semibold text-zinc-100">{coin}</span>
+          <span className="text-sm font-semibold text-ink">{coin}</span>
           <SideBadge side={side} />
           {held ? <Badge>Held</Badge> : null}
         </span>
-        <span className={since === 1 ? 'mt-0.5 block text-emerald-300' : 'mt-0.5 block text-zinc-500'}>
-          {coinText(view)}
-        </span>
+        <span className={since === 1 ? 'mt-0.5 block text-accent' : 'mt-0.5 block text-mute'}>{coinText(view)}</span>
       </span>
-      <span className="shrink-0 pt-0.5 text-zinc-300">{metText(view)}</span>
+      <span className="shrink-0 pt-0.5 text-sub">{metText(view)}</span>
     </li>
   );
 }
@@ -57,7 +55,7 @@ function DayList({ trial }: Readonly<{ trial: IchimokuResponse }>): JSX.Element 
       title="Coins of the day"
       description={`Of ${formatDateTime(trial.lookedOn)}. It only opens the new ones: a signal that has lasted for days is late.`}
     >
-      <ol className="divide-y divide-zinc-800 text-xs tabular-nums sm:grid sm:grid-cols-2 sm:gap-x-6">
+      <ol className="divide-y divide-line text-xs tabular-nums sm:grid sm:grid-cols-2 sm:gap-x-6">
         {trial.coins.map((coin) => (
           <DayCoin key={coin.coin} coin={coin} />
         ))}
@@ -71,7 +69,7 @@ function Conditions(): JSX.Element {
     <ol className="space-y-2 text-sm">
       {ICHIMOKU_CONDITIONS.map(({ name, means }) => (
         <li key={name}>
-          <span className="text-zinc-100">{name}.</span> <span className="text-zinc-400">{means}</span>
+          <span className="text-ink">{name}.</span> <span className="text-sub">{means}</span>
         </li>
       ))}
     </ol>

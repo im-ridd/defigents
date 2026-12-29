@@ -18,8 +18,8 @@ function Avatar({ text, all = false }: Readonly<{ text: string; all?: boolean }>
     <span
       aria-hidden
       className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
-        all ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-300',
+        'flex size-6 shrink-0 items-center justify-center rounded-full text-tiny font-semibold',
+        all ? 'bg-accent/20 text-accent' : 'bg-strong text-sub',
       )}
     >
       {text.slice(0, 1).toUpperCase()}
@@ -50,17 +50,17 @@ function Row({
       onClick={onPick}
       aria-current={selected ? 'true' : undefined}
       className={cn(
-        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-zinc-900',
-        selected ? 'bg-zinc-900' : '',
+        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-raised',
+        selected ? 'bg-raised' : '',
       )}
     >
       {avatar}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-zinc-100">{title}</span>
-        {detail ? <span className="block truncate text-xs text-zinc-500">{detail}</span> : null}
+        <span className="block truncate font-medium text-ink">{title}</span>
+        {detail ? <span className="block truncate text-xs text-mute">{detail}</span> : null}
       </span>
-      <span className="tabular-nums text-zinc-300">{value ?? '…'}</span>
-      <span aria-hidden className={cn('w-3 text-emerald-400', selected ? '' : 'invisible')}>
+      <span className="tabular-nums text-sub">{value ?? '…'}</span>
+      <span aria-hidden className={cn('w-3 text-accent', selected ? '' : 'invisible')}>
         ✓
       </span>
     </Link>
@@ -68,7 +68,7 @@ function Row({
 }
 
 function GroupLabel({ children }: Readonly<{ children: string }>): JSX.Element {
-  return <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">{children}</p>;
+  return <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-mute uppercase">{children}</p>;
 }
 
 function walletDetail(wallet: WalletSummary): string {
@@ -154,7 +154,7 @@ export function WalletSwitcher(): JSX.Element | null {
             detail={`${String(own.length)} wallets`}
             value={values === undefined ? undefined : money.format(values.totalUsd)}
           />
-          <div className="my-1 border-t border-zinc-800" />
+          <div className="my-1 border-t border-line" />
           <div className="sm:max-h-80 sm:overflow-y-auto">
             {ofAgents.length > 0 ? <GroupLabel>Followed · read-only</GroupLabel> : null}
             {own.map((wallet) => row(wallet, close))}
@@ -165,11 +165,11 @@ export function WalletSwitcher(): JSX.Element | null {
               </>
             ) : null}
           </div>
-          <div className="my-1 border-t border-zinc-800" />
+          <div className="my-1 border-t border-line" />
           <Link
             href="/wallets"
             onClick={close}
-            className="block rounded-lg px-3 py-2 text-sm text-emerald-400 hover:bg-zinc-900"
+            className="block rounded-lg px-3 py-2 text-sm text-accent hover:bg-raised"
           >
             + Add or manage wallets
           </Link>

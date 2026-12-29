@@ -24,7 +24,7 @@ function Badges({
 }: Readonly<{ candidate: AirdropCandidateSummary; showState: boolean; now: Date }>): JSX.Element {
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="truncate font-medium text-zinc-100">{candidate.name}</span>
+      <span className="truncate font-medium text-ink">{candidate.name}</span>
       {showState ? (
         <Badge tone={CANDIDATE_STATE_TONE[candidate.state]}>{CANDIDATE_STATE_LABELS[candidate.state]}</Badge>
       ) : null}
@@ -77,15 +77,13 @@ export function CandidateRow({
       <Link href={candidateHref(candidate.id)} className="flex items-start justify-between gap-3">
         <span className="min-w-0">
           <Badges candidate={candidate} showState={showState} now={now} />
-          {line ? <span className="mt-1 block text-xs text-zinc-400">{line}</span> : null}
-          {candidate.note === '' ? null : (
-            <span className="mt-1 block text-xs text-zinc-300">Note: {candidate.note}</span>
-          )}
+          {line ? <span className="mt-1 block text-xs text-sub">{line}</span> : null}
+          {candidate.note === '' ? null : <span className="mt-1 block text-xs text-sub">Note: {candidate.note}</span>}
           {candidate.similarTo === null ? null : (
-            <span className="mt-1 block text-xs text-amber-300">Maybe the same as {candidate.similarTo}</span>
+            <span className="mt-1 block text-xs text-warn">Maybe the same as {candidate.similarTo}</span>
           )}
         </span>
-        <span className="shrink-0 text-right text-xs text-zinc-500">
+        <span className="shrink-0 text-right text-xs text-mute">
           <span className="block">{formatDate(candidate.lastPostedAt)}</span>
           <span className="block">
             {posts}
@@ -103,14 +101,14 @@ export function CandidateRow({
               onClick={() => {
                 decide(quick.state);
               }}
-              className="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
+              className="rounded-md bg-strong px-2.5 py-1 text-xs font-medium text-ink hover:bg-edge disabled:opacity-50"
             >
               {quick.label}
             </button>
           ))}
         </div>
       ) : null}
-      {failure ? <p className="mt-1 text-xs text-rose-300">{failure}</p> : null}
+      {failure ? <p className="mt-1 text-xs text-loss">{failure}</p> : null}
     </li>
   );
 }

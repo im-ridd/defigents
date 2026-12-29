@@ -9,9 +9,9 @@ import { useMoney } from '@/lib/money.tsx';
 export type ChooseProtocol = (protocol: string, choice: ProtocolChoice | null) => Promise<void>;
 
 const TIERS: Readonly<Record<ProtocolTier, { label: string; tone: 'good' | 'neutral' | 'warn'; edge: string }>> = {
-  'blue-chip': { label: 'Blue chip', tone: 'good', edge: 'border-l-emerald-400/70' },
-  established: { label: 'Established', tone: 'neutral', edge: 'border-l-zinc-500' },
-  emerging: { label: 'Emerging', tone: 'warn', edge: 'border-l-amber-400/80' },
+  'blue-chip': { label: 'Blue chip', tone: 'good', edge: 'border-l-gain/70' },
+  established: { label: 'Established', tone: 'neutral', edge: 'border-l-mute' },
+  emerging: { label: 'Emerging', tone: 'warn', edge: 'border-l-warn/80' },
 };
 
 /** "4.43% in BOLD, CRV" when part of the rate comes as reward tokens. */
@@ -59,7 +59,7 @@ function TierBadge({ pool: s }: Readonly<{ pool: ExplorePool }>): JSX.Element {
   return <Badge tone={tier.tone}>{tier.label}</Badge>;
 }
 
-const external = 'inline-flex items-center gap-1 font-medium text-emerald-300 hover:text-emerald-200';
+const external = 'inline-flex items-center gap-1 font-medium text-accent hover:text-ink';
 
 /** Opens in a new tab. */
 export function ExternalIcon(): JSX.Element {
@@ -109,7 +109,7 @@ function Links({ pool: s }: Readonly<{ pool: ExplorePool }>): JSX.Element {
 }
 
 function Actions({ pool: s, onChoose }: Readonly<{ pool: ExplorePool; onChoose: ChooseProtocol }>): JSX.Element {
-  const link = 'text-zinc-500 hover:text-zinc-200';
+  const link = 'text-mute hover:text-ink';
   return (
     <span className="ml-auto flex gap-3">
       {s.tier === 'emerging' && !s.trusted ? (
@@ -137,8 +137,8 @@ function Actions({ pool: s, onChoose }: Readonly<{ pool: ExplorePool; onChoose: 
 function Fact({ label, children }: Readonly<{ label: string; children: string }>): JSX.Element {
   return (
     <div>
-      <dt className="text-zinc-500">{label}</dt>
-      <dd className="tabular-nums text-zinc-200">{children}</dd>
+      <dt className="text-mute">{label}</dt>
+      <dd className="tabular-nums text-ink">{children}</dd>
     </div>
   );
 }
@@ -160,7 +160,7 @@ function Details({
   const money = useMoney();
   const rewards = rewardPart(s);
   return (
-    <div className="space-y-3 border-t border-zinc-800 px-3 py-3 text-xs">
+    <div className="space-y-3 border-t border-line px-3 py-3 text-xs">
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
         <Fact label="30-day average">{s.apyMean30d === null ? 'Not known' : formatPercent(s.apyMean30d)}</Fact>
         <Fact label="Deposited in the pool">{money.format(s.tvlUsd, 'compact')}</Fact>
@@ -170,9 +170,9 @@ function Details({
         {facts}
         {rewards ? <Fact label="Paid as rewards">{rewards}</Fact> : null}
       </dl>
-      {step ? <p className="text-zinc-300">First: {step}</p> : null}
+      {step ? <p className="text-sub">First: {step}</p> : null}
       {cautions.length > 0 ? (
-        <ul className="space-y-1 text-amber-200/90">
+        <ul className="space-y-1 text-warn/90">
           {cautions.map((c) => (
             <li key={c}>⚠ {c}</li>
           ))}
@@ -220,7 +220,7 @@ export function PoolCard({
   return (
     <article
       className={cn(
-        'relative isolate overflow-hidden rounded-xl border border-l-2 border-zinc-800 bg-zinc-950/50',
+        'relative isolate overflow-hidden rounded-xl border border-l-2 border-line bg-page/50',
         TIERS[s.tier].edge,
       )}
     >
@@ -231,33 +231,31 @@ export function PoolCard({
         onClick={() => {
           setOpen(!open);
         }}
-        className="block w-full rounded-xl p-3 text-left hover:bg-zinc-900/60"
+        className="block w-full rounded-xl p-3 text-left hover:bg-raised"
       >
         <span className="flex items-start justify-between gap-3">
           <span className="min-w-0">
-            <span className="flex items-center gap-2 font-semibold text-zinc-50">
+            <span className="flex items-center gap-2 font-semibold text-ink">
               {mechanism ? (
                 <span aria-hidden title={mechanism.label} className={cn('size-2 rounded-full', mechanism.accent)} />
               ) : null}
               <span className="truncate">{s.protocolName}</span>
             </span>
-            <span className="block truncate text-xs text-zinc-400">{subtitle}</span>
+            <span className="block truncate text-xs text-sub">{subtitle}</span>
           </span>
           <span className="shrink-0 text-right">
-            <span className="block text-lg leading-6 font-semibold tabular-nums text-emerald-300">
-              {formatPercent(s.apy)}
-            </span>
-            <span className="block text-[11px] text-zinc-500">{aside}</span>
+            <span className="block text-lg leading-6 font-semibold tabular-nums text-gain">{formatPercent(s.apy)}</span>
+            <span className="block text-tiny text-mute">{aside}</span>
           </span>
         </span>
-        <span className="mt-2 flex items-center gap-2 text-[11px]">
+        <span className="mt-2 flex items-center gap-2 text-tiny">
           <TierBadge pool={s} />
           {cautions.length > 0 ? (
-            <span className="text-amber-300/90">
+            <span className="text-warn/90">
               ⚠ {cautions.length === 1 ? '1 note' : `${String(cautions.length)} notes`}
             </span>
           ) : null}
-          <span className="ml-auto flex items-center gap-1 text-zinc-500">
+          <span className="ml-auto flex items-center gap-1 text-mute">
             {open ? 'Less' : 'Details'} <Chevron open={open} />
           </span>
         </span>

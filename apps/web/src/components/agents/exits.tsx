@@ -11,7 +11,7 @@ import { ExitSteps } from './exit-steps.tsx';
  * time, a trailing stop through the venue's own, ADR 0058).
  */
 
-const CHECKBOX = 'accent-emerald-400';
+const CHECKBOX = 'accent-accent';
 
 type Patch = (change: Partial<ExitDraft>) => void;
 
@@ -32,7 +32,7 @@ function Check({
   onChange,
 }: Readonly<{ label: string; checked: boolean; onChange: (checked: boolean) => void }>): JSX.Element {
   return (
-    <label className="flex items-center gap-2 text-sm text-zinc-200">
+    <label className="flex items-center gap-2 text-sm text-ink">
       <input
         type="checkbox"
         checked={checked}
@@ -108,13 +108,8 @@ function ManagedFields({
 }: Pick<ExitProps, 'venueName' | 'draft' | 'onChange'>): JSX.Element {
   const { breakeven, closeAt } = draft;
   return (
-    <details
-      className="rounded-lg border border-zinc-800 px-3 py-2"
-      open={draft.trailing.on || breakeven.on || closeAt.on}
-    >
-      <summary className="cursor-pointer text-sm font-medium text-zinc-200">
-        Trailing stop, break-even, closing time
-      </summary>
+    <details className="rounded-lg border border-line px-3 py-2" open={draft.trailing.on || breakeven.on || closeAt.on}>
+      <summary className="cursor-pointer text-sm font-medium text-ink">Trailing stop, break-even, closing time</summary>
       <div className="mt-3 space-y-3">
         <TrailingFields draft={draft} onChange={onChange} />
         <Check
@@ -157,7 +152,7 @@ function ManagedFields({
             />
           </div>
         ) : null}
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-mute">
           The trailing stop is held by {venueName}, which moves it by itself even if our server stops. Break-even and
           the closing time are ours: we place a real stop or close on {venueName} when their moment comes.
         </p>

@@ -57,7 +57,7 @@ function Positions({
   guard: LiquidationGuardBody | undefined;
   actions: PositionActions | undefined;
 }>): JSX.Element {
-  if (account.positions.length === 0) return <p className="text-sm text-zinc-500">No open positions.</p>;
+  if (account.positions.length === 0) return <p className="text-sm text-mute">No open positions.</p>;
   return (
     <ul className="space-y-2">
       {account.positions.map((p) => (
@@ -136,7 +136,7 @@ function PerpTabs({
 }>): JSX.Element {
   const [tab, setTab] = useState<PerpTab>('positions');
   const visited = useVisited(tab, PERP_TAB_KEYS);
-  const loading = <p className="text-sm text-zinc-500">Loading…</p>;
+  const loading = <p className="text-sm text-mute">Loading…</p>;
   return (
     <SwipeTabs label="Perp" options={perpTabs(account, liveRows(orders))} value={tab} onChange={setTab}>
       <KeptSection shown={tab === 'positions'} visited={visited.has('positions')}>

@@ -45,7 +45,7 @@ function FollowForm({
   };
   return (
     <div className="space-y-3">
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-sub">
         Paste a 0x address. The app looks for it on Hyperliquid and on the EVM networks by itself.
       </p>
       <form onSubmit={submit} className="grid gap-3">
@@ -85,12 +85,12 @@ function walletValue(wallet: FollowedWalletView): string | null {
   return wallet.evm.valueUsd;
 }
 
-const CHIP = 'flex shrink-0 snap-start flex-col rounded-xl border p-3 text-left transition hover:border-zinc-600';
+const CHIP = 'flex shrink-0 snap-start flex-col rounded-xl border p-3 text-left transition hover:border-mute';
 /** Width of a trader's card and of the "+" card. */
 const WIDE = 'w-36 sm:w-40';
 
 function chipTone(selected: boolean): string {
-  return selected ? 'border-emerald-400/60 bg-emerald-400/5' : 'border-zinc-800 bg-zinc-900/60';
+  return selected ? 'border-accent/60 bg-accent/5' : 'border-line bg-panel';
 }
 
 function WalletChip({
@@ -103,11 +103,11 @@ function WalletChip({
   const pnl = week === null ? null : money.convert(week);
   return (
     <button type="button" aria-pressed={selected} onClick={onSelect} className={cn(CHIP, WIDE, chipTone(selected))}>
-      <span className="truncate text-sm font-medium text-zinc-100">{wallet.label}</span>
-      <span className="mt-1 truncate text-xs text-zinc-300 tabular-nums">
+      <span className="truncate text-sm font-medium text-ink">{wallet.label}</span>
+      <span className="mt-1 truncate text-xs text-sub tabular-nums">
         {money.format(walletValue(wallet), 'compact')}
       </span>
-      <span className="truncate text-xs text-zinc-500 tabular-nums">
+      <span className="truncate text-xs text-mute tabular-nums">
         {pnl === null ? (
           shortAddress(wallet.address)
         ) : (
@@ -116,7 +116,7 @@ function WalletChip({
           </>
         )}
       </span>
-      {wallet.error ? <span className="mt-1 text-xs text-amber-300">Read failed</span> : null}
+      {wallet.error ? <span className="mt-1 text-xs text-warn">Read failed</span> : null}
     </button>
   );
 }
@@ -144,8 +144,8 @@ function TraderStrip({
           }}
           className={cn(CHIP, 'w-24', chipTone(selected === ''))}
         >
-          <span className="text-sm font-medium text-zinc-100">All</span>
-          <span className="mt-1 text-xs text-zinc-400 tabular-nums">
+          <span className="text-sm font-medium text-ink">All</span>
+          <span className="mt-1 text-xs text-sub tabular-nums">
             {data.wallets.length} of {data.limit}
           </span>
         </button>
@@ -164,10 +164,7 @@ function TraderStrip({
         <button
           type="button"
           onClick={onAdd}
-          className={cn(
-            CHIP,
-            'items-center justify-center border-dashed border-zinc-700 text-zinc-400 hover:text-zinc-100',
-          )}
+          className={cn(CHIP, 'items-center justify-center border-dashed border-edge text-sub hover:text-ink')}
         >
           <span className="text-xl leading-none">+</span>
           <span className="mt-1 text-xs">Follow a wallet</span>
@@ -180,7 +177,7 @@ function TraderStrip({
 function EmptyFeed({ count, onDiscover }: Readonly<{ count: number; onDiscover: () => void }>): JSX.Element {
   return (
     <Card>
-      <div className="space-y-3 text-sm text-zinc-400">
+      <div className="space-y-3 text-sm text-sub">
         <p>
           {count === 0
             ? 'Follow a wallet to see its moves here: trades on Hyperliquid, swaps and transfers on EVM networks.'
@@ -252,10 +249,7 @@ export function Following({
         empty={<EmptyFeed count={data.wallets.length} onDiscover={onDiscover} />}
         actions={
           chosen ? (
-            <Link
-              href={traderHref(chosen.address)}
-              className="text-sm text-zinc-400 hover:text-zinc-100 hover:underline"
-            >
+            <Link href={traderHref(chosen.address)} className="text-sm text-sub hover:text-ink hover:underline">
               {chosen.label}&apos;s page →
             </Link>
           ) : null

@@ -46,7 +46,7 @@ function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
   const [error, setError] = useState<string | null>(null);
 
   if (first.error !== undefined) return <Alert tone="error">{errorMessage(first.error)}</Alert>;
-  if (!first.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!first.data) return <p className="text-sm text-mute">Loading…</p>;
   const items = [...first.data.items, ...(older?.items ?? [])];
   const next = older ? older.next : first.data.next;
 
@@ -88,7 +88,7 @@ function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
  */
 function SpamToggle({ shown, onToggle }: Readonly<{ shown: boolean; onToggle: () => void }>): JSX.Element {
   return (
-    <button type="button" onClick={onToggle} className="text-left text-sm text-zinc-500 hover:text-zinc-200">
+    <button type="button" onClick={onToggle} className="text-left text-sm text-mute hover:text-ink">
       {shown
         ? 'Hide spam'
         : 'Show spam: transactions from others that brought only fake or unpriced tokens. Never interact with them.'}
@@ -110,7 +110,7 @@ function Activity(): JSX.Element {
   );
   const networks = useApiData(loadNetworks, cacheKey('activity-networks', tenant?.id, walletId)).data?.networks ?? [];
 
-  if (!tenant) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!tenant) return <p className="text-sm text-mute">Loading…</p>;
   const scope: Scope = { tenantId: tenant.id, walletId, chainId, spam: showSpam ? 'show' : 'hide', includeDust };
   return (
     <Page
@@ -119,14 +119,14 @@ function Activity(): JSX.Element {
       description="Every transaction of your wallets, newest first, with exactly what entered and left the wallet: rewards and staking included."
     >
       <div className="flex flex-wrap items-center gap-4 text-sm">
-        <label className="flex items-center gap-2 text-zinc-400">
+        <label className="flex items-center gap-2 text-sub">
           Network
           <select
             value={chainId}
             onChange={(event) => {
               setChainId(event.target.value);
             }}
-            className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-100"
+            className="rounded-md border border-line bg-page px-2 py-1 text-ink"
           >
             <option value="">All networks</option>
             {networks.map((n) => (
@@ -136,14 +136,14 @@ function Activity(): JSX.Element {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-zinc-400">
+        <label className="flex items-center gap-2 text-sub">
           <input
             type="checkbox"
             checked={includeDust}
             onChange={(event) => {
               setIncludeDust(event.target.checked);
             }}
-            className="size-4 accent-emerald-500"
+            className="size-4 accent-accent"
           />
           Show micro-transactions (under $0.05)
         </label>
@@ -162,7 +162,7 @@ function Activity(): JSX.Element {
 /** Transaction history of all wallets, or of the one picked in the header switcher (`?wallet=<id>`). */
 export default function ActivityPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <Activity />
     </Suspense>
   );

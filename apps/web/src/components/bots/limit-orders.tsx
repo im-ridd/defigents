@@ -24,7 +24,7 @@ const CELL = 'py-1.5 pr-3 last:pr-0';
 function Venues({ venues }: Readonly<{ venues: Summary['venues'] }>): JSX.Element {
   return (
     <table className="w-full text-left text-xs tabular-nums">
-      <thead className="text-zinc-500">
+      <thead className="text-mute">
         <tr>
           {['Venue', 'Orders', 'Filled', 'Half within'].map((name) => (
             <th key={name} className={cn(CELL, 'font-medium')}>
@@ -33,9 +33,9 @@ function Venues({ venues }: Readonly<{ venues: Summary['venues'] }>): JSX.Elemen
           ))}
         </tr>
       </thead>
-      <tbody className="text-zinc-200">
+      <tbody className="text-ink">
         {venues.map((v) => (
-          <tr key={v.venue} className="border-t border-zinc-800">
+          <tr key={v.venue} className="border-t border-line">
             <td className={CELL}>{venueName(v.venue)}</td>
             <td className={CELL}>{v.orders}</td>
             <td className={CELL}>{percent(v.filled / v.orders)}</td>
@@ -62,7 +62,7 @@ function Measured({
         <Stat label="Both sides filled" value={percent(both / probes)} hint={`of ${String(probes)} pairs tried`} />
         <Stat label="Would add" value={signedPercent(summary.yearlyGain * 100)} hint="a year on the capital" />
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         One side filled and the other was taken at the market in {percent(one / probes)} of the pairs, at the price of
         that moment. No side filled in {percent(none / probes)}, which went in at the market.
         {unknown === 0 ? null : ` ${String(unknown)} more pairs are left out: a venue no longer gave their trades.`}

@@ -28,7 +28,7 @@ export function ShareButtons({
           }}
           className={cn(
             'rounded-lg px-2 py-2 text-sm font-medium tabular-nums transition',
-            pressed(share) ? 'bg-emerald-500/20 text-emerald-200' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700',
+            pressed(share) ? 'bg-accent/20 text-accent' : 'bg-strong text-sub hover:bg-edge',
           )}
         >
           {share === 100 ? all : `${String(share)}%`}

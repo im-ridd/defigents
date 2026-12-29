@@ -18,7 +18,7 @@ export function NetworkSelect({
 }>): JSX.Element {
   return (
     <label className="block text-sm">
-      <span className="font-medium text-zinc-200">Network</span>
+      <span className="font-medium text-ink">Network</span>
       <select
         value={value}
         onChange={(event) => {
@@ -70,7 +70,7 @@ export function UsdcAmount({
         onClick={() => {
           if (most !== null) onChange(most);
         }}
-        className="mt-7 shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition hover:bg-white/15 disabled:opacity-40"
+        className="mt-7 shrink-0 rounded-full bg-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-edge disabled:opacity-40"
       >
         Max
       </button>

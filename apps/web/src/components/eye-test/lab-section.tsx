@@ -22,13 +22,13 @@ export function EyeTestSection(): JSX.Element | null {
       <SectionTitle title="Your eye" hint="You decide, on real charts of the past with the coin and the date hidden." />
       <Link
         href={EYE_TEST_HREF}
-        className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900 sm:p-5"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-edge hover:bg-raised sm:p-5"
       >
         <span className="min-w-0">
-          <span className="block font-semibold text-zinc-100">Eye test</span>
-          <span className="mt-0.5 block text-xs text-zinc-400 tabular-nums">{progressOf(data.decks)}</span>
+          <span className="block font-semibold text-ink">Eye test</span>
+          <span className="mt-0.5 block text-xs text-sub tabular-nums">{progressOf(data.decks)}</span>
         </span>
-        <span aria-hidden className="text-zinc-500">
+        <span aria-hidden className="text-mute">
           ›
         </span>
       </Link>

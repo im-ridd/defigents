@@ -62,7 +62,7 @@ export function MovePrice({
           Move
         </Button>
       </div>
-      {passkey ? <p className="text-xs text-zinc-500">You confirm with your passkey; its exits go with it.</p> : null}
+      {passkey ? <p className="text-xs text-mute">You confirm with your passkey; its exits go with it.</p> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
     </form>
   );

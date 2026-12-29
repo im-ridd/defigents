@@ -1,4 +1,5 @@
 import type { EyeTestChart } from '@defigents/api-contract';
+import type { ColorName, Paint } from '../theme.ts';
 import { FOOT, type Geometry } from './geometry.ts';
 import { duration } from './text.ts';
 
@@ -7,7 +8,7 @@ import { duration } from './text.ts';
 export interface PriceLine {
   readonly id: string;
   readonly price: number;
-  readonly color: string;
+  readonly color: ColorName;
   readonly label: string;
   readonly draggable: boolean;
 }
@@ -27,22 +28,23 @@ export interface Scene {
   readonly mark: TradeMark | null;
   /** Where the mouse is. */
   readonly pointer: { readonly x: number; readonly y: number } | null;
+  readonly paint: Paint;
 }
 
 const COLORS = {
-  up: '#34d399',
-  down: '#fb7185',
-  grid: '#1f1f23',
-  text: '#a1a1aa',
-  now: '#71717a',
-  rsi: '#c4b5fd',
-  fast: '#fbbf24',
-  slow: '#60a5fa',
-  cross: '#52525b',
-  mark: '#fafafa',
-  volume: '#3f3f46',
-  ink: '#09090b',
-};
+  up: 'gain',
+  down: 'loss',
+  grid: 'raised',
+  text: 'mute',
+  now: 'mute',
+  rsi: 'part-4',
+  fast: 'warn',
+  slow: 'part-1',
+  cross: 'edge',
+  mark: 'ink',
+  volume: 'edge',
+  ink: 'page',
+} as const satisfies Record<string, ColorName>;
 
 type Pen = CanvasRenderingContext2D;
 type Point = readonly [x: number, y: number];
@@ -57,7 +59,7 @@ function segment(pen: Pen, [x1, y1]: Point, [x2, y2]: Point, color: string, dash
   pen.setLineDash([]);
 }
 
-function label(pen: Pen, text: string, [x, y]: Point, color = COLORS.text): void {
+function label(pen: Pen, text: string, [x, y]: Point, color: string): void {
   pen.fillStyle = color;
   pen.fillText(text, x, y);
 }
@@ -67,39 +69,44 @@ function timeText(minutes: number): string {
   return `${minutes < 0 ? '−' : '+'}${duration(minutes)}`;
 }
 
-function drawGrid(pen: Pen, { data, geometry: g }: Scene): void {
+function drawGrid(pen: Pen, { data, geometry: g, paint }: Scene): void {
   const rough = (g.high - g.low) / 6;
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = ([1, 2, 5, 10].find((x) => x * power >= rough) ?? 10) * power;
   const digits = Math.max(0, -Math.floor(Math.log10(step)));
   for (let price = Math.ceil(g.low / step) * step; price < g.high; price += step) {
-    segment(pen, [0, g.y(price)], [g.plotWidth, g.y(price)], COLORS.grid);
-    label(pen, price.toFixed(digits), [g.plotWidth + 6, g.y(price)]);
+    segment(pen, [0, g.y(price)], [g.plotWidth, g.y(price)], paint.color(COLORS.grid));
+    label(pen, price.toFixed(digits), [g.plotWidth + 6, g.y(price)], paint.color(COLORS.text));
   }
   const bottom = g.height - FOOT;
   const every = Math.max(1, Math.ceil(80 / g.step));
   for (let i = g.to - 1; i >= g.from; i -= every) {
-    segment(pen, [g.x(i), 0], [g.x(i), bottom], COLORS.grid);
-    label(pen, timeText(data.minutes[i] ?? 0), [Math.max(g.x(i) - 16, 2), g.height - FOOT / 2]);
+    segment(pen, [g.x(i), 0], [g.x(i), bottom], paint.color(COLORS.grid));
+    label(
+      pen,
+      timeText(data.minutes[i] ?? 0),
+      [Math.max(g.x(i) - 16, 2), g.height - FOOT / 2],
+      paint.color(COLORS.text),
+    );
   }
 }
 
-function drawCandles(pen: Pen, { data, geometry: g }: Scene): void {
+function drawCandles(pen: Pen, { data, geometry: g, paint }: Scene): void {
   const body = Math.max(1, Math.floor(g.step * 0.7));
   for (let i = g.from; i < g.to; i++) {
     const [open = 0, high = 0, low = 0, close = 0] = [data.open[i], data.high[i], data.low[i], data.close[i]];
     const x = Math.round(g.x(i));
-    pen.fillStyle = close >= open ? COLORS.up : COLORS.down;
+    pen.fillStyle = close >= open ? paint.color(COLORS.up) : paint.color(COLORS.down);
     pen.fillRect(x, g.y(high), 1, Math.max(1, g.y(low) - g.y(high)));
     const top = g.y(Math.max(open, close));
     pen.fillRect(x - Math.floor(body / 2), top, body, Math.max(1, Math.abs(g.y(open) - g.y(close))));
   }
 }
 
-function drawVolume(pen: Pen, { data, geometry: g }: Scene): void {
+function drawVolume(pen: Pen, { data, geometry: g, paint }: Scene): void {
   const largest = Math.max(...data.volume.slice(g.from, g.to), 1e-9);
   const room = g.priceHeight * 0.16;
-  pen.fillStyle = COLORS.volume;
+  pen.fillStyle = paint.color(COLORS.volume);
   for (let i = g.from; i < g.to; i++) {
     const height = ((data.volume[i] ?? 0) / largest) * room;
     pen.fillRect(g.x(i) - g.step * 0.35, g.priceHeight - height, Math.max(1, g.step * 0.7), height);
@@ -127,27 +134,27 @@ function drawCurve(
 }
 
 function drawRsi(pen: Pen, scene: Scene): void {
-  const { data, geometry: g } = scene;
+  const { data, geometry: g, paint } = scene;
   const top = g.priceHeight + 4;
   const height = g.height - FOOT - top;
   const y = (value: number): number => top + height * (1 - value / 100);
-  segment(pen, [0, top], [g.width, top], COLORS.cross);
+  segment(pen, [0, top], [g.width, top], paint.color(COLORS.cross));
   for (const level of [30, 70]) {
-    segment(pen, [0, y(level)], [g.plotWidth, y(level)], COLORS.cross, [3, 3]);
-    label(pen, String(level), [g.plotWidth + 6, y(level)]);
+    segment(pen, [0, y(level)], [g.plotWidth, y(level)], paint.color(COLORS.cross), [3, 3]);
+    label(pen, String(level), [g.plotWidth + 6, y(level)], paint.color(COLORS.text));
   }
-  drawCurve(pen, scene, data.rsi, COLORS.rsi, y);
-  label(pen, 'RSI 14', [6, top + 9]);
+  drawCurve(pen, scene, data.rsi, paint.color(COLORS.rsi), y);
+  label(pen, 'RSI 14', [6, top + 9], paint.color(COLORS.text));
 }
 
 /** The moment of the decision, once what came next is on the chart. */
-function drawNow(pen: Pen, { data, geometry: g }: Scene): void {
+function drawNow(pen: Pen, { data, geometry: g, paint }: Scene): void {
   const first = data.minutes.findIndex((x) => x >= 0);
   if (first < 0) return;
   const x = g.x(first) - g.step / 2;
   if (x < 0 || x > g.plotWidth) return;
-  segment(pen, [x, 0], [x, g.height - FOOT], COLORS.now, [4, 4]);
-  label(pen, 'your decision', [x + 5, 10]);
+  segment(pen, [x, 0], [x, g.height - FOOT], paint.color(COLORS.now), [4, 4]);
+  label(pen, 'your decision', [x + 5, 10], paint.color(COLORS.text));
 }
 
 function clipped(pen: Pen, g: Geometry, draw: () => void): void {
@@ -159,7 +166,7 @@ function clipped(pen: Pen, g: Geometry, draw: () => void): void {
   pen.restore();
 }
 
-function drawMark(pen: Pen, { data, geometry: g, mark }: Scene): void {
+function drawMark(pen: Pen, { data, geometry: g, mark, paint }: Scene): void {
   if (!mark) return;
   const at = (minutes: number, price: number): Point => [
     g.x(data.minutes.findLastIndex((x) => x <= minutes)),
@@ -167,9 +174,9 @@ function drawMark(pen: Pen, { data, geometry: g, mark }: Scene): void {
   ];
   const ends = [at(mark.entryMinutes, mark.entry), at(mark.exitMinutes - 1, mark.exit)] as const;
   clipped(pen, g, () => {
-    segment(pen, ends[0], ends[1], COLORS.mark, [2, 2]);
+    segment(pen, ends[0], ends[1], paint.color(COLORS.mark), [2, 2]);
     for (const [x, y] of ends) {
-      pen.fillStyle = COLORS.mark;
+      pen.fillStyle = paint.color(COLORS.mark);
       pen.beginPath();
       pen.arc(x, y, 4, 0, Math.PI * 2);
       pen.fill();
@@ -177,52 +184,55 @@ function drawMark(pen: Pen, { data, geometry: g, mark }: Scene): void {
   });
 }
 
-function drawTag(pen: Pen, g: Geometry, text: string, y: number, color: string): void {
+function drawTag(pen: Pen, { geometry: g, paint }: Scene, text: string, y: number, color: string): void {
   pen.fillStyle = color;
   pen.fillRect(g.plotWidth, y - 9, g.width - g.plotWidth, 18);
-  label(pen, text, [g.plotWidth + 6, y], COLORS.ink);
+  label(pen, text, [g.plotWidth + 6, y], paint.color(COLORS.ink));
 }
 
-function drawPriceLine(pen: Pen, g: Geometry, line: PriceLine): void {
+function drawPriceLine(pen: Pen, scene: Scene, line: PriceLine): void {
+  const { geometry: g, paint } = scene;
+  const color = paint.color(line.color);
   const y = g.y(line.price);
   if (y < 0 || y > g.priceHeight) return;
-  segment(pen, [0, y], [g.plotWidth, y], line.color, line.draggable ? [] : [6, 4]);
-  if (line.label !== '') label(pen, line.label, [6, y < 16 ? y + 9 : y - 8], line.color);
-  drawTag(pen, g, line.price.toFixed(2), y, line.color);
+  segment(pen, [0, y], [g.plotWidth, y], color, line.draggable ? [] : [6, 4]);
+  if (line.label !== '') label(pen, line.label, [6, y < 16 ? y + 9 : y - 8], color);
+  drawTag(pen, scene, line.price.toFixed(2), y, color);
 }
 
-function drawCross(pen: Pen, { data, geometry: g, pointer }: Scene): void {
+function drawCross(pen: Pen, scene: Scene): void {
+  const { data, geometry: g, pointer, paint } = scene;
   if (!pointer || pointer.x > g.plotWidth) return;
   const { x, y } = pointer;
   const bottom = g.height - FOOT;
-  segment(pen, [x, 0], [x, bottom], COLORS.cross, [2, 3]);
+  segment(pen, [x, 0], [x, bottom], paint.color(COLORS.cross), [2, 3]);
   const minutes = data.minutes[g.indexAt(x)];
   if (minutes !== undefined) {
-    pen.fillStyle = COLORS.ink;
+    pen.fillStyle = paint.color(COLORS.ink);
     pen.fillRect(x - 34, bottom, 68, FOOT);
-    label(pen, timeText(minutes), [x - 24, g.height - FOOT / 2], COLORS.mark);
+    label(pen, timeText(minutes), [x - 24, g.height - FOOT / 2], paint.color(COLORS.mark));
   }
   if (y >= g.priceHeight) return;
-  segment(pen, [0, y], [g.plotWidth, y], COLORS.cross, [2, 3]);
-  drawTag(pen, g, g.priceAt(y).toFixed(2), y, COLORS.text);
+  segment(pen, [0, y], [g.plotWidth, y], paint.color(COLORS.cross), [2, 3]);
+  drawTag(pen, scene, g.priceAt(y).toFixed(2), y, paint.color(COLORS.text));
 }
 
 export function drawChart(pen: Pen, scene: Scene): void {
-  const { data, geometry: g, lines } = scene;
+  const { data, geometry: g, lines, paint } = scene;
   pen.clearRect(0, 0, g.width, g.height);
   if (g.to <= g.from) return;
-  pen.font = '11px system-ui, sans-serif';
+  pen.font = `12px ${paint.font}`;
   pen.textBaseline = 'middle';
   drawGrid(pen, scene);
   clipped(pen, g, () => {
     drawVolume(pen, scene);
     drawCandles(pen, scene);
-    drawCurve(pen, scene, data.average50, COLORS.fast, (value) => g.y(value));
-    drawCurve(pen, scene, data.average200, COLORS.slow, (value) => g.y(value));
+    drawCurve(pen, scene, data.average50, paint.color(COLORS.fast), (value) => g.y(value));
+    drawCurve(pen, scene, data.average200, paint.color(COLORS.slow), (value) => g.y(value));
   });
   drawRsi(pen, scene);
   drawNow(pen, scene);
   drawMark(pen, scene);
-  for (const line of lines) drawPriceLine(pen, g, line);
+  for (const line of lines) drawPriceLine(pen, scene, line);
   drawCross(pen, scene);
 }

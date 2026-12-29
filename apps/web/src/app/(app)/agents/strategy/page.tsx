@@ -22,7 +22,7 @@ function LinkedStrategy(): JSX.Element | null {
 /** One strategy of the catalog (`/agents/strategy?id=…&v=…`). */
 export default function StrategyRoute(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <LinkedStrategy />
     </Suspense>
   );

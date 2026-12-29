@@ -32,12 +32,10 @@ function CrowdRow({ coin, onOpen }: Readonly<{ coin: MarketCoinView; onOpen: () 
       >
         <TokenLogo url={coin.logoUrl} symbol={coin.coin} />
         <div className="min-w-0 space-y-2">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-zinc-100">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-ink">
             {coin.coin}
             {verdict?.tone === 'warn' ? (
-              <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
-                {verdict.text}
-              </span>
+              <span className="rounded-full bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn">{verdict.text}</span>
             ) : null}
           </p>
           <ul className="space-y-1.5">
@@ -67,20 +65,20 @@ function CrowdCard({
       actions={
         <InfoButton title="Best traders vs the crowd">
           <p>
-            <span className="text-zinc-100">Best traders</span>: the best analysed traders on Hyperliquid holding the
-            coin, in brackets how many. <span className="text-zinc-100">Crowd</span>: Binance&apos;s top traders, or
-            every Binance or Bybit account when that is missing.
+            <span className="text-ink">Best traders</span>: the best analysed traders on Hyperliquid holding the coin,
+            in brackets how many. <span className="text-ink">Crowd</span>: Binance&apos;s top traders, or every Binance
+            or Bybit account when that is missing.
           </p>
           <p>
-            <span className="text-emerald-300">Green is long</span>, <span className="text-red-300">red is short</span>.
-            When most of the crowd sits on one side, a sharp move the other way gets more likely; when the best traders
-            sit on the other side, the coin gets an <span className="text-amber-300">amber</span> tag.
+            <span className="text-gain">Green is long</span>, <span className="text-loss">red is short</span>. When most
+            of the crowd sits on one side, a sharp move the other way gets more likely; when the best traders sit on the
+            other side, the coin gets an <span className="text-warn">amber</span> tag.
           </p>
           <p>Tap a coin for the crowd on each venue, funding and who holds it.</p>
         </InfoButton>
       }
     >
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {majors.map((coin) => (
           <CrowdRow
             key={coin.asset}
@@ -112,8 +110,8 @@ function FollowedDay({ tenantId, onFeed }: Readonly<{ tenantId: string; onFeed: 
       {summary?.traders ? <SummaryFlows summary={summary} limit={FIRST_FLOWS} /> : null}
       {latest.length > 0 ? (
         <>
-          <h3 className="mt-4 text-xs font-medium tracking-wide text-zinc-400 uppercase">Latest moves</h3>
-          <ul className="divide-y divide-zinc-800">
+          <h3 className="mt-4 text-xs font-medium tracking-wide text-sub uppercase">Latest moves</h3>
+          <ul className="divide-y divide-line">
             {latest.map((story) => (
               <StoryRow key={story.id} story={story} showTrader />
             ))}
@@ -130,7 +128,7 @@ function FollowedDay({ tenantId, onFeed }: Readonly<{ tenantId: string; onFeed: 
 function FollowSomeone({ onTraders }: Readonly<{ onTraders: () => void }>): JSX.Element {
   return (
     <Card title="Your traders">
-      <div className="space-y-3 text-sm text-zinc-400">
+      <div className="space-y-3 text-sm text-sub">
         <p>Follow a few traders to see here what they did in the last day.</p>
         <Button variant="secondary" onClick={onTraders}>
           Find traders to follow
@@ -216,11 +214,11 @@ export function Overview({
   const load = useCallback(() => api.market(tenantId), [tenantId]);
   const market = useApiData(load, cacheKey('smart-market', tenantId));
   if (market.error !== undefined) return <Alert tone="error">{errorMessage(market.error)}</Alert>;
-  if (!market.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!market.data) return <p className="text-sm text-mute">Loading…</p>;
   if (market.data.updatedAt === null) {
     return (
       <Card>
-        <p className="text-sm text-zinc-400">The market is read every hour: it shows up after the first reading.</p>
+        <p className="text-sm text-sub">The market is read every hour: it shows up after the first reading.</p>
       </Card>
     );
   }

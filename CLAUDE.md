@@ -41,6 +41,7 @@ Valgono insieme alle regole globali dell'utente (architettura, qualità SonarQub
   - Tabelle dell'**utente** (autenticazione): RLS su `app.current_user_id()` e accesso con `withUser`. Le ricerche prima del login passano solo da funzioni `SECURITY DEFINER` di proprietà di `defigents_auth` (ADR 0006, i test guardia lo verificano).
 - **API** (ADR 0006): il contratto HTTP sta in `packages/api-contract` (Zod), condiviso da API e web. Errori sempre `{ error: { code, message } }`. Le azioni sensibili chiamano `requireRecentReauth`; quelle che riducono il rischio no.
 - **Web**: Next.js 16 ha API diverse dalle versioni precedenti: leggere la guida in `node_modules/next/dist/docs/` prima di scrivere codice.
+- **Colori e testo del web** (ADR 0067): solo i nomi di `apps/web/src/app/theme.css` (`text-mute`, `bg-panel`…), nei grafici `color()` di `lib/theme.ts`; verde solo per guadagni, long, entrate e stati accesi.
 - Il **signer** (`apps/signer`) non importa pacchetti del workspace (né `core` né `db`): base d'errore `SignerError` e SQL suoi, così il deploy lo riavvia solo quando cambia il suo contenuto (dopo un riavvio va sbloccato, ADR 0041).
 - Gli adapter non firmano mai: producono al massimo transazioni non firmate per il signer.
 - Validazione con Zod a ogni confine (input API, risposte dei fornitori, config).

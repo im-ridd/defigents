@@ -16,7 +16,7 @@ function Reading({ chart, index }: Readonly<{ chart: EyeTestChart; index: number
   const [open = 0, high = 0, low = 0, close = 0] = [chart.open[i], chart.high[i], chart.low[i], chart.close[i]];
   const rsi = chart.rsi[i];
   return (
-    <p className="truncate px-2 text-[11px] text-zinc-400 tabular-nums">
+    <p className="truncate px-2 text-tiny text-sub tabular-nums">
       <span className="hidden sm:inline">
         O {open.toFixed(2)} H {high.toFixed(2)} L {low.toFixed(2)}{' '}
       </span>
@@ -77,7 +77,7 @@ export function ChartPanel({ charts, first, lines, mark, onPick, onDrag, classNa
               }}
               className={cn(
                 'min-h-9 min-w-11 flex-1 rounded-md text-xs font-medium sm:min-h-8 sm:flex-none',
-                x === timeframe ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
+                x === timeframe ? 'bg-strong text-ink' : 'text-sub hover:text-ink',
               )}
             >
               {x}

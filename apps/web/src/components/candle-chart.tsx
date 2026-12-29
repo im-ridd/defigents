@@ -24,6 +24,7 @@ import { cn } from '@/components/ui.tsx';
 import type { ChartMark } from '@/lib/bots.ts';
 import { formatDay } from '@/lib/format.ts';
 import { chartScale, type ChartLevel } from '@/lib/price-chart.ts';
+import { color } from '@/lib/theme.ts';
 import { inDollars, type ChartFormat } from './value-chart.tsx';
 
 /**
@@ -41,8 +42,8 @@ export interface Candle {
   close: string;
 }
 
-const UP = '#10b981';
-const DOWN = '#f43f5e';
+const UP = color('gain');
+const DOWN = color('loss');
 /** Body width as a share of each candle's band, and its limits in pixels. */
 const BODY_SHARE = 0.6;
 const BODY_MAX = 12;
@@ -77,7 +78,7 @@ function ScreenReaderTable({ candles, format }: Readonly<{ candles: Candle[]; fo
   );
 }
 
-const MARK_COLOR: Readonly<Record<ChartMark['kind'], string>> = { long: UP, short: DOWN, close: '#e4e4e7' };
+const MARK_COLOR: Readonly<Record<ChartMark['kind'], string>> = { long: UP, short: DOWN, close: color('ink') };
 
 /** Where a bot opened (an arrow in the direction it traded) or closed (a ring), at the price it got. */
 function TradeMark({ kind, x, y }: Readonly<{ kind: ChartMark['kind']; x: number; y: number }>): JSX.Element {
@@ -116,7 +117,7 @@ export function CandleChart({
   const pointer = usePointer(candles.length, onActive, true);
   if (candles.length === 0) {
     if (busy) return <ChartSkeleton />;
-    return <p className="py-12 text-center text-sm text-zinc-500">No prices in this period yet.</p>;
+    return <p className="py-12 text-center text-sm text-mute">No prices in this period yet.</p>;
   }
   if (width === 0) return <div ref={ref} className={MEASURING} />;
   const { height, narrow } = chartHeight(width);
@@ -146,7 +147,7 @@ export function CandleChart({
           role="img"
           aria-label={`Price candles: from ${format(Number(candles[0]?.open ?? '0'), 'full')} to ${format(Number(candles[lastIndex]?.close ?? '0'), 'full')}`}
           tabIndex={0}
-          className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+          className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
           onPointerMove={pointer.pick}
           onPointerDown={pointer.pick}
           onPointerLeave={() => {
@@ -172,7 +173,7 @@ export function CandleChart({
                 x={width - EDGE}
                 y={scale.y(level) - 4}
                 textAnchor="end"
-                className="fill-zinc-500 text-[10px] tabular-nums"
+                className="fill-mute text-tiny tabular-nums"
               >
                 {labels[index]}
               </text>
@@ -224,7 +225,7 @@ export function CandleChart({
               x={Math.min(Math.max(center(index), EDGE), width - EDGE)}
               y={height - 6}
               textAnchor={anchorFor(index, lastIndex)}
-              className="fill-zinc-500 text-[11px]"
+              className="fill-mute text-tiny"
             >
               {axisDate(candles[index]?.ts ?? '')}
             </text>
@@ -233,7 +234,7 @@ export function CandleChart({
         {shown && active !== null ? (
           // The moment only: the price is in the header above the chart.
           <div
-            className="pointer-events-none absolute top-0 rounded-md bg-zinc-900/90 px-2 py-1 text-[11px] whitespace-nowrap text-zinc-300"
+            className="pointer-events-none absolute top-0 rounded-md bg-panel/90 px-2 py-1 text-tiny whitespace-nowrap text-sub"
             style={{ left: Math.min(Math.max(center(active) - 70, 0), width - 140) }}
           >
             {moment(shown.ts)}

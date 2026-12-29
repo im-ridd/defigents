@@ -20,7 +20,7 @@ function BotRow({ bot, lab }: Readonly<{ bot: BotView; lab: boolean }>): JSX.Ele
     <li>
       <Link href={botHref(bot.id, lab)} className="flex items-center justify-between gap-3 py-3 hover:opacity-80">
         <span className="min-w-0">
-          <span className="block truncate font-medium text-zinc-100">
+          <span className="block truncate font-medium text-ink">
             {bot.strategyName} · {bot.params.market}
           </span>
           <span className="mt-1 flex flex-wrap gap-1.5">
@@ -29,7 +29,7 @@ function BotRow({ bot, lab }: Readonly<{ bot: BotView; lab: boolean }>): JSX.Ele
         </span>
         <span className="shrink-0 text-right">
           <Result value={bot.result} className="block font-semibold" />
-          <span className="text-xs text-zinc-500 tabular-nums">{resultPercent(bot) || 'so far'}</span>
+          <span className="text-xs text-mute tabular-nums">{resultPercent(bot) || 'so far'}</span>
         </span>
       </Link>
     </li>
@@ -67,7 +67,7 @@ export function WalletBots({
           reload().catch(() => undefined);
         }}
       />
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {bots.map((bot) => (
           <BotRow key={bot.id} bot={bot} lab={me.operator && onTrial(bot, data.strategies)} />
         ))}

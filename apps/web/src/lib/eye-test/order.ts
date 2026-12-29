@@ -8,7 +8,7 @@ import type { PriceLine } from './draw.ts';
 export type OrderField = 'limit' | 'stop' | 'target';
 type Market = Pick<EyeTestQuestion, 'price' | 'range' | 'costs'>;
 
-const COLORS = { entry: '#f4f4f5', stop: '#fb7185', target: '#34d399', level: '#a78bfa' };
+const COLORS = { entry: 'ink', stop: 'loss', target: 'gain', level: 'part-4' } as const;
 
 /** Stop and target one and a half hourly ranges away: only a first guess to move. */
 export function firstPlan(side: Side, { price, range }: Market): Plan {

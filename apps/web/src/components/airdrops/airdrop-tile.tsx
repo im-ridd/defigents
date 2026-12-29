@@ -29,7 +29,7 @@ export function ProjectFacts({ project }: Readonly<{ project: AirdropSummary }>)
     project.raisedUsd === null ? '' : `Raised ${formatUsd(project.raisedUsd, true)}`,
     project.cost === null ? '' : COST_LABELS[project.cost],
   ].filter((fact) => fact !== '');
-  return <p className="truncate text-xs text-zinc-400">{facts.length > 0 ? facts.join(' · ') : 'No details yet'}</p>;
+  return <p className="truncate text-xs text-sub">{facts.length > 0 ? facts.join(' · ') : 'No details yet'}</p>;
 }
 
 /**
@@ -62,11 +62,11 @@ function Progress({ project, now }: Readonly<{ project: AirdropSummary; now: Dat
     last === null ? 'not farmed yet' : `farmed ${agoLabel(last, now)}`,
   ].filter((part) => part !== null);
   return (
-    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-zinc-400">
-      <span className="text-sm font-medium text-zinc-100 tabular-nums">
+    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-sub">
+      <span className="text-sm font-medium text-ink tabular-nums">
         {project.points === null ? 'No points yet' : `${formatAmount(project.points)} pts`}
       </span>
-      {change === null ? null : <span className="text-emerald-300 tabular-nums">{change} this week</span>}
+      {change === null ? null : <span className="text-gain tabular-nums">{change} this week</span>}
       <span className="min-w-0 truncate">{parts.join(' · ')}</span>
     </p>
   );
@@ -75,7 +75,7 @@ function Progress({ project, now }: Readonly<{ project: AirdropSummary; now: Dat
 function NextDeadline({ project, now }: Readonly<{ project: AirdropSummary; now: Date }>): JSX.Element {
   const deadline = project.nextDeadline;
   return (
-    <p className="min-w-0 truncate text-xs text-zinc-300">
+    <p className="min-w-0 truncate text-xs text-sub">
       {deadline
         ? `${deadline.what} · ${formatDeadlineDay(deadline.date)} (${relativeDay(deadline.date, now)})`
         : 'No date announced'}
@@ -97,7 +97,7 @@ function QuickPoints({
         onClick={() => {
           setOpen(true);
         }}
-        className="shrink-0 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-100 hover:bg-zinc-700"
+        className="shrink-0 rounded-lg bg-strong px-2.5 py-1 text-xs font-medium text-ink hover:bg-edge"
       >
         Note points
       </button>
@@ -136,22 +136,20 @@ export function AirdropTile({
 }: Readonly<{ project: AirdropSummary; now: Date; actions?: TileActions | undefined }>): JSX.Element {
   const tracked = project.tracking !== null && project.tracking !== 'skipped';
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900">
+    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-panel p-4 transition hover:border-edge hover:bg-raised">
       <Link href={projectHref(project.id)} className="flex min-w-0 flex-col gap-2">
         <div className="flex items-start gap-3">
           <ProjectLogo projectId={project.id} name={project.name} version={project.logoVersion} />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium text-zinc-100">
+            <p className="truncate font-medium text-ink">
               {project.name}
-              {project.ticker ? (
-                <span className="ml-1.5 text-xs font-normal text-zinc-500">${project.ticker}</span>
-              ) : null}
+              {project.ticker ? <span className="ml-1.5 text-xs font-normal text-mute">${project.ticker}</span> : null}
             </p>
-            <p className="truncate text-xs text-zinc-500">{CATEGORY_LABELS[project.category]}</p>
+            <p className="truncate text-xs text-mute">{CATEGORY_LABELS[project.category]}</p>
           </div>
         </div>
         <TileBadges project={project} now={now} />
-        {project.tagline ? <p className="line-clamp-2 text-sm text-zinc-300">{project.tagline}</p> : null}
+        {project.tagline ? <p className="line-clamp-2 text-sm text-sub">{project.tagline}</p> : null}
         {tracked ? <Progress project={project} now={now} /> : <ProjectFacts project={project} />}
       </Link>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">

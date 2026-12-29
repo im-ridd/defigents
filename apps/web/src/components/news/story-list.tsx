@@ -14,9 +14,9 @@ function StoryRow({ story, onOpen }: Readonly<{ story: NewsStoryView; onOpen: ()
     <li>
       <button type="button" onClick={onOpen} className="group flex w-full items-start gap-4 py-4 text-left">
         <span className="min-w-0 flex-1 space-y-1">
-          <span className="block font-medium text-balance text-zinc-100 group-hover:underline">{story.title}</span>
-          <span className="line-clamp-2 text-sm text-zinc-400">{story.summary}</span>
-          <span className="block text-xs text-zinc-500">
+          <span className="block font-medium text-balance text-ink group-hover:underline">{story.title}</span>
+          <span className="line-clamp-2 text-sm text-sub">{story.summary}</span>
+          <span className="block text-xs text-mute">
             {[TOPIC_LABELS[story.topic], toldBy(story), formatAgo(story.lastPostedAt)].join(' · ')}
           </span>
         </span>
@@ -39,8 +39,8 @@ export function StoryList({
     <div className="space-y-6">
       {byDay(all ? stories : stories.slice(0, FIRST_STORIES), now).map(({ day, stories: told }) => (
         <section key={day}>
-          <h2 className="border-b border-zinc-800 pb-2 text-base font-semibold text-zinc-100">{day}</h2>
-          <ul className="divide-y divide-zinc-800">
+          <h2 className="border-b border-line pb-2 text-base font-semibold text-ink">{day}</h2>
+          <ul className="divide-y divide-line">
             {told.map((story) => (
               <StoryRow
                 key={story.id}

@@ -38,12 +38,12 @@ function UpdateRow({ group }: Readonly<{ group: AirdropProposalGroupSummary }>):
       <Link href={reviewHref(group.id)} className="flex items-start justify-between gap-3 py-3">
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-medium text-zinc-100">{group.projectName ?? group.name}</span>
-            {group.status ? <span className="text-xs text-zinc-400">{STATUS_LABELS[group.status]}</span> : null}
+            <span className="truncate font-medium text-ink">{group.projectName ?? group.name}</span>
+            {group.status ? <span className="text-xs text-sub">{STATUS_LABELS[group.status]}</span> : null}
           </span>
-          {group.summary ? <span className="mt-1 block text-xs text-zinc-400">{group.summary}</span> : null}
+          {group.summary ? <span className="mt-1 block text-xs text-sub">{group.summary}</span> : null}
         </span>
-        <span className="shrink-0 text-right text-xs text-zinc-500">
+        <span className="shrink-0 text-right text-xs text-mute">
           <span className="block">{spanOf(group)}</span>
           <span className="block">
             {postsOf(group)}
@@ -62,7 +62,7 @@ function Backlog({ data }: Readonly<{ data: AirdropProposalsResponse }>): JSX.El
     data.failedPosts > 0 ? `${String(data.failedPosts)} the model could not read` : '',
   ].filter((part) => part !== '');
   if (parts.length === 0) return null;
-  return <p className="text-sm text-zinc-400">{parts.join(' · ')}.</p>;
+  return <p className="text-sm text-sub">{parts.join(' · ')}.</p>;
 }
 
 interface ListProps {
@@ -81,9 +81,9 @@ function CandidateList({ title, description, candidates, now, showState, onChang
   return (
     <Card title={`${title} (${String(candidates.length)})`} description={description}>
       {candidates.length === 0 ? (
-        <p className="text-sm text-zinc-500">{empty}</p>
+        <p className="text-sm text-mute">{empty}</p>
       ) : (
-        <ul className="divide-y divide-zinc-800 text-sm">
+        <ul className="divide-y divide-line text-sm">
           {candidates.map((candidate) => (
             <CandidateRow
               key={candidate.id}
@@ -133,7 +133,7 @@ function Radar(): JSX.Element {
   const [now] = useState(() => new Date());
   const error = updates.error ?? radar.error;
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!updates.data || !radar.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!updates.data || !radar.data) return <p className="text-sm text-mute">Loading…</p>;
   const sections = radarSections(radar.data.candidates, now);
   const reload = async (): Promise<void> => {
     await Promise.all([updates.reload(), radar.reload()]);
@@ -143,7 +143,7 @@ function Radar(): JSX.Element {
       title="Radar"
       description="Projects the channel names as opportunities, without a card yet. Mark the ones worth a card to analyze: we research them and write the card together."
       actions={
-        <Link href={AIRDROPS_HREF} className="text-sm text-zinc-400 hover:text-zinc-200">
+        <Link href={AIRDROPS_HREF} className="text-sm text-sub hover:text-ink">
           Back to airdrops
         </Link>
       }
@@ -151,7 +151,7 @@ function Radar(): JSX.Element {
       <Backlog data={updates.data} />
       {updates.data.groups.length > 0 ? (
         <Card title="News for the cards" description="Posts about cards we already have: review them and add them.">
-          <ul className="divide-y divide-zinc-800 text-sm">
+          <ul className="divide-y divide-line text-sm">
             {updates.data.groups.map((group) => (
               <UpdateRow key={group.id} group={group} />
             ))}

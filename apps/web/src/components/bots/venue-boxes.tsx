@@ -18,7 +18,7 @@ export function VenueBoxes({
 }>): JSX.Element {
   return (
     <fieldset className="space-y-1.5 text-sm">
-      <legend className="font-medium text-zinc-200">{legend}</legend>
+      <legend className="font-medium text-ink">{legend}</legend>
       <div className="grid grid-cols-2 gap-2">
         {venues.map(({ id, about }) => {
           const checked = chosen.includes(id);
@@ -26,27 +26,27 @@ export function VenueBoxes({
             <label
               key={id}
               className={cn(
-                'flex cursor-pointer items-center gap-2.5 rounded-xl border bg-zinc-900/60 p-3',
-                checked ? 'border-emerald-400' : 'border-zinc-700',
+                'flex cursor-pointer items-center gap-2.5 rounded-xl border bg-panel p-3',
+                checked ? 'border-accent' : 'border-edge',
               )}
             >
               <input
                 type="checkbox"
                 checked={checked}
-                className="size-4 shrink-0 accent-emerald-500"
+                className="size-4 shrink-0 accent-accent"
                 onChange={() => {
                   onChange(checked ? chosen.filter((v) => v !== id) : [...chosen, id]);
                 }}
               />
               <span className="min-w-0">
-                <span className="block font-medium text-zinc-100">{venueName(id)}</span>
-                <span className="block text-xs text-zinc-500">{about}</span>
+                <span className="block font-medium text-ink">{venueName(id)}</span>
+                <span className="block text-xs text-mute">{about}</span>
               </span>
             </label>
           );
         })}
       </div>
-      <p className="text-xs text-zinc-500">{note}</p>
+      <p className="text-xs text-mute">{note}</p>
     </fieldset>
   );
 }

@@ -11,13 +11,13 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-const LOADING = <p className="text-sm text-zinc-500">Loading…</p>;
+const LOADING = <p className="text-sm text-mute">Loading…</p>;
 
 function Missing({ text }: Readonly<{ text: string }>): JSX.Element {
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <Alert tone="info">{text}</Alert>
-      <Link href="/agents?tab=wallets" className="text-sm text-emerald-400 hover:underline">
+      <Link href="/agents?tab=wallets" className="text-sm text-accent hover:underline">
         ← Back to Agents
       </Link>
     </div>

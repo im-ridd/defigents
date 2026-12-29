@@ -34,7 +34,7 @@ function WalletChips({
   chosen,
   onToggle,
 }: Readonly<{ wallets: readonly WalletSummary[]; chosen: ReadonlySet<string>; onToggle: (id: string) => void }>) {
-  if (wallets.length === 0) return <p className="text-xs text-zinc-500">No wallets in this workspace.</p>;
+  if (wallets.length === 0) return <p className="text-xs text-mute">No wallets in this workspace.</p>;
   return (
     <div className="flex flex-wrap gap-1.5">
       {wallets.map((w) => (
@@ -47,9 +47,7 @@ function WalletChips({
           }}
           className={cn(
             'rounded-full px-2.5 py-1 text-xs font-medium ring-1',
-            chosen.has(w.id)
-              ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/40'
-              : 'text-zinc-400 ring-zinc-700 hover:text-zinc-100',
+            chosen.has(w.id) ? 'bg-accent/15 text-accent ring-accent/40' : 'text-sub ring-edge hover:text-ink',
           )}
         >
           {w.label}
@@ -80,8 +78,8 @@ function AccountsEditor({
   };
   return (
     <div className="text-sm">
-      <p className="font-medium text-zinc-200">Accounts on the project</p>
-      <p className="mt-0.5 mb-2 text-xs text-zinc-500">
+      <p className="font-medium text-ink">Accounts on the project</p>
+      <p className="mt-0.5 mb-2 text-xs text-mute">
         A wallet the project made for you, a deposit address or a user id: public addresses only, never a key or a seed.
         On a supported chain, add it as a watch-only wallet too and the app reads its activity.
       </p>
@@ -96,7 +94,7 @@ function AccountsEditor({
               onChange={(event) => {
                 update(account.key, { label: event.target.value });
               }}
-              className="w-32 shrink-0 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+              className="w-32 shrink-0 rounded-lg border border-edge bg-page px-2.5 py-1.5 text-ink placeholder:text-mute focus:border-accent focus:outline-none"
             />
             <input
               aria-label="Account address or id"
@@ -106,7 +104,7 @@ function AccountsEditor({
               onChange={(event) => {
                 update(account.key, { address: event.target.value });
               }}
-              className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-edge bg-page px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-mute focus:border-accent focus:outline-none"
             />
             <button
               type="button"
@@ -114,7 +112,7 @@ function AccountsEditor({
               onClick={() => {
                 onChange(accounts.filter((a) => a.key !== account.key));
               }}
-              className="shrink-0 px-1.5 text-zinc-500 hover:text-zinc-100"
+              className="shrink-0 px-1.5 text-mute hover:text-ink"
             >
               ×
             </button>
@@ -127,7 +125,7 @@ function AccountsEditor({
           onClick={() => {
             onChange([...accounts, rowOf({ label: '', address: '' })]);
           }}
-          className="mt-2 text-sm text-emerald-300 hover:underline"
+          className="mt-2 text-sm text-accent hover:underline"
         >
           Add an account
         </button>
@@ -148,29 +146,29 @@ function ReadOnly({
   wallets,
 }: Readonly<{ card: AirdropCardResponse; wallets: readonly WalletSummary[] }>): JSX.Element {
   const { mine } = card;
-  if (!mine) return <p className="text-sm text-zinc-500">This workspace does not track it.</p>;
+  if (!mine) return <p className="text-sm text-mute">This workspace does not track it.</p>;
   const used = wallets.filter((w) => mine.walletIds.includes(w.id)).map((w) => w.label);
   return (
     <dl className="space-y-2 text-sm">
       <div className="flex justify-between gap-3">
-        <dt className="text-zinc-400">State</dt>
-        <dd className="text-zinc-100">{TRACKING_LABELS[mine.state]}</dd>
+        <dt className="text-sub">State</dt>
+        <dd className="text-ink">{TRACKING_LABELS[mine.state]}</dd>
       </div>
       <div className="flex justify-between gap-3">
-        <dt className="text-zinc-400">Wallets</dt>
-        <dd className="text-right text-zinc-100">{used.length > 0 ? used.join(', ') : '—'}</dd>
+        <dt className="text-sub">Wallets</dt>
+        <dd className="text-right text-ink">{used.length > 0 ? used.join(', ') : '—'}</dd>
       </div>
       <div className="flex justify-between gap-3">
-        <dt className="text-zinc-400">Spent</dt>
-        <dd className="text-zinc-100">{formatUsd(mine.spentUsd)}</dd>
+        <dt className="text-sub">Spent</dt>
+        <dd className="text-ink">{formatUsd(mine.spentUsd)}</dd>
       </div>
       {mine.accounts.map((account) => (
         <div key={`${account.label}-${account.address}`} className="flex justify-between gap-3">
-          <dt className="text-zinc-400">{account.label}</dt>
-          <dd className="min-w-0 font-mono text-xs break-all text-zinc-100">{account.address}</dd>
+          <dt className="text-sub">{account.label}</dt>
+          <dd className="min-w-0 font-mono text-xs break-all text-ink">{account.address}</dd>
         </div>
       ))}
-      {mine.notes ? <p className="whitespace-pre-wrap text-zinc-300">{mine.notes}</p> : null}
+      {mine.notes ? <p className="whitespace-pre-wrap text-sub">{mine.notes}</p> : null}
     </dl>
   );
 }
@@ -229,13 +227,13 @@ function TrackingForm({
       }}
     >
       <label className="block text-sm">
-        <span className="font-medium text-zinc-200">State</span>
+        <span className="font-medium text-ink">State</span>
         <select
           value={state}
           onChange={(event) => {
             setState(event.target.value as TrackingState);
           }}
-          className="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100"
+          className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink"
         >
           {STATES.map((s) => (
             <option key={s} value={s}>
@@ -245,7 +243,7 @@ function TrackingForm({
         </select>
       </label>
       <div className="text-sm">
-        <p className="mb-1.5 font-medium text-zinc-200">Wallets used</p>
+        <p className="mb-1.5 font-medium text-ink">Wallets used</p>
         <WalletChips wallets={wallets} chosen={chosen} onToggle={toggle} />
       </div>
       <AccountsEditor accounts={accounts} onChange={setAccounts} />
@@ -260,7 +258,7 @@ function TrackingForm({
         }}
       />
       <label className="block text-sm">
-        <span className="font-medium text-zinc-200">Notes</span>
+        <span className="font-medium text-ink">Notes</span>
         <textarea
           rows={3}
           maxLength={2000}
@@ -268,7 +266,7 @@ function TrackingForm({
           onChange={(event) => {
             setNotes(event.target.value);
           }}
-          className="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-emerald-400 focus:outline-none"
+          className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink focus:border-accent focus:outline-none"
         />
       </label>
       {error ? <Alert tone="error">{error}</Alert> : null}
@@ -290,7 +288,7 @@ function TrackingForm({
           </Button>
         ) : null}
       </div>
-      {card.mine ? <p className="text-xs text-zinc-500">Saved {formatDateTime(card.mine.updatedAt)}</p> : null}
+      {card.mine ? <p className="text-xs text-mute">Saved {formatDateTime(card.mine.updatedAt)}</p> : null}
     </form>
   );
 }

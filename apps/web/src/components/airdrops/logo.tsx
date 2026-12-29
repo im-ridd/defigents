@@ -29,7 +29,7 @@ export function ProjectLogo({
   const box = `${SIZES[size]} shrink-0 rounded-xl`;
   if (version === null || failed) {
     return (
-      <span aria-hidden className={`${box} flex items-center justify-center bg-zinc-800 font-semibold text-zinc-400`}>
+      <span aria-hidden className={`${box} flex items-center justify-center bg-strong font-semibold text-sub`}>
         {initials(name)}
       </span>
     );
@@ -43,7 +43,7 @@ export function ProjectLogo({
       onError={() => {
         setFailed(true);
       }}
-      className={`${box} bg-zinc-800 object-cover`}
+      className={`${box} bg-strong object-cover`}
     />
   );
 }
@@ -95,7 +95,7 @@ export function LogoEditor({
     <Card title="Logo">
       <div className="flex flex-wrap items-center gap-4">
         <ProjectLogo projectId={card.id} name={card.name} version={card.logoVersion} size="large" />
-        <label className="cursor-pointer rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700">
+        <label className="cursor-pointer rounded-lg bg-strong px-4 py-2 text-sm font-medium text-ink hover:bg-edge">
           {card.logoVersion === null ? 'Upload logo' : 'Replace logo'}
           <input
             type="file"

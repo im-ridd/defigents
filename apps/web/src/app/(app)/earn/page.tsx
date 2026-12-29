@@ -71,7 +71,7 @@ function ByMechanism({
         {MECHANISM_TABS.map((t) => {
           const value = earn.data?.byMechanism.find((m) => m.mechanism === t.mechanism)?.valueUsd;
           return (
-            <li key={t.mechanism} className="border-t border-zinc-800 first:border-t-0">
+            <li key={t.mechanism} className="border-t border-line first:border-t-0">
               <button
                 type="button"
                 onClick={() => {
@@ -82,17 +82,17 @@ function ByMechanism({
                 <span className="flex items-center gap-3">
                   <span aria-hidden className={`size-2.5 rounded-full ${t.accent}`} />
                   <span>
-                    <span className="block font-medium text-zinc-200 group-hover:text-zinc-50">{t.label}</span>
-                    <span className="block text-xs text-zinc-500">
+                    <span className="block font-medium text-ink">{t.label}</span>
+                    <span className="block text-xs text-mute">
                       {positions.data === undefined
                         ? noFigure(positions)
                         : plural(workingCount(t.mechanism, positions.data.positions), 'position')}
                     </span>
                   </span>
                 </span>
-                <span className="tabular-nums text-zinc-100">
+                <span className="tabular-nums text-ink">
                   {value === undefined ? noFigure(earn) : money.format(value)}
-                  <span aria-hidden className="ml-2 text-zinc-600 group-hover:text-zinc-300">
+                  <span aria-hidden className="ml-2 text-mute group-hover:text-sub">
                     ›
                   </span>
                 </span>
@@ -183,7 +183,7 @@ function Overview({
         <Stat
           label="In Earn now"
           value={summary ? money.format(summary.valueUsd) : noFigure(positions)}
-          hint={<span className="text-emerald-300">{averageLine(summary, money)}</span>}
+          hint={<span className="text-gain">{averageLine(summary, money)}</span>}
         />
         <Stat
           label="Earned"
@@ -206,7 +206,7 @@ function Overview({
 /** The bars' place while they load, or when they could not (the line at the top says why). */
 function NoBars({ earn }: Readonly<{ earn: Request<EarnResponse> }>): JSX.Element {
   if (earn.error === undefined) return <ChartSkeleton short />;
-  return <p className="py-12 text-center text-sm text-zinc-500">—</p>;
+  return <p className="py-12 text-center text-sm text-mute">—</p>;
 }
 
 type Tenant = NonNullable<ReturnType<typeof useSession>['tenant']>;
@@ -362,7 +362,7 @@ function Earn(): JSX.Element {
 /** Income of all wallets, or of the one picked in the header switcher (`?wallet=<id>`). */
 export default function EarnPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <Earn />
     </Suspense>
   );

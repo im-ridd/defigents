@@ -16,7 +16,7 @@ function LinkedTrial(): JSX.Element {
 export default function IchimokuRoute(): JSX.Element {
   return (
     <OperatorOnly>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
         <LinkedTrial />
       </Suspense>
     </OperatorOnly>

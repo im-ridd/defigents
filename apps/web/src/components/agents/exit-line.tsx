@@ -28,8 +28,8 @@ function notesOf(exit: LinkedExit): string {
 export function ExitLine({ exit }: Readonly<{ exit: LinkedExit }>): JSX.Element {
   return (
     <p className="flex items-baseline justify-between gap-3">
-      <span className="text-zinc-400">
-        {EXIT_LABEL[exit.kind]} <span className="text-zinc-200 tabular-nums">{whereText(exit)}</span>
+      <span className="text-sub">
+        {EXIT_LABEL[exit.kind]} <span className="text-ink tabular-nums">{whereText(exit)}</span>
         <span className="tabular-nums">{notesOf(exit)}</span>
       </span>
       <span className={`tabular-nums ${pnlTone(exit.pnl)}`}>{exit.pnl === null ? '' : signedUsd(exit.pnl)}</span>

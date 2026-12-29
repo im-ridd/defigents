@@ -37,7 +37,7 @@ function Record({ record }: Readonly<{ record: TradeIdeasResponse['record'] }>):
         <Group label="Not answered" group={record.unanswered} />
         <Group label="All" group={record.all} />
       </div>
-      <p className="mt-3 text-sm text-zinc-400">{verdictText(record)}</p>
+      <p className="mt-3 text-sm text-sub">{verdictText(record)}</p>
     </Card>
   );
 }
@@ -45,26 +45,26 @@ function Record({ record }: Readonly<{ record: TradeIdeasResponse['record'] }>):
 function Signals({ signals }: Readonly<{ signals: TradeIdeasResponse['signals'] }>): JSX.Element {
   return (
     <Fold title="Where they come from" hint="Three signals with fixed rules, and what each one made so far.">
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {signals.map((s) => (
           <li key={s.name} className="flex items-start justify-between gap-3 py-3 text-sm">
             <span className="min-w-0">
-              <span className="flex flex-wrap items-center gap-2 font-medium text-zinc-100">
+              <span className="flex flex-wrap items-center gap-2 font-medium text-ink">
                 {s.name}
                 {s.toDrop ? <Badge tone="bad">To drop</Badge> : null}
               </span>
-              <span className="mt-0.5 block text-xs text-zinc-500">
+              <span className="mt-0.5 block text-xs text-mute">
                 {s.timeframe} candles, {s.coins} coins. In the past: {s.past}.
               </span>
             </span>
             <span className="shrink-0 text-right">
-              {s.average === null ? <span className="text-zinc-500">—</span> : <Made result={s.average} />}
-              <span className="block text-xs text-zinc-500 tabular-nums">{s.count} ended</span>
+              {s.average === null ? <span className="text-mute">—</span> : <Made result={s.average} />}
+              <span className="block text-xs text-mute tabular-nums">{s.count} ended</span>
             </span>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         The last two only come while Bitcoin is calm. A signal at a loss after 100 ideas is dropped.
       </p>
     </Fold>
@@ -77,7 +77,7 @@ function Ideas({ data }: Readonly<{ data: TradeIdeasResponse }>): JSX.Element {
     <>
       <Card title="Your call" description="Choose before the time is up: later the price has moved on.">
         {waiting.length === 0 ? (
-          <p className="text-sm text-zinc-500">Nothing now. A message on Telegram tells you when there is.</p>
+          <p className="text-sm text-mute">Nothing now. A message on Telegram tells you when there is.</p>
         ) : (
           <IdeaList ideas={waiting} />
         )}
@@ -107,13 +107,13 @@ export function TradeIdeas(): JSX.Element {
       title="Trade ideas"
       description="Trades worth a look, by fixed rules. You see the chart and decide by hand: nothing is ordered without your passkey. Each idea is followed to its end the same way, taken or not."
       actions={
-        <Link href={LAB_HREF} className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href={LAB_HREF} className="text-sm text-sub hover:text-ink">
           ← Lab
         </Link>
       }
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {data === undefined && error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
       {data === undefined ? null : <Ideas data={data} />}
     </Page>
   );

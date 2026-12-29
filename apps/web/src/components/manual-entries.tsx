@@ -46,13 +46,13 @@ export function AddEntry({
       }}
     >
       <label className="block text-sm">
-        <span className="font-medium text-zinc-200">Coin</span>
+        <span className="font-medium text-ink">Coin</span>
         <select
           value={assetId}
           onChange={(event) => {
             setAssetId(event.target.value);
           }}
-          className="mt-1.5 block rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100"
+          className="mt-1.5 block rounded-lg border border-edge bg-page px-3 py-2 text-ink"
         >
           {coins.map((c) => (
             <option key={c.assetId} value={c.assetId}>
@@ -122,21 +122,21 @@ export function ManualEntriesList({
   return (
     <>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <ul className="divide-y divide-zinc-800 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {data.entries.map((e) => (
           <li key={e.id} className="flex items-center justify-between gap-3 py-2.5">
             <span className="min-w-0">
-              <span className="font-medium text-zinc-100">
+              <span className="font-medium text-ink">
                 {formatAmount(e.amount)} {e.symbol}
               </span>
-              <span className="block text-xs text-zinc-500">Acquired on {formatDate(e.acquiredAt)}</span>
+              <span className="block text-xs text-mute">Acquired on {formatDate(e.acquiredAt)}</span>
             </span>
             <span className="flex items-center gap-3">
-              <span className="tabular-nums text-zinc-300">{money.format(e.valueUsd)}</span>
+              <span className="tabular-nums text-sub">{money.format(e.valueUsd)}</span>
               {canEdit ? (
                 <button
                   type="button"
-                  className="text-xs text-zinc-500 hover:text-red-300"
+                  className="text-xs text-mute hover:text-loss"
                   onClick={() => {
                     remove(e.id);
                   }}

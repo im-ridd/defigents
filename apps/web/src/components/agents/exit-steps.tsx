@@ -60,7 +60,7 @@ function Cell({
       onChange={(event) => {
         onType(event.target.value);
       }}
-      className="block w-full min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-sm text-zinc-100 tabular-nums placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+      className="block w-full min-w-0 rounded-lg border border-edge bg-page px-2.5 py-2 text-sm text-ink tabular-nums placeholder:text-mute focus:border-accent focus:outline-none"
     />
   );
 }
@@ -76,7 +76,7 @@ function RowOutcome({
   const { coins, pnl } = outcome ?? { coins: null, pnl: null };
   if (coins === null || pnl === null) return null;
   return (
-    <p className="flex justify-between gap-3 text-xs text-zinc-500 tabular-nums">
+    <p className="flex justify-between gap-3 text-xs text-mute tabular-nums">
       <span>
         Closes {formatAmount(String(coins))} {coin}
       </span>
@@ -113,13 +113,13 @@ export function ExitSteps({
     <fieldset className="space-y-2">
       <legend className="sr-only">{title}</legend>
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-zinc-200" aria-hidden>
+        <span className="text-sm font-medium text-ink" aria-hidden>
           {title}
         </span>
         {steps.length < MAX_STEPS ? (
           <button
             type="button"
-            className="text-xs text-emerald-300 hover:underline"
+            className="text-xs text-accent hover:underline"
             onClick={() => {
               onChange(addStep(steps, newStepId()));
             }}
@@ -128,7 +128,7 @@ export function ExitSteps({
           </button>
         ) : null}
       </div>
-      <div className={cn(COLUMNS, 'text-xs text-zinc-500')} aria-hidden>
+      <div className={cn(COLUMNS, 'text-xs text-mute')} aria-hidden>
         <span>Price (USD)</span>
         <span>{move}</span>
         <span>Closes %</span>
@@ -165,7 +165,7 @@ export function ExitSteps({
                 <button
                   type="button"
                   aria-label={`Remove ${name.toLowerCase()}`}
-                  className="h-9 text-zinc-500 hover:text-zinc-100"
+                  className="h-9 text-mute hover:text-ink"
                   onClick={() => {
                     onChange(removeStep(steps, step.id));
                   }}
@@ -179,7 +179,7 @@ export function ExitSteps({
         );
       })}
       {kind === 'stop' && typed > 0 && uncovered > 0 ? (
-        <p className="text-xs text-amber-300">The other {uncovered}% has no stop.</p>
+        <p className="text-xs text-warn">The other {uncovered}% has no stop.</p>
       ) : null}
     </fieldset>
   );

@@ -45,9 +45,9 @@ export function StartHeld({
           setCapital(event.target.value);
         }}
       />
-      <p className="rounded-xl bg-zinc-900/60 p-3 text-xs text-zinc-400">
-        <span className="font-medium text-zinc-200">{first}</span> {rules} The rules are the ones of the simulation, so
-        there is nothing else to choose.
+      <p className="rounded-xl bg-panel p-3 text-xs text-sub">
+        <span className="font-medium text-ink">{first}</span> {rules} The rules are the ones of the simulation, so there
+        is nothing else to choose.
       </p>
       {available ? null : <Alert tone="warning">The worker is not reachable: trials cannot run here.</Alert>}
       {failure === null ? null : <Alert tone="error">{failure}</Alert>}

@@ -52,7 +52,7 @@ function AddAddress({
         }}
       >
         <label className="block text-sm">
-          <span className="font-medium text-zinc-200">Network</span>
+          <span className="font-medium text-ink">Network</span>
           <select
             value={family}
             onChange={(event) => {
@@ -108,7 +108,7 @@ function AddressRow({
   return (
     <li className="space-y-1 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-zinc-100">{entry.label}</span>
+        <span className="font-medium text-ink">{entry.label}</span>
         {entry.walletId ? <Badge>Followed wallet</Badge> : null}
         {entry.active ? (
           <Badge tone="good">Ready</Badge>
@@ -121,7 +121,7 @@ function AddressRow({
         {canManage ? (
           <button
             type="button"
-            className="text-xs text-zinc-500 hover:text-red-300"
+            className="text-xs text-mute hover:text-loss"
             onClick={() => {
               onRemove(entry);
             }}
@@ -166,14 +166,14 @@ export function WithdrawalAddresses({
         count={data?.addresses.length}
         hint="Managed wallets send funds only to these addresses and to each other."
       >
-        {data === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
+        {data === undefined ? <p className="py-6 text-center text-sm text-mute">Loading…</p> : null}
         {data?.addresses.length === 0 ? (
-          <p className="py-6 text-center text-sm text-zinc-500">
+          <p className="py-6 text-center text-sm text-mute">
             No address yet. Your followed EVM and Solana wallets appear here on their own.
           </p>
         ) : null}
         {data && data.addresses.length > 0 ? (
-          <ul className="divide-y divide-zinc-800">
+          <ul className="divide-y divide-line">
             {data.addresses.map((entry) => (
               <AddressRow key={entry.id} entry={entry} canManage={status.canManage} onRemove={remove} />
             ))}

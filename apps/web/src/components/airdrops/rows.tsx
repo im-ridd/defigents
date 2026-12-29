@@ -5,8 +5,8 @@ import { daysSince } from '@/lib/airdrops.ts';
 export function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
     <div className="flex justify-between gap-3 py-2">
-      <dt className="shrink-0 text-zinc-400">{label}</dt>
-      <dd className="min-w-0 text-right text-zinc-100">{children}</dd>
+      <dt className="shrink-0 text-sub">{label}</dt>
+      <dd className="min-w-0 text-right text-ink">{children}</dd>
     </div>
   );
 }

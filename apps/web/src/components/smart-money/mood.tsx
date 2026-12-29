@@ -54,15 +54,13 @@ function Tile({
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-w-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-2.5 text-left transition hover:border-zinc-700 sm:flex-1 sm:p-3"
+      className="flex min-w-0 flex-col rounded-xl border border-line bg-panel p-2.5 text-left transition hover:border-edge sm:flex-1 sm:p-3"
     >
-      <span className="truncate text-[0.65rem] font-medium tracking-wide text-zinc-400 uppercase sm:text-[0.7rem]">
-        {label}
-      </span>
-      <span className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-[0.95rem] font-semibold text-zinc-50 tabular-nums sm:text-base">
+      <span className="truncate text-tiny font-medium tracking-wide text-sub uppercase">{label}</span>
+      <span className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-base font-semibold text-ink tabular-nums">
         {value}
       </span>
-      <span className="mt-0.5 truncate text-[0.7rem] text-zinc-400 tabular-nums sm:text-xs">{hint}</span>
+      <span className="mt-0.5 truncate text-tiny text-sub tabular-nums sm:text-xs">{hint}</span>
     </button>
   );
 }
@@ -73,7 +71,7 @@ function Gauge({ value }: Readonly<{ value: string }>): JSX.Element {
   const filled = Math.min(100, Math.max(0, Number(value)));
   return (
     <svg viewBox="0 0 60 34" className="h-5 w-9 shrink-0" aria-hidden="true">
-      <path d={arc} pathLength={100} fill="none" stroke="currentColor" strokeWidth="7" className="text-zinc-800" />
+      <path d={arc} pathLength={100} fill="none" stroke="currentColor" strokeWidth="7" className="text-strong" />
       <path
         d={arc}
         pathLength={100}
@@ -95,11 +93,11 @@ function FearHistory({ history }: Readonly<{ history: FearGreedView['history'] }
     .join(' ');
   return (
     <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-14 w-full" role="img" aria-label="Last month">
-      <line x1="0" x2="100" y1="20" y2="20" className="stroke-zinc-800" strokeWidth="0.5" />
+      <line x1="0" x2="100" y1="20" y2="20" className="stroke-line" strokeWidth="0.5" />
       <polyline
         points={points}
         fill="none"
-        className="stroke-sky-400"
+        className="stroke-accent"
         strokeWidth="1.5"
         vectorEffect="non-scaling-stroke"
       />
@@ -108,7 +106,7 @@ function FearHistory({ history }: Readonly<{ history: FearGreedView['history'] }
 }
 
 function Explain({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
-  return <p className="text-sm text-zinc-400">{children}</p>;
+  return <p className="text-sm text-sub">{children}</p>;
 }
 
 function TrendDetail({ regime }: Readonly<{ regime: RegimeView }>): JSX.Element {
@@ -118,7 +116,7 @@ function TrendDetail({ regime }: Readonly<{ regime: RegimeView }>): JSX.Element 
       <p className="text-2xl font-semibold">
         <span className={words.tone}>{words.label}</span>
       </p>
-      <p className="text-sm text-zinc-200">
+      <p className="text-sm text-ink">
         <Change value={regime.return30d} /> in 30 days · {averageText(regime.sma200Distance)}
       </p>
       <Explain>
@@ -141,7 +139,7 @@ function FearDetail({ fear }: Readonly<{ fear: FearGreedView }>): JSX.Element {
           {fear.value} {fearGreedLabel(fear.value)}
         </span>
       </p>
-      {before.length > 0 ? <p className="text-sm text-zinc-300">{before.join(' · ')}</p> : null}
+      {before.length > 0 ? <p className="text-sm text-sub">{before.join(' · ')}</p> : null}
       <FearHistory history={fear.history} />
       <Explain>
         The mood of the crypto market from 0 (extreme fear) to 100 (extreme greed), by alternative.me. Extreme fear
@@ -165,7 +163,7 @@ function DominanceHistory({ history }: Readonly<{ history: DominanceView['histor
       <polyline
         points={points}
         fill="none"
-        className="stroke-amber-400"
+        className="stroke-accent"
         strokeWidth="1.5"
         vectorEffect="non-scaling-stroke"
       />
@@ -182,7 +180,7 @@ function DominanceDetail({ dominance }: Readonly<{ dominance: DominanceView }>):
   return (
     <>
       <p className="text-2xl font-semibold tabular-nums">{dominanceText(dominance.value)}</p>
-      {before.length > 0 ? <p className="text-sm text-zinc-300 tabular-nums">{before.join(' · ')}</p> : null}
+      {before.length > 0 ? <p className="text-sm text-sub tabular-nums">{before.join(' · ')}</p> : null}
       <DominanceHistory history={dominance.history} />
       <Explain>
         Bitcoin&apos;s share of the whole crypto market value, from CoinGecko (stablecoins count in the whole, so other
@@ -199,7 +197,7 @@ function StableDetail({ stable }: Readonly<{ stable: StablecoinsView }>): JSX.El
   return (
     <>
       <p className="text-2xl font-semibold tabular-nums">{money.format(stable.valueUsd, 'compact')}</p>
-      <p className="text-sm text-zinc-300">
+      <p className="text-sm text-sub">
         {stable.change7d === null ? null : (
           <>
             <Change value={stable.change7d} places={2} /> in 7 days
@@ -216,13 +214,13 @@ function StableDetail({ stable }: Readonly<{ stable: StablecoinsView }>): JSX.El
         <ul className="space-y-1.5">
           {stable.chains.map((c) => (
             <li key={c.chain} className="flex items-baseline justify-between gap-3 text-sm tabular-nums">
-              <span className="truncate text-zinc-300">{c.chain}</span>
+              <span className="truncate text-sub">{c.chain}</span>
               <span className="shrink-0">
                 {money.format(c.valueUsd, 'compact')}{' '}
                 <span className="text-xs">
                   {c.change7d === null ? null : (
                     <>
-                      <Change value={c.change7d} places={1} /> <span className="text-zinc-500">7d</span>
+                      <Change value={c.change7d} places={1} /> <span className="text-mute">7d</span>
                     </>
                   )}
                 </span>
@@ -245,10 +243,10 @@ function VolatilityDetail({ volatility }: Readonly<{ volatility: MarketResponse[
       <ul className="space-y-1.5">
         {volatility.map((v) => (
           <li key={v.coin} className="flex items-baseline justify-between text-sm tabular-nums">
-            <span className="text-zinc-300">{v.coin}</span>
+            <span className="text-sub">{v.coin}</span>
             <span>
               <span className="text-lg font-semibold">{whole.format(Number(v.value))}%</span>{' '}
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-mute">
                 {v.dayAgo === null ? '' : `${whole.format(Number(v.dayAgo))}% a day ago`}
               </span>
             </span>
@@ -273,12 +271,12 @@ function MajorRows({
     <ul className="space-y-1.5">
       {rows.map((r) => (
         <li key={r.coin} className="flex items-baseline justify-between gap-3 text-sm tabular-nums">
-          <span className="text-zinc-300">
+          <span className="text-sub">
             {r.coin} {r.word}
           </span>
           <span>
             <span className="text-lg font-semibold">{r.value}</span>{' '}
-            <span className="text-xs text-zinc-500">{r.before === null ? '' : `${r.before} a day ago`}</span>
+            <span className="text-xs text-mute">{r.before === null ? '' : `${r.before} a day ago`}</span>
           </span>
         </li>
       ))}
@@ -316,12 +314,12 @@ function OptionsDetail({ options }: Readonly<{ options: MarketResponse['options'
           return (
             <li key={o.coin} className="space-y-0.5 text-sm tabular-nums">
               <p className="flex items-baseline justify-between gap-3">
-                <span className="text-zinc-300">
+                <span className="text-sub">
                   {o.coin} {word ? <span className={`text-xs ${word.tone}`}>{word.label}</span> : null}
                 </span>
                 <span className="text-lg font-semibold">{o.skew25d === null ? '—' : skewText(o.skew25d)}</span>
               </p>
-              <p className="flex justify-between gap-3 text-xs text-zinc-500">
+              <p className="flex justify-between gap-3 text-xs text-mute">
                 <span>Put/call {o.putCallRatio === null ? '—' : ratio.format(Number(o.putCallRatio))}</span>
                 <span>{o.skew25dDayAgo === null ? '' : `${skewText(o.skew25dDayAgo)} a day ago`}</span>
               </p>
@@ -343,8 +341,8 @@ function LiquidationsDetail({ liquidations }: Readonly<{ liquidations: Liquidati
   const format = (usd: string): string => money.format(usd, 'compact');
   return (
     <>
-      <p className="text-xs text-zinc-500">
-        <span className="text-red-300">Longs</span> · <span className="text-emerald-300">shorts</span> liquidated
+      <p className="text-xs text-mute">
+        <span className="text-loss">Longs</span> · <span className="text-gain">shorts</span> liquidated
       </p>
       <ul className="space-y-2">
         <LiquidationSplit label="All" longUsd={liquidations.longUsd} shortUsd={liquidations.shortUsd} format={format} />
@@ -358,7 +356,7 @@ function LiquidationsDetail({ liquidations }: Readonly<{ liquidations: Liquidati
           />
         ))}
       </ul>
-      <p className="text-xs font-medium tracking-wide text-zinc-400 uppercase">Most liquidated</p>
+      <p className="text-xs font-medium tracking-wide text-sub uppercase">Most liquidated</p>
       <ul className="space-y-2">
         {liquidations.coins.map((c) => (
           <LiquidationSplit key={c.coin} label={c.coin} longUsd={c.longUsd} shortUsd={c.shortUsd} format={format} />
@@ -377,17 +375,17 @@ function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
   const shown = fed.outcomes.filter((o) => Number(o.probability) >= 0.01);
   return (
     <>
-      <p className="text-sm text-zinc-300">Decision on {meetingDay(fed)}</p>
+      <p className="text-sm text-sub">Decision on {meetingDay(fed)}</p>
       <ul className="space-y-2">
         {shown.map((o) => (
           <li key={o.outcome} className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-3 text-sm">
             <div className="min-w-0">
-              <p className="truncate text-zinc-100">{o.outcome}</p>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
-                <div className="h-1.5 bg-sky-400/70" style={{ width: `${String(sharePercent(o.probability))}%` }} />
+              <p className="truncate text-ink">{o.outcome}</p>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-strong" aria-hidden="true">
+                <div className="h-1.5 bg-accent/70" style={{ width: `${String(sharePercent(o.probability))}%` }} />
               </div>
             </div>
-            <span className="text-right text-zinc-300 tabular-nums">{plainPercent(o.probability)}</span>
+            <span className="text-right text-sub tabular-nums">{plainPercent(o.probability)}</span>
           </li>
         ))}
       </ul>
@@ -608,8 +606,8 @@ export function MoodStrip({ data }: Readonly<{ data: MarketResponse }>): JSX.Ele
   if (open) title = open.kind === 'trend' ? `${open.coin} trend` : TITLES[open.kind];
   return (
     <section className="space-y-2">
-      <p className="flex items-baseline justify-between gap-3 text-xs text-zinc-500">
-        <span className="font-medium tracking-wide text-zinc-400 uppercase">The market today</span>
+      <p className="flex items-baseline justify-between gap-3 text-xs text-mute">
+        <span className="font-medium tracking-wide text-sub uppercase">The market today</span>
         {data.updatedAt ? <span>Updated {formatAgo(data.updatedAt)}</span> : null}
       </p>
       {/* Phones: every tile at a glance in a 3-column grid; wider screens: one row. */}

@@ -33,7 +33,7 @@ function ExplorerLink({ chain, hash, label }: Readonly<{ chain: string; hash: st
   const link = hash === null ? undefined : explorerTxUrl(chain, hash, '');
   if (!link) return null;
   return (
-    <a href={link} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+    <a href={link} target="_blank" rel="noreferrer" className="text-accent hover:underline">
       {label}
     </a>
   );
@@ -61,19 +61,19 @@ function OrderNotes({
 }: Readonly<{ swap: SwapOrderView; terms: NonNullable<ReturnType<typeof orderTerms>> }>): JSX.Element {
   return (
     <>
-      <p className="text-sm text-zinc-400 tabular-nums">
+      <p className="text-sm text-sub tabular-nums">
         When {terms.condition} · worst {terms.worst}
       </p>
       {swap.status === 'armed' ? (
-        <p className="text-xs text-zinc-500">Waits until {formatDateTime(swap.expiresAt)}</p>
+        <p className="text-xs text-mute">Waits until {formatDateTime(swap.expiresAt)}</p>
       ) : null}
       {swap.triggeredAt !== null && terms.seen !== null ? (
-        <p className="text-xs text-zinc-400 tabular-nums">
+        <p className="text-xs text-sub tabular-nums">
           Reached at {terms.seen} on {formatDateTime(swap.triggeredAt)}
         </p>
       ) : null}
       {swap.status === 'armed' && swap.missedAt !== null ? (
-        <p className="text-xs text-amber-300">
+        <p className="text-xs text-warn">
           Reached on {formatDateTime(swap.missedAt)}, but no route gave the worst price: still waiting.
         </p>
       ) : null}
@@ -86,7 +86,7 @@ function CancelButton({
   onCancel,
 }: Readonly<{ swap: SwapOrderView; onCancel: (swap: SwapOrderView) => Promise<void> }>): JSX.Element | null {
   const [busy, setBusy] = useState(false);
-  if (swap.cancelRequested) return <span className="text-xs text-zinc-400">Cancelling…</span>;
+  if (swap.cancelRequested) return <span className="text-xs text-sub">Cancelling…</span>;
   if (!swap.cancellable) return null;
   return (
     <Button
@@ -129,18 +129,18 @@ function SwapRow({
   return (
     <li className="space-y-1 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium text-zinc-100 tabular-nums">
+        <span className="font-medium text-ink tabular-nums">
           {terms === null ? '' : `${orderLabel(swap.kind)} · `}
           {amountText(swap.amount, sold, swap.sell)} → {bought?.symbol ?? 'token'}
         </span>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
       {terms === null ? null : <OrderNotes swap={swap} terms={terms} />}
-      <p className="text-sm text-zinc-400 tabular-nums">
+      <p className="text-sm text-sub tabular-nums">
         {terms === null ? 'Expected' : 'At its price'} {amountText(swap.quotedBuy, bought, swap.buy)} · at least{' '}
         {amountText(swap.minBuy, bought, swap.buy)}
       </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-mute">
         <span>{chainNames.get(swap.chain) ?? swap.chain}</span>
         <span>{formatDateTime(swap.createdAt)}</span>
         {swap.provider === null ? null : <span>{providerName(swap.provider)}</span>}
@@ -148,7 +148,7 @@ function SwapRow({
         <ExplorerLink chain={swap.chain} hash={swap.txHash} label="Explorer" />
         {canManage ? <CancelButton swap={swap} onCancel={onCancel} /> : null}
       </div>
-      {swap.reason ? <p className="text-xs text-red-300">{swap.reason}</p> : null}
+      {swap.reason ? <p className="text-xs text-loss">{swap.reason}</p> : null}
     </li>
   );
 }
@@ -218,10 +218,10 @@ export function SwapsList({
         hint="What this wallet swapped, and the orders waiting for their price."
       />
       {cancelError ? <Alert tone="error">{cancelError}</Alert> : null}
-      {swaps === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
-      {swaps?.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">No swaps yet.</p> : null}
+      {swaps === undefined ? <p className="py-6 text-center text-sm text-mute">Loading…</p> : null}
+      {swaps?.length === 0 ? <p className="py-6 text-center text-sm text-mute">No swaps yet.</p> : null}
       {swaps && swaps.length > 0 ? (
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {swaps.map((s) => (
             <SwapRow
               key={s.id}

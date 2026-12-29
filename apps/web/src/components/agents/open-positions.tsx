@@ -20,7 +20,7 @@ function Exits({ exits }: Readonly<{ exits: OpenRow['exits'] }>): JSX.Element | 
   const { stop, target } = exits;
   return (
     <>
-      {stop === 'none' ? <span className="text-amber-300">No stop loss</span> : exitText('SL', stop)}
+      {stop === 'none' ? <span className="text-warn">No stop loss</span> : exitText('SL', stop)}
       {target === 'none' ? null : ` · ${exitText('TP', target)}`}
     </>
   );
@@ -56,7 +56,7 @@ function PositionRow({ row, money }: Readonly<{ row: OpenRow; money: Money }>): 
       <span className="block">
         <Exits exits={exits} />
         {liquidation === null ? null : (
-          <span className={liquidation.near ? 'text-amber-300' : undefined}>
+          <span className={liquidation.near ? 'text-warn' : undefined}>
             {exits === undefined ? '' : ' · '}Liq. {liquidation.distance.toFixed(1)}% away
           </span>
         )}
@@ -78,8 +78,8 @@ function OrderRow({ row }: Readonly<{ row: WaitingRow }>): JSX.Element {
       }
       figure={
         <>
-          <span className="block font-medium text-zinc-100">{formatPrice(row.price)}</span>
-          <span className="block text-xs text-zinc-400">waiting</span>
+          <span className="block font-medium text-ink">{formatPrice(row.price)}</span>
+          <span className="block text-xs text-sub">waiting</span>
         </>
       }
     >
@@ -110,8 +110,8 @@ export function OpenPositions({
   const empty = rows.length + waiting.length === 0 ? emptyText(totals) : undefined;
   return (
     <Card title="Open positions">
-      {empty === undefined ? null : <p className="text-sm text-zinc-400">{empty}</p>}
-      <ul className="divide-y divide-zinc-800">
+      {empty === undefined ? null : <p className="text-sm text-sub">{empty}</p>}
+      <ul className="divide-y divide-line">
         {rows.map((row) => (
           <PositionRow key={row.key} row={row} money={money} />
         ))}
@@ -120,7 +120,7 @@ export function OpenPositions({
         ))}
       </ul>
       {totals.missing.length === 0 ? null : (
-        <p className="mt-2 text-xs text-amber-300">Cannot be read right now: {totals.missing.join(', ')}.</p>
+        <p className="mt-2 text-xs text-warn">Cannot be read right now: {totals.missing.join(', ')}.</p>
       )}
     </Card>
   );

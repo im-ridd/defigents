@@ -41,7 +41,7 @@ function CloseRow({ row, money }: Readonly<{ row: ClosedRow; money: Money }>): J
       <span className="block truncate">
         {formatPrice(position.entryPrice)} → {formatPrice(position.exitPrice)} · {row.wallet.name}
       </span>
-      <span className="block text-zinc-500">
+      <span className="block text-mute">
         {CAUSE_LABELS[position.cause]} · {formatDay(position.closedAt, true)}
       </span>
     </PerpRow>
@@ -68,9 +68,9 @@ export function RecentCloses({
   return (
     <div>
       {rows.length === 0 && (loading || missing.length === 0) ? (
-        <p className="py-6 text-center text-sm text-zinc-500">{empty}</p>
+        <p className="py-6 text-center text-sm text-mute">{empty}</p>
       ) : null}
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {shown.map((row) => (
           <CloseRow key={row.key} row={row} money={money} />
         ))}
@@ -83,7 +83,7 @@ export function RecentCloses({
         }}
       />
       {missing.length === 0 ? null : (
-        <p className="mt-2 text-xs text-amber-300">Cannot be read right now: {missing.join(', ')}.</p>
+        <p className="mt-2 text-xs text-warn">Cannot be read right now: {missing.join(', ')}.</p>
       )}
     </div>
   );

@@ -27,14 +27,14 @@ export function ScanNotice(): JSX.Element | null {
   const notice = scanNotice(useScanning());
   if (notice === undefined) return null;
   return (
-    <div role="status" className="border-t border-amber-500/20 bg-amber-500/5">
-      <p className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1.5 text-xs text-amber-200">
+    <div role="status" className="border-t border-warn/20 bg-warn/5">
+      <p className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1.5 text-xs text-warn">
         <span
           aria-hidden
           className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
         />
         <span className="min-w-0 truncate">{notice}</span>
-        <span className="hidden shrink-0 text-amber-200/60 sm:inline">Coins and activity fill in as they arrive.</span>
+        <span className="hidden shrink-0 text-warn/60 sm:inline">Coins and activity fill in as they arrive.</span>
       </p>
     </div>
   );

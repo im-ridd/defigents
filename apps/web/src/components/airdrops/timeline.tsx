@@ -31,14 +31,14 @@ function AddUpdate({ projectId, onSaved }: Readonly<{ projectId: string; onSaved
   };
   return (
     <form
-      className="mt-4 space-y-3 border-t border-zinc-800 pt-4"
+      className="mt-4 space-y-3 border-t border-line pt-4"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
       <label className="block text-sm">
-        <span className="font-medium text-zinc-200">New update</span>
+        <span className="font-medium text-ink">New update</span>
         <textarea
           rows={2}
           maxLength={4000}
@@ -46,7 +46,7 @@ function AddUpdate({ projectId, onSaved }: Readonly<{ projectId: string; onSaved
           onChange={(event) => {
             setText(event.target.value);
           }}
-          className="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-emerald-400 focus:outline-none"
+          className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink focus:border-accent focus:outline-none"
         />
       </label>
       <Field
@@ -91,16 +91,16 @@ export function Timeline({
   };
   return (
     <Card title="Timeline">
-      {updates.length === 0 ? <p className="text-sm text-zinc-500">No updates yet.</p> : null}
+      {updates.length === 0 ? <p className="text-sm text-mute">No updates yet.</p> : null}
       <ol className="space-y-3">
         {updates.map((u) => (
-          <li key={u.id} className="border-l-2 border-zinc-800 pl-3 text-sm">
-            <p className="text-xs text-zinc-500">
+          <li key={u.id} className="border-l-2 border-line pl-3 text-sm">
+            <p className="text-xs text-mute">
               {formatDate(u.postedAt)}
               {u.sourceUrl ? (
                 <>
                   {' · '}
-                  <a href={u.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300">
+                  <a href={u.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:text-sub">
                     source
                   </a>
                 </>
@@ -108,7 +108,7 @@ export function Timeline({
               {curator ? (
                 <button
                   type="button"
-                  className="ml-2 text-zinc-500 hover:text-red-300"
+                  className="ml-2 text-mute hover:text-loss"
                   onClick={() => {
                     remove(u.id);
                   }}
@@ -117,7 +117,7 @@ export function Timeline({
                 </button>
               ) : null}
             </p>
-            <p className="mt-0.5 whitespace-pre-wrap text-zinc-200">{u.text}</p>
+            <p className="mt-0.5 whitespace-pre-wrap text-ink">{u.text}</p>
           </li>
         ))}
       </ol>

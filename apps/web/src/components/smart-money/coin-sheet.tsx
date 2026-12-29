@@ -20,18 +20,18 @@ function MarketFacts({ coin }: Readonly<{ coin: MarketCoinView }>): JSX.Element 
     <div className="grid grid-cols-2 gap-3 text-sm">
       <div>
         <p className="text-2xl font-semibold tabular-nums">{money.format(coin.price, 'fine')}</p>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-sub">
           <Change value={coin.change24h} /> in 24h
         </p>
       </div>
-      <dl className="space-y-1 text-right text-xs text-zinc-400 tabular-nums">
+      <dl className="space-y-1 text-right text-xs text-sub tabular-nums">
         <div>
           <dt className="inline">Volume (HL) </dt>
-          <dd className="inline text-zinc-200">{money.format(coin.volume24hUsd, 'compact')}</dd>
+          <dd className="inline text-ink">{money.format(coin.volume24hUsd, 'compact')}</dd>
         </div>
         <div>
           <dt className="inline">Open interest (HL) </dt>
-          <dd className="inline text-zinc-200">{money.format(coin.openInterestUsd, 'compact')}</dd>{' '}
+          <dd className="inline text-ink">{money.format(coin.openInterestUsd, 'compact')}</dd>{' '}
           <Change value={coin.openInterestChange24h} />
         </div>
       </dl>
@@ -47,7 +47,7 @@ function Sides({ coin }: Readonly<{ coin: MarketCoinView }>): JSX.Element | null
   return (
     <SheetSection title="Who is long">
       {verdict ? (
-        <p className={cn('text-sm', verdict.tone === 'warn' ? 'text-amber-300' : 'text-zinc-300')}>{verdict.text}</p>
+        <p className={cn('text-sm', verdict.tone === 'warn' ? 'text-warn' : 'text-sub')}>{verdict.text}</p>
       ) : null}
       <ul className="space-y-2">
         <ShareBar
@@ -75,18 +75,18 @@ function Funding({ funding }: Readonly<{ funding: MarketCoinView['funding'] }>):
       <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
         {funding.map((f) => (
           <li key={f.venue} className="flex justify-between gap-2 tabular-nums">
-            <span className="text-zinc-400">{venueName(f.venue)}</span>
+            <span className="text-sub">{venueName(f.venue)}</span>
             <Change value={f.yearly} />
           </li>
         ))}
       </ul>
       {gap ? (
-        <p className="text-xs text-zinc-400">
-          Widest gap <span className="text-zinc-100 tabular-nums">{percentFormat(1).format(gap.yearly * 100)}%</span> a
-          year: short on {venueName(gap.high)}, long on {venueName(gap.low)}.
+        <p className="text-xs text-sub">
+          Widest gap <span className="text-ink tabular-nums">{percentFormat(1).format(gap.yearly * 100)}%</span> a year:
+          short on {venueName(gap.high)}, long on {venueName(gap.low)}.
         </p>
       ) : null}
-      <p className="text-xs text-zinc-500">Positive: longs pay shorts. Very high means a crowded long side.</p>
+      <p className="text-xs text-mute">Positive: longs pay shorts. Very high means a crowded long side.</p>
     </SheetSection>
   );
 }
@@ -98,7 +98,7 @@ function OpenInterest({ total }: Readonly<{ total: OpenInterestTotalView }>): JS
     <SheetSection title="Open interest">
       <p className="text-sm">
         <span className="font-medium tabular-nums">{money.format(total.usd, 'compact')}</span>{' '}
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-mute">
           on {total.venues.length} {total.venues.length === 1 ? 'venue' : 'venues'}
         </span>
       </p>
@@ -107,11 +107,11 @@ function OpenInterest({ total }: Readonly<{ total: OpenInterestTotalView }>): JS
           const part = openInterestPart(v.usd, total.usd);
           return (
             <li key={v.venue} className="grid grid-cols-[6rem_minmax(0,1fr)_4.5rem] items-center gap-2 text-xs">
-              <span className="truncate text-zinc-400">{venueName(v.venue)}</span>
-              <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
-                <div className="h-1.5 bg-sky-400/70" style={{ width: `${String(part)}%` }} />
+              <span className="truncate text-sub">{venueName(v.venue)}</span>
+              <div className="h-1.5 overflow-hidden rounded-full bg-strong" aria-hidden="true">
+                <div className="h-1.5 bg-accent/70" style={{ width: `${String(part)}%` }} />
               </div>
-              <span className="text-right text-zinc-300 tabular-nums">{money.format(v.usd, 'compact')}</span>
+              <span className="text-right text-sub tabular-nums">{money.format(v.usd, 'compact')}</span>
             </li>
           );
         })}
@@ -126,9 +126,8 @@ function Liquidations({ liquidations }: Readonly<{ liquidations: CoinLiquidation
   const format = (usd: string): string => money.format(usd, 'compact');
   return (
     <SheetSection title="Liquidated in 24h">
-      <p className="text-xs text-zinc-500">
-        <span className="text-red-300">Longs</span> · <span className="text-emerald-300">shorts</span>, on Binance,
-        Bybit and OKX
+      <p className="text-xs text-mute">
+        <span className="text-loss">Longs</span> · <span className="text-gain">shorts</span>, on Binance, Bybit and OKX
       </p>
       <ul className="space-y-2">
         <LiquidationSplit label="All" longUsd={liquidations.longUsd} shortUsd={liquidations.shortUsd} format={format} />
@@ -162,7 +161,7 @@ function Exposure({ item }: Readonly<{ item: CoinItem }>): JSX.Element | null {
     );
   };
   return (
-    <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400 tabular-nums">
+    <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-sub tabular-nums">
       {top ? (
         <>
           <span>Best traders: {sidesText(top)}</span>
@@ -214,7 +213,7 @@ export function CoinSheet({
           {item.market ? <MarketFacts coin={item.market} /> : null}
           {item.signals.length > 0 ? (
             <SheetSection title="Signals now">
-              <ul className="divide-y divide-zinc-800">
+              <ul className="divide-y divide-line">
                 {item.signals.map((signal) => (
                   <SignalLine key={signal.kind} signal={signal} />
                 ))}

@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { cn } from '@/components/ui.tsx';
+import { color } from '@/lib/theme.ts';
 
 /**
  * What a chart shows while its data loads: a line drawing itself over the chart's grid, at the
@@ -20,7 +21,7 @@ export function ChartSkeleton({ short = false }: Readonly<{ short?: boolean }>):
             x2={300}
             y1={y}
             y2={y}
-            stroke="#27272a"
+            stroke={color('line')}
             strokeDasharray="2 4"
             vectorEffect="non-scaling-stroke"
           />
@@ -29,7 +30,7 @@ export function ChartSkeleton({ short = false }: Readonly<{ short?: boolean }>):
           d="M0,72 C25,64 40,80 70,66 S115,42 145,52 S195,74 225,48 S270,28 300,36"
           pathLength={1}
           fill="none"
-          stroke="#10b981"
+          stroke={color('accent')}
           strokeOpacity={0.55}
           strokeWidth={2}
           strokeLinecap="round"

@@ -82,7 +82,7 @@ function LinkedChat({
 
   return (
     <div className="space-y-4">
-      <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-300">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-sub">
         <Badge tone="good">linked</Badge>
         {link.username === null ? 'A Telegram chat' : `@${link.username}`} · since {formatDateTime(link.linkedAt)}
       </p>
@@ -97,11 +97,11 @@ function LinkedChat({
                 onChange={(event) => {
                   toggle(c.value, event.target.checked);
                 }}
-                className="mt-0.5 size-4 accent-emerald-500"
+                className="mt-0.5 size-4 accent-accent"
               />
               <span>
-                <span className="font-medium text-zinc-100">{c.label}</span>
-                <span className="block text-xs text-zinc-500">{c.hint}</span>
+                <span className="font-medium text-ink">{c.label}</span>
+                <span className="block text-xs text-mute">{c.hint}</span>
               </span>
             </label>
           </li>
@@ -122,17 +122,17 @@ function LinkedChat({
 
 function PendingLink({ link, onCancel }: Readonly<{ link: TelegramLinkResponse; onCancel: () => void }>): JSX.Element {
   return (
-    <div className="space-y-3 text-sm text-zinc-300">
+    <div className="space-y-3 text-sm text-sub">
       <p>
-        Open the bot and press <span className="font-medium text-zinc-100">Start</span>. This page updates by itself
-        once the chat is linked. The link works once, until {formatDateTime(link.expiresAt)}.
+        Open the bot and press <span className="font-medium text-ink">Start</span>. This page updates by itself once the
+        chat is linked. The link works once, until {formatDateTime(link.expiresAt)}.
       </p>
       <div className="flex flex-wrap gap-2">
         <a
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+          className="inline-flex items-center justify-center rounded-lg bg-ink px-4 py-2 text-sm font-medium text-page hover:bg-white"
         >
           Open Telegram
         </a>
@@ -156,7 +156,7 @@ export function TelegramAlertsCard({
   useLinkPolling(pending, linked, reload);
 
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (data === undefined) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (data === undefined) return <p className="text-sm text-mute">Loading…</p>;
   if (!data.available) return <Alert tone="info">Telegram alerts are not enabled on this server yet.</Alert>;
 
   const connect = (): void => {

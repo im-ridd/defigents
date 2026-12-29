@@ -16,8 +16,8 @@ import { FollowButton } from './follow-button.tsx';
 /** The money held long (green) against short (red). */
 export function SideBar({ side }: Readonly<{ side: Pick<PositioningSideView, 'longUsd' | 'shortUsd'> }>): JSX.Element {
   return (
-    <div className="flex h-1.5 overflow-hidden rounded-full bg-red-400/70" aria-hidden="true">
-      <div className="h-1.5 bg-emerald-400/70" style={{ width: `${String(longPercent(side))}%` }} />
+    <div className="flex h-1.5 overflow-hidden rounded-full bg-loss/70" aria-hidden="true">
+      <div className="h-1.5 bg-gain/70" style={{ width: `${String(longPercent(side))}%` }} />
     </div>
   );
 }
@@ -27,7 +27,7 @@ function NetWords({ usd }: Readonly<{ usd: string }>): JSX.Element {
   const money = useMoney();
   const value = money.convert(usd);
   const size = money.formatAmount(Math.abs(value), 'compact');
-  if (value === 0) return <span className="text-zinc-300">Flat</span>;
+  if (value === 0) return <span className="text-sub">Flat</span>;
   return <span className={tone(value)}>{[value > 0 ? 'Net long' : 'Net short', size].join(' ')}</span>;
 }
 
@@ -53,9 +53,9 @@ function NetHistory({ history }: Readonly<{ history: PositioningCoinResponse['hi
   return (
     <figure className="space-y-2">
       <p className="text-sm">
-        <NetWords usd={last.netUsd} /> <span className="text-xs text-zinc-500">now</span>
-        <span className="text-zinc-600"> · </span>
-        <span className="text-xs text-zinc-400">
+        <NetWords usd={last.netUsd} /> <span className="text-xs text-mute">now</span>
+        <span className="text-mute"> · </span>
+        <span className="text-xs text-sub">
           a week ago <NetWords usd={first.netUsd} />
         </span>
       </p>
@@ -75,14 +75,14 @@ function NetHistory({ history }: Readonly<{ history: PositioningCoinResponse['hi
               <rect x="0" y={zero} width="100" height={40 - zero} />
             </clipPath>
           </defs>
-          <polygon points={area} className="fill-emerald-400/30" clipPath={`url(#${clip}-up)`} />
-          <polygon points={area} className="fill-red-400/30" clipPath={`url(#${clip}-down)`} />
+          <polygon points={area} className="fill-gain/30" clipPath={`url(#${clip}-up)`} />
+          <polygon points={area} className="fill-loss/30" clipPath={`url(#${clip}-down)`} />
           <line
             x1="0"
             x2="100"
             y1={zero}
             y2={zero}
-            className="stroke-zinc-500"
+            className="stroke-mute"
             strokeWidth="1"
             strokeDasharray="2 2"
             vectorEffect="non-scaling-stroke"
@@ -90,15 +90,15 @@ function NetHistory({ history }: Readonly<{ history: PositioningCoinResponse['hi
           <polyline
             points={line}
             fill="none"
-            className="stroke-zinc-200"
+            className="stroke-ink"
             strokeWidth="1.5"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
-        {top > 0 ? <span className="absolute top-0 left-1 text-[0.65rem] text-emerald-300/80">Long</span> : null}
-        {bottom < 0 ? <span className="absolute bottom-0 left-1 text-[0.65rem] text-red-300/80">Short</span> : null}
+        {top > 0 ? <span className="absolute top-0 left-1 text-tiny text-gain/80">Long</span> : null}
+        {bottom < 0 ? <span className="absolute bottom-0 left-1 text-tiny text-loss/80">Short</span> : null}
       </div>
-      <figcaption className="flex justify-between text-xs text-zinc-500">
+      <figcaption className="flex justify-between text-xs text-mute">
         <span>7 days ago</span>
         <span>Best traders&apos; net bet (long minus short)</span>
         <span>now</span>
@@ -127,14 +127,14 @@ function TraderRow({
           <Link
             prefetch={false}
             href={traderHref(trader.address)}
-            className="truncate font-medium text-zinc-100 hover:underline"
+            className="truncate font-medium text-ink hover:underline"
           >
             {trader.name ?? shortAddress(trader.address)}
           </Link>
           {trader.top ? <Badge>Top trader</Badge> : null}
         </p>
-        <p className="flex flex-wrap gap-x-3 text-xs text-zinc-400 tabular-nums">
-          <span className={trader.side === 'long' ? 'text-emerald-300' : 'text-red-300'}>
+        <p className="flex flex-wrap gap-x-3 text-xs text-sub tabular-nums">
+          <span className={trader.side === 'long' ? 'text-gain' : 'text-loss'}>
             {trader.side === 'long' ? 'Long' : 'Short'} {money.format(trader.valueUsd, 'compact')}
           </span>
           {trader.accountShare === null ? null : <span>{shareText(trader.accountShare)}</span>}
@@ -168,7 +168,7 @@ export function CoinTraders({
   const load = useCallback(() => api.positioningCoin(tenantId, symbol), [tenantId, symbol]);
   const detail = useApiData(load, cacheKey('smart-positioning-coin', tenantId, symbol));
   if (detail.error !== undefined) return <Alert tone="error">{errorMessage(detail.error)}</Alert>;
-  if (!detail.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!detail.data) return <p className="text-sm text-mute">Loading…</p>;
   const followed = async (): Promise<void> => {
     await Promise.all([detail.reload(), onFollowed()]);
   };
@@ -176,9 +176,9 @@ export function CoinTraders({
     <div className="space-y-3">
       <NetHistory history={detail.data.history} />
       {detail.data.traders.length === 0 ? (
-        <p className="text-sm text-zinc-400">None of the best traders or of your followed wallets holds it now.</p>
+        <p className="text-sm text-sub">None of the best traders or of your followed wallets holds it now.</p>
       ) : null}
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {detail.data.traders.map((trader) => (
           <TraderRow key={trader.address} trader={trader} tenantId={tenantId} canEdit={canEdit} onFollowed={followed} />
         ))}

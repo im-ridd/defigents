@@ -17,8 +17,8 @@ function Choice({
   return (
     <label
       className={cn(
-        'flex cursor-pointer gap-3 rounded-xl border bg-zinc-900/60 p-3.5',
-        checked ? 'border-emerald-400' : 'border-zinc-700',
+        'flex cursor-pointer gap-3 rounded-xl border bg-panel p-3.5',
+        checked ? 'border-accent' : 'border-edge',
       )}
     >
       <input
@@ -26,11 +26,11 @@ function Choice({
         name="close-position"
         checked={checked}
         onChange={onPick}
-        className="mt-0.5 size-4 shrink-0 accent-emerald-500"
+        className="mt-0.5 size-4 shrink-0 accent-accent"
       />
       <span className="min-w-0 text-sm">
-        <span className="block font-semibold text-zinc-100">{title}</span>
-        <span className="mt-0.5 block text-zinc-400">{text}</span>
+        <span className="block font-semibold text-ink">{title}</span>
+        <span className="mt-0.5 block text-sub">{text}</span>
       </span>
     </label>
   );
@@ -68,11 +68,11 @@ export function StopSheet({
   return (
     <Sheet open onClose={onClose} title={next === undefined ? 'Stop this bot' : `Switch to version ${String(next)}`}>
       <div className="space-y-4">
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-sub">
           {live ? 'It stops for good and its mandate ends now. No passkey needed.' : 'It stops for good.'}
           {next === undefined ? '' : ' The form of the new bot opens next, set up as this one.'}
         </p>
-        <p className="text-sm text-zinc-100 tabular-nums">{heldText(bot)}</p>
+        <p className="text-sm text-ink tabular-nums">{heldText(bot)}</p>
         {choosing ? (
           <fieldset className="space-y-2">
             <legend className="sr-only">What happens to its position</legend>

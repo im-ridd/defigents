@@ -23,7 +23,7 @@ export function BotChart({
   usePoll(reload, POLL_MS, true);
   const candles = useMemo(() => [...withLiveClose(data?.candles ?? [], bot.price)], [data, bot.price]);
   if (data === undefined && error !== undefined) {
-    return <p className="py-12 text-center text-sm text-zinc-500">No chart right now.</p>;
+    return <p className="py-12 text-center text-sm text-mute">No chart right now.</p>;
   }
   return (
     <CandleChart

@@ -7,9 +7,9 @@ import { formatDate, formatPercent } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 
 const TIERS: Readonly<Record<ProtocolTier, { label: string; tone: 'good' | 'neutral' | 'warn'; edge: string }>> = {
-  'blue-chip': { label: 'Blue chip', tone: 'good', edge: 'border-l-emerald-400/70' },
-  established: { label: 'Established', tone: 'neutral', edge: 'border-l-zinc-500' },
-  emerging: { label: 'Emerging', tone: 'warn', edge: 'border-l-amber-400/80' },
+  'blue-chip': { label: 'Blue chip', tone: 'good', edge: 'border-l-gain/70' },
+  established: { label: 'Established', tone: 'neutral', edge: 'border-l-mute' },
+  emerging: { label: 'Emerging', tone: 'warn', edge: 'border-l-warn/80' },
 };
 
 const DAY_MS = 86_400_000;
@@ -36,10 +36,7 @@ export function CampaignCard({
   const tier = TIERS[c.tier];
   return (
     <article
-      className={cn(
-        'relative isolate overflow-hidden rounded-xl border border-l-2 border-zinc-800 bg-zinc-950/50',
-        tier.edge,
-      )}
+      className={cn('relative isolate overflow-hidden rounded-xl border border-l-2 border-line bg-page/50', tier.edge)}
     >
       <CardLogo url={c.logoUrl} />
       <button
@@ -48,38 +45,38 @@ export function CampaignCard({
         onClick={() => {
           setOpen(!open);
         }}
-        className="block w-full rounded-xl p-3 text-left hover:bg-zinc-900/60"
+        className="block w-full rounded-xl p-3 text-left hover:bg-raised"
       >
         <span className="flex items-start justify-between gap-3">
           <span className="min-w-0">
-            <span className="block truncate font-semibold text-zinc-50">{c.protocolName}</span>
-            <span className="block truncate text-xs text-zinc-400">
+            <span className="block truncate font-semibold text-ink">{c.protocolName}</span>
+            <span className="block truncate text-xs text-sub">
               {c.tokenSymbol} · {c.chainName}
             </span>
           </span>
           <span className="shrink-0 text-right">
-            <span className="block text-lg leading-6 font-semibold tabular-nums text-emerald-300">
+            <span className="block text-lg leading-6 font-semibold tabular-nums text-gain">
               +{formatPercent(c.apr)}
             </span>
-            <span className="block text-[11px] text-zinc-500">{endsLine(c.endsAt, now)}</span>
+            <span className="block text-tiny text-mute">{endsLine(c.endsAt, now)}</span>
           </span>
         </span>
-        <span className="mt-2 flex items-center gap-2 text-[11px]">
+        <span className="mt-2 flex items-center gap-2 text-tiny">
           <Badge tone={c.trusted ? 'good' : tier.tone}>{c.trusted ? 'Trusted by you' : tier.label}</Badge>
-          <span className="text-zinc-500">in {c.rewardSymbols.join(', ')}</span>
-          {c.warnings.length > 0 ? <span className="text-amber-300/90">⚠ {c.warnings.length}</span> : null}
-          <span className="ml-auto text-zinc-500">{open ? 'Less' : 'Details'}</span>
+          <span className="text-mute">in {c.rewardSymbols.join(', ')}</span>
+          {c.warnings.length > 0 ? <span className="text-warn/90">⚠ {c.warnings.length}</span> : null}
+          <span className="ml-auto text-mute">{open ? 'Less' : 'Details'}</span>
         </span>
       </button>
       {open ? (
-        <div className="space-y-2 border-t border-zinc-800 px-3 py-3 text-xs">
-          <p className="text-zinc-300">{c.name}</p>
-          <p className="text-zinc-400">
+        <div className="space-y-2 border-t border-line px-3 py-3 text-xs">
+          <p className="text-sub">{c.name}</p>
+          <p className="text-sub">
             {c.nativeApr === null ? '' : `The pool's own rate: ${formatPercent(c.nativeApr)}. `}
             {money.format(c.tvlUsd, 'compact')} deposited.
           </p>
           {c.warnings.length > 0 ? (
-            <ul className="space-y-1 text-amber-200/90">
+            <ul className="space-y-1 text-warn/90">
               {c.warnings.map((w) => (
                 <li key={w}>⚠ {w}</li>
               ))}
@@ -90,7 +87,7 @@ export function CampaignCard({
               href={c.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-emerald-300 hover:text-emerald-200"
+              className="inline-flex items-center gap-1 font-medium text-accent hover:text-ink"
             >
               Open the campaign <ExternalIcon />
             </a>

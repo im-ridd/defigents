@@ -73,15 +73,15 @@ function useSections(): { href: string; label: string; icon: Icon; active: boole
 /** Sections in the header, from the small breakpoint up. */
 export function HeaderNav(): JSX.Element {
   return (
-    <nav aria-label="Sections" className="hidden gap-1 sm:flex">
+    <nav aria-label="Sections" className="hidden gap-1 md:flex">
       {useSections().map((item) => (
         <Link
           key={item.label}
           href={item.href}
           aria-current={item.active ? 'page' : undefined}
           className={cn(
-            'rounded-md px-3 py-1.5 text-sm',
-            item.active ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
+            'rounded-md px-2 py-1.5 text-sm lg:px-3',
+            item.active ? 'bg-strong text-ink' : 'text-sub hover:text-ink',
           )}
         >
           {item.label}
@@ -97,7 +97,7 @@ export function BottomNav(): JSX.Element {
   return (
     <nav
       aria-label="Sections"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-800 bg-zinc-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="grid auto-cols-fr grid-flow-col">
         {sections.map((item) => (
@@ -106,8 +106,8 @@ export function BottomNav(): JSX.Element {
               href={item.href}
               aria-current={item.active ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center gap-1 py-2 text-[11px] font-medium',
-                item.active ? 'text-emerald-400' : 'text-zinc-400 active:text-zinc-100',
+                'flex flex-col items-center gap-1 py-2 text-tiny font-medium tracking-tight',
+                item.active ? 'text-accent' : 'text-sub active:text-ink',
               )}
             >
               <SectionIcon icon={item.icon} />

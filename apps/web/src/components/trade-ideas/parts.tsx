@@ -15,7 +15,7 @@ export function Made({ result }: Readonly<{ result: number }>): JSX.Element {
 function Right({ idea }: Readonly<{ idea: TradeIdeaView }>): ReactNode {
   if (idea.end !== null) return <Made result={idea.end.result} />;
   if (waitsForYou(idea)) return <Badge tone="warn">{timeLeft(idea.decideBy)} left</Badge>;
-  return <span className="text-xs text-zinc-400">Open</span>;
+  return <span className="text-xs text-sub">Open</span>;
 }
 
 /** One idea in a list: it opens its page. */
@@ -25,13 +25,13 @@ export function IdeaRow({ idea }: Readonly<{ idea: TradeIdeaView }>): JSX.Elemen
     <li>
       <Link
         href={ideaHref(idea.id)}
-        className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-zinc-800/60"
+        className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-raised"
       >
         <span className="min-w-0">
-          <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-zinc-100">
+          <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
             {idea.coin} <SideBadge side={idea.side} />
           </span>
-          <span className="mt-0.5 block text-xs text-zinc-500 tabular-nums">
+          <span className="mt-0.5 block text-xs text-mute tabular-nums">
             {idea.signal} · {formatDay(idea.at, true)} · {answer}
           </span>
         </span>
@@ -43,7 +43,7 @@ export function IdeaRow({ idea }: Readonly<{ idea: TradeIdeaView }>): JSX.Elemen
 
 export function IdeaList({ ideas }: Readonly<{ ideas: readonly TradeIdeaView[] }>): JSX.Element {
   return (
-    <ul className="divide-y divide-zinc-800">
+    <ul className="divide-y divide-line">
       {ideas.map((idea) => (
         <IdeaRow key={idea.id} idea={idea} />
       ))}

@@ -62,7 +62,7 @@ function YourBots({ bots }: Readonly<{ bots: readonly BotView[] }>): JSX.Element
           }
         />
         {listed.length === 0 ? (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-mute">
             {shown === 'active' ? 'No bot is active: start one from a strategy below.' : 'No bot was stopped yet.'}
           </p>
         ) : (
@@ -91,11 +91,11 @@ function NothingPublished({ onWallets }: Readonly<{ onWallets: () => void }>): J
         title="The first strategies are being tested"
         description="Before you can use one, we run it on past prices, then for at least a week with simulated money and a week with our own. It appears here once it has passed."
       >
-        <ol className="divide-y divide-zinc-800">
+        <ol className="divide-y divide-line">
           {TESTS.map((t) => (
             <li key={t.name} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
-              <span className="font-medium text-zinc-100">{t.name}</span>
-              <span className="text-right text-zinc-400">{t.text}</span>
+              <span className="font-medium text-ink">{t.name}</span>
+              <span className="text-right text-sub">{t.text}</span>
             </li>
           ))}
         </ol>
@@ -202,7 +202,7 @@ export function BotsTab({
           onWallets={onWallets}
         />
       )}
-      {loading && failure === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {loading && failure === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
       <StartSheet
         open={starting !== null}
         onClose={close}

@@ -91,7 +91,7 @@ function Initialize({ busy, run }: Readonly<{ busy: boolean; run: Run }>): JSX.E
       />
       <PassphraseField label="Repeat it" value={repeated} onChange={setRepeated} />
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-zinc-500">{passphrase === '' ? '' : (problem ?? 'Ready')}</p>
+        <p className="text-xs text-mute">{passphrase === '' ? '' : (problem ?? 'Ready')}</p>
         <Button type="submit" busy={busy} disabled={problem !== null}>
           Set up and unlock
         </Button>
@@ -115,7 +115,7 @@ function Unlock({ busy, run }: Readonly<{ busy: boolean; run: Run }>): JSX.Eleme
         );
       }}
     >
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-sub">
         Locked after a restart or by you: every user&apos;s managed wallets are paused until it is unlocked.
       </p>
       <PassphraseField label="Platform passphrase" value={passphrase} onChange={setPassphrase} />
@@ -134,8 +134,8 @@ function ChangePassphrase({ busy, run }: Readonly<{ busy: boolean; run: Run }>):
   const [repeated, setRepeated] = useState('');
   const problem = passphraseProblem(next, repeated);
   return (
-    <details className="group rounded-xl border border-zinc-800 p-3">
-      <summary className="cursor-pointer text-sm text-zinc-300">Change the passphrase</summary>
+    <details className="group rounded-xl border border-line p-3">
+      <summary className="cursor-pointer text-sm text-sub">Change the passphrase</summary>
       <form
         className="mt-3 space-y-3"
         onSubmit={(event) => {
@@ -176,9 +176,7 @@ function Unlocked({ busy, run }: Readonly<{ busy: boolean; run: Run }>): JSX.Ele
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-zinc-400">
-          Managed wallets work. Locking stops them all at once, without a passkey.
-        </p>
+        <p className="text-sm text-sub">Managed wallets work. Locking stops them all at once, without a passkey.</p>
         <Button variant="danger" busy={busy} onClick={lock}>
           Lock
         </Button>
@@ -197,7 +195,7 @@ function Body({ state, busy, run }: Readonly<{ state: OperatorSignerState; busy:
     case 'unlocked':
       return <Unlocked busy={busy} run={run} />;
     case 'unavailable':
-      return <p className="text-sm text-zinc-400">The API cannot reach the signer: check its container.</p>;
+      return <p className="text-sm text-sub">The API cannot reach the signer: check its container.</p>;
   }
 }
 
@@ -213,7 +211,7 @@ export function SignerPanel(): JSX.Element {
       actions={state ? <Badge tone={STATE[state].tone}>{STATE[state].label}</Badge> : null}
     >
       {error !== undefined ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
-      {state ? <Body state={state} busy={busy} run={run} /> : <p className="text-sm text-zinc-500">Loading…</p>}
+      {state ? <Body state={state} busy={busy} run={run} /> : <p className="text-sm text-mute">Loading…</p>}
       {actionError ? (
         <div className="mt-3">
           <Alert tone="error">{actionError}</Alert>

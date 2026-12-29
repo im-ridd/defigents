@@ -16,7 +16,7 @@ export function Select({
 }>): JSX.Element {
   return (
     <label className="block text-sm">
-      <span className="font-medium text-zinc-200">{label}</span>
+      <span className="font-medium text-ink">{label}</span>
       <select
         value={value}
         onChange={(event) => {

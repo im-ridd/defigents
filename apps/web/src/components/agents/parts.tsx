@@ -8,7 +8,7 @@ import { backupFileName, backupText, CLIPBOARD_CLEAR_MS, GOALS, phraseLine, phra
 import { shortAddress } from '@/lib/format.ts';
 
 export const SELECT =
-  'mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-emerald-400 focus:outline-none';
+  'mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink focus:border-accent focus:outline-none';
 
 export function GoalSelect({
   value,
@@ -16,7 +16,7 @@ export function GoalSelect({
 }: Readonly<{ value: WalletGoal; onChange: (goal: WalletGoal) => void }>): JSX.Element {
   return (
     <label className="block text-sm">
-      <span className="font-medium text-zinc-200">Goal</span>
+      <span className="font-medium text-ink">Goal</span>
       <select
         value={value}
         onChange={(event) => {
@@ -42,9 +42,9 @@ export function PhraseGrid({ phrase }: Readonly<{ phrase: string }>): JSX.Elemen
         <li
           // The same word may appear twice: the position is the identity, and positions never move.
           key={index}
-          className="flex items-baseline gap-2 rounded-lg bg-zinc-950 px-2.5 py-1.5 font-mono text-sm text-zinc-100"
+          className="flex items-baseline gap-2 rounded-lg bg-page px-2.5 py-1.5 font-mono text-sm text-ink"
         >
-          <span className="w-5 text-right text-xs text-zinc-500 tabular-nums">{index + 1}</span>
+          <span className="w-5 text-right text-xs text-mute tabular-nums">{index + 1}</span>
           {word}
         </li>
       ))}
@@ -67,17 +67,13 @@ export function SecretReveal({ walletName, secret }: Readonly<{ walletName: stri
         onClick={() => {
           setShown((now) => !now);
         }}
-        className="block w-full rounded-xl border border-zinc-800 p-2 text-left"
+        className="block w-full rounded-xl border border-line p-2 text-left"
       >
         <div className={cn('transition', shown ? '' : 'pointer-events-none blur-md select-none')} aria-hidden={!shown}>
-          {isPhrase ? (
-            <PhraseGrid phrase={secret} />
-          ) : (
-            <p className="font-mono text-sm break-all text-zinc-100">{secret}</p>
-          )}
+          {isPhrase ? <PhraseGrid phrase={secret} /> : <p className="font-mono text-sm break-all text-ink">{secret}</p>}
         </div>
       </button>
-      <p className="text-xs text-zinc-500">{shown ? 'Tap to hide.' : 'Tap to reveal.'}</p>
+      <p className="text-xs text-mute">{shown ? 'Tap to hide.' : 'Tap to reveal.'}</p>
       {shown ? <SecretActions walletName={walletName} secret={secret} /> : null}
     </div>
   );
@@ -131,7 +127,7 @@ export function SecretActions({ walletName, secret }: Readonly<{ walletName: str
           Download .txt
         </Button>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         {note ??
           'Copied text can end up in clipboard history or a synced clipboard, and a downloaded file sits unencrypted on this device. Paper is the safest backup.'}
       </p>
@@ -163,15 +159,15 @@ export function AddressLine({
   };
   return (
     <span className="flex items-center gap-2 text-xs">
-      <span className="w-14 shrink-0 text-zinc-500">{label}</span>
-      <span className="truncate font-mono text-zinc-300" title={address}>
+      <span className="w-14 shrink-0 text-mute">{label}</span>
+      <span className="truncate font-mono text-sub" title={address}>
         {shortAddress(address)}
       </span>
-      <button type="button" onClick={copy} className="shrink-0 text-zinc-500 hover:text-zinc-100">
+      <button type="button" onClick={copy} className="shrink-0 text-mute hover:text-ink">
         {copied ? 'Copied' : 'Copy'}
       </button>
       {href ? (
-        <Link href={href} className="shrink-0 text-emerald-400 hover:underline">
+        <Link href={href} className="shrink-0 text-accent hover:underline">
           Portfolio
         </Link>
       ) : null}

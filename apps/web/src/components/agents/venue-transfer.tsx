@@ -90,7 +90,7 @@ export function TransferSheet({
         <Button className="w-full" busy={busy} disabled={units === null || over} onClick={submit}>
           Move
         </Button>
-        <p className="text-center text-xs text-zinc-500">The USDC stays in this {venueName} account.</p>
+        <p className="text-center text-xs text-mute">The USDC stays in this {venueName} account.</p>
       </div>
     </Sheet>
   );

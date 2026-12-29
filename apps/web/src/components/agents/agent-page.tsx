@@ -123,16 +123,14 @@ function AccountTile({
       onClick={onPick}
       className={cn(
         'min-w-0 rounded-xl border px-3 py-2.5 text-left transition',
-        selected
-          ? 'border-emerald-400/60 bg-emerald-400/10 ring-1 ring-emerald-400/30'
-          : 'border-white/10 bg-white/5 hover:border-white/25',
+        selected ? 'border-accent/60 bg-accent/10 ring-1 ring-accent/30' : 'border-line bg-raised hover:border-edge',
       )}
     >
-      <span className={cn('block text-xs font-medium', selected ? 'text-emerald-200' : 'text-zinc-400')}>{label}</span>
-      <span className="mt-0.5 block truncate text-lg font-semibold text-zinc-50 tabular-nums">
+      <span className={cn('block text-xs font-medium', selected ? 'text-accent' : 'text-sub')}>{label}</span>
+      <span className="mt-0.5 block truncate text-lg font-semibold text-ink tabular-nums">
         {value === null ? '…' : money.format(value)}
       </span>
-      <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-400">
+      <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-sub">
         <span className="truncate">{note}</span>
         {pnl === null ? null : (
           <span className={cn('shrink-0 tabular-nums', tone(pnl))}>{signed(pnl, money, 'fine')}</span>
@@ -195,7 +193,7 @@ function MenuButton({ onOpen }: Readonly<{ onOpen: () => void }>): JSX.Element {
       aria-label="Wallet actions"
       title="Pause, edit, export, delete"
       onClick={onOpen}
-      className="grid size-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-zinc-200 transition hover:bg-white/15"
+      className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-raised text-ink transition hover:bg-edge"
     >
       <MoreIcon />
     </button>
@@ -247,7 +245,7 @@ function Hero({
         <div className="flex items-center gap-3">
           <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} size="lg" />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-50">{wallet.name}</h1>
+            <h1 className="truncate text-xl font-semibold tracking-tight text-ink">{wallet.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge>{goalLabel(wallet.goal)}</Badge>
               {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
@@ -262,7 +260,7 @@ function Hero({
             type="button"
             onClick={money.cycle}
             title={`Show in ${CURRENCY_NAMES[money.next]}`}
-            className="block text-left text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums hover:text-emerald-200 sm:text-5xl"
+            className="block text-left text-4xl font-semibold tracking-tight text-ink tabular-nums hover:text-accent sm:text-5xl"
           >
             {total === null ? '…' : money.format(total)}
           </button>
@@ -271,7 +269,7 @@ function Hero({
             {profit === undefined ? null : (
               <span className={cn('tabular-nums', tone(profit))}>
                 {signed(profit, money, 'fine')}
-                <span className="ml-1 text-zinc-500">profit</span>
+                <span className="ml-1 text-mute">profit</span>
               </span>
             )}
           </div>
@@ -308,7 +306,7 @@ function ValueCard({
   return (
     <div className={cn(GLASS, 'overflow-hidden p-4 sm:p-6')}>
       <div className="flex min-h-7 items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-zinc-300">Value</h2>
+        <h2 className="text-sm font-medium text-sub">Value</h2>
         <Change
           points={points}
           range={range}
@@ -321,7 +319,7 @@ function ValueCard({
           <ValueChart points={points} busy={history.data?.range !== range} format={money.formatAmount} />
         </div>
       ) : (
-        <p className="py-6 text-sm text-zinc-500">{errorMessage(history.error)}</p>
+        <p className="py-6 text-sm text-mute">{errorMessage(history.error)}</p>
       )}
       <div className="mt-3 flex justify-center">
         <RangePicker value={range} onChange={setRange} />
@@ -332,13 +330,13 @@ function ValueCard({
 
 /** What the wallet holds, network by network, the largest first. */
 function Holdings({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse | undefined; money: Money }>) {
-  if (!portfolio) return <p className="py-6 text-center text-sm text-zinc-500">Loading…</p>;
+  if (!portfolio) return <p className="py-6 text-center text-sm text-mute">Loading…</p>;
   if (portfolio.assets.length === 0) {
-    return <p className="py-6 text-center text-sm text-zinc-500">Nothing yet: use Receive to fund this wallet.</p>;
+    return <p className="py-6 text-center text-sm text-mute">Nothing yet: use Receive to fund this wallet.</p>;
   }
   const chains = new Map(portfolio.byChain.map((c) => [c.chainId, c.name]));
   return (
-    <ul className="divide-y divide-white/5">
+    <ul className="divide-y divide-line">
       {portfolio.assets.map((a) => {
         const chain = chains.get(a.chainId) ?? a.chainId;
         const contract = a.assetId.includes('/slip44:') ? null : (a.assetId.split(':').at(-1) ?? null);
@@ -351,15 +349,15 @@ function Holdings({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse 
               </span>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-zinc-100">{a.symbol ?? a.name ?? 'Unknown'}</span>
-              <span className="block truncate text-xs text-zinc-400">
+              <span className="block truncate font-medium text-ink">{a.symbol ?? a.name ?? 'Unknown'}</span>
+              <span className="block truncate text-xs text-sub">
                 {chain}
                 {contract === null ? '' : ` · ${shortAddress(contract)}`}
               </span>
             </span>
             <span className="shrink-0 text-right">
-              <span className="block text-sm font-medium text-zinc-100 tabular-nums">{money.format(a.valueUsd)}</span>
-              <span className="block text-xs text-zinc-400 tabular-nums">
+              <span className="block text-sm font-medium text-ink tabular-nums">{money.format(a.valueUsd)}</span>
+              <span className="block text-xs text-sub tabular-nums">
                 {formatAmount(a.amount)} {a.symbol ?? ''}
               </span>
             </span>
@@ -381,7 +379,7 @@ function Activity({ tenantId, walletId }: Readonly<{ tenantId: string; walletId:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (first.error !== undefined) return <Alert tone="error">{errorMessage(first.error)}</Alert>;
-  if (!first.data) return <p className="py-6 text-center text-sm text-zinc-500">Loading…</p>;
+  if (!first.data) return <p className="py-6 text-center text-sm text-mute">Loading…</p>;
   const items = [...first.data.items, ...(older?.items ?? [])];
   const next = older === null ? first.data.next : older.next;
   const more = (): void => {
@@ -403,7 +401,7 @@ function Activity({ tenantId, walletId }: Readonly<{ tenantId: string; walletId:
   return (
     <div className="space-y-3">
       <ActivityList items={items} showWallet={false} />
-      {first.data.syncing ? <p className="text-xs text-zinc-500">Older transactions are still being read.</p> : null}
+      {first.data.syncing ? <p className="text-xs text-mute">Older transactions are still being read.</p> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       {next === null ? null : (
         <div className="flex justify-center">
@@ -432,13 +430,13 @@ function ManageSheet({
 }>): JSX.Element {
   const ready = status.signer === 'ready';
   const row =
-    'flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left text-sm transition hover:border-white/20 disabled:cursor-not-allowed disabled:opacity-40';
+    'flex w-full items-center justify-between rounded-xl border border-line bg-raised px-4 py-3 text-left text-sm transition hover:border-edge disabled:cursor-not-allowed disabled:opacity-40';
   return (
     <Sheet open onClose={onClose} title={wallet.name}>
       <div className="space-y-2">
         <button type="button" className={row} onClick={onTogglePause}>
-          <span className="text-zinc-100">{wallet.pausedAt ? 'Resume' : 'Pause'}</span>
-          <span className="text-xs text-zinc-500">
+          <span className="text-ink">{wallet.pausedAt ? 'Resume' : 'Pause'}</span>
+          <span className="text-xs text-mute">
             {wallet.pausedAt ? 'Needs your passkey' : 'No sends or new positions while paused'}
           </span>
         </button>
@@ -449,8 +447,8 @@ function ManageSheet({
             onPick('edit');
           }}
         >
-          <span className="text-zinc-100">Edit</span>
-          <span className="text-xs text-zinc-500">Name and goal</span>
+          <span className="text-ink">Edit</span>
+          <span className="text-xs text-mute">Name and goal</span>
         </button>
         <button
           type="button"
@@ -460,8 +458,8 @@ function ManageSheet({
             onPick('export');
           }}
         >
-          <span className="text-zinc-100">Export</span>
-          <span className="text-xs text-zinc-500">Its phrase or key</span>
+          <span className="text-ink">Export</span>
+          <span className="text-xs text-mute">Its phrase or key</span>
         </button>
         <button
           type="button"
@@ -470,13 +468,13 @@ function ManageSheet({
             onPick('delete');
           }}
         >
-          <span className="text-red-300">Delete</span>
-          <span className="text-xs text-zinc-500">Export it first</span>
+          <span className="text-loss">Delete</span>
+          <span className="text-xs text-mute">Export it first</span>
         </button>
         <div className="space-y-1 pt-2">
           {wallet.evmAddress ? <AddressLine label="EVM" address={wallet.evmAddress} /> : null}
           {wallet.solanaAddress ? <AddressLine label="Solana" address={wallet.solanaAddress} /> : null}
-          <p className="pt-1 text-xs text-zinc-500">
+          <p className="pt-1 text-xs text-mute">
             {wallet.origin === 'imported' ? 'Imported' : 'Created'} {formatDate(wallet.createdAt)}
             {wallet.lastExportedAt ? ` · exported ${formatDate(wallet.lastExportedAt)}` : ''}
           </p>
@@ -781,7 +779,7 @@ export function AgentWallet({
   );
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <Link href="/agents?tab=wallets" className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
+      <Link href="/agents?tab=wallets" className="inline-flex text-sm text-sub hover:text-ink">
         ← Agents
       </Link>
       <SignerNotice signer={status.signer} />

@@ -28,16 +28,16 @@ const amounts = (source: EarnSource): string =>
 function SourceRow({ source }: Readonly<{ source: EarnSource }>): JSX.Element {
   const money = useMoney();
   return (
-    <li className="flex items-start justify-between gap-4 border-t border-zinc-800 py-3 first:border-t-0">
+    <li className="flex items-start justify-between gap-4 border-t border-line py-3 first:border-t-0">
       <div className="min-w-0">
-        <p className="truncate font-medium text-zinc-100">{incomeLabel(source)}</p>
-        <p className="text-xs text-zinc-500">{source.chainName}</p>
+        <p className="truncate font-medium text-ink">{incomeLabel(source)}</p>
+        <p className="text-xs text-mute">{source.chainName}</p>
       </div>
       <div className="text-right">
-        <p className="font-medium tabular-nums text-zinc-100">
+        <p className="font-medium tabular-nums text-ink">
           {source.valueUsd === null ? 'No price' : money.format(source.valueUsd)}
         </p>
-        <p className="text-xs tabular-nums text-zinc-500">{amounts(source)}</p>
+        <p className="text-xs tabular-nums text-mute">{amounts(source)}</p>
       </div>
     </li>
   );
@@ -52,24 +52,22 @@ function returnLabel(d: Delegation): string {
 function DelegationRow({ delegation: d }: Readonly<{ delegation: Delegation }>): JSX.Element {
   const money = useMoney();
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-zinc-800 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-line py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
       <div className="min-w-0">
-        <p className="truncate font-medium text-zinc-100">@{d.account}</p>
-        <p className="truncate text-xs text-zinc-500">
+        <p className="truncate font-medium text-ink">@{d.account}</p>
+        <p className="truncate text-xs text-mute">
           {d.chainName} · {d.walletLabel}
         </p>
       </div>
       <div className="text-right">
-        <p className="tabular-nums text-zinc-100">
+        <p className="tabular-nums text-ink">
           {formatAmount(d.amount)} {d.symbol ?? ''}
         </p>
-        <p className="text-xs tabular-nums text-zinc-500">{money.format(d.valueUsd)}</p>
+        <p className="text-xs tabular-nums text-mute">{money.format(d.valueUsd)}</p>
       </div>
       <div className="col-span-2 flex justify-between gap-4 text-xs sm:col-span-1 sm:block sm:min-w-28 sm:text-right">
-        <p className={d.apr === null ? 'text-zinc-500' : 'font-medium text-emerald-300'}>{returnLabel(d)}</p>
-        {d.earned ? (
-          <p className="tabular-nums text-zinc-400">+{money.format(d.earned.valueUsd)} in the period</p>
-        ) : null}
+        <p className={d.apr === null ? 'text-mute' : 'font-medium text-gain'}>{returnLabel(d)}</p>
+        {d.earned ? <p className="tabular-nums text-sub">+{money.format(d.earned.valueUsd)} in the period</p> : null}
       </div>
     </li>
   );
@@ -84,7 +82,7 @@ function PositionGroups({
     <div className="space-y-5">
       {byEcosystem(positions).map((group) => (
         <div key={group.ecosystem}>
-          <h3 className="mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">{group.ecosystem}</h3>
+          <h3 className="mb-2 text-xs font-medium tracking-wide text-mute uppercase">{group.ecosystem}</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {group.items.map((p) => (
               <PositionCard key={`${p.walletId}|${p.chainId}|${p.key}`} position={p} delegations={delegations} />
@@ -105,7 +103,7 @@ function SmallToggle({
   const limit = formatUsd(String(SMALL_POSITION_USD));
   const label = count === 1 ? '1 position' : `${String(count)} positions`;
   return (
-    <button type="button" onClick={onToggle} className="mt-3 text-xs text-zinc-500 hover:text-zinc-300">
+    <button type="button" onClick={onToggle} className="mt-3 text-xs text-mute hover:text-sub">
       {shown ? `Hide positions under ${limit}` : `${label} under ${limit} hidden · Show`}
     </button>
   );
@@ -225,7 +223,7 @@ export function Positions({
           onChange={onFilter}
           className="max-w-full overflow-x-auto sm:w-fit"
         />
-        {filter === 'all' ? null : <p className="text-sm text-zinc-400">{tabs[0]?.blurb}</p>}
+        {filter === 'all' ? null : <p className="text-sm text-sub">{tabs[0]?.blurb}</p>}
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
           <Stat
             label="Earned"
@@ -241,7 +239,7 @@ export function Positions({
         <RefreshError requests={[earn, positions]} />
       </div>
       {loaded && working === 0 && income.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nothing here for these wallets yet.</p>
+        <p className="text-sm text-mute">Nothing here for these wallets yet.</p>
       ) : null}
       {tabs.map((tab) => (
         <Working key={tab.mechanism} tab={tab} positions={own ?? []} sources={sources} />

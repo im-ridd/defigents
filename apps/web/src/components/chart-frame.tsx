@@ -2,11 +2,12 @@
 
 import { useCallback, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { formatDay, formatMoment, formatMonth, formatTime, formatUsd, type MoneyStyle } from '@/lib/format.ts';
+import { color } from '@/lib/theme.ts';
 
 /** Shared by the line and candle charts: sizes, axis labels, width tracking and pointer handling. */
-export const SURFACE = '#141416';
-export const GRID = '#27272a';
-export const CROSSHAIR = '#52525b';
+export const SURFACE = color('panel');
+export const GRID = color('line');
+export const CROSSHAIR = color('mute');
 export const PAD = { top: 12, bottom: 24 };
 /** Phones get a shorter chart; it stays the width of the card. */
 const TALL = 260;

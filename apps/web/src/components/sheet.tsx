@@ -64,13 +64,13 @@ function SheetDialog({ onClose, title, wide, children }: Omit<SheetProps, 'open'
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        'm-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border border-b-0 border-zinc-800 bg-zinc-950 p-0 text-zinc-100',
+        'm-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border border-b-0 border-line bg-page p-0 text-ink',
         'backdrop:bg-black/60 sm:m-auto sm:max-h-[85dvh] sm:max-w-lg sm:rounded-2xl sm:border-b',
         wide && 'lg:max-w-3xl',
         'open:animate-[sheet-in_200ms_ease-out] motion-reduce:open:animate-none',
       )}
     >
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-950/95 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-page/95 px-4 py-3 backdrop-blur">
         <h2 id={titleId} className="flex min-w-0 items-center gap-2 text-base font-semibold">
           {title}
         </h2>
@@ -78,7 +78,7 @@ function SheetDialog({ onClose, title, wide, children }: Omit<SheetProps, 'open'
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="grid size-8 shrink-0 place-items-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+          className="grid size-8 shrink-0 place-items-center rounded-full text-sub hover:bg-strong hover:text-ink"
         >
           <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
             <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -101,7 +101,7 @@ export function InfoButton({ title, children }: Readonly<{ title: string; childr
         onClick={() => {
           setOpen(true);
         }}
-        className="grid size-6 shrink-0 place-items-center rounded-full border border-zinc-700 text-xs font-semibold text-zinc-400 hover:border-zinc-500 hover:text-zinc-100"
+        className="grid size-6 shrink-0 place-items-center rounded-full border border-edge text-xs font-semibold text-sub hover:border-mute hover:text-ink"
       >
         i
       </button>
@@ -112,7 +112,7 @@ export function InfoButton({ title, children }: Readonly<{ title: string; childr
         }}
         title={title}
       >
-        <div className="space-y-3 text-sm text-zinc-300">{children}</div>
+        <div className="space-y-3 text-sm text-sub">{children}</div>
       </Sheet>
     </>
   );
@@ -122,7 +122,7 @@ export function InfoButton({ title, children }: Readonly<{ title: string; childr
 export function SheetSection({ title, children }: Readonly<{ title: string; children: ReactNode }>): JSX.Element {
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-medium tracking-wide text-zinc-400 uppercase">{title}</h3>
+      <h3 className="text-xs font-medium tracking-wide text-sub uppercase">{title}</h3>
       {children}
     </section>
   );
@@ -152,7 +152,7 @@ export function FilterButton({
         </svg>
         {label}
         {active > 0 ? (
-          <span className="rounded-full bg-emerald-400/15 px-1.5 text-xs text-emerald-300 tabular-nums">{active}</span>
+          <span className="rounded-full bg-accent/15 px-1.5 text-xs text-accent tabular-nums">{active}</span>
         ) : null}
       </Button>
       <Sheet
@@ -172,7 +172,7 @@ export function FilterButton({
 export function FilterGroup({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
     <div className="space-y-1.5">
-      <p className="text-zinc-400">{label}</p>
+      <p className="text-sub">{label}</p>
       {children}
     </div>
   );

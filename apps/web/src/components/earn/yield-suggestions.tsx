@@ -32,10 +32,10 @@ function CoinIdeas({
   const { shown, hidden } = firstOf(group.ideas, PER_COIN, all);
   const count = group.ideas.length;
   return (
-    <section className="border-t border-zinc-800 pt-5 first:border-t-0 first:pt-0">
+    <section className="border-t border-line pt-5 first:border-t-0 first:pt-0">
       <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 className="font-semibold text-zinc-100">Your {group.symbol ?? 'coin'}</h3>
-        <p className="text-xs text-zinc-400">
+        <h3 className="font-semibold text-ink">Your {group.symbol ?? 'coin'}</h3>
+        <p className="text-xs text-sub">
           {count === 1 ? '1 idea' : `${String(count)} ideas`} · up to {formatPercent(bestApy(group.ideas))} APR
         </p>
       </header>
@@ -69,10 +69,10 @@ function Choices({
     .filter(Boolean)
     .join(', ');
   return (
-    <div className="mt-6 border-t border-zinc-800 pt-4 text-xs text-zinc-500">
+    <div className="mt-6 border-t border-line pt-4 text-xs text-mute">
       <button
         type="button"
-        className="hover:text-zinc-300"
+        className="hover:text-sub"
         onClick={() => {
           setOpen(!open);
         }}
@@ -83,10 +83,10 @@ function Choices({
         <ul className="mt-2 space-y-1">
           {preferences.map((p) => (
             <li key={p.protocol} className="flex items-center gap-3">
-              <span className="text-zinc-300">{p.name}</span>
+              <span className="text-sub">{p.name}</span>
               <span>{p.choice === 'hidden' ? 'hidden' : 'trusted'}</span>
               {onChoose ? (
-                <button type="button" className="hover:text-zinc-200" onClick={() => void onChoose(p.protocol, null)}>
+                <button type="button" className="hover:text-ink" onClick={() => void onChoose(p.protocol, null)}>
                   {p.choice === 'hidden' ? 'Show again' : 'Stop trusting'}
                 </button>
               ) : null}
@@ -143,7 +143,7 @@ export function YieldSuggestions({ suggestions, preferences, onChoose }: YieldId
       }
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {shown.length === 0 ? <p className="text-sm text-zinc-500">None for your coins now.</p> : null}
+      {shown.length === 0 ? <p className="text-sm text-mute">None for your coins now.</p> : null}
       <div className="space-y-6">
         {shown.map((group) => (
           <CoinIdeas key={`${filter}|${group.coinKey}`} group={group} onChoose={choose} />

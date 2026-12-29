@@ -177,10 +177,10 @@ function NoAccount({
         </div>
       ) : null}
       <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
-        <h2 className="flex min-h-9 items-center text-base font-semibold text-zinc-50">Arch</h2>
+        <h2 className="flex min-h-9 items-center text-base font-semibold text-ink">Arch</h2>
         {arch.error === undefined ? null : <Alert tone="error">{errorMessage(arch.error)}</Alert>}
         {error ? <Alert tone="error">{error}</Alert> : null}
-        {data === undefined && arch.error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+        {data === undefined && arch.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
         {data ? <Intro possible={data.possible} /> : null}
       </section>
     </div>

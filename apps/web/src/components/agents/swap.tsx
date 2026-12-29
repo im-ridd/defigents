@@ -85,10 +85,10 @@ function QuoteAge({ fetchedAt, onRefresh }: Readonly<{ fetchedAt: number; onRefr
   const seconds = Math.max(0, Math.floor((now - fetchedAt) / 1000));
   return (
     <span className="flex items-center gap-2">
-      <span className={cn('tabular-nums', quoteIsStale(fetchedAt, now) ? 'text-amber-300' : 'text-zinc-500')}>
+      <span className={cn('tabular-nums', quoteIsStale(fetchedAt, now) ? 'text-warn' : 'text-mute')}>
         Updated {seconds}s ago
       </span>
-      <button type="button" onClick={onRefresh} className="text-emerald-400 hover:text-emerald-300">
+      <button type="button" onClick={onRefresh} className="text-accent hover:text-ink">
         Refresh
       </button>
     </span>
@@ -113,42 +113,42 @@ function QuoteDetails({
   const rate = swapRate(body.amount, sell.decimals, response.expectedBuy, buy.decimals);
   const row = 'flex items-baseline justify-between gap-3 py-1.5';
   return (
-    <dl className="divide-y divide-zinc-800 rounded-xl border border-zinc-800 px-3 text-sm">
+    <dl className="divide-y divide-line rounded-xl border border-line px-3 text-sm">
       <div className={row}>
-        <dt className="text-zinc-400">Rate</dt>
-        <dd className="text-right text-zinc-100 tabular-nums">
+        <dt className="text-sub">Rate</dt>
+        <dd className="text-right text-ink tabular-nums">
           {rate === null ? '—' : `1 ${sell.symbol} ≈ ${formatAmount(rate)} ${buy.symbol}`}
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">At least</dt>
-        <dd className="text-right text-zinc-100 tabular-nums">
+        <dt className="text-sub">At least</dt>
+        <dd className="text-right text-ink tabular-nums">
           {formatAmount(fromBaseUnits(response.minBuy, buy.decimals))} {buy.symbol}
-          <span className="block text-xs text-zinc-500">with {slippageLabel(body.slippageBps)} slippage</span>
+          <span className="block text-xs text-mute">with {slippageLabel(body.slippageBps)} slippage</span>
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">Route</dt>
-        <dd className="text-right text-zinc-200">
+        <dt className="text-sub">Route</dt>
+        <dd className="text-right text-ink">
           {providerName(response.provider)} · {sell.chainName}
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">Network fee</dt>
-        <dd className="text-right text-zinc-200 tabular-nums">
+        <dt className="text-sub">Network fee</dt>
+        <dd className="text-right text-ink tabular-nums">
           {response.networkFeeInBuy === null
             ? 'Not estimated'
             : `≈ ${formatAmount(fromBaseUnits(response.networkFeeInBuy, buy.decimals))} ${buy.symbol}`}
           {response.approval ? (
-            <span className="block text-xs text-amber-300">+ one approval of {sell.symbol} first</span>
+            <span className="block text-xs text-warn">+ one approval of {sell.symbol} first</span>
           ) : null}
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">Value</dt>
-        <dd className="text-right text-zinc-200 tabular-nums">
+        <dt className="text-sub">Value</dt>
+        <dd className="text-right text-ink tabular-nums">
           {response.valueUsd === null ? 'Unknown' : `≈ ${money.format(response.valueUsd)}`}
-          <span className="block text-xs text-zinc-500">limit {money.format(response.maxSwapUsd)} a swap</span>
+          <span className="block text-xs text-mute">limit {money.format(response.maxSwapUsd)} a swap</span>
         </dd>
       </div>
       <div className="flex justify-end py-1.5 text-xs">
@@ -422,7 +422,7 @@ function FlipButton({ onFlip }: Readonly<{ onFlip: (() => void) | null }>): JSX.
         title={onFlip ? 'Swap the two coins' : 'The wallet holds none of the coin bought here'}
         disabled={onFlip === null}
         onClick={onFlip ?? undefined}
-        className="grid size-9 place-items-center rounded-xl border-4 border-zinc-950 bg-zinc-800 text-zinc-100 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:text-zinc-600 disabled:hover:bg-zinc-800"
+        className="grid size-9 place-items-center rounded-xl border-4 border-page bg-strong text-ink transition hover:bg-edge disabled:cursor-not-allowed disabled:text-mute disabled:hover:bg-strong"
       >
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
           <path
@@ -513,7 +513,7 @@ function SwapForm({ form, order, money }: Readonly<{ form: SwapState; order: Ord
       )}
       {form.ready.short === true ? <Alert tone="warning">{form.ready.missing}</Alert> : null}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-zinc-500">{form.ready.short === true ? '' : (submit.missing ?? '')}</span>
+        <span className="text-xs text-mute">{form.ready.short === true ? '' : (submit.missing ?? '')}</span>
         <Button type="submit" busy={submit.busy} disabled={submit.missing !== undefined}>
           {submit.label}
         </Button>
@@ -564,7 +564,7 @@ function SwapBody({
   }
   if (sells.length === 0) {
     return (
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-sub">
         Nothing to swap yet: this wallet held nothing on a network with swap routes at its last scan.
       </p>
     );
@@ -609,7 +609,7 @@ export function SwapSheet({
           onPlaced={onPlaced}
         />
       ) : (
-        <p className="text-sm text-zinc-500">{failure === undefined ? 'Loading…' : errorMessage(failure)}</p>
+        <p className="text-sm text-mute">{failure === undefined ? 'Loading…' : errorMessage(failure)}</p>
       )}
     </Sheet>
   );

@@ -73,7 +73,7 @@ function AssetOption({
       onClick={onPick}
       className={cn(
         'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition',
-        chosen ? 'border-emerald-400/60 bg-emerald-400/10' : 'border-white/10 bg-white/5 hover:border-white/20',
+        chosen ? 'border-accent/60 bg-accent/10' : 'border-line bg-raised hover:border-edge',
       )}
     >
       <span className="relative">
@@ -83,15 +83,15 @@ function AssetOption({
         </span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-zinc-100">{asset.symbol}</span>
-        <span className="block truncate text-xs text-zinc-400">
+        <span className="block truncate font-medium text-ink">{asset.symbol}</span>
+        <span className="block truncate text-xs text-sub">
           {asset.chainName}
           {asset.contract === null ? ' · native coin' : ` · ${shortAddress(asset.contract)}`}
         </span>
       </span>
       <span className="shrink-0 text-right">
-        <span className="block text-sm text-zinc-100 tabular-nums">{formatAmount(asset.amount)}</span>
-        <span className="block text-xs text-zinc-400 tabular-nums">
+        <span className="block text-sm text-ink tabular-nums">{formatAmount(asset.amount)}</span>
+        <span className="block text-xs text-sub tabular-nums">
           {asset.valueUsd === null ? '' : money.format(asset.valueUsd)}
         </span>
       </span>
@@ -116,12 +116,12 @@ function AssetPicker({
   const shown = open || !chosen ? assets : [chosen];
   return (
     <fieldset className="space-y-2">
-      <legend className="flex w-full items-center justify-between text-sm font-medium text-zinc-200">
+      <legend className="flex w-full items-center justify-between text-sm font-medium text-ink">
         Coin
         {assets.length > 1 ? (
           <button
             type="button"
-            className="text-xs font-normal text-emerald-400 hover:text-emerald-300"
+            className="text-xs font-normal text-accent hover:text-ink"
             onClick={() => {
               setOpen(!open);
             }}
@@ -161,7 +161,7 @@ function DestinationOption({
       onClick={onPick}
       className={cn(
         'flex w-full min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition',
-        chosen ? 'border-emerald-400/60 bg-emerald-400/10' : 'border-white/10 bg-white/5 hover:border-white/20',
+        chosen ? 'border-accent/60 bg-accent/10' : 'border-line bg-raised hover:border-edge',
       )}
     >
       {destination.kind === 'wallet' ? (
@@ -169,14 +169,14 @@ function DestinationOption({
       ) : (
         <span
           aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-zinc-300"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-strong text-sub"
         >
           ⌂
         </span>
       )}
       <span className="min-w-0">
-        <span className="block truncate text-sm font-medium text-zinc-100">{destination.label}</span>
-        <span className="block truncate font-mono text-xs text-zinc-400">
+        <span className="block truncate text-sm font-medium text-ink">{destination.label}</span>
+        <span className="block truncate font-mono text-xs text-sub">
           {destination.kind === 'wallet' ? 'Managed wallet · ' : ''}
           {shortAddress(destination.address)}
         </span>
@@ -203,12 +203,12 @@ export function DestinationList({
   const count = String(destinations.length);
   return (
     <fieldset className="space-y-2">
-      <legend className="flex w-full items-center justify-between text-sm font-medium text-zinc-200">
+      <legend className="flex w-full items-center justify-between text-sm font-medium text-ink">
         To
         {chosen || open ? (
           <button
             type="button"
-            className="text-xs font-normal text-emerald-400 hover:text-emerald-300"
+            className="text-xs font-normal text-accent hover:text-ink"
             onClick={() => {
               setOpen(!open);
             }}
@@ -247,13 +247,13 @@ export function DestinationList({
           onClick={() => {
             setOpen(true);
           }}
-          className="flex w-full items-center justify-between rounded-xl border border-dashed border-white/15 bg-white/5 px-3 py-3 text-left text-sm text-zinc-300 transition hover:border-white/30"
+          className="flex w-full items-center justify-between rounded-xl border border-dashed border-edge bg-raised px-3 py-3 text-left text-sm text-sub transition hover:border-mute"
         >
           Choose where to send
-          <span className="text-xs text-zinc-500">{count === '1' ? '1 destination' : `${count} destinations`} ▾</span>
+          <span className="text-xs text-mute">{count === '1' ? '1 destination' : `${count} destinations`} ▾</span>
         </button>
       ) : null}
-      <p className="text-xs text-zinc-500">Your other managed wallets and the withdrawal addresses that are ready.</p>
+      <p className="text-xs text-mute">Your other managed wallets and the withdrawal addresses that are ready.</p>
     </fieldset>
   );
 }
@@ -279,12 +279,12 @@ function AmountField({
 }>): JSX.Element {
   const value = draft.max ? (asset?.valueUsd ?? null) : typedValue(draft.typed, asset);
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+    <div className="rounded-xl border border-line bg-raised p-3">
       <div className="flex items-center justify-between text-sm">
-        <label htmlFor="send-amount" className="font-medium text-zinc-200">
+        <label htmlFor="send-amount" className="font-medium text-ink">
           Amount
         </label>
-        <span className="text-xs text-zinc-400 tabular-nums">
+        <span className="text-xs text-sub tabular-nums">
           {asset ? `${formatAmount(asset.amount)} ${asset.symbol} held` : ''}
         </span>
       </div>
@@ -299,9 +299,9 @@ function AmountField({
           onChange={(event) => {
             onTyped(event.target.value);
           }}
-          className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-zinc-50 tabular-nums placeholder:text-zinc-600 focus:outline-none disabled:placeholder:text-base disabled:placeholder:text-zinc-400"
+          className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-ink tabular-nums placeholder:text-mute focus:outline-none disabled:placeholder:text-base disabled:placeholder:text-sub"
         />
-        <span className="shrink-0 text-sm text-zinc-300">{asset?.symbol}</span>
+        <span className="shrink-0 text-sm text-sub">{asset?.symbol}</span>
         <button
           type="button"
           aria-pressed={draft.max}
@@ -310,15 +310,13 @@ function AmountField({
           }}
           className={cn(
             'shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition',
-            draft.max ? 'bg-emerald-400 text-zinc-950' : 'bg-white/10 text-zinc-100 hover:bg-white/15',
+            draft.max ? 'bg-ink text-page' : 'bg-strong text-ink hover:bg-edge',
           )}
         >
           Max
         </button>
       </div>
-      <p className="mt-1 min-h-4 text-xs text-zinc-400 tabular-nums">
-        {value === null ? '' : `≈ ${money.format(value)}`}
-      </p>
+      <p className="mt-1 min-h-4 text-xs text-sub tabular-nums">{value === null ? '' : `≈ ${money.format(value)}`}</p>
     </div>
   );
 }
@@ -336,31 +334,31 @@ function Review({
   const fee = feeCoin(asset.chain);
   const row = 'flex items-baseline justify-between gap-3 py-1.5';
   return (
-    <dl className="divide-y divide-zinc-800 rounded-xl border border-zinc-800 px-3 text-sm">
+    <dl className="divide-y divide-line rounded-xl border border-line px-3 text-sm">
       <div className={row}>
-        <dt className="text-zinc-400">Send</dt>
-        <dd className="text-right font-medium text-zinc-100 tabular-nums">
+        <dt className="text-sub">Send</dt>
+        <dd className="text-right font-medium text-ink tabular-nums">
           {fromBaseUnits(quote.amount, asset.decimals)} {asset.symbol}
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">Network</dt>
-        <dd className="text-right text-zinc-200">{asset.chainName}</dd>
+        <dt className="text-sub">Network</dt>
+        <dd className="text-right text-ink">{asset.chainName}</dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">To</dt>
-        <dd className="min-w-0 text-right text-zinc-200">
+        <dt className="text-sub">To</dt>
+        <dd className="min-w-0 text-right text-ink">
           {destination?.label}
-          <span className="block truncate font-mono text-xs text-zinc-500" title={quote.destination}>
+          <span className="block truncate font-mono text-xs text-mute" title={quote.destination}>
             {shortAddress(quote.destination)}
           </span>
         </dd>
       </div>
       <div className={row}>
-        <dt className="text-zinc-400">Network fee</dt>
-        <dd className="text-right text-zinc-200 tabular-nums">
+        <dt className="text-sub">Network fee</dt>
+        <dd className="text-right text-ink tabular-nums">
           ≈ {fromBaseUnits(quote.fee, fee.decimals)} {fee.symbol}
-          <span className="block text-xs text-zinc-500">
+          <span className="block text-xs text-mute">
             at most {fromBaseUnits(quote.maxFee, fee.decimals)} {fee.symbol}
           </span>
         </dd>
@@ -457,9 +455,7 @@ export function SendSheet({
           onSent={onSent}
         />
       ) : (
-        <p className="text-sm text-zinc-500">
-          {holdings.error === undefined ? 'Loading…' : errorMessage(holdings.error)}
-        </p>
+        <p className="text-sm text-mute">{holdings.error === undefined ? 'Loading…' : errorMessage(holdings.error)}</p>
       )}
     </Sheet>
   );
@@ -516,7 +512,7 @@ function SendForm({
   money: Money;
 }>): JSX.Element {
   if (assets.length === 0) {
-    return <p className="text-sm text-zinc-400">Nothing to send yet: this wallet held nothing at its last scan.</p>;
+    return <p className="text-sm text-sub">Nothing to send yet: this wallet held nothing at its last scan.</p>;
   }
   const { draft, asset, quote } = form;
   const destinations = asset && book ? allowedDestinations(wallet, asset.family, wallets, book) : [];
@@ -569,7 +565,7 @@ function SendForm({
       {form.ready.short === true ? <Alert tone="warning">{form.ready.missing}</Alert> : null}
       {form.error ? <Alert tone="error">{form.error}</Alert> : null}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-zinc-500">{form.ready.short === true ? '' : (form.ready.missing ?? '')}</span>
+        <span className="text-xs text-mute">{form.ready.short === true ? '' : (form.ready.missing ?? '')}</span>
         <Button type="submit" busy={form.busy} disabled={form.ready.body === undefined}>
           {quote ? 'Send with passkey' : 'Review'}
         </Button>

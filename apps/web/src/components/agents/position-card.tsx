@@ -30,9 +30,9 @@ const ORIGIN: Readonly<Record<TradeOrderView['origin'], string>> = {
 function LiquidationBar({ distance, near }: Readonly<{ distance: number; near: boolean }>): JSX.Element {
   const width = Math.min(100, Math.max(4, distance * 2));
   return (
-    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-zinc-800" aria-hidden>
+    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-strong" aria-hidden>
       <span
-        className={cn('block h-full rounded-full', near ? 'bg-amber-400' : 'bg-emerald-400/70')}
+        className={cn('block h-full rounded-full', near ? 'bg-warn' : 'bg-accent/70')}
         style={{ width: `${String(width)}%` }}
       />
     </span>
@@ -52,7 +52,7 @@ function LiquidationBlock({
   const near = distance !== null && distance < alertAt;
   return (
     <div className="space-y-1">
-      <p className={cn('flex justify-between text-xs tabular-nums', near ? 'text-amber-300' : 'text-zinc-400')}>
+      <p className={cn('flex justify-between text-xs tabular-nums', near ? 'text-warn' : 'text-sub')}>
         <span>Liq. {formatPrice(price)}</span>
         <span>{distance === null ? '' : `${distance.toFixed(1)}% away`}</span>
       </p>
@@ -63,12 +63,10 @@ function LiquidationBlock({
 
 function ExitsBlock({ exits }: Readonly<{ exits: readonly LinkedExit[] }>): JSX.Element {
   if (exits.length === 0) {
-    return (
-      <p className="border-t border-zinc-800 pt-2 text-xs text-zinc-500">No take profit or stop: TP / SL sets them.</p>
-    );
+    return <p className="border-t border-line pt-2 text-xs text-mute">No take profit or stop: TP / SL sets them.</p>;
   }
   return (
-    <ul className="space-y-1 border-t border-zinc-800 pt-2 text-xs">
+    <ul className="space-y-1 border-t border-line pt-2 text-xs">
       {exits.map((exit) => (
         <li key={exit.id}>
           <ExitLine exit={exit} />
@@ -150,23 +148,23 @@ export function PositionCard({
   const long = position.side === 'long';
   const leverage = position.leverage === null ? '' : ` ${position.leverage}x`;
   return (
-    <li className="space-y-2.5 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
+    <li className="space-y-2.5 rounded-xl border border-line bg-raised p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2">
-          <span className="font-semibold text-zinc-50">{coin}-USD</span>
+          <span className="font-semibold text-ink">{coin}-USD</span>
           <Badge tone={long ? 'good' : 'bad'}>
             {long ? 'Long' : 'Short'}
             {leverage}
           </Badge>
         </span>
-        <span className="text-xs text-zinc-500">{figures.openedBy === null ? '' : ORIGIN[figures.openedBy]}</span>
+        <span className="text-xs text-mute">{figures.openedBy === null ? '' : ORIGIN[figures.openedBy]}</span>
       </div>
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-zinc-300 tabular-nums">
+          <p className="text-sub tabular-nums">
             {formatAmount(position.size)} {coin} · {formatUsd(position.value)}
           </p>
-          <p className="text-xs text-zinc-400 tabular-nums">
+          <p className="text-xs text-sub tabular-nums">
             Entry {position.entryPrice === null ? '—' : formatPrice(position.entryPrice)} → Now{' '}
             {mark === null ? '—' : formatPrice(mark)}
           </p>

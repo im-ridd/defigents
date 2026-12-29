@@ -126,7 +126,7 @@ function FromThisWallet({
     await book.reload();
   };
   if (book.data === undefined) {
-    return <p className="text-sm text-zinc-500">{book.error === undefined ? 'Loading…' : errorMessage(book.error)}</p>;
+    return <p className="text-sm text-mute">{book.error === undefined ? 'Loading…' : errorMessage(book.error)}</p>;
   }
   if (entry?.active) return <DepositForm {...form} walletName={wallet.name} />;
   if (entry) {
@@ -139,7 +139,7 @@ function FromThisWallet({
   }
   return (
     <div className="space-y-3">
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-sub">
         This wallet sends only to addresses of your address book, 24 hours after they are saved. Save this one once, and
         from tomorrow you deposit from here. From another app you can send already now.
       </p>
@@ -188,7 +188,7 @@ export function ArchDepositSheet({
     return (
       <Sheet open onClose={onClose} title="Deposit to Arch">
         {error === null ? (
-          <p className="text-sm text-zinc-500">Asking Arch for the address…</p>
+          <p className="text-sm text-mute">Asking Arch for the address…</p>
         ) : (
           <Alert tone="error">{error}</Alert>
         )}
@@ -207,8 +207,8 @@ export function ArchDepositSheet({
         <Alert tone="info">
           Send only USDC, at least {least} at a time: Arch does not credit smaller amounts or other coins.
         </Alert>
-        <section className="space-y-3 border-t border-white/10 pt-4">
-          <h3 className="text-sm font-semibold text-zinc-100">From {wallet.name}</h3>
+        <section className="space-y-3 border-t border-line pt-4">
+          <h3 className="text-sm font-semibold text-ink">From {wallet.name}</h3>
           <FromThisWallet
             key={family}
             tenantId={tenantId}

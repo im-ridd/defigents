@@ -55,13 +55,13 @@ const DIRECTIONS = Object.entries(DIRECTION_LABELS) as [TraderDirection, string]
 /** Below this many analysed traders, an empty Steady list means "not yet", not "none". */
 const EARLY_ANALYSIS = 50;
 
-const SELECT = 'w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100';
+const SELECT = 'w-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink';
 
 function Metric({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
     <div className="min-w-0">
-      <dt className="truncate text-[11px] font-medium tracking-wide text-zinc-500 uppercase">{label}</dt>
-      <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-zinc-100">{children}</dd>
+      <dt className="truncate text-tiny font-medium text-mute uppercase">{label}</dt>
+      <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-ink">{children}</dd>
     </div>
   );
 }
@@ -118,7 +118,7 @@ function CardFooter({ trader, sort }: Readonly<{ trader: DiscoverTrader; sort: D
   const { leaderboard, vault } = trader;
   if (vault) {
     return (
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         Deposits {money.format(vault.tvl, 'compact')} · APR {fractionPercent(vault.apr) || '—'} · led by{' '}
         <span className="font-mono">{shortAddress(vault.leader)}</span>
       </p>
@@ -126,7 +126,7 @@ function CardFooter({ trader, sort }: Readonly<{ trader: DiscoverTrader; sort: D
   }
   if (!leaderboard || sort === 'month') return null;
   return (
-    <p className="text-xs text-zinc-500">
+    <p className="text-xs text-mute">
       Account {money.format(leaderboard.accountValue, 'compact')} · volume 30d{' '}
       {money.format(leaderboard.volumeMonth, 'compact')}
     </p>
@@ -148,14 +148,12 @@ function TraderCard({
 }>): JSX.Element {
   const name = traderName(trader);
   return (
-    <li className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3 sm:gap-3 sm:p-4">
+    <li className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-line bg-panel p-3 sm:gap-3 sm:p-4">
       <div className="flex items-start justify-between gap-3">
         <Link prefetch={false} href={traderHref(trader.address)} className="group min-w-0">
-          <p className="truncate font-medium text-zinc-100 group-hover:underline">
-            {name ?? shortAddress(trader.address)}
-          </p>
+          <p className="truncate font-medium text-ink group-hover:underline">{name ?? shortAddress(trader.address)}</p>
           {name === null ? null : (
-            <p className="truncate font-mono text-xs text-zinc-500">{shortAddress(trader.address)}</p>
+            <p className="truncate font-mono text-xs text-mute">{shortAddress(trader.address)}</p>
           )}
         </Link>
         <FollowButton
@@ -168,7 +166,7 @@ function TraderCard({
         />
       </div>
       <TraderBadges trader={trader} />
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className="grid grid-cols-[auto_auto_auto] justify-between gap-2">
         <RankingFigures trader={trader} sort={sort} />
       </dl>
       <CardFooter trader={trader} sort={sort} />
@@ -183,7 +181,7 @@ function Check({
   disabled = false,
 }: Readonly<{ label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }>): JSX.Element {
   return (
-    <label className={cn('flex items-center gap-2 text-zinc-400', disabled && 'opacity-50')}>
+    <label className={cn('flex items-center gap-2 text-sub', disabled && 'opacity-50')}>
       <input
         type="checkbox"
         checked={checked}
@@ -191,7 +189,7 @@ function Check({
         onChange={(event) => {
           onChange(event.target.checked);
         }}
-        className="size-4 accent-emerald-500"
+        className="size-4 accent-accent"
       />
       {label}
     </label>
@@ -237,7 +235,7 @@ function Filters({
         />
       </div>
       <div className="space-y-1.5">
-        <p className="text-zinc-400">Account size</p>
+        <p className="text-sub">Account size</p>
         <Toggle
           label="Account size"
           options={SIZES}
@@ -249,7 +247,7 @@ function Filters({
         />
       </div>
       <label className="block space-y-1.5">
-        <span className="block text-zinc-400">Style</span>
+        <span className="block text-sub">Style</span>
         <select
           value={value.style}
           onChange={(event) => {
@@ -266,7 +264,7 @@ function Filters({
         </select>
       </label>
       <label className="block space-y-1.5">
-        <span className="block text-zinc-400">Direction</span>
+        <span className="block text-sub">Direction</span>
         <select
           value={value.direction}
           onChange={(event) => {
@@ -299,19 +297,19 @@ function ListInfo(): JSX.Element {
     <InfoButton title="The list">
       {SORTS.map((s) => (
         <p key={s.value}>
-          <span className="font-medium text-zinc-100">{s.label}</span>: {s.hint}
+          <span className="font-medium text-ink">{s.label}</span>: {s.hint}
         </p>
       ))}
       <p>
-        <span className="font-medium text-zinc-100">Vault</span>: a Hyperliquid vault holding $100k or more, where a
-        leader trades the money anyone can deposit. Follow one like a trader.
+        <span className="font-medium text-ink">Vault</span>: a Hyperliquid vault holding $100k or more, where a leader
+        trades the money anyone can deposit. Follow one like a trader.
       </p>
       <p>
-        <span className="font-medium text-zinc-100">Nansen smart money</span>: a trader Nansen labels smart money on
+        <span className="font-medium text-ink">Nansen smart money</span>: a trader Nansen labels smart money on
         Hyperliquid.
       </p>
       <p>Bots, market makers and scalpers are hidden unless the filters ask for them; vaults never are.</p>
-      <p className="text-zinc-400">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
+      <p className="text-sub">Never a single score: last month&apos;s best are mostly the trend&apos;s.</p>
     </InfoButton>
   );
 }
@@ -323,7 +321,7 @@ function Source({ data }: Readonly<{ data: DiscoverResponse }>): JSX.Element {
   }
   const count = new Intl.NumberFormat('en-US');
   return (
-    <p className="text-xs text-zinc-500">
+    <p className="text-xs text-mute">
       {count.format(data.candidates)} accounts of $25k+ from the Hyperliquid leaderboard, read{' '}
       {formatAgo(data.listedAt)} · {count.format(data.analyzed)} analysed so far
     </p>
@@ -426,7 +424,7 @@ export function Discover({
           onFollowed={followed}
         />
       ) : (
-        <p className="text-sm text-zinc-500">Loading…</p>
+        <p className="text-sm text-mute">Loading…</p>
       )}
     </div>
   );
@@ -453,10 +451,10 @@ function TraderGrid({
   canEdit: boolean;
   onFollowed: () => Promise<void>;
 }>): JSX.Element {
-  if (data.sort !== sort) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (data.sort !== sort) return <p className="text-sm text-mute">Loading…</p>;
   if (data.traders.length === 0) {
     const early = sort === 'steady' && data.analyzed < EARLY_ANALYSIS;
-    return <p className="text-sm text-zinc-500">{emptyText(early, vaults)}</p>;
+    return <p className="text-sm text-mute">{emptyText(early, vaults)}</p>;
   }
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

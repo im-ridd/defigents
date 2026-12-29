@@ -20,7 +20,7 @@ function AuditTable({ entries }: Readonly<{ entries: AuditEntry[] }>): JSX.Eleme
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-zinc-500">
+        <thead className="text-xs uppercase text-mute">
           <tr>
             <th className="py-2 pr-4">#</th>
             <th className="py-2 pr-4">When</th>
@@ -29,14 +29,14 @@ function AuditTable({ entries }: Readonly<{ entries: AuditEntry[] }>): JSX.Eleme
             <th className="py-2">Hash</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-800">
+        <tbody className="divide-y divide-line">
           {entries.map((entry) => (
             <tr key={entry.seq}>
-              <td className="py-2 pr-4 tabular-nums text-zinc-500">{entry.seq}</td>
+              <td className="py-2 pr-4 tabular-nums text-mute">{entry.seq}</td>
               <td className="py-2 pr-4 whitespace-nowrap">{formatDateTime(entry.createdAt)}</td>
               <td className="py-2 pr-4">{eventLabel(entry.action)}</td>
-              <td className="py-2 pr-4 font-mono text-xs text-zinc-400">{entry.target ?? '—'}</td>
-              <td className="py-2 font-mono text-xs text-zinc-500" title={entry.hash}>
+              <td className="py-2 pr-4 font-mono text-xs text-sub">{entry.target ?? '—'}</td>
+              <td className="py-2 font-mono text-xs text-mute" title={entry.hash}>
                 {entry.hash.slice(0, 12)}…
               </td>
             </tr>
@@ -84,7 +84,7 @@ export function WorkspaceLog(): JSX.Element {
     <div className="space-y-4">
       {data ? <ChainBadge chain={data.chain} /> : null}
       {shownError ? <Alert tone="error">{shownError}</Alert> : null}
-      {data === undefined && shownError === null ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {data === undefined && shownError === null ? <p className="text-sm text-mute">Loading…</p> : null}
       {entries.length > 0 ? <AuditTable entries={entries} /> : null}
       {more ? (
         <Button variant="secondary" busy={loading} onClick={loadOlder}>

@@ -1,4 +1,5 @@
 import type { EyeTestChart } from '@defigents/api-contract';
+import { paintOf } from '../theme.ts';
 import { drawChart, type PriceLine, type TradeMark } from './draw.ts';
 import { candlesFor, Geometry, latest, panned, zoomed, type View } from './geometry.ts';
 
@@ -139,7 +140,8 @@ export class ChartController {
       const geometry = this.#geometry();
       if (!pen || !geometry || !this.#data) return;
       const pointer = this.#gesture?.kind === 'line' ? null : this.#mouse;
-      drawChart(pen, { data: this.#data, geometry, lines: this.#lines, mark: this.#mark, pointer });
+      const paint = paintOf(this.#canvas);
+      drawChart(pen, { data: this.#data, geometry, lines: this.#lines, mark: this.#mark, pointer, paint });
     });
   }
 

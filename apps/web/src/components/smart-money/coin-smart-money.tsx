@@ -24,18 +24,14 @@ function Traders({ tenantId, coin }: Readonly<{ tenantId: string; coin: string }
   return (
     <Card title="Smart money" description={`On ${coin} perps: ${sidesText(sides)}`}>
       <SideBar side={sides} />
-      <ul className="mt-3 divide-y divide-zinc-800">
+      <ul className="mt-3 divide-y divide-line">
         {traders.slice(0, SHOWN).map((t) => (
           <li key={t.address} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <Link
-              prefetch={false}
-              href={traderHref(t.address)}
-              className="min-w-0 truncate text-zinc-100 hover:underline"
-            >
+            <Link prefetch={false} href={traderHref(t.address)} className="min-w-0 truncate text-ink hover:underline">
               {t.name ?? shortAddress(t.address)}
             </Link>
-            <span className="shrink-0 text-right text-xs text-zinc-400 tabular-nums">
-              <span className={t.side === 'long' ? 'text-emerald-300' : 'text-red-300'}>
+            <span className="shrink-0 text-right text-xs text-sub tabular-nums">
+              <span className={t.side === 'long' ? 'text-gain' : 'text-loss'}>
                 {t.side === 'long' ? 'Long' : 'Short'} {money.format(t.valueUsd, 'compact')}
               </span>{' '}
               {shareText(t.accountShare)}
@@ -43,10 +39,7 @@ function Traders({ tenantId, coin }: Readonly<{ tenantId: string; coin: string }
           </li>
         ))}
       </ul>
-      <Link
-        href="/smart-money?tab=coins"
-        className="mt-3 inline-block text-xs text-zinc-400 hover:text-zinc-100 hover:underline"
-      >
+      <Link href="/smart-money?tab=coins" className="mt-3 inline-block text-xs text-sub hover:text-ink hover:underline">
         All coins in Smart Money →
       </Link>
     </Card>

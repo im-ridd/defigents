@@ -70,7 +70,7 @@ function PostItem({
   ].filter((part) => part !== '');
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
-      <div className="flex items-start justify-between gap-3 text-xs text-zinc-500">
+      <div className="flex items-start justify-between gap-3 text-xs text-mute">
         <span>{facts.join(' · ')}</span>
         <span className="flex shrink-0 gap-3">
           {proposal.postUrl ? (
@@ -78,7 +78,7 @@ function PostItem({
               href={proposal.postUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className="text-emerald-300 hover:underline"
+              className="text-accent hover:underline"
             >
               Open
             </a>
@@ -88,17 +88,17 @@ function PostItem({
               type="button"
               disabled={busy}
               onClick={onLeaveOut}
-              className="text-zinc-400 hover:text-zinc-200 disabled:opacity-50"
+              className="text-sub hover:text-ink disabled:opacity-50"
             >
               Dismiss post
             </button>
           ) : null}
         </span>
       </div>
-      {proposal.summary ? <p className="text-sm text-zinc-300">{proposal.summary}</p> : null}
+      {proposal.summary ? <p className="text-sm text-sub">{proposal.summary}</p> : null}
       <details open={open}>
-        <summary className="cursor-pointer text-xs text-zinc-400">Post text</summary>
-        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-zinc-950 p-3 text-sm break-words whitespace-pre-wrap text-zinc-400">
+        <summary className="cursor-pointer text-xs text-sub">Post text</summary>
+        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-page p-3 text-sm break-words whitespace-pre-wrap text-sub">
           {proposal.postText}
         </p>
       </details>
@@ -111,7 +111,7 @@ function PostItem({
         onChange={(event) => {
           onLine(event.target.value);
         }}
-        className="block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-emerald-400 focus:outline-none"
+        className="block w-full rounded-lg border border-edge bg-page px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
       />
     </li>
   );
@@ -220,7 +220,7 @@ function Reviewer({ review }: Readonly<{ review: Review }>): JSX.Element {
         title={several ? `Posts (${String(group.proposals.length)})` : 'Post'}
         description="Oldest first. Each post can add a line to the card's timeline, dated and linked to it."
       >
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {group.proposals.map((proposal) => (
             <PostItem
               key={proposal.id}
@@ -278,14 +278,14 @@ function ReviewFromAddress(): JSX.Element {
   // Read fresh: the form starts from what is saved now.
   const { data, error } = useApiData(load);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   return <Reviewer key={`${data.group.proposals.map((p) => p.id).join()}/${data.card?.id ?? ''}`} review={data} />;
 }
 
 /** One project of the inbox (Fase 2 A2): its posts, and the card they make or change. */
 export default function AirdropReviewPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <CuratorOnly>
         <ReviewFromAddress />
       </CuratorOnly>

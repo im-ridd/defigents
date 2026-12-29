@@ -82,7 +82,7 @@ function Pages({ filters, empty }: Readonly<{ filters: Filters; empty: JSX.Eleme
   const [error, setError] = useState<string | null>(null);
 
   if (first.error !== undefined) return <Alert tone="error">{errorMessage(first.error)}</Alert>;
-  if (!first.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!first.data) return <p className="text-sm text-mute">Loading…</p>;
   const moves = [...first.data.moves, ...(older?.moves ?? [])];
   const next = older ? older.next : first.data.nextBefore;
   if (moves.length === 0) return empty;
@@ -137,13 +137,13 @@ function TransactionFilters({
         <Toggle label="Size" options={MIN_VALUES} value={minValue} onChange={onMinValue} className="w-fit max-w-full" />
       </FilterGroup>
       <label className="block space-y-1.5">
-        <span className="block text-zinc-400">Kind of move</span>
+        <span className="block text-sub">Kind of move</span>
         <select
           value={kind}
           onChange={(event) => {
             onKind(KINDS.find((k) => k.value === event.target.value)?.value ?? '');
           }}
-          className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
+          className="w-full rounded-lg border border-line bg-page px-3 py-2 text-ink"
         >
           {KINDS.map((k) => (
             <option key={k.value} value={k.value}>

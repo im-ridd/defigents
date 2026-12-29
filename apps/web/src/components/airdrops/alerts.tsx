@@ -28,17 +28,17 @@ function AlertRow({
     <li className="flex items-center gap-3 py-2.5">
       <Link href={projectHref(alert.projectId)} className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="truncate font-medium text-zinc-100">{alert.name}</span>
+          <span className="truncate font-medium text-ink">{alert.name}</span>
           <Badge tone={ALERT_TONE[alert.kind]}>{ALERT_LABELS[alert.kind]}</Badge>
         </span>
-        <span className="block truncate text-xs text-zinc-400">{alertDetail(alert, now)}</span>
+        <span className="block truncate text-xs text-sub">{alertDetail(alert, now)}</span>
       </Link>
       {onDismiss ? (
         <button
           type="button"
           onClick={onDismiss}
           aria-label={`Dismiss the alert about ${alert.name}`}
-          className="shrink-0 rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+          className="shrink-0 rounded-md px-2 py-1 text-xs text-sub hover:bg-strong hover:text-ink"
         >
           Dismiss
         </button>
@@ -74,7 +74,7 @@ export function AlertsCard({
   return (
     <Card title="Alerts" description="Claims, snapshots and deadlines of the next 7 days, on the cards you track.">
       {error === undefined ? null : <Alert tone="error">{error}</Alert>}
-      <ul className="divide-y divide-zinc-800 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {alerts.map((alert) => (
           <AlertRow
             key={alert.key}
@@ -105,14 +105,14 @@ function RewardRow({ reward }: Readonly<{ reward: ClaimableRewardView }>): JSX.E
         className="flex items-center justify-between gap-3 py-2.5"
       >
         <span className="min-w-0">
-          <span className="block truncate font-medium text-zinc-100">
+          <span className="block truncate font-medium text-ink">
             {formatAmount(reward.claimable)} {reward.symbol}
           </span>
-          <span className="block truncate text-xs text-zinc-400">
+          <span className="block truncate text-xs text-sub">
             {[reward.walletLabel, reward.chainName, pending].filter((part) => part !== null).join(' · ')}
           </span>
         </span>
-        <span className="shrink-0 text-right text-sm text-zinc-200">
+        <span className="shrink-0 text-right text-sm text-ink">
           {reward.valueUsd === null ? 'No price' : formatUsd(reward.valueUsd)}
         </span>
       </a>
@@ -128,7 +128,7 @@ export function RewardsCard({ data }: Readonly<{ data: AirdropAlertsResponse }>)
       title="Rewards to claim"
       description={`${formatUsd(data.rewardsValueUsd)} on Merkl, claimed with your wallet on Merkl's page. Checked every 6 hours.`}
     >
-      <ul className="divide-y divide-zinc-800 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {data.rewards.map((reward) => (
           <RewardRow key={`${reward.walletId}/${reward.chainId}/${reward.assetId}`} reward={reward} />
         ))}
@@ -149,7 +149,7 @@ export function AlertsBanner({ data }: Readonly<{ data: AirdropAlertsResponse }>
   return (
     <Link
       href={AIRDROPS_HREF}
-      className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100 hover:bg-emerald-500/15"
+      className="flex items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-accent hover:bg-accent/15"
     >
       <span>{parts.join(' · ')}</span>
       <span aria-hidden="true">→</span>

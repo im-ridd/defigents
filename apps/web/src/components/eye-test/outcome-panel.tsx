@@ -12,7 +12,7 @@ interface Told {
 }
 
 function told({ status, trade }: EyeTestOutcomeResponse, { holdHours, fillHours }: EyeTestQuestion): Told {
-  const plain = 'text-zinc-100';
+  const plain = 'text-ink';
   if (status === 'passed') {
     return { title: 'Passed', text: `The chart shows the next ${String(holdHours)} hours.`, colour: plain };
   }
@@ -49,7 +49,7 @@ export function OutcomePanel({
   return (
     <div className="space-y-2" aria-live="polite">
       <p className={cn('text-2xl font-semibold tabular-nums', colour)}>{title}</p>
-      <p className="text-sm text-zinc-300">{text}</p>
+      <p className="text-sm text-sub">{text}</p>
       <Button className="min-h-11 w-full" busy={busy} onClick={onNext}>
         Next question
       </Button>

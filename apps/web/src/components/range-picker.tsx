@@ -69,13 +69,11 @@ export function Change({
       title={inUsd ? 'Show the change in percent' : `Show the change in ${unit}`}
       className={cn(
         'rounded-full px-2 py-0.5 text-sm font-medium tabular-nums transition',
-        up
-          ? 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-          : 'bg-red-500/10 text-red-300 hover:bg-red-500/20',
+        up ? 'bg-gain/10 text-gain hover:bg-gain/20' : 'bg-loss/10 text-loss hover:bg-loss/20',
       )}
     >
       {up ? '▲' : '▼'} {shown}
-      <span className="ml-1 font-normal text-zinc-500">{range}</span>
+      <span className="ml-1 font-normal text-mute">{range}</span>
     </button>
   );
 }

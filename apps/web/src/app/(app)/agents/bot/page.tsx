@@ -18,7 +18,7 @@ function LinkedBot(): JSX.Element | null {
 /** One bot of the workspace (`/agents/bot?id=…`), from the Bots tab or the Lab (`&from=lab`). */
 export default function BotRoute(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <LinkedBot />
     </Suspense>
   );

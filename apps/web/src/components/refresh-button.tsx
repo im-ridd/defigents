@@ -78,10 +78,9 @@ function useRefresh(tenantId: string | undefined, walletId: string | undefined) 
 
 /** One colour at a time (classes of the same property would fight): amber while scanning or waiting. */
 function buttonTone(state: State, scanning: boolean): string {
-  if (state.kind === 'failed') return 'border-zinc-800 text-red-300';
-  if (scanning || state.kind === 'wait')
-    return 'border-amber-500/60 bg-amber-500/10 text-amber-300 hover:text-amber-200';
-  return 'border-zinc-800 text-zinc-400 hover:text-zinc-100';
+  if (state.kind === 'failed') return 'border-line text-loss';
+  if (scanning || state.kind === 'wait') return 'border-warn/60 bg-warn/10 text-warn hover:text-warn';
+  return 'border-line text-sub hover:text-ink';
 }
 
 function RefreshIcon({ spinning }: Readonly<{ spinning: boolean }>): JSX.Element {
@@ -111,16 +110,16 @@ function ScanPanel({
   return (
     <div
       className={cn(
-        'fixed inset-x-4 top-[calc(4rem+env(safe-area-inset-top))] z-20 rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-sm shadow-xl',
+        'fixed inset-x-4 top-[calc(4rem+env(safe-area-inset-top))] z-20 rounded-xl border border-line bg-page p-4 text-sm shadow-xl',
         'sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-80',
       )}
     >
-      <p className="font-medium text-amber-200">Still scanning</p>
-      <p className="mt-1 text-xs text-zinc-400">Coins, activity and the chart fill in as it goes.</p>
+      <p className="font-medium text-warn">Still scanning</p>
+      <p className="mt-1 text-xs text-sub">Coins, activity and the chart fill in as it goes.</p>
       <ul className="mt-3 space-y-1.5">
         {scanning.map((w) => (
-          <li key={w.id} className="break-words text-zinc-300">
-            <span className="font-medium text-zinc-100">{w.label}</span> · {w.doing}
+          <li key={w.id} className="break-words text-sub">
+            <span className="font-medium text-ink">{w.label}</span> · {w.doing}
           </li>
         ))}
       </ul>
@@ -128,7 +127,7 @@ function ScanPanel({
         type="button"
         onClick={onRefresh}
         disabled={state.kind === 'busy'}
-        className="mt-4 text-sm font-medium text-emerald-400 hover:text-emerald-300 disabled:cursor-wait disabled:text-zinc-500"
+        className="mt-4 text-sm font-medium text-accent hover:text-ink disabled:cursor-wait disabled:text-mute"
       >
         {state.kind === 'idle' ? 'Refresh now' : label(state)}
       </button>

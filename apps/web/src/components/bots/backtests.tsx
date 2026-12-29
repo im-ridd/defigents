@@ -174,19 +174,19 @@ function RunRow({
     <li className="py-3">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 text-sm">
-          <p className="font-medium text-zinc-100">
+          <p className="font-medium text-ink">
             {run.market} · {run.timeframe} <Badge tone={status.tone}>{status.label}</Badge>
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-mute">
             {formatDate(run.periodFrom)} → {formatDate(run.periodTo)} · verification from {formatDate(run.verifyFrom)} ·
             budget {run.params.budget} · risk {run.params.risk} · {run.params.sides} · {run.origin} ·{' '}
             {formatAgo(run.createdAt)}
           </p>
-          {run.error ? <p className="mt-1 text-xs text-red-300">{run.error}</p> : null}
+          {run.error ? <p className="mt-1 text-xs text-loss">{run.error}</p> : null}
           {run.status === 'done' ? (
-            <p className="mt-1 text-xs text-zinc-300">
+            <p className="mt-1 text-xs text-sub">
               Verification: {headline(run.verification)}
-              <span className="text-zinc-500"> · calibration: {headline(run.calibration)}</span>
+              <span className="text-mute"> · calibration: {headline(run.calibration)}</span>
             </p>
           ) : null}
         </div>
@@ -217,7 +217,7 @@ function PhaseTable({ phases }: Readonly<{ phases: readonly BacktestPhaseMetrics
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs tabular-nums">
-        <thead className="text-zinc-500">
+        <thead className="text-mute">
           <tr>
             <th className="py-1 pr-3 font-medium">Phase</th>
             <th className="py-1 pr-3 font-medium">Days</th>
@@ -229,9 +229,9 @@ function PhaseTable({ phases }: Readonly<{ phases: readonly BacktestPhaseMetrics
             <th className="py-1 font-medium">Profit factor</th>
           </tr>
         </thead>
-        <tbody className="text-zinc-200">
+        <tbody className="text-ink">
           {phases.map((p) => (
-            <tr key={p.phase} className="border-t border-zinc-800">
+            <tr key={p.phase} className="border-t border-line">
               <td className="py-1 pr-3">{PHASE_LABEL[p.phase]}</td>
               <td className="py-1 pr-3">{p.days}</td>
               <td className="py-1 pr-3">{percent(p.totalReturn)}</td>
@@ -271,16 +271,16 @@ function SegmentView({ title, segment }: Readonly<{ title: string; segment: Back
   const points = segment.curve.map((p) => ({ ts: new Date(p.time).toISOString(), value: p.equity }));
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium text-zinc-100">
+      <p className="text-sm font-medium text-ink">
         {title}{' '}
-        <span className="font-normal text-zinc-500">
+        <span className="font-normal text-mute">
           {isoDay(segment.from)} → {isoDay(segment.to)} · {segment.metrics.days} days
         </span>
       </p>
       <Figures metrics={segment.metrics} />
       <ValueChart points={points} busy={false} />
       <PhaseTable phases={segment.phases} />
-      <p className="text-xs text-zinc-500">{dataNote(segment)}</p>
+      <p className="text-xs text-mute">{dataNote(segment)}</p>
     </div>
   );
 }
@@ -289,8 +289,8 @@ function RunDetail({ id }: Readonly<{ id: string }>): JSX.Element {
   const fetcher = useCallback(() => api.backtestRun(id), [id]);
   const { data, error } = useApiData(fetcher, cacheKey('backtest-run', id));
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="mt-3 text-sm text-zinc-500">Loading…</p>;
-  if (data.report === null) return <p className="mt-3 text-sm text-zinc-500">No report.</p>;
+  if (!data) return <p className="mt-3 text-sm text-mute">Loading…</p>;
+  if (data.report === null) return <p className="mt-3 text-sm text-mute">No report.</p>;
   return (
     <div className="mt-4 space-y-6">
       <SegmentView title="Verification" segment={data.report.verification} />
@@ -318,7 +318,7 @@ export function StrategyRuns({ id, version }: Readonly<{ id: string; version: nu
     };
   }, [running, reload]);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   const strategy = data.strategies.find((s) => s.id === id && s.version === version);
   const runs = data.runs.filter((r) => r.strategy === id && r.version === version);
   return (
@@ -332,12 +332,12 @@ export function StrategyRuns({ id, version }: Readonly<{ id: string; version: nu
           }}
         />
       )}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         On the stored history, with Hyperliquid’s fees, slippage and funding. Entries fill at the next candle’s open; a
         candle that reaches both the stop and the take profit counts the stop.
       </p>
       {runs.length > 0 ? (
-        <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
+        <ul className="divide-y divide-line border-t border-line">
           {runs.map((run) => (
             <RunRow
               key={run.id}

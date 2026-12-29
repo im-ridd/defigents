@@ -31,8 +31,8 @@ export function PerpRow({
       >
         <VenueLogo slug={row.venue.slug} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 font-medium text-zinc-100">{title}</span>
-          <span className="mt-0.5 block text-xs text-zinc-400 tabular-nums">{children}</span>
+          <span className="flex items-center gap-2 font-medium text-ink">{title}</span>
+          <span className="mt-0.5 block text-xs text-sub tabular-nums">{children}</span>
         </span>
         <span className="shrink-0 text-right tabular-nums">{figure}</span>
       </Link>

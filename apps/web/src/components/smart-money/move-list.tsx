@@ -30,13 +30,13 @@ function MoveRow({ group, showTrader }: Readonly<{ group: MoveGroup; showTrader:
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-3">
       <TokenLogo url={move.logoUrl} symbol={symbol} />
       <div className="min-w-0">
-        <p className="font-medium break-words text-zinc-100">
+        <p className="font-medium break-words text-ink">
           <span className={TONE_CLASSES[moveTone(move)]}>{moveTitle(move)}</span> {symbol}
         </p>
-        <p className="text-xs break-words text-zinc-500">
+        <p className="text-xs break-words text-mute">
           {showTrader ? (
             <>
-              <Link prefetch={false} href={traderHref(move.address)} className="text-zinc-300 hover:underline">
+              <Link prefetch={false} href={traderHref(move.address)} className="text-sub hover:underline">
                 {move.label}
               </Link>
               {' · '}
@@ -47,7 +47,7 @@ function MoveRow({ group, showTrader }: Readonly<{ group: MoveGroup; showTrader:
           {url ? (
             <>
               {' · '}
-              <a href={url} target="_blank" rel="noreferrer" className="hover:text-zinc-200 hover:underline">
+              <a href={url} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
                 view
               </a>
             </>
@@ -55,11 +55,11 @@ function MoveRow({ group, showTrader }: Readonly<{ group: MoveGroup; showTrader:
         </p>
       </div>
       <div className="text-right tabular-nums">
-        <p className="text-sm text-zinc-100">
+        <p className="text-sm text-ink">
           {group.approximate ? <span title="Valued at a later price than the moment of the move">≈ </span> : null}
           {money.format(group.valueUsd)}
         </p>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-mute">
           <span className="hidden sm:inline">
             {quantity} {symbol}
           </span>
@@ -78,7 +78,7 @@ export function MoveList({
   showTrader,
 }: Readonly<{ moves: readonly TraderMove[]; showTrader: boolean }>): JSX.Element {
   return (
-    <ul className="divide-y divide-zinc-800">
+    <ul className="divide-y divide-line">
       {groupMoves(moves).map((g) => (
         <MoveRow
           key={`${g.move.followedId}-${g.move.source}-${g.move.ts}-${g.move.asset}-${g.move.kind}-${g.move.hash ?? ''}`}

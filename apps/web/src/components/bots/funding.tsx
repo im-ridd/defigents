@@ -50,17 +50,17 @@ function Figures({ trial }: Readonly<{ trial: FundingTrialSummary }>): JSX.Eleme
 }
 
 function Candidates({ list }: Readonly<{ list: readonly FundingCandidateView[] }>): JSX.Element {
-  if (list.length === 0) return <p className="text-sm text-zinc-500">No pair was worth its costs.</p>;
+  if (list.length === 0) return <p className="text-sm text-mute">No pair was worth its costs.</p>;
   return (
-    <ul className="divide-y divide-zinc-800 text-xs tabular-nums">
+    <ul className="divide-y divide-line text-xs tabular-nums">
       {list.map((c) => (
         <li key={`${c.coin}-${c.short}-${c.long}`} className="flex items-baseline justify-between gap-3 py-1.5">
-          <span className="min-w-0 text-zinc-400">
-            <span className="font-semibold text-zinc-100">{c.coin}</span> short {venueName(c.short)}, long{' '}
+          <span className="min-w-0 text-sub">
+            <span className="font-semibold text-ink">{c.coin}</span> short {venueName(c.short)}, long{' '}
             {venueName(c.long)}
           </span>
-          <span className="shrink-0 text-zinc-200">
-            {percent(c.net)} <span className="text-zinc-500">of {percent(c.spread)}</span>
+          <span className="shrink-0 text-ink">
+            {percent(c.net)} <span className="text-mute">of {percent(c.spread)}</span>
           </span>
         </li>
       ))}

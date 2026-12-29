@@ -25,7 +25,7 @@ export function QrCode({ value, label }: Readonly<{ value: string; label: string
       shapeRendering="crispEdges"
       className="h-56 w-56 rounded-lg bg-white"
     >
-      <path d={path} fill="#000" />
+      <path d={path} fill="black" />
     </svg>
   );
 }

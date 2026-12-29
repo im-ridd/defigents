@@ -364,7 +364,9 @@ nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, co
 
 ### Idee in cantiere
 - **Sistemazioni dopo l'analisi dell'app** ([piano](piani/fase-sistemazioni.md)): data della home, errori che non cancellano la pagina, Swap che conosce i
-  wallet, Smart Money come pagina del mercato, notizie dai canali Telegram. Piano pronto dal 2026-12-29, in attesa del via dell'utente.
+  wallet, Smart Money come pagina del mercato, notizie dai canali Telegram. Blocchi 1 e 2 (data e errori) pubblicati il 2026-12-29; il resto si fa insieme alla ristrutturazione grafica.
+- **Ristrutturazione grafica** ([piano](piani/ristrutturazione-grafica.md), [ADR 0067](adr/0067-regole-grafiche.md)): cinque passi. Il passo 1 (colori e carattere in un
+  file solo, stessa disposizione) è scritto dal 2026-12-30 sul ramo `redesign-colours`: mancano le schermate di tutte le pagine e l'ok dell'utente per pubblicarlo.
 - **Smart moves** ([piano](piani/fase-agents-11.md)): un tasto che propone mosse in un click. Ferma dal 2026-12-28 per scelta dell'utente, finché le
   strategie non sono più affinate.
 

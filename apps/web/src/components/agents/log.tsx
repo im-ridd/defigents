@@ -72,14 +72,13 @@ function OperationRow({
   return (
     <li className="space-y-1 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium text-zinc-100 tabular-nums">{amountText(operation, assets)}</span>
+        <span className="font-medium text-ink tabular-nums">{amountText(operation, assets)}</span>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
-      <p className="text-sm text-zinc-400">
-        {from} → {to ?? ''}{' '}
-        <span className="font-mono text-xs text-zinc-500">{shortAddress(operation.destination)}</span>
+      <p className="text-sm text-sub">
+        {from} → {to ?? ''} <span className="font-mono text-xs text-mute">{shortAddress(operation.destination)}</span>
       </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-mute">
         <span>{chainNames.get(operation.chain) ?? operation.chain}</span>
         <span>{formatDateTime(operation.createdAt)}</span>
         {/* A dropped send spent nothing. */}
@@ -89,12 +88,12 @@ function OperationRow({
           </span>
         )}
         {link ? (
-          <a href={link} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+          <a href={link} target="_blank" rel="noreferrer" className="text-accent hover:underline">
             Explorer
           </a>
         ) : null}
       </div>
-      {operation.error ? <p className="text-xs text-red-300">{operation.error}</p> : null}
+      {operation.error ? <p className="text-xs text-loss">{operation.error}</p> : null}
     </li>
   );
 }
@@ -110,7 +109,7 @@ function OperationList({
   const shown = open ? operations : operations.slice(0, LATEST);
   return (
     <>
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {shown.map((o) => (
           <OperationRow key={o.id} operation={o} {...row} />
         ))}
@@ -190,8 +189,8 @@ export function AgentsLog({
   const chainNames = new Map((portfolio?.byChain ?? []).map((c) => [c.chainId, c.name]));
   const list = (
     <>
-      {operations === undefined ? <p className="py-6 text-center text-sm text-zinc-500">Loading…</p> : null}
-      {operations?.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nothing sent yet.</p> : null}
+      {operations === undefined ? <p className="py-6 text-center text-sm text-mute">Loading…</p> : null}
+      {operations?.length === 0 ? <p className="py-6 text-center text-sm text-mute">Nothing sent yet.</p> : null}
       {operations && operations.length > 0 ? (
         <OperationList
           operations={operations}
