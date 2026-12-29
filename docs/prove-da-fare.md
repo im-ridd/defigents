@@ -89,7 +89,7 @@ Agents → Lab → *Trade ideas*. Ne arrivano circa 12 al mese, di più quando B
 - [ ] **Il primo messaggio su Telegram:** si capisce? Il link deve aprire la pagina di quell'avviso.
 - [ ] **La scelta:** guarda il grafico e premi *I'd take it* o *Pass* entro il tempo scritto. Non apre nessun ordine.
 - [ ] **Quando finisce:** nella pagina compare com'è andata, anche se l'avevi saltato.
-- [ ] **L'ordine già compilato** (dopo la pubblicazione della 14-3, soldi veri e solo se vuoi): dopo *I'd take it*, metti un rischio piccolo, per
+- [ ] **L'ordine già compilato** (online dal 2026-12-29, soldi veri e solo se vuoi): dopo *I'd take it*, metti un rischio piccolo, per
       esempio 2 $, e premi *Review the order*. Controlla stop, obiettivo e importo, poi conferma. Un ordine vale almeno 10 USDC su Hyperliquid.
 
 ## 6. Da mandare
