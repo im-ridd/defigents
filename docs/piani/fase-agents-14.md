@@ -1,6 +1,6 @@
 # Agents 14 — Avvisi di trading, decide l'utente — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. **14-1 in produzione** dal 2026-12-29 alle 13:35 UTC ([ADR 0064](../adr/0064-avvisi-di-trading.md)); **14-2 fatto, da pubblicare**; il prossimo è 14-3.
+- **Stato:** confermato dall'utente il 2026-12-29. **14-1 in produzione** dal 2026-12-29 alle 13:35 UTC ([ADR 0064](../adr/0064-avvisi-di-trading.md)); **14-2 in produzione** dallo stesso giorno alle 14:37 UTC; il prossimo è 14-3.
 - **Chiesto dall'utente:** un avviso che propone un'operazione con i dati a favore e contro; poi guarda il grafico e decide a mano.
 - **Base:** ricerche [14](../research/14-canali.md), [16](../research/16-rimbalzi-dopo-movimenti-bruschi.md), [17](../research/17-fasi-di-mercato.md), [20](../research/20-strategie-per-mercato-agitato.md) e [25](../research/25-figure-del-grafico.md).
 - **Obiettivo:** sapere se la scelta dell'utente migliora i segnali. Ogni avviso si registra con com'è finito, preso o saltato.
