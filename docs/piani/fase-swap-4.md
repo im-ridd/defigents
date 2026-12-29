@@ -43,14 +43,14 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
   - Indirizzi accettati: Zcash solo trasparenti (t1, t3), Bitcoin Cash solo nella forma nuova, Cardano solo `addr1`, Sui e Aptos interi.
   - **Sui e Aptos hanno indirizzi uguali nella forma:** l'errore non si può riconoscere, quindi la pagina lo scrive sotto il campo.
   - All'avvio il worker rilegge gli elenchi: una rete nuova si vede subito dopo la pubblicazione, non il giorno dopo.
-- **Secondo gruppo, NEAR e Starknet.** Fatto il 2026-12-29, da pubblicare. Le scambia solo NEAR Intents.
+- **Secondo gruppo, NEAR e Starknet.** In produzione dal 2026-12-29 (22:25 UTC). Le scambia solo NEAR Intents.
   - Provate senza fondi con 100 $: circa 25 token su NEAR e 4 coin su Starknet (STRK, SOL, XRP, ZEC) hanno un prezzo nei due versi.
   - **NEAR si può solo ricevere.** Il servizio dice di accettare come deposito il suo token (*wNEAR*); non è scritto che cosa succede a chi manda
     NEAR normale, quindi la pagina non lo propone. In arrivo diventa NEAR normale.
   - **Su Starknet il servizio dà un prezzo a qualunque indirizzo,** anche a zero o a quello di un wallet Ethereum. Lo controlla quindi la nostra API:
     64 caratteri interi, e maiuscole giuste quando ci sono.
   - Su NEAR valgono i nomi che finiscono in `.near` o `.tg` e gli account di 64 caratteri.
-- **Terzo gruppo, XRP e Stellar.** Fatto il 2026-12-29, da pubblicare. Le scambia solo NEAR Intents.
+- **Terzo gruppo, XRP e Stellar.** In produzione dal 2026-12-29 (22:25 UTC). Le scambia solo NEAR Intents.
   - **XRP nei due versi, senza codici:** provato aprendo un indirizzo vero, mai usato, il servizio ne fa uno diverso per ogni scambio. Mandare 100 $ di
     XRP costa circa il 3%, perché una parte è fissa: conviene con importi più grandi.
   - **Stellar solo in ricezione** (XLM e USDC). Per mandare, il servizio chiede anche un *memo*: chi lo dimentica può perdere tutto. Si aggiunge

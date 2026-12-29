@@ -60,6 +60,9 @@ const GLOBAL_TABLES = new Set([
 const SIGNER_TABLES: Record<string, readonly string[]> = {
   managed_keys: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
   signer_platform: ['SELECT', 'INSERT', 'UPDATE'],
+  swap_deposit_phrase: ['SELECT', 'INSERT', 'UPDATE'],
+  swap_ticket_signatures: ['SELECT', 'INSERT'],
+  swap_tickets: ['SELECT', 'INSERT'],
   venue_keys: ['SELECT', 'INSERT', 'UPDATE'],
   venue_nonces: ['SELECT', 'INSERT', 'UPDATE'],
   venue_signatures: ['SELECT', 'INSERT'],

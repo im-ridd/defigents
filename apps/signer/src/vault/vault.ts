@@ -37,6 +37,8 @@ import {
   type SigningKeys,
   type WalletAddresses,
 } from '../keys/index.ts';
+import { createDepositSigner, type DepositSigner } from '../deposits/deposit-signer.ts';
+import { createPhraseKeeper, PHRASE_PLACE } from '../deposits/phrase.ts';
 import { signTransfer, type SignedTransfer, type TransferRequest } from '../signing/transfer.ts';
 import { createSwapSigner, type SwapSigner } from '../swaps/swap-signer.ts';
 import { createArchAccountSigner, type ArchAccountSigner } from '../venues/arch/account.ts';
@@ -91,6 +93,8 @@ export interface Vault {
   arch: ArchAccountSigner;
   /** Swaps and their approvals (Agents 3-8), under the same caps and per-wallet order as venues. */
   swaps: SwapSigner;
+  /** Swaps through deposit addresses of ours, with their own phrase and caps (ADR 0063). */
+  deposits: DepositSigner;
 }
 
 export interface VaultOptions {
@@ -107,10 +111,18 @@ export interface VaultOptions {
 /** Five wrong passphrases in fifteen minutes pause unlocking. */
 const DEFAULT_LIMITER = { maxFailures: 5, windowMs: 15 * 60_000 };
 
-const placeOf = (place: SealedPlace): string =>
-  place.kind === 'wallet'
-    ? walletPlace(place.ref.tenantId, place.ref.walletId)
-    : venueKeyPlace(place.ref.tenantId, place.ref.walletId, place.ref.venue, place.ref.network, place.address);
+function placeOf(place: SealedPlace): string {
+  switch (place.kind) {
+    case 'wallet':
+      return walletPlace(place.ref.tenantId, place.ref.walletId);
+    case 'venue': {
+      const { tenantId, walletId, venue, network } = place.ref;
+      return venueKeyPlace(tenantId, walletId, venue, network, place.address);
+    }
+    case 'deposits':
+      return PHRASE_PLACE;
+  }
+}
 
 const venueKeyId = (ref: VenueRef): string => `${ref.tenantId}:${ref.walletId}:${ref.venue}:${ref.network}`;
 
@@ -380,5 +392,11 @@ export function createVault(options: VaultOptions): Vault {
     venues: createVenueSigner(venueDeps),
     arch: createArchAccountSigner(createVenueContext(venueDeps)),
     swaps: createSwapSigner({ store, caps: venueSettings.caps, now, signingKeys, perWallet }),
+    deposits: createDepositSigner({
+      store,
+      phrase: createPhraseKeeper({ store: store.tickets, kek: requireKek, serial }),
+      now,
+      queue: perWallet,
+    }),
   };
 }

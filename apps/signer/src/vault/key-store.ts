@@ -1,4 +1,5 @@
 import type { PlatformKeyRecord } from '../keys/index.ts';
+import type { TicketStore } from '../deposits/tickets.ts';
 import type { PriceRecord, SwapMandateRecord } from '../swaps/policy.ts';
 import type { MandateRecord, SignedSoFar } from '../venues/policy.ts';
 
@@ -78,8 +79,9 @@ export interface SignatureRecord {
   at: Date;
 }
 
-/** Where a sealed data key belongs, for a passphrase change: a wallet's key or a trading key. */
-export type SealedPlace = { kind: 'wallet'; ref: WalletRef } | { kind: 'venue'; ref: VenueRef; address: string };
+/** Where a sealed data key belongs, for a passphrase change: a wallet's key, a trading key, or the deposits' phrase. */
+export type SealedPlace =
+  { kind: 'wallet'; ref: WalletRef } | { kind: 'venue'; ref: VenueRef; address: string } | { kind: 'deposits' };
 
 /**
  * Where the signer keeps sealed values (the database in production, memory in tests). Implementations
@@ -87,6 +89,8 @@ export type SealedPlace = { kind: 'wallet'; ref: WalletRef } | { kind: 'venue'; 
  * `KeyExistsError` when the wallet already has a key.
  */
 export interface KeyStore {
+  /** The swaps through deposit addresses of ours (ADR 0063). */
+  readonly tickets: TicketStore;
   readPlatform(): Promise<PlatformRecord | undefined>;
   /** False when a platform record already exists (it is never overwritten). */
   createPlatform(record: PlatformRecord): Promise<boolean>;

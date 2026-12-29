@@ -512,7 +512,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    (21:15 UTC), 377 coin su 61 reti. **Corregge anche un errore online da S-4b:** a un indirizzo di deposito Relay accetta solo
    poche coin per rete, e la pagina ne faceva mandare anche altre (per esempio POL su Polygon o AVAX su Avalanche), che si possono
    perdere. Nessuno scambio aperto finora passava da Relay. NEAR, Starknet, XRP e Stellar (questa solo in
-   ricezione): fatte, da pubblicare. Poi, nell'ordine scelto dall'utente: S-3b (indirizzo e firma nostri), referral.
+   ricezione): in produzione dal 2026-12-29 (22:25 UTC), 369 coin offerte su 64 reti.
+   S-3b, la firma dei nostri indirizzi: sviluppato sul ramo `swap-own-address`, **non online**, perché riavvia il signer: esce insieme a S-3c, il giro completo.
+   Poi il referral.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

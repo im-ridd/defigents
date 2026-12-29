@@ -60,6 +60,8 @@ const refuse = (message: string): never => {
 
 interface Scan {
   wallet: string;
+  /** Who receives what is bought: the wallet itself, unless a deposit address swaps for someone (ADR 0063). */
+  receiver: string;
   wrappedSol: string;
   budget: Budget;
   wrapped: bigint;
@@ -96,8 +98,8 @@ function route(instruction: ReadInstruction, wallet: string): Omit<SolanaSwap, '
   return { source: source ?? '', destination: destination ?? '', amountIn, minOut };
 }
 
-/** The wallet's own token account, created idempotently and paid by the wallet. */
-function ownAccount(instruction: ReadInstruction, wallet: string): void {
+/** A token account of the wallet or of who receives, created idempotently and paid by the wallet. */
+function neededAccount(instruction: ReadInstruction, { wallet, receiver }: Scan): void {
   const { data, accounts } = instruction;
   if (data.length > 1 || (data.length === 1 && data[0] !== 1))
     refuse('only the creation of a token account is allowed');
@@ -105,10 +107,10 @@ function ownAccount(instruction: ReadInstruction, wallet: string): void {
   const fits =
     accounts.length === 6 &&
     funder === wallet &&
-    owner === wallet &&
+    (owner === wallet || owner === receiver) &&
     system === SYSTEM_PROGRAM &&
     TOKEN_PROGRAMS.has(program ?? '');
-  if (!fits) refuse('a token account may be created only for this wallet, paid by it');
+  if (!fits) refuse('a token account may be created only for who receives, paid by this wallet');
 }
 
 /** SOL moved from the wallet into its own wrapped-SOL account, to be sold. */
@@ -144,7 +146,7 @@ function scanInstruction(instruction: ReadInstruction, scan: Scan): void {
       readBudget(instruction, scan.budget);
       return;
     case ASSOCIATED_TOKEN_PROGRAM:
-      ownAccount(instruction, scan.wallet);
+      neededAccount(instruction, scan);
       return;
     case SYSTEM_PROGRAM:
       wrap(instruction, scan);
@@ -161,12 +163,16 @@ function scanInstruction(instruction: ReadInstruction, scan: Scan): void {
   }
 }
 
-/** Reads a legacy or v0 message signed only by `wallet` that holds one Jupiter swap and what it needs. */
-export function decodeJupiterSwap(message: Uint8Array, wallet: string): SolanaSwap {
+/**
+ * Reads a legacy or v0 message signed only by `wallet` that holds one Jupiter swap and what it needs. Whose account
+ * it pays is for the caller to check: `receiver` only may have one created here.
+ */
+export function decodeJupiterSwap(message: Uint8Array, wallet: string, receiver = wallet): SolanaSwap {
   const { signers, keys, instructions } = readSolanaMessage(message);
   if (signers !== 1 || keys[0] !== wallet) refuse('the message must be paid and signed by this wallet alone');
   const scan: Scan = {
     wallet,
+    receiver,
     wrappedSol: associatedTokenAccount(wallet, WRAPPED_SOL, SPL_CLASSIC_PROGRAM),
     budget: { limit: undefined, price: 0n },
     wrapped: 0n,

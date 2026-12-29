@@ -74,7 +74,7 @@ Dal telefono e dal PC, senza fondi.
       ha lo stesso nome di un altro porta un avviso.
 - [ ] **Solo scambi possibili** (online dal 2026-12-29): cambia più volte cosa mandi e cosa ricevi. Trovi ancora una coppia senza prezzo?
 - [ ] **Ricerca** (online dal 2026-12-29): cerca "btc". Devono restare solo le coin con BTC nel nome, e sopra solo le loro reti.
-- [ ] **NEAR, Starknet, XRP e Stellar** (appena pubblicate): il campo riconosce il tuo indirizzo, se ne hai uno?
+- [ ] **NEAR, Starknet, XRP e Stellar** (online dal 2026-12-29): il campo riconosce il tuo indirizzo, se ne hai uno?
 - [ ] **È chiara?** Si capisce senza spiegazioni cosa mandi, cosa ricevi, quanto costa e in quanto tempo?
 
 ## 4. Bot

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { KeyExistsError, WalletNotFoundError } from '../errors.ts';
 import { EnvelopeError, isAcceptableKdf } from '../keys/index.ts';
 import type { PriceRecord } from '../swaps/policy.ts';
+import { createPgTicketStore, rewrapPhrase } from './pg-ticket-store.ts';
 import { parseUnits, formatUnits } from '../venues/decimal.ts';
 import type {
   KeyStore,
@@ -186,6 +187,8 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
   const pool = new pg.Pool({ connectionString, max: 3, application_name: 'defigents-signer' });
 
   return {
+    tickets: createPgTicketStore(pool),
+
     async readPlatform() {
       const { rows } = await pool.query<{ salt: string; kdf: unknown; check_value: string }>(
         'SELECT salt, kdf, check_value FROM signer_platform',
@@ -239,9 +242,11 @@ export function createPgKeyStore(connectionString: string): PgKeyStore {
       try {
         await client.query('BEGIN');
         // No key can be added meanwhile: it would stay sealed with the old platform key.
-        await client.query('LOCK TABLE managed_keys, venue_keys IN EXCLUSIVE MODE');
+        await client.query('LOCK TABLE managed_keys, venue_keys, swap_deposit_phrase IN EXCLUSIVE MODE');
         const count =
-          (await rewrapTable(client, 'managed_keys', rewrap)) + (await rewrapTable(client, 'venue_keys', rewrap));
+          (await rewrapTable(client, 'managed_keys', rewrap)) +
+          (await rewrapTable(client, 'venue_keys', rewrap)) +
+          (await rewrapPhrase(client, (dek) => rewrap({ kind: 'deposits' }, dek)));
         const updated = await client.query(
           'UPDATE signer_platform SET salt = $1, kdf = $2, check_value = $3, updated_at = now()',
           [record.salt, JSON.stringify(record.kdf), record.checkValue],

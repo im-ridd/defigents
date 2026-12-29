@@ -1,6 +1,6 @@
 # Swap S-3, l'indirizzo nostro — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. In corso: S-3a.
+- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione, S-3b sviluppato (non online), poi S-3c.
 - **Base:** [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) ·
   [piano S-2](fase-swap-2.md).
 - **Bitcoin, Litecoin e Tron:** nessun indirizzo nostro, si va dal servizio. Nella ricerca 24 firmare noi non vince mai: ci sarebbero una transazione in
@@ -46,7 +46,7 @@ provare in S-3d. Per Bitcoin il conto serve.
 - **Finito quando** la pagina sceglie tra tutte le strade e una raccolta di qualche giorno conferma la ricerca 24.
 
 ### S-3b — Il signer
-**Proposta del 2026-12-29, da confermare.** Nessun fondo vero in questo blocco: si costruisce chi firma e si prova a ingannarlo.
+**Confermato dall'utente e sviluppato il 2026-12-29, non online.** Nessun fondo vero in questo blocco: si costruisce chi firma e si prova a ingannarlo.
 
 **Cosa può firmare.** Il signer rilegge da solo ogni transazione e la confronta con la riga dello scambio, scritta all'apertura con la passkey e
 poi non più modificabile:
@@ -59,10 +59,9 @@ poi non più modificabile:
 | Indirizzo di deposito | la commissione, entro la percentuale salvata (oggi zero) | il wallet dell'operatore |
 | Wallet del gas | un po' di ETH o SOL | un indirizzo di deposito con uno scambio aperto in un token |
 
-La consegna in due passi non è nell'ADR 0063: se il piano è confermato va aggiunta.
 
 - **Reti:** Ethereum, Arbitrum e Solana, scambi sulla stessa rete. I ponti arrivano con S-3d.
-- **Tetti, controllati dal signer:** 500 $ per scambio e 2.000 $ al giorno (già decisi), 20 $ al giorno di gas (proposta).
+- **Tetti, controllati dal signer:** 500 $ per scambio e 2.000 $ al giorno (già decisi), 20 $ al giorno di gas.
 - **Le chiavi:** una sola frase di 24 parole per Swap, diversa da quelle dei wallet di Agents. Da lì nascono il wallet del gas e un indirizzo nuovo per ogni
   scambio. L'operatore la salva una volta: se il server si rompe, con quella si recupera tutto, anche un deposito arrivato in ritardo.
   - *Alternativa:* una chiave a caso per ogni scambio. Non c'è niente da salvare, ma ciò che arriva dopo l'ultimo backup si può perdere.
@@ -72,6 +71,20 @@ La consegna in due passi non è nell'ADR 0063: se il piano è confermato va aggi
   commissione gonfiata, firma ripetuta, scambio scaduto). Devono essere rifiutate tutte. Qui serve `pnpm check` completo, perché muove soldi.
 - **Online insieme a S-3c:** da solo non mostra niente, e ogni versione nuova del signer va sbloccata a mano. Fino allo sblocco i bot stanno fermi.
 - **Non c'è ancora:** il giro automatico, le pagine e il rimborso a chi ha inviato. Sono S-3c.
+
+**Com'è fatto:**
+- L'accordo (*ticket*) lo scrive il signer in una tabella sua: l'app non la vede, e nemmeno il signer può cambiarla dopo.
+- La frase si vede una volta sola, si conferma scrivendo due parole, e poi non si può più chiedere: chi entrasse nell'API non la otterrebbe. Con
+  MetaMask e Phantom si ritrovano gli stessi indirizzi: il primo account è il gas, dal secondo in poi gli scambi.
+- I token su Solana arrivano direttamente a chi riceve; solo SOL passa per la consegna in due passi.
+- Il gas conta anche quanto costa mandarlo. Con la pausa si fermano indirizzi nuovi, scambi e commissioni; rimborsi, gas e consegne no.
+
+**Da sapere per S-3c:**
+- **Prezzi:** il signer valuta uno scambio con i prezzi del database, e rifiuta una coppia di cui non conosce nessuna delle due coin. Il
+  worker deve quindi tenere aggiornati i prezzi delle coin che si scambiano da noi.
+- **Una coin sbagliata** mandata all'indirizzo non si rimborsa da sola: il signer rende solo la coin attesa. Si recupera con la frase.
+- **Il gas avanzato** resta sull'indirizzo di deposito. Farlo tornare al wallet del gas è una firma in più da ammettere: da decidere con i costi veri.
+- **Il gas di un deposito in ETH o SOL** esce dal deposito stesso: l'importo da scambiare va calcolato togliendolo.
 
 ### S-3c — Il giro completo, stessa rete
 - Deposito visto e confermato, prezzo richiesto a tutti, scambio, consegna, rimborso se non si raggiunge il minimo.

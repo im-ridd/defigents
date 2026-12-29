@@ -15,6 +15,10 @@ export const EVM_PATH = "m/44'/60'/0'/0/0";
 export const SOLANA_PATH = "m/44'/501'/0'/0'";
 export const TAPROOT_PATH = "m/86'/0'/0'/0/0";
 
+/** The accounts after the first, as MetaMask and Phantom number them: 0 is the first. */
+const evmPathAt = (index: number): string => `m/44'/60'/0'/0/${String(index)}`;
+const solanaPathAt = (index: number): string => `m/44'/501'/${String(index)}'/0'`;
+
 const HARDENED = 0x80000000;
 const ED25519_CURVE = Buffer.from('ed25519 seed');
 
@@ -55,6 +59,10 @@ function secp256k1KeyFromSeed(seed: Uint8Array, path: string): Uint8Array {
 /** The private key of the first MetaMask account of a BIP-39 seed. */
 export const evmPrivateKeyFromSeed = (seed: Uint8Array): Uint8Array => secp256k1KeyFromSeed(seed, EVM_PATH);
 
+/** The private key of MetaMask's account number `index` of a BIP-39 seed. */
+export const evmPrivateKeyAt = (seed: Uint8Array, index: number): Uint8Array =>
+  secp256k1KeyFromSeed(seed, evmPathAt(index));
+
 /** The private key of the first Taproot account of a BIP-39 seed. */
 export const archPrivateKeyFromSeed = (seed: Uint8Array): Uint8Array => secp256k1KeyFromSeed(seed, TAPROOT_PATH);
 
@@ -93,6 +101,9 @@ export function slip10Ed25519(seed: Uint8Array, path: string): Uint8Array {
 export function solanaSeedFromSeed(seed: Uint8Array): Uint8Array {
   return slip10Ed25519(seed, SOLANA_PATH);
 }
+
+/** The private seed of Phantom's account number `index` of a BIP-39 seed. */
+export const solanaSeedAt = (seed: Uint8Array, index: number): Uint8Array => slip10Ed25519(seed, solanaPathAt(index));
 
 export function solanaPublicKey(privateSeed: Uint8Array): Uint8Array {
   return ed25519.getPublicKey(privateSeed);

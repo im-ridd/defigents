@@ -40,6 +40,12 @@ const route = <S extends z.ZodType>(
 
 const ok = { ok: true } as const;
 
+/** The words that prove a phrase was saved. */
+const confirmationAnswers = z
+  .array(z.object({ position: z.number().int().min(1).max(24), word: z.string().min(1).max(16) }))
+  .min(2)
+  .max(4);
+
 /** A transfer to sign (Agents 2): the unsigned transaction built by the API and its claimed destination. */
 const transferRequest = z.discriminatedUnion('family', [
   walletRef.extend({
@@ -111,6 +117,35 @@ const archTransactionRequest = z.discriminatedUnion('kind', [
   }),
 ]);
 
+/** Swaps through deposit addresses of ours (ADR 0063). The signer reads the terms again on its own. */
+const payee = z
+  .string()
+  .regex(/^(?:0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/u)
+  .max(44);
+const assetId = z.string().min(3).max(200);
+const units = z
+  .string()
+  .regex(/^[1-9]\d{0,77}$/u)
+  .transform(BigInt);
+const ticketTerms = z.object({
+  id: uuid,
+  tenantId: uuid,
+  chain: z.string().min(1).max(64),
+  sellAsset: assetId,
+  buyAsset: assetId,
+  sellAmount: units,
+  minBuy: units,
+  recipient: payee,
+  refundTo: payee,
+  feeBps: z.number().int().min(0).max(1000),
+  feeTo: payee.nullable(),
+  expiresAt: z.iso.datetime().transform((text) => new Date(text)),
+});
+const ticketTransaction = z.object({ ticketId: uuid, transaction: z.string().min(1).max(65_536) });
+
+/** What may be signed for a ticket: by whoever moves the swaps on, API or engine. */
+const TICKET_STEPS = ['swap', 'approve', 'deliver', 'refund', 'fee', 'gas'] as const;
+
 export const ROUTES: readonly Route[] = [
   route('GET', '/status', z.undefined(), async (vault) => ({ state: await vault.state() })),
   route('POST', '/platform/initialize', z.object({ passphrase }), async (vault, body) => {
@@ -129,19 +164,9 @@ export const ROUTES: readonly Route[] = [
     rewrapped: await vault.changePassphrase(body.current, body.next),
   })),
   route('POST', '/wallets/create', walletRef, (vault, body) => vault.createWallet(body)),
-  route(
-    'POST',
-    '/wallets/confirm',
-    walletRef.extend({
-      answers: z
-        .array(z.object({ position: z.number().int().min(1).max(24), word: z.string().min(1).max(16) }))
-        .min(2)
-        .max(4),
-    }),
-    async (vault, body) => ({
-      confirmed: await vault.confirmWallet({ tenantId: body.tenantId, walletId: body.walletId }, body.answers),
-    }),
-  ),
+  route('POST', '/wallets/confirm', walletRef.extend({ answers: confirmationAnswers }), async (vault, body) => ({
+    confirmed: await vault.confirmWallet({ tenantId: body.tenantId, walletId: body.walletId }, body.answers),
+  })),
   route('POST', '/wallets/import', walletRef.extend({ secret: z.string().min(1).max(2048) }), (vault, body) =>
     vault.importWallet({ tenantId: body.tenantId, walletId: body.walletId }, body.secret),
   ),
@@ -224,5 +249,22 @@ export const ROUTES: readonly Route[] = [
     '/sign/venue-call',
     venueRef.extend({ kind: z.enum(['withdraw', 'trading-key']), transaction: venueTransaction }),
     (vault, body) => vault.venues.call(body),
+  ),
+  route('GET', '/deposits/status', z.undefined(), (vault) => vault.deposits.status()),
+  route('POST', '/deposits/phrase', z.object({}), (vault) => vault.deposits.createPhrase()),
+  route('POST', '/deposits/phrase/confirm', z.object({ answers: confirmationAnswers }), async (vault, body) => ({
+    confirmed: await vault.deposits.confirmPhrase(body.answers),
+  })),
+  route('POST', '/deposits/pause', z.object({}), async (vault) => {
+    await vault.deposits.pause();
+    return ok;
+  }),
+  route('POST', '/deposits/resume', z.object({}), async (vault) => {
+    await vault.deposits.resume();
+    return ok;
+  }),
+  route('POST', '/deposits/open', ticketTerms, (vault, body) => vault.deposits.open(body)),
+  ...TICKET_STEPS.map((step) =>
+    route('POST', `/deposits/sign/${step}`, ticketTransaction, (vault, body) => vault.deposits[step](body), TRADING),
   ),
 ];

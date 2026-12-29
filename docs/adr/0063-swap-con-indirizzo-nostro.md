@@ -42,7 +42,7 @@ ha mandato i fondi, quindi con lui resta solo il suo indirizzo.
   diventa migliore.
 - Limite: un fornitore *nuovo* da firmare richiede codice nel signer (punto 4). È voluto.
 
-### 4. Il signer firma solo quattro cose
+### 4. Il signer firma solo poche cose
 Le chiavi di questi indirizzi sono separate dai wallet gestiti: un indirizzo nuovo per ogni scambio. Destinatario e indirizzo di rimborso
 si fissano all'apertura, con la passkey, e nessuno li può più cambiare. Da quell'indirizzo il signer accetta solo:
 1. lo scambio, verso un contratto dell'elenco ammesso, **con il destinatario fissato** e almeno il minimo promesso;
@@ -50,6 +50,14 @@ si fissano all'apertura, con la passkey, e nessuno li può più cambiare. Da que
 3. la commissione, entro la percentuale salvata con lo scambio, verso il wallet dell'operatore, salvato all'apertura.
 
 Dal **wallet del gas** accetta solo una cosa: un po' di gas verso un indirizzo di deposito suo, entro un tetto al giorno.
+
+*Aggiunte con S-3b, confermate dall'utente il 2026-12-29:*
+- **La consegna in due passi:** chi compra SOL lo riceve prima sull'indirizzo di deposito, perché Jupiter non lo paga a un altro. Il signer ammette
+  il secondo passo solo verso il destinatario fissato, e per almeno il minimo promesso.
+- **Una sola frase di 24 parole** per tutti gli indirizzi di Swap, diversa da quelle di Agents. L'operatore la salva una volta, e con quella recupera
+  i fondi senza l'app. *Alternativa scartata:* una chiave a caso per ogni scambio, che non chiede niente da salvare ma perde quello che arriva
+  dopo l'ultimo backup.
+- **Gli accordi li scrive il signer** in tabelle sue: l'app non li legge e nessun ruolo li può cambiare.
 
 Un worker compromesso quindi non può mandare i fondi altrove. È lo stesso schema degli swap di Agents.
 
@@ -71,7 +79,7 @@ Fino a un parere legale scritto l'apertura ad altri è bloccata nel codice, e la
 ## Rischi
 | Rischio | Cosa si fa |
 |---|---|
-| Furto delle chiavi | un indirizzo per scambio, fondi fermi solo per minuti, tetto di 500 $ per scambio e 2.000 $ al giorno per iniziare, pausa con un clic |
+| Furto delle chiavi | una frase sola per tutti gli indirizzi, mai restituita dall'app; fondi fermi solo per minuti, tetto di 500 $ per scambio e 2.000 $ al giorno per iniziare, pausa con un clic |
 | Scambio che fallisce a metà | ogni passo è salvato prima di essere inviato; dopo un riavvio si riparte da quello che dice la catena |
 | Ponte che si blocca (Mayan, Across) | tetto più basso, stato seguito, rimborso secondo le regole del ponte |
 | Signer bloccato dopo un riavvio | le strade firmate da noi non si offrono finché non è sbloccato; i depositi già arrivati aspettano, e l'operatore riceve un avviso |

@@ -95,3 +95,32 @@ export class PlatformLimitError extends SignerError {
 export class NoTradingKeyError extends SignerError {
   readonly code = 'NO_TRADING_KEY';
 }
+
+/** The phrase of our own deposit addresses is missing, or nobody proved to have saved it (ADR 0063). */
+export class DepositsNotReadyError extends SignerError {
+  readonly code = 'DEPOSITS_NOT_READY';
+}
+
+/** Swaps through our own addresses are paused: only refunds and what they need still pass. */
+export class DepositsPausedError extends SignerError {
+  readonly code = 'DEPOSITS_PAUSED';
+}
+
+/** The phrase of the deposit addresses is confirmed: replacing it would lose what is on them. */
+export class PhraseExistsError extends SignerError {
+  readonly code = 'PHRASE_EXISTS';
+}
+
+export class TicketNotFoundError extends SignerError {
+  readonly code = 'TICKET_NOT_FOUND';
+}
+
+/** A ticket with this id was opened with other terms: they never change. */
+export class TicketExistsError extends SignerError {
+  readonly code = 'TICKET_EXISTS';
+}
+
+/** Terms that cannot be a ticket, or a transaction that is not what its ticket allows. */
+export class TicketRefusedError extends SignerError {
+  readonly code = 'TICKET_REFUSED';
+}

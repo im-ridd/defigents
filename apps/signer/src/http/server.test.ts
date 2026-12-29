@@ -262,4 +262,48 @@ describe('signer HTTP API', () => {
     const otherChain = await call('/sign/swap', { ...garbage, chain: 'cosmos:hub', mandateId: null }, ENGINE);
     expect(errorCode(otherChain.json)).toBe('INVALID_REQUEST');
   });
+
+  it('opens deposit addresses for the API alone, and lets the engine only move their swaps on', async () => {
+    await call('/platform/initialize', { passphrase: PASSPHRASE });
+    const { phrase, confirmPositions } = (await call('/deposits/phrase', {})).json as {
+      phrase: string;
+      confirmPositions: number[];
+    };
+    const answers = confirmPositions.map((position) => ({ position, word: phrase.split(' ')[position - 1] }));
+    expect((await call('/deposits/phrase/confirm', { answers })).json).toEqual({ confirmed: true });
+    const asset = (coin: string): string => `eip155:42161/${coin}`;
+    const [sellAsset, buyAsset] = [asset(`erc20:0x${'a'.repeat(40)}`), asset('slip44:60')];
+    store.prices.set(sellAsset, { usd: '1', at: new Date(), decimals: 6, spam: false });
+    const id = '66666666-6666-4666-8666-666666666666';
+    const terms = {
+      id,
+      tenantId: TENANT_A,
+      chain: 'eip155:42161',
+      sellAsset,
+      buyAsset,
+      sellAmount: '5000000',
+      minBuy: '1000',
+      recipient: `0x${'1'.repeat(40)}`,
+      refundTo: `0x${'2'.repeat(40)}`,
+      feeBps: 0,
+      feeTo: null,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    expect((await call('/deposits/open', terms)).json).toEqual({ address: expect.stringMatching(/^0x/u) as string });
+    expect((await call('/deposits/open', { ...terms, sellAmount: '-5' })).status).toBe(400);
+    for (const path of ['/deposits/open', '/deposits/phrase', '/deposits/pause', '/deposits/resume']) {
+      expect((await call(path, path === '/deposits/open' ? terms : {}, ENGINE)).status).toBe(403);
+    }
+    const garbage = { ticketId: id, transaction: '0x02c0' };
+    for (const step of ['swap', 'approve', 'deliver', 'refund', 'gas']) {
+      const answer = await call(`/deposits/sign/${step}`, garbage, ENGINE);
+      expect([step, answer.status, errorCode(answer.json)]).toEqual([step, 422, 'TX_REFUSED']);
+    }
+    const unknown = await call('/deposits/sign/swap', { ...garbage, ticketId: WALLET_1 }, ENGINE);
+    expect([unknown.status, errorCode(unknown.json)]).toEqual([404, 'TICKET_NOT_FOUND']);
+    expect((await call('/deposits/pause', {})).json).toEqual({ ok: true });
+    const again = await call('/deposits/open', { ...terms, id: WALLET_1 });
+    expect([again.status, errorCode(again.json)]).toEqual([423, 'DEPOSITS_PAUSED']);
+    expect(logs.some((line) => line.includes(phrase))).toBe(false);
+  });
 });

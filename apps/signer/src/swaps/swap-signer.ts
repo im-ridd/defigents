@@ -6,22 +6,14 @@ import {
   WalletPausedError,
 } from '../errors.ts';
 import type { SigningKeys } from '../keys/index.ts';
-import { MAX_FEE_BY_CHAIN, MAX_TRANSFER_GAS, parseEvmCall, signEvmTransaction } from '../signing/evm.ts';
-import { signSolanaMessage } from '../signing/solana.ts';
+import { MAX_TRANSFER_GAS } from '../signing/evm.ts';
 import type { KeyStore, SigningFamily, VenueRef, WalletRef } from '../vault/key-store.ts';
 import { createKeyedQueue, type KeyedQueue } from '../vault/serial.ts';
 import type { PlatformCaps, Verdict } from '../venues/policy.ts';
-import { evmAssetOf, evmChainOf, SOL_ASSET, SOLANA_CHAIN, solanaMintOf } from './assets.ts';
-import { decodeEvmApproval, decodeEvmSwap, MAX_SWAP_GAS } from './evm-routers.ts';
-import { decodeJupiterSwap, isOwnAccount, JUPITER_PROGRAM } from './jupiter.ts';
-import {
-  approvalVerdict,
-  swapValue,
-  swapVerdict,
-  type SwapContext,
-  type SwapFacts,
-  type SwapMandateRecord,
-} from './policy.ts';
+import { evmAssetOf, evmChainOf, SOLANA_CHAIN } from './assets.ts';
+import { decodeEvmApproval } from './evm-routers.ts';
+import { approvalVerdict, swapValue, swapVerdict, type SwapContext, type SwapMandateRecord } from './policy.ts';
+import { prepareEvmSwap, prepareSolanaSwap, readEvmCall, signEvmCall, type PreparedSwap } from './prepare.ts';
 
 /**
  * Signing swaps (ADR 0042, Agents 3-8): the worker builds the transaction, the API or the engine
@@ -75,20 +67,6 @@ export interface SwapDeps {
   perWallet?: KeyedQueue;
 }
 
-/** A transaction read and named in the mandate's terms, ready to be signed once allowed. */
-interface Prepared {
-  facts: SwapFacts;
-  router: string;
-  sign(): { signed: string; hash: string };
-}
-
-const HEX = /^0x(?:[0-9a-f]{2})+$/iu;
-
-function evmBytes(transaction: string): Uint8Array {
-  if (!HEX.test(transaction)) throw new TransactionRefusedError('the transaction is not hex');
-  return Uint8Array.from(Buffer.from(transaction.slice(2), 'hex'));
-}
-
 function evmKey(keys: SigningKeys): NonNullable<SigningKeys['evm']> {
   if (!keys.evm) throw new TransactionRefusedError('this wallet has no EVM key');
   return keys.evm;
@@ -112,56 +90,23 @@ function enforce(verdict: Verdict): asserts verdict is Extract<Verdict, { kind: 
   }
 }
 
-function prepareEvm(request: SwapSignRequest, chainId: bigint, keys: SigningKeys): Prepared {
-  const key = evmKey(keys);
-  const parsed = parseEvmCall(evmBytes(request.transaction), MAX_FEE_BY_CHAIN, MAX_SWAP_GAS);
-  if (parsed.call.chainId !== chainId) throw new TransactionRefusedError('the transaction is for another chain');
-  const swap = decodeEvmSwap(parsed.call);
-  if (swap.recipient !== key.address.toLowerCase()) throw new TransactionRefusedError('the swap pays someone else');
-  const sellAsset = evmAssetOf(chainId, swap.sell);
-  const buyAsset = evmAssetOf(chainId, swap.buy);
-  if (sellAsset === undefined || buyAsset === undefined) {
-    throw new TransactionRefusedError('the swap moves a coin this chain does not have');
-  }
-  return {
-    facts: { chain: request.chain, sellAsset, buyAsset, amountIn: swap.amountIn, minOut: swap.minOut },
-    router: swap.router,
-    sign: () => {
-      const { signed, hash } = signEvmTransaction(parsed, key.privateKey);
-      return { signed: `0x${Buffer.from(signed).toString('hex')}`, hash };
-    },
-  };
-}
-
 /** The wallet's accounts the route uses must be its own accounts of the mandate's two assets. */
-function prepareSolana(request: SwapSignRequest, mandate: SwapMandateRecord | undefined, keys: SigningKeys): Prepared {
+function prepareSolana(
+  request: SwapSignRequest,
+  mandate: SwapMandateRecord | undefined,
+  keys: SigningKeys,
+): PreparedSwap {
   const key = solanaKey(keys);
   if (mandate === undefined) throw new MandateRefusedError('outside the mandate: no-mandate');
-  const message = Uint8Array.from(Buffer.from(request.transaction, 'base64'));
-  const swap = decodeJupiterSwap(message, key.address);
-  const sellMint = solanaMintOf(mandate.sellAsset);
-  const buyMint = solanaMintOf(mandate.buyAsset);
-  if (sellMint === undefined || buyMint === undefined) throw new MandateRefusedError('outside the mandate: market');
-  if (!isOwnAccount(swap.source, key.address, sellMint) || !isOwnAccount(swap.destination, key.address, buyMint)) {
-    throw new MandateRefusedError('outside the mandate: market');
-  }
-  if (swap.wrapped > 0n && mandate.sellAsset !== SOL_ASSET) {
-    throw new TransactionRefusedError('SOL is wrapped but the swap does not sell SOL');
-  }
-  return {
-    facts: {
-      chain: SOLANA_CHAIN,
-      sellAsset: mandate.sellAsset,
-      buyAsset: mandate.buyAsset,
-      amountIn: swap.amountIn,
-      minOut: swap.minOut,
-    },
-    router: JUPITER_PROGRAM,
-    sign: () => {
-      const { signed, hash } = signSolanaMessage(message, key.seed);
-      return { signed: Buffer.from(signed).toString('base64'), hash };
-    },
-  };
+  const { sellAsset, buyAsset } = mandate;
+  const prepared = prepareSolanaSwap(request.transaction, { sellAsset, buyAsset, receiver: key.address }, key);
+  if (prepared === undefined) throw new MandateRefusedError('outside the mandate: market');
+  return prepared;
+}
+
+function prepareEvm(request: SwapSignRequest, chainId: bigint, keys: SigningKeys): PreparedSwap {
+  const key = evmKey(keys);
+  return prepareEvmSwap(request.transaction, chainId, key.address.toLowerCase(), key);
 }
 
 function familyOf(chain: string): { family: SigningFamily; chainId: bigint | undefined } {
@@ -234,8 +179,7 @@ export function createSwapSigner(deps: SwapDeps): SwapSigner {
         if (chainId === undefined) throw new TransactionRefusedError('approvals exist only on EVM chains');
         const paused = await pausedState(ref, 'eip155');
         const key = evmKey(await deps.signingKeys(ref));
-        const parsed = parseEvmCall(evmBytes(request.transaction), MAX_FEE_BY_CHAIN, MAX_TRANSFER_GAS);
-        if (parsed.call.chainId !== chainId) throw new TransactionRefusedError('the transaction is for another chain');
+        const parsed = readEvmCall(request.transaction, chainId, MAX_TRANSFER_GAS);
         const approval = decodeEvmApproval(parsed.call);
         const asset = evmAssetOf(chainId, approval.token) ?? '';
         const { mandate, signed } = await mandateOf(ref, request.mandateId, now);
@@ -250,10 +194,8 @@ export function createSwapSigner(deps: SwapDeps): SwapSigner {
           amount: 0n,
           at: now,
         });
-        const { signed: bytes, hash } = signEvmTransaction(parsed, key.privateKey);
         return {
-          signed: `0x${Buffer.from(bytes).toString('hex')}`,
-          hash,
+          ...signEvmCall(parsed, key),
           asset,
           spender: approval.spender,
           amount: approval.amount.toString(),

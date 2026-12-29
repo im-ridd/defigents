@@ -1,0 +1,166 @@
+import { base58 } from '@scure/base';
+import { evmAssetOf, evmChainOf, SOL_ASSET, SOLANA_CHAIN, solanaMintOf } from '../swaps/assets.ts';
+import { NATIVE_TOKEN, routersOf } from '../swaps/evm-routers.ts';
+import type { SwapFacts } from '../swaps/policy.ts';
+import { SYSTEM_PROGRAM } from '../signing/solana.ts';
+import { parseUnits } from '../venues/decimal.ts';
+import type { Ticket, TicketSignature, TicketTerms } from './tickets.ts';
+
+/**
+ * What a ticket allows, as pure functions (ADR 0063, section 4). Each answers with the reasons it does not: none
+ * means that it does. Whatever leaves a deposit address goes where the ticket says, so a compromised caller can at
+ * worst give a swap back.
+ */
+
+/** Dollars, in units of 10^-18. */
+export interface TicketCaps {
+  perSwap: bigint;
+  /** Over 24 hours, for all the workspaces together. */
+  perDay: bigint;
+  gasPerDay: bigint;
+}
+
+/** Chosen with the user on 2026-12-29 (docs/piani/fase-swap-3.md). */
+export const TICKET_CAPS: TicketCaps = {
+  perSwap: parseUnits('500') ?? 0n,
+  perDay: parseUnits('2000') ?? 0n,
+  gasPerDay: parseUnits('20') ?? 0n,
+};
+
+/** The networks these addresses exist on. */
+const CHAINS: ReadonlySet<string> = new Set(['eip155:1', 'eip155:42161', SOLANA_CHAIN]);
+const MAX_LIFE_MS = 24 * 3_600_000;
+const MAX_FEE_BPS = 1000;
+const BPS = 10_000n;
+const EVM_ADDRESS = /^0x[0-9a-f]{40}$/u;
+const EVM_TOKEN = /^eip155:\d+\/erc20:(0x[0-9a-f]{40})$/u;
+const ZERO = `0x${'0'.repeat(40)}`;
+
+/** The coin of the network itself. */
+export function nativeAssetOf(chain: string): string | undefined {
+  if (chain === SOLANA_CHAIN) return SOL_ASSET;
+  const chainId = evmChainOf(chain);
+  return chainId === undefined ? undefined : evmAssetOf(chainId, NATIVE_TOKEN);
+}
+
+function isBase58Key(text: string): boolean {
+  try {
+    return base58.decode(text).length === 32;
+  } catch {
+    return false;
+  }
+}
+
+/** The contract or mint of an asset, as addresses are written; undefined for one that is not of the chain. */
+function contractOf(chain: string, asset: string): string | undefined {
+  if (chain === SOLANA_CHAIN) {
+    const mint = solanaMintOf(asset);
+    return mint !== undefined && isBase58Key(mint) ? mint : undefined;
+  }
+  if (asset === nativeAssetOf(chain)) return NATIVE_TOKEN;
+  return asset.startsWith(`${chain}/`) ? EVM_TOKEN.exec(asset)?.[1] : undefined;
+}
+
+/** Whether an address may be paid on a chain: never a token, a router or nobody, where money would stay for good. */
+function isPayable(chain: string, address: string, contracts: readonly (string | undefined)[]): boolean {
+  if (contracts.includes(address)) return false;
+  if (chain === SOLANA_CHAIN) return isBase58Key(address) && address !== SYSTEM_PROGRAM;
+  const chainId = evmChainOf(chain);
+  return (
+    chainId !== undefined &&
+    EVM_ADDRESS.test(address) &&
+    address !== ZERO &&
+    address !== NATIVE_TOKEN &&
+    !routersOf(chainId).has(address)
+  );
+}
+
+function feeIsWhole({ feeBps, feeTo }: TicketTerms): boolean {
+  if (!Number.isInteger(feeBps) || feeBps < 0 || feeBps > MAX_FEE_BPS) return false;
+  return feeBps > 0 === (feeTo !== null);
+}
+
+/** Why these terms cannot be a ticket. */
+export function termsRefusals(terms: TicketTerms, now: Date): string[] {
+  const { chain, sellAsset, buyAsset } = terms;
+  if (!CHAINS.has(chain)) return ['chain'];
+  const contracts = [contractOf(chain, sellAsset), contractOf(chain, buyAsset)];
+  const [sold, bought] = contracts;
+  const reasons: string[] = [];
+  if (sold === undefined || bought === undefined || sold === bought) reasons.push('pair');
+  if (terms.sellAmount <= 0n || terms.minBuy <= 0n) reasons.push('amounts');
+  const payees = [terms.recipient, terms.refundTo, ...(terms.feeTo === null ? [] : [terms.feeTo])];
+  if (!payees.every((address) => isPayable(chain, address, contracts))) reasons.push('address');
+  if (!feeIsWhole(terms)) reasons.push('fee');
+  const life = terms.expiresAt.getTime() - now.getTime();
+  if (!(life > 0 && life <= MAX_LIFE_MS)) reasons.push('expiry');
+  return reasons;
+}
+
+/** Why a value goes over the caps; one that nobody can tell does. */
+export function capRefusals(value: bigint | undefined, swappedToday: bigint, caps: TicketCaps): string[] {
+  if (value === undefined) return ['unpriced'];
+  const reasons: string[] = [];
+  if (value > caps.perSwap) reasons.push('swap-cap');
+  if (swappedToday + value > caps.perDay) reasons.push('daily-cap');
+  return reasons;
+}
+
+/** Why a ticket may no longer be swapped. */
+const lifeRefusals = (ticket: Ticket, now: Date): string[] =>
+  now.getTime() >= ticket.expiresAt.getTime() ? ['expired'] : [];
+
+/** Why a swap is not the one agreed. Who receives it is checked where the transaction is read. */
+export function swapRefusals(ticket: Ticket, facts: SwapFacts, now: Date): string[] {
+  const reasons = lifeRefusals(ticket, now);
+  if (facts.chain !== ticket.chain) reasons.push('chain');
+  if (facts.sellAsset !== ticket.sellAsset || facts.buyAsset !== ticket.buyAsset) reasons.push('pair');
+  if (facts.amountIn > ticket.sellAmount) reasons.push('amount');
+  if (facts.minOut < ticket.minBuy) reasons.push('worse-price');
+  return reasons;
+}
+
+/** Why a router may not be allowed to take this much. Taking an allowance back is always right. */
+export function approvalRefusals(ticket: Ticket, asset: string | undefined, amount: bigint, now: Date): string[] {
+  if (amount === 0n) return [];
+  const reasons = lifeRefusals(ticket, now);
+  if (asset !== ticket.sellAsset) reasons.push('pair');
+  if (amount > ticket.sellAmount) reasons.push('amount');
+  return reasons;
+}
+
+/** A transfer read from its transaction, except for who it pays. */
+export interface Moved {
+  asset: string | undefined;
+  amount: bigint;
+  slot: string;
+}
+
+/** What was sent, back to where the ticket says: always, also paused or expired. */
+export const refundRefusals = (ticket: Ticket, moved: Moved): string[] =>
+  moved.asset === ticket.sellAsset ? [] : ['pair'];
+
+/** The second step of a swap for SOL, which can only be paid to the address that swaps. */
+export function deliveryRefusals(ticket: Ticket, moved: Moved): string[] {
+  const reasons: string[] = [];
+  if (ticket.buyAsset !== SOL_ASSET || moved.asset !== SOL_ASSET) reasons.push('pair');
+  if (moved.amount < ticket.minBuy) reasons.push('amount');
+  return reasons;
+}
+
+/** Our part: only of a swap already signed, within the percentage agreed, and once. */
+export function feeRefusals(ticket: Ticket, moved: Moved, signed: readonly TicketSignature[]): string[] {
+  const reasons: string[] = [];
+  if (ticket.feeTo === null) reasons.push('no-fee');
+  if (moved.asset !== ticket.sellAsset) reasons.push('pair');
+  if (moved.amount > (ticket.sellAmount * BigInt(ticket.feeBps)) / BPS) reasons.push('amount');
+  if (!signed.some(({ purpose }) => purpose === 'swap')) reasons.push('not-swapped');
+  if (signed.some(({ purpose, slot }) => purpose === 'fee' && slot !== moved.slot)) reasons.push('twice');
+  return reasons;
+}
+
+/** Gas goes only where a token was sent: with the network's own coin an address pays for itself. */
+export function gasRefusals(ticket: Ticket, moved: Moved): string[] {
+  const native = nativeAssetOf(ticket.chain);
+  return ticket.sellAsset === native || moved.asset !== native ? ['pair'] : [];
+}

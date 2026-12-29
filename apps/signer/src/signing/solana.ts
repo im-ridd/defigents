@@ -18,6 +18,7 @@ const SET_COMPUTE_UNIT_PRICE = 3;
 /** A transfer needs far less; more would only let a bad request burn the wallet's SOL in fees. */
 export const MAX_COMPUTE_UNITS = 400_000n;
 export const MAX_PRIORITY_FEE_LAMPORTS = 5_000_000n;
+const SIGNATURE_FEE_LAMPORTS = 5000n;
 
 /** What a Solana message does, once it is known to be one plain transfer. */
 export type SolanaTransfer =
@@ -208,6 +209,15 @@ export function readBudget(instruction: Pick<Instruction, 'data'>, budget: Budge
   } else {
     refuse('only the compute unit limit and price may be set');
   }
+}
+
+/** What a message with one signature costs in lamports, whatever it does. */
+export function solanaFeeOf(message: Uint8Array): bigint {
+  const budget: Budget = { limit: undefined, price: 0n };
+  for (const instruction of readSolanaMessage(message).instructions) {
+    if (instruction.program === COMPUTE_BUDGET_PROGRAM) readBudget(instruction, budget);
+  }
+  return SIGNATURE_FEE_LAMPORTS + (budget.price * (budget.limit ?? 0n)) / 1_000_000n;
 }
 
 /** At most `maxUnits`, and a priority fee within the signer's ceiling. */

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { ABANDON, LIGHT_KDF, PASSPHRASE } from '../../test/fixtures.ts';
+import type { Ticket } from '../deposits/tickets.ts';
 import { KeyExistsError, WalletNotFoundError } from '../errors.ts';
 import { EnvelopeError } from '../keys/index.ts';
 import { createVault } from '../vault/vault.ts';
@@ -52,13 +53,16 @@ describe('the signer key store on PostgreSQL', () => {
       WalletNotFoundError,
     );
 
-    expect(await vault.changePassphrase(PASSPHRASE, 'the next platform passphrase')).toBe(2);
+    const { phrase, confirmPositions } = await vault.deposits.createPhrase();
+    expect(await vault.changePassphrase(PASSPHRASE, 'the next platform passphrase')).toBe(3);
     vault.lock();
     const restarted = createVault({ store, kdf: LIGHT_KDF });
     expect(await restarted.state()).toBe('locked');
     await restarted.unlock('the next platform passphrase');
     expect(await restarted.exportWallet(first)).toBe(created.phrase);
     expect(await restarted.exportWallet(second)).toBe(ABANDON);
+    const answers = confirmPositions.map((position) => ({ position, word: phrase.split(' ')[position - 1] ?? '' }));
+    expect(await restarted.deposits.confirmPhrase(answers)).toBe(true);
   });
 
   it('refuses stored key derivation parameters that are too weak', async () => {
@@ -288,5 +292,93 @@ describe('the signer key store on PostgreSQL', () => {
       walletDay: 100n * 10n ** 18n,
       walletMinute: 1,
     });
+  });
+});
+
+const NOW = new Date(Date.UTC(2026, 11, 29, 12));
+const KEY = { dek: 'sealed-dek', secret: 'sealed-secret' };
+
+let signer: pg.Client;
+let tenantId: string;
+
+const ticket = (over: Partial<Ticket> = {}): Ticket => ({
+  id: randomUUID(),
+  tenantId,
+  keyIndex: 1,
+  chain: 'eip155:42161',
+  sellAsset: 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+  buyAsset: 'eip155:42161/slip44:60',
+  sellAmount: 100_000_000n,
+  // More than a double can hold.
+  minBuy: 123_456_789_012_345_678_901_234n,
+  recipient: '0x1111111111111111111111111111111111111111',
+  refundTo: '0x2222222222222222222222222222222222222222',
+  feeBps: 0,
+  feeTo: null,
+  depositAddress: '0x3333333333333333333333333333333333333333',
+  value: 100_500_000_000_000_000_000n,
+  expiresAt: new Date(NOW.getTime() + 3_600_000),
+  ...over,
+});
+
+describe('the tickets of the deposit addresses on PostgreSQL', () => {
+  beforeAll(async () => {
+    signer = new pg.Client({ connectionString: inject('signerUrl') });
+    await signer.connect();
+    tenantId = randomUUID();
+    await owner.query('INSERT INTO tenants (id, name) VALUES ($1, $2)', [tenantId, 'tickets test']);
+    await owner.query('DELETE FROM swap_deposit_phrase');
+  });
+
+  afterAll(() => signer.end());
+
+  it('replaces the phrase until it is confirmed, and numbers its accounts from 1', async () => {
+    const { tickets } = store;
+    expect(await tickets.readPhrase()).toBeUndefined();
+    await expect(tickets.nextKeyIndex()).rejects.toThrow();
+    expect(await tickets.savePhrase({ dek: 'old', secret: 'old' })).toBe(true);
+    expect(await tickets.savePhrase(KEY)).toBe(true);
+    await tickets.confirmPhrase(NOW);
+    expect(await tickets.savePhrase({ dek: 'new', secret: 'new' })).toBe(false);
+    await tickets.setPaused(NOW);
+    expect(await tickets.readPhrase()).toEqual({ ...KEY, confirmedAt: NOW, pausedAt: NOW });
+    await tickets.setPaused(null);
+    expect((await tickets.readPhrase())?.pausedAt).toBeNull();
+    expect([await tickets.nextKeyIndex(), await tickets.nextKeyIndex()]).toEqual([1, 2]);
+  });
+
+  it('gives a ticket and its signatures back exactly, and counts each ticket once', async () => {
+    const { tickets } = store;
+    const first = ticket();
+    const second = ticket({ keyIndex: 2, value: 7n * 10n ** 18n });
+    await tickets.insertTicket(first);
+    await tickets.insertTicket(second);
+    expect(await tickets.readTicket(first.id)).toEqual(first);
+    expect(await tickets.readTicket(randomUUID())).toBeUndefined();
+    await expect(tickets.insertTicket(ticket({ keyIndex: 2 }))).rejects.toThrow();
+
+    const swap = { ticketId: first.id, purpose: 'swap', amount: 5n, gasValue: 0n, slot: '0', hash: '0xa', at: NOW };
+    const gas = { ...swap, purpose: 'gas', gasValue: 1_500_000_000_000_000_000n } as const;
+    const signatures = [{ ...swap, purpose: 'swap' }, { ...swap, purpose: 'swap', slot: '1' }, gas] as const;
+    for (const signature of signatures) await tickets.recordSignature(signature);
+    expect(await tickets.signaturesOf(first.id)).toEqual(signatures);
+    const before = new Date(NOW.getTime() - 1);
+    expect(await tickets.signedSince(before)).toEqual({ swapped: first.value, gas: gas.gasValue });
+    expect(await tickets.signedSince(NOW)).toEqual({ swapped: 0n, gas: 0n });
+  });
+
+  it('refuses a fee until a migration allows one', async () => {
+    const withFee = ticket({ keyIndex: 3, feeBps: 100, feeTo: '0x4444444444444444444444444444444444444444' });
+    await expect(store.tickets.insertTicket(withFee)).rejects.toThrow(/swap_tickets_no_fee/u);
+  });
+
+  it.each([
+    `UPDATE swap_tickets SET recipient = '0x9999999999999999999999999999999999999999'`,
+    'DELETE FROM swap_tickets',
+    'DELETE FROM swap_ticket_signatures',
+    'UPDATE swap_ticket_signatures SET amount = 0',
+    'DELETE FROM swap_deposit_phrase',
+  ])('does not let even the signer do: %s', async (statement) => {
+    await expect(signer.query(statement)).rejects.toThrow(/permission denied/u);
   });
 });

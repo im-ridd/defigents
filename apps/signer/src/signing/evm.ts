@@ -145,6 +145,12 @@ export function parseEvmTransaction(
   return { transfer: transferOf(call), fields, digest };
 }
 
+/** The nonce of a parsed transaction: of those with the same one, the chain takes one. */
+export const nonceOf = ({ fields }: SignableEvmTransaction): bigint => rlpInteger(fields[1]);
+
+/** The most a parsed transaction can cost in fees, in the coin's smallest unit. */
+export const maxFeeOf = ({ fields }: SignableEvmTransaction): bigint => rlpInteger(fields[3]) * rlpInteger(fields[4]);
+
 /** Signs a parsed transaction: the signed bytes to broadcast and their hash. */
 export function signEvmTransaction(
   parsed: SignableEvmTransaction,

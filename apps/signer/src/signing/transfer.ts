@@ -6,8 +6,8 @@ import {
 } from '../errors.ts';
 import type { SigningKeys } from '../keys/index.ts';
 import type { SigningContext, SigningFamily, WalletRef } from '../vault/key-store.ts';
-import { parseEvmTransaction, signEvmTransaction } from './evm.ts';
-import { associatedTokenAccount, parseSolanaMessage, signSolanaMessage } from './solana.ts';
+import { maxFeeOf, nonceOf, parseEvmTransaction, signEvmTransaction } from './evm.ts';
+import { associatedTokenAccount, parseSolanaMessage, signSolanaMessage, solanaFeeOf } from './solana.ts';
 
 /**
  * A request to sign with the purpose `transfer` (Agents 2): an unsigned transaction built by the
@@ -58,15 +58,28 @@ export async function allowedDestinations(
   return allowed;
 }
 
+/** An unsigned transfer and who it must pay. */
+interface ClaimedTransfer {
+  transaction: string;
+  destination: string;
+}
+
 /** A transfer read and checked against its claimed destination, ready to be signed. */
-interface PreparedTransfer {
+export interface PreparedTransfer {
   recipient: string;
   token: string | null;
   amount: bigint;
+  /** The most it can cost in fees, in the network's own coin. */
+  maxFee: bigint;
+  /** EVM: of the transactions with the same nonce the chain takes one. Undefined on Solana, which has none. */
+  nonce: bigint | undefined;
   sign(): { signed: string; hash: string };
 }
 
-function prepareEvm(request: TransferRequest & { family: 'eip155' }, keys: SigningKeys): PreparedTransfer {
+export function prepareEvmTransfer(
+  request: ClaimedTransfer & { chainId: number },
+  keys: Pick<SigningKeys, 'evm'>,
+): PreparedTransfer {
   const key = keys.evm;
   if (!key) throw new TransactionRefusedError('this wallet has no EVM key');
   if (!HEX.test(request.transaction)) throw new TransactionRefusedError('the transaction is not hex');
@@ -82,6 +95,8 @@ function prepareEvm(request: TransferRequest & { family: 'eip155' }, keys: Signi
     recipient: transfer.recipient,
     token: transfer.token ?? null,
     amount: transfer.amount,
+    maxFee: maxFeeOf(parsed),
+    nonce: nonceOf(parsed),
     sign: () => {
       const { signed, hash } = signEvmTransaction(parsed, key.privateKey);
       return { signed: `0x${Buffer.from(signed).toString('hex')}`, hash };
@@ -89,7 +104,7 @@ function prepareEvm(request: TransferRequest & { family: 'eip155' }, keys: Signi
   };
 }
 
-function prepareSolana(request: TransferRequest & { family: 'solana' }, keys: SigningKeys): PreparedTransfer {
+export function prepareSolanaTransfer(request: ClaimedTransfer, keys: Pick<SigningKeys, 'solana'>): PreparedTransfer {
   const key = keys.solana;
   if (!key) throw new TransactionRefusedError('this wallet has no Solana key');
   const message = Uint8Array.from(Buffer.from(request.transaction, 'base64'));
@@ -105,6 +120,8 @@ function prepareSolana(request: TransferRequest & { family: 'solana' }, keys: Si
     recipient: request.destination,
     token: transfer.kind === 'token' ? transfer.mint : null,
     amount: transfer.amount,
+    maxFee: solanaFeeOf(message),
+    nonce: undefined,
     sign: () => {
       const { signed, hash } = signSolanaMessage(message, key.seed);
       return { signed: Buffer.from(signed).toString('base64'), hash };
@@ -122,7 +139,8 @@ export async function signTransfer(deps: TransferDeps, request: TransferRequest)
   const context = await deps.signingContext(ref, request.family);
   checkWallet(context);
   const keys = await deps.signingKeys(ref);
-  const prepared = request.family === 'eip155' ? prepareEvm(request, keys) : prepareSolana(request, keys);
+  const prepared =
+    request.family === 'eip155' ? prepareEvmTransfer(request, keys) : prepareSolanaTransfer(request, keys);
   const allowed = await allowedDestinations(deps, ref, request.family, context);
   if (!allowed.has(prepared.recipient)) {
     throw new DestinationNotAllowedError('the destination is not in the address book of this workspace');

@@ -1,4 +1,5 @@
 import { KeyExistsError, WalletNotFoundError } from '../src/errors.ts';
+import type { StoredPhrase, Ticket, TicketSignature, TicketStore } from '../src/deposits/tickets.ts';
 import type { PriceRecord } from '../src/swaps/policy.ts';
 import type {
   KeyStore,
@@ -30,6 +31,60 @@ export interface MemoryStore extends KeyStore {
   /** Newest prices by asset id, as the worker keeps them. */
   prices: Map<string, PriceRecord>;
   nonces: Map<string, number>;
+  tickets: MemoryTickets;
+}
+
+/** The deposits' phrase and tickets, with what the tests look at. */
+export interface MemoryTickets extends TicketStore {
+  phrase: StoredPhrase | undefined;
+  opened: Map<string, Ticket>;
+  signed: TicketSignature[];
+}
+
+function createMemoryTickets(): MemoryTickets {
+  let lastIndex = 0;
+  const tickets: MemoryTickets = {
+    phrase: undefined,
+    opened: new Map(),
+    signed: [],
+    readPhrase: () => Promise.resolve(tickets.phrase),
+    savePhrase(key) {
+      if (tickets.phrase?.confirmedAt) return Promise.resolve(false);
+      tickets.phrase = { pausedAt: null, ...tickets.phrase, ...key, confirmedAt: null };
+      return Promise.resolve(true);
+    },
+    confirmPhrase(at) {
+      if (tickets.phrase) tickets.phrase.confirmedAt ??= at;
+      return Promise.resolve();
+    },
+    setPaused(at) {
+      if (tickets.phrase) tickets.phrase.pausedAt = at;
+      return Promise.resolve();
+    },
+    nextKeyIndex() {
+      lastIndex += 1;
+      return Promise.resolve(lastIndex);
+    },
+    insertTicket(ticket) {
+      tickets.opened.set(ticket.id, ticket);
+      return Promise.resolve();
+    },
+    readTicket: (id) => Promise.resolve(tickets.opened.get(id)),
+    signaturesOf: (id) => Promise.resolve(tickets.signed.filter(({ ticketId }) => ticketId === id)),
+    recordSignature(signature) {
+      tickets.signed.push(signature);
+      return Promise.resolve();
+    },
+    signedSince(since) {
+      const recent = tickets.signed.filter(({ at }) => at.getTime() > since.getTime());
+      const swapped = new Set(recent.filter(({ purpose }) => purpose === 'swap').map(({ ticketId }) => ticketId));
+      return Promise.resolve({
+        swapped: [...swapped].reduce((sum, id) => sum + (tickets.opened.get(id)?.value ?? 0n), 0n),
+        gas: recent.reduce((sum, { gasValue }) => sum + gasValue, 0n),
+      });
+    },
+  };
+  return tickets;
 }
 
 export function createMemoryStore(): MemoryStore {
@@ -43,6 +98,7 @@ export function createMemoryStore(): MemoryStore {
   const prices = new Map<string, PriceRecord>();
   const signatures: SignatureRecord[] = [];
   const nonces = new Map<string, number>();
+  const tickets = createMemoryTickets();
   const sameVenue = (a: VenueRef, b: VenueRef): boolean =>
     a.tenantId === b.tenantId && a.walletId === b.walletId && a.venue === b.venue && a.network === b.network;
   return {
@@ -53,6 +109,7 @@ export function createMemoryStore(): MemoryStore {
     signatures,
     prices,
     nonces,
+    tickets,
     latestPrices: (assets) =>
       Promise.resolve(
         new Map(
@@ -132,8 +189,10 @@ export function createMemoryStore(): MemoryStore {
       const next = new Map([...keys].map(([k, v]) => [k, { ...v, dek: rewrap({ kind: 'wallet', ref: v }, v.dek) }]));
       for (const [k, v] of next) keys.set(k, v);
       for (const key of venueKeys) key.dek = rewrap({ kind: 'venue', ref: key, address: key.address }, key.dek);
+      const { phrase } = tickets;
+      if (phrase) phrase.dek = rewrap({ kind: 'deposits' }, phrase.dek);
       platform = record;
-      return Promise.resolve(next.size + venueKeys.length);
+      return Promise.resolve(next.size + venueKeys.length + (phrase ? 1 : 0));
     },
   };
 }
