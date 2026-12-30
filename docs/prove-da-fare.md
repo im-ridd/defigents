@@ -88,7 +88,7 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
-## 3f. I referral di Swap (da pubblicare, senza soldi)
+## 3f. I referral di Swap (online dal 2026-12-30, senza soldi)
 *Swap* → *Invite and earn*. Oggi tutti i conti segnano zero: gli scambi sono senza commissione, e Swap lo vedi solo tu.
 - [ ] **Il tuo link:** scrivi un tuo indirizzo e premi *Get my link*. Copialo e aprilo: si capisce cosa succede a chi arriva?
 - [ ] **Who to pay:** la pagina ha tutto quello che ti serve per pagare a mano?
