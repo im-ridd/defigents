@@ -270,11 +270,29 @@ export function Section({
 }
 
 /** What a page is about on the left, what completes it on the right; one column where there is no room. */
-export function Columns({ children, side }: Readonly<{ children: ReactNode; side: ReactNode }>): JSX.Element {
+export function Columns({
+  children,
+  side,
+  last,
+}: Readonly<{
+  children: ReactNode;
+  side: ReactNode;
+  /** Goes on under the main column; in one column, after the side. */
+  last?: ReactNode;
+}>): JSX.Element {
   return (
-    <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_25rem]">
+    <div
+      className={cn(
+        'grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_25rem]',
+        last !== undefined && 'lg:grid-rows-[auto_1fr]',
+      )}
+    >
       <div className="min-w-0 space-y-10">{children}</div>
-      <div className="min-w-0 space-y-10">{side}</div>
+      {/* Beside both: its height must not leave a hole between the main column and what goes on under it. */}
+      <div className={cn('min-w-0 space-y-10', last !== undefined && 'lg:col-start-2 lg:row-span-2 lg:row-start-1')}>
+        {side}
+      </div>
+      {last === undefined ? null : <div className="min-w-0">{last}</div>}
     </div>
   );
 }

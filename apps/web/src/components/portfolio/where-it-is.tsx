@@ -1,18 +1,17 @@
 'use client';
 
 import type { PortfolioResponse } from '@defigents/api-contract';
-import Link from 'next/link';
 import type { JSX } from 'react';
 import { SplitBar, type SplitPart } from '@/components/split-bar.tsx';
 import { Section, TextButton, Toggle } from '@/components/ui.tsx';
+import { networkFill } from '@/lib/network-colors.ts';
 import { sharesOf, type Holding, type Share } from '@/lib/portfolio-shares.ts';
 import { usePageState } from '@/lib/preferences.ts';
+import { PART_FILLS } from '@/lib/theme.ts';
 import { walletHref } from '@/lib/wallet-scope.ts';
 
-/** One colour fading from the largest down: the order of the list says which is which. */
-const SHADES = ['bg-accent', 'bg-accent/75', 'bg-accent/55', 'bg-accent/40', 'bg-accent/28'] as const;
-/** The others together. */
-const REST_SHADE = 'bg-edge';
+/** The others together, and each of them in the whole list. */
+const REST_FILL = 'bg-edge';
 
 type By = 'wallets' | 'networks';
 const BY: readonly { value: By; label: string }[] = [
@@ -20,7 +19,11 @@ const BY: readonly { value: By; label: string }[] = [
   { value: 'networks', label: 'Networks' },
 ];
 
-const painted = (share: Share, index: number): SplitPart => ({ ...share, fill: SHADES[index] ?? REST_SHADE });
+/** A network in its own colour, a wallet in the one of its place among the largest. */
+function fillOf(by: By, key: string, place: number): string {
+  if (place >= PART_FILLS.length) return REST_FILL;
+  return by === 'networks' ? networkFill(key, place) : (PART_FILLS[place] ?? REST_FILL);
+}
 
 function Breakdown({
   label,
@@ -28,8 +31,9 @@ function Breakdown({
   what,
 }: Readonly<{ label: string; holdings: readonly Holding[]; what: By }>): JSX.Element {
   const [all, setAll] = usePageState(`${what}-all`, false);
-  const { rows, largest, rest } = sharesOf(holdings, SHADES.length);
-  const parts = [...largest.map(painted), ...(rest ? [{ ...rest, fill: REST_SHADE }] : [])];
+  const { rows, largest, rest } = sharesOf(holdings, PART_FILLS.length);
+  const painted = (share: Share, index: number): SplitPart => ({ ...share, fill: fillOf(what, share.key, index) });
+  const parts = [...largest.map(painted), ...(rest ? [{ ...rest, fill: REST_FILL }] : [])];
   return (
     <>
       <SplitBar label={label} parts={parts} listed={all ? rows.map(painted) : parts} />
@@ -70,11 +74,6 @@ export function WhereItIs({
       actions={oneWallet ? null : <Toggle label={title} options={BY} value={by} onChange={setChosen} />}
     >
       <Breakdown key={by} label={title} holdings={holdings} what={by} />
-      {by === 'wallets' ? (
-        <Link href="/wallets" className="mt-3 block text-sm text-sub hover:text-ink">
-          Manage wallets
-        </Link>
-      ) : null}
     </Section>
   );
 }

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { Suspense, useCallback, type JSX } from 'react';
 import { AlertsBanner } from '@/components/airdrops/alerts.tsx';
-import { PortfolioTabs } from '@/components/portfolio/portfolio-tabs.tsx';
 import { PortfolioView } from '@/components/portfolio/portfolio-view.tsx';
 import { WalletDetails } from '@/components/portfolio/wallet-details.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
@@ -75,9 +74,7 @@ function Home(): JSX.Element {
 export default function PortfolioPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
-      <PortfolioTabs tab="overview">
-        <Home />
-      </PortfolioTabs>
+      <Home />
     </Suspense>
   );
 }

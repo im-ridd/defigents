@@ -19,7 +19,9 @@ export type ColorName =
   | 'part-1'
   | 'part-2'
   | 'part-3'
-  | 'part-4';
+  | 'part-4'
+  | 'part-5'
+  | 'part-6';
 
 /** The page's colour, written also here because the browser wants it before any style is read. */
 export const PAGE_COLOR = '#121517';
@@ -30,7 +32,7 @@ const variable = (name: ColorName): string => `--color-${name}`;
 export const color = (name: ColorName): string => `var(${variable(name)})`;
 
 /** The parts of one whole, in the order they are given out (classes for the background). */
-export const PART_FILLS = ['bg-part-1', 'bg-part-2', 'bg-part-3', 'bg-part-4'] as const;
+export const PART_FILLS = ['bg-part-1', 'bg-part-2', 'bg-part-3', 'bg-part-4', 'bg-part-5', 'bg-part-6'] as const;
 
 export interface Paint {
   readonly color: (name: ColorName) => string;

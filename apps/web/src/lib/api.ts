@@ -196,9 +196,12 @@ import {
   type CompositionResponse,
   type FeesResponse,
   type PnlResponse,
+  activityCoinsResponse,
   activityNetworksResponse,
   activityResponse,
   detectWalletResponse,
+  type ActivityCoinsQuery,
+  type ActivityCoinsResponse,
   type ActivityNetworksQuery,
   type ActivityNetworksResponse,
   type ActivityQuery,
@@ -422,6 +425,8 @@ export const api = {
     request('GET', `/tenants/${tenantId}/activity?${queryString(toStrings(query))}`, activityResponse),
   activityNetworks: (tenantId: string, query: ActivityNetworksQuery): Promise<ActivityNetworksResponse> =>
     request('GET', `/tenants/${tenantId}/activity/networks?${queryString(toStrings(query))}`, activityNetworksResponse),
+  activityCoins: (tenantId: string, query: ActivityCoinsQuery): Promise<ActivityCoinsResponse> =>
+    request('GET', `/tenants/${tenantId}/activity/coins?${queryString(toStrings(query))}`, activityCoinsResponse),
 
   wallets: (tenantId: string): Promise<WalletListResponse> =>
     request('GET', `/tenants/${tenantId}/wallets`, walletListResponse),

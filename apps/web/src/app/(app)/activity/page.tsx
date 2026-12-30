@@ -1,10 +1,10 @@
 'use client';
 
-import type { ActivityItem, SpamMode } from '@defigents/api-contract';
+import type { ActivityCoin, ActivityItem, SpamMode } from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { ActivityList } from '@/components/activity-list.tsx';
-import { PortfolioTabs } from '@/components/portfolio/portfolio-tabs.tsx';
+import { BackToPortfolio } from '@/components/portfolio/back-to-portfolio.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
 import { Alert, Button, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -19,6 +19,8 @@ interface Scope {
   readonly tenantId: string;
   readonly walletId: string | undefined;
   readonly chainId: string;
+  /** The tokens of the coin picked, comma-separated; empty for every coin. */
+  readonly assetIds: string;
   readonly spam: SpamMode;
   readonly includeDust: boolean;
 }
@@ -27,6 +29,7 @@ function query(scope: Scope, before?: string) {
   return {
     walletId: scope.walletId,
     chainId: scope.chainId === '' ? undefined : scope.chainId,
+    assetIds: scope.assetIds === '' ? undefined : scope.assetIds,
     before,
     limit: PAGE_SIZE,
     spam: scope.spam,
@@ -36,13 +39,13 @@ function query(scope: Scope, before?: string) {
 
 /** The pages of one scope; a new scope remounts it (see `key` below), which starts the list over. */
 function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
-  const { tenantId, walletId, chainId, spam, includeDust } = scope;
+  const { tenantId, walletId, chainId, assetIds, spam, includeDust } = scope;
   // Primitive dependencies: the parent builds a new `scope` object at every render.
   const loadFirst = useCallback(
-    () => api.activity(tenantId, query({ tenantId, walletId, chainId, spam, includeDust })),
-    [tenantId, walletId, chainId, spam, includeDust],
+    () => api.activity(tenantId, query({ tenantId, walletId, chainId, assetIds, spam, includeDust })),
+    [tenantId, walletId, chainId, assetIds, spam, includeDust],
   );
-  const first = useApiData(loadFirst, cacheKey('activity', tenantId, walletId, chainId, spam, includeDust));
+  const first = useApiData(loadFirst, cacheKey('activity', tenantId, walletId, chainId, assetIds, spam, includeDust));
   const [older, setOlder] = useState<{ items: ActivityItem[]; next: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +80,12 @@ function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
   return (
     <div>
       <RefreshError requests={[first]} className="mb-3" />
-      <ActivityList items={items} showWallet={scope.walletId === undefined} byDay />
+      <ActivityList
+        items={items}
+        showWallet={scope.walletId === undefined}
+        byDay
+        {...(chainId === '' && assetIds === '' ? {} : { empty: 'No transactions with these filters.' })}
+      />
       {error ? (
         <div className="mt-4">
           <Alert tone="error">{error}</Alert>
@@ -106,6 +114,60 @@ function SpamToggle({ shown, onToggle }: Readonly<{ shown: boolean; onToggle: ()
   );
 }
 
+/** A filter of the list: one value of many, or all of them (an empty value). */
+function Filter({
+  label,
+  all,
+  options,
+  value,
+  onChange,
+}: Readonly<{
+  label: string;
+  all: string;
+  options: readonly { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}>): JSX.Element {
+  return (
+    <label className="flex min-w-0 items-center gap-2 text-sub max-sm:flex-1">
+      {/* On phones the two filters share a line, and the value picked says what each is about. */}
+      <span className="max-sm:sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        className="min-w-0 rounded-md border border-line bg-page px-2 py-1 text-ink max-sm:min-h-10 max-sm:w-full sm:max-w-56"
+      >
+        <option value="">{all}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Its name and ticker, or one of them when they are the same. */
+const coinLabel = ({ name, symbol }: ActivityCoin): string =>
+  symbol === null || symbol.toLowerCase() === name.toLowerCase() ? name : `${name} (${symbol})`;
+
+/** The coins the wallets ever moved, and the one picked: kept for this tab, like the other filters. */
+function useCoinFilter(tenantId: string | undefined, walletId: string | undefined) {
+  const [key, setKey] = usePageState('activity-coin', '');
+  const load = useCallback(
+    () => (tenantId === undefined ? Promise.resolve(undefined) : api.activityCoins(tenantId, { walletId })),
+    [tenantId, walletId],
+  );
+  const { data, error } = useApiData(load, cacheKey('activity-coins', tenantId, walletId));
+  const coins = data?.coins ?? [];
+  // A coin another wallet had and this one never did: every coin again.
+  const picked = coins.find((c) => c.key === key);
+  return { coins, picked, setKey, waiting: key !== '' && data === undefined && error === undefined };
+}
+
 function Activity(): JSX.Element {
   const { tenant } = useSession();
   const walletId = useSelectedWallet();
@@ -120,8 +182,17 @@ function Activity(): JSX.Element {
   );
   const networks = useApiData(loadNetworks, cacheKey('activity-networks', tenant?.id, walletId)).data?.networks ?? [];
 
+  const coin = useCoinFilter(tenant?.id, walletId);
+
   if (!tenant) return <p className="text-sm text-mute">Loading…</p>;
-  const scope: Scope = { tenantId: tenant.id, walletId, chainId, spam: showSpam ? 'show' : 'hide', includeDust };
+  const scope: Scope = {
+    tenantId: tenant.id,
+    walletId,
+    chainId,
+    assetIds: coin.picked?.assetIds.join(',') ?? '',
+    spam: showSpam ? 'show' : 'hide',
+    includeDust,
+  };
   return (
     <Page
       title="Activity"
@@ -129,23 +200,22 @@ function Activity(): JSX.Element {
       description="Every transaction of your wallets, newest first, with exactly what entered and left the wallet: rewards and staking included."
     >
       <div className="flex flex-wrap items-center gap-4 text-sm">
-        <label className="flex items-center gap-2 text-sub">
-          Network
-          <select
+        <div className="flex gap-2 max-sm:w-full sm:gap-4">
+          <Filter
+            label="Network"
+            all="All networks"
+            options={networks.map((n) => ({ value: n.chainId, label: n.name }))}
             value={chainId}
-            onChange={(event) => {
-              setChainId(event.target.value);
-            }}
-            className="rounded-md border border-line bg-page px-2 py-1 text-ink"
-          >
-            <option value="">All networks</option>
-            {networks.map((n) => (
-              <option key={n.chainId} value={n.chainId}>
-                {n.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={setChainId}
+          />
+          <Filter
+            label="Coin"
+            all="All coins"
+            options={coin.coins.map((c) => ({ value: c.key, label: coinLabel(c) }))}
+            value={coin.picked?.key ?? ''}
+            onChange={coin.setKey}
+          />
+        </div>
         <label className="flex items-center gap-2 text-sub">
           <input
             type="checkbox"
@@ -158,7 +228,14 @@ function Activity(): JSX.Element {
           Show micro-transactions (under $0.05)
         </label>
       </div>
-      <Results key={`${walletId ?? 'all'}|${chainId}|${scope.spam}|${String(includeDust)}`} scope={scope} />
+      {coin.waiting ? (
+        <p className="text-sm text-mute">Loading…</p>
+      ) : (
+        <Results
+          key={[walletId ?? 'all', chainId, scope.assetIds, scope.spam, String(includeDust)].join('|')}
+          scope={scope}
+        />
+      )}
       <SpamToggle
         shown={showSpam}
         onToggle={() => {
@@ -173,9 +250,10 @@ function Activity(): JSX.Element {
 export default function ActivityPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
-      <PortfolioTabs tab="activity">
+      <div className="space-y-4">
+        <BackToPortfolio />
         <Activity />
-      </PortfolioTabs>
+      </div>
     </Suspense>
   );
 }

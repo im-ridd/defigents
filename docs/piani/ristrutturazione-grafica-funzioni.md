@@ -29,8 +29,8 @@
 - [x] *Updated…* e *About this chart*, con il punto ambra quando c'è qualcosa da sapere; riga degli avvisi airdrop.
 - [x] Riga gialla con le reti che hanno fondi e non si leggono da oltre 3 ore, e da quando. Nessuna data se ci sono solo saldi a mano.
 - [x] Elenco coin: ricerca (trova anche le piccole), scelta **24h / P&L**, *Hide under $0.10 (n)*, prime 10 e *Show all*, token nascosti (spam, senza prezzo), coin senza prezzo ancora.
-- [x] Clic sulla riga: pagina della coin. *Networks* (prime 6, poi tutte). *Wallets* (clic: solo quel wallet), *Manage*.
-- [x] *Recent activity* con *See all*; ingresso ad *Analytics* (dal menu sul computer, dalle schede sul telefono: il pulsante a torta non serve più).
+- [x] Clic sulla riga: pagina della coin. *Networks* (prime 6, poi tutte). *Wallets* (clic: solo quel wallet).
+- [x] *Recent activity* con *See all*; ingresso ad *Analytics* dal pulsante a torta accanto al totale.
 - [x] Vista di un solo wallet: rete, etichette, indirizzo con *Copy*, ultimo controllo, *Show all wallets*.
 - [x] Primo uso: *No wallets yet*, *Add a wallet*, primo controllo in corso.
 
@@ -40,7 +40,7 @@
 - [x] *Network fees*: totale, 30 giorni, per transazione, fallite, per rete, per mese.
 
 **Activity**
-- [x] Filtro per rete, micro-transazioni, spam; giorni con il totale; *Load older*.
+- [x] Filtro per rete e per coin, micro-transazioni, spam; giorni con il totale; *Load older*.
 - [x] Clic su uno scambio: quanto vale oggi rispetto a non averlo fatto. Link *view*, commissione, importi non verificati.
 
 **Pagina di una coin**
@@ -52,8 +52,10 @@
 - [x] Wallet seguiti: ricerca, *Edit*, *Delete*. Exchange con chiave di sola lettura e stato della chiave. Voci a mano con quantità e data.
 - [x] Wallet gestiti con il rimando ad Agents.
 
-**Spariti di proposito** (dal confronto dei testi prima e dopo): il link per tornare al Portfolio da Analytics, sostituito da menu e schede; le barre che affiancavano valore e costo, perché
-le due cifre sono scritte; il riquadro che compariva toccando una barra, perché quelle cifre ora sono nella riga.
+**Spariti di proposito** (dal confronto dei testi prima e dopo): le barre che affiancavano valore e costo, perché
+le due cifre sono scritte; il riquadro che compariva toccando una barra, perché quelle cifre ora sono nella riga. Il 2026-12-30, su richiesta
+dell'utente: le schede *Overview / Analytics / Activity*, sostituite dal pulsante a torta e da *See all* (e *← Portfolio* per tornare), e *Manage wallets* in "Where it is" (resta nel
+selettore dei wallet e nel menu dell'account).
 
 ## Passo 4 — Agents
 **Overview**

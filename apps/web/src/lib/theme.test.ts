@@ -33,6 +33,11 @@ describe('theme', () => {
     for (const part of PART_FILLS) expect(css).toContain(`--color-${part.slice('bg-'.length)}: #`);
   });
 
+  it('keeps the pieces of a whole visible on the page', () => {
+    const pieces = [...css.matchAll(/--color-((?:part|net)-[a-z0-9]+):/g)].map((found) => found[1] ?? '');
+    for (const piece of pieces) expect(contrast(piece, 'page'), piece).toBeGreaterThanOrEqual(3);
+  });
+
   const texts: ColorName[] = ['ink', 'sub', 'mute', 'gain', 'loss', 'warn', 'accent'];
   const surfaces: ColorName[] = ['page', 'panel', 'raised', 'strong'];
   it.each(texts.flatMap((text) => surfaces.map((surface) => [text, surface] as const)))(

@@ -18,6 +18,7 @@ import {
   STYLE_LABELS,
   traderHref,
 } from '@/lib/smart-money.ts';
+import { UNDER_CHART } from '../range-picker.tsx';
 import { TokenLogo } from '../token-logo.tsx';
 import { Alert, Button, Card, cn, Empty, Field, Toggle } from '../ui.tsx';
 import { ValueChart, type ChartFormat, type ChartPoint } from '../value-chart.tsx';
@@ -70,12 +71,7 @@ export function AccountChart({ perp }: Readonly<{ perp: Perp }>): JSX.Element {
   return (
     <Card
       title={field === 'pnl' ? 'Profit and loss' : 'Account value'}
-      actions={
-        <div className="flex flex-wrap gap-2">
-          <Toggle label="Figure" options={FIELDS} value={field} onChange={setField} />
-          <Toggle label="Period" options={WINDOWS} value={span} onChange={setSpan} />
-        </div>
-      }
+      actions={<Toggle label="Figure" options={FIELDS} value={field} onChange={setField} />}
     >
       <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
         <p className="text-2xl font-semibold tabular-nums text-ink">{headline ? money.format(headline.value) : '—'}</p>
@@ -86,6 +82,7 @@ export function AccountChart({ perp }: Readonly<{ perp: Perp }>): JSX.Element {
         )}
       </div>
       <ValueChart points={points} busy={false} onActive={setHovered} format={format} />
+      <Toggle label="Period" options={WINDOWS} value={span} onChange={setSpan} className={UNDER_CHART} />
     </Card>
   );
 }

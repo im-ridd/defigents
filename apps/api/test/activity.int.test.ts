@@ -1,4 +1,5 @@
 import type {
+  ActivityCoinsResponse,
   ActivityResponse,
   EarnResponse,
   ExploreResponse,
@@ -154,6 +155,15 @@ describe('activity', () => {
   it('filters by the assets of a coin', async () => {
     expect((await activity(`?assetIds=${ETH},${SPAM}`)).items.map((i) => i.hash)).toEqual(['0x03']);
     expect((await activity(`?assetIds=${USDC}`)).items.map((i) => i.hash)).toEqual(['0x03', '0x02', '0x0b']);
+  });
+
+  it('lists the coins moved, for the filter', async () => {
+    const response = await alice.client.get(`${base()}/activity/coins?walletId=${wallet.id}`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    const { coins } = response.body as ActivityCoinsResponse;
+    expect(coins.find((c) => c.assetIds.includes(USDC))?.symbol).toBe('USDC');
+    const bob = await setupAccount(t.app, 'Bob coins');
+    expect(errorCode(await bob.client.get(`${base()}/activity/coins`))).toBe('NOT_FOUND');
   });
 
   it('lists the networks with transactions to show, read or not yet', async () => {

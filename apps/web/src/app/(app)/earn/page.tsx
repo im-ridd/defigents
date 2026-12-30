@@ -18,7 +18,7 @@ import { Explore } from '@/components/earn/explore.tsx';
 import { IdeaCard, ideaKey } from '@/components/earn/idea-card.tsx';
 import { YieldSuggestions } from '@/components/earn/yield-suggestions.tsx';
 import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
-import { RangePicker, useRangePreference } from '@/components/range-picker.tsx';
+import { RangePicker, UNDER_CHART, useRangePreference } from '@/components/range-picker.tsx';
 import { SwipeSections } from '@/components/swipe-sections.tsx';
 import { Button, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -163,12 +163,14 @@ function Overview({
   earn,
   positions,
   ideas,
+  period,
   onOpen,
   onIdeas,
 }: Readonly<{
   earn: Request<EarnResponse>;
   positions: Request<PositionsResponse>;
   ideas: Request<YieldSuggestionsResponse>;
+  period: JSX.Element;
   /** Shows the positions of a mechanism. */
   onOpen: (mechanism: EarnMechanism) => void;
   onIdeas: () => void;
@@ -195,6 +197,7 @@ function Overview({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card title="Earned per day" className="lg:col-span-2">
           {data ? <DailyBars points={toBars(data.days, data.from, new Date())} /> : <NoBars earn={earn} />}
+          {period}
         </Card>
         <ByMechanism earn={earn} positions={positions} onOpen={onOpen} />
       </div>
@@ -291,18 +294,23 @@ function WalletTab({
   go,
   data,
   tenantId,
+  period,
 }: Readonly<{
   place: EarnPlace;
   go: (next: EarnPlace) => void;
   data: ReturnType<typeof useEarnData>;
   tenantId: string | undefined;
+  /** What chooses the period of the income. */
+  period: (className: string) => JSX.Element;
 }>): JSX.Element {
   const { earn, positions, suggestions, preferences, choose } = data;
   const setFilter = (next: PositionFilter): void => {
     go({ tab: 'positions', filter: next });
   };
   if (tab === 'positions') {
-    return <Positions filter={filter} onFilter={setFilter} earn={earn} positions={positions} />;
+    return (
+      <Positions filter={filter} onFilter={setFilter} earn={earn} positions={positions} period={period('w-fit')} />
+    );
   }
   if (tab === 'ideas') {
     return (
@@ -324,6 +332,7 @@ function WalletTab({
       earn={earn}
       positions={positions}
       ideas={suggestions}
+      period={period(UNDER_CHART)}
       onOpen={setFilter}
       onIdeas={() => {
         go({ tab: 'ideas', filter });
@@ -339,12 +348,7 @@ function Earn(): JSX.Element {
   const data = useEarnData(tenant, range);
   const airdrops = place.tab === 'airdrops';
   return (
-    <Page
-      title="Earn"
-      width="full"
-      description={airdrops ? AIRDROPS_INTRO : EARN_INTRO}
-      actions={airdrops ? null : <RangePicker value={range} onChange={setRange} />}
-    >
+    <Page title="Earn" width="full" description={airdrops ? AIRDROPS_INTRO : EARN_INTRO}>
       <SwipeSections
         label="Section"
         options={EARN_TABS}
@@ -353,7 +357,17 @@ function Earn(): JSX.Element {
           go({ tab, filter: place.filter });
         }}
       >
-        {airdrops ? <AirdropsSection /> : <WalletTab place={place} go={go} data={data} tenantId={tenant?.id} />}
+        {airdrops ? (
+          <AirdropsSection />
+        ) : (
+          <WalletTab
+            place={place}
+            go={go}
+            data={data}
+            tenantId={tenant?.id}
+            period={(className) => <RangePicker value={range} onChange={setRange} className={className} />}
+          />
+        )}
       </SwipeSections>
     </Page>
   );

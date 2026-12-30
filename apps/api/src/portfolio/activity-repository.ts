@@ -220,6 +220,17 @@ export class ActivityRepository {
     );
   }
 
+  /** Every asset the wallets in view ever moved. */
+  async movedAssetIds(ctx: TenantContext, scope: WalletScope): Promise<string[]> {
+    const rows = await withTenant(this.#db, ctx, (tx) =>
+      tx
+        .selectDistinct({ assetId: walletMovements.assetId })
+        .from(walletMovements)
+        .where(inScope(walletMovements.walletId, scope)),
+    );
+    return rows.map((r) => r.assetId);
+  }
+
   /** The wallets in view whose older history is still being read (not failing), with their networks. */
   async syncing(
     ctx: TenantContext,
