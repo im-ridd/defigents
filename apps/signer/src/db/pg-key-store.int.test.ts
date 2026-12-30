@@ -367,9 +367,20 @@ describe('the tickets of the deposit addresses on PostgreSQL', () => {
     expect(await tickets.signedSince(NOW)).toEqual({ swapped: 0n, gas: 0n });
   });
 
-  it('refuses a fee until a migration allows one', async () => {
-    const withFee = ticket({ keyIndex: 3, feeBps: 100, feeTo: '0x4444444444444444444444444444444444444444' });
-    await expect(store.tickets.insertTicket(withFee)).rejects.toThrow(/swap_tickets_no_fee/u);
+  it('takes a part for the operator only with its address, and never over ten percent', async () => {
+    const feeTo = '0x4444444444444444444444444444444444444444';
+    const wrong = [
+      { feeBps: 1001, feeTo },
+      { feeBps: 100, feeTo: null },
+      { feeBps: 0, feeTo },
+    ];
+    for (const terms of wrong) {
+      const refused = store.tickets.insertTicket(ticket({ keyIndex: 3, ...terms }));
+      await expect(refused).rejects.toThrow(/swap_tickets_fee/u);
+    }
+    const whole = ticket({ keyIndex: 3, feeBps: 1000, feeTo });
+    await store.tickets.insertTicket(whole);
+    expect(await store.tickets.readTicket(whole.id)).toEqual(whole);
   });
 
   it.each([
