@@ -112,7 +112,9 @@ describe('who brings people to Swap', () => {
   });
 
   it('counts only once the operator approves it, with a passkey', async () => {
-    const [asking] = (await book()).people;
+    // The other test files share this database and add people of their own.
+    const code = (await own()).link?.code;
+    const asking = (await book()).people.find((person) => person.code === code);
     expect(asking).toMatchObject({ status: 'waiting', swaps: 0 });
     const approval = `${BOOK}/${asking?.id ?? ''}/approval`;
     const later = await loginWithPasskey(t.app, alice.authenticator);
@@ -121,7 +123,8 @@ describe('who brings people to Swap', () => {
     expect((await later.put(approval, { approved: false })).status).toBe(200);
     expect((await own()).link?.status).toBe('refused');
     const answer = await alice.client.put(approval, { approved: true });
-    expect(swapReferralBookResponse.parse(answer.body).people).toMatchObject([{ status: 'approved' }]);
+    const { people } = swapReferralBookResponse.parse(answer.body);
+    expect(people.find((person) => person.code === code)).toMatchObject({ status: 'approved' });
     expect((await own()).link?.status).toBe('approved');
     expect(await audited('swap_referral.approved')).toMatchObject([{ target: asking?.id }]);
     expect(await audited('swap_referral.refused')).toHaveLength(1);
@@ -133,7 +136,7 @@ describe('who brings people to Swap', () => {
     const code = (await own()).link?.code ?? '';
     const swapId = await bobSwaps('10');
     expect(await own()).toMatchObject({ swaps: 1, owedUsd: '2.5', paidUsd: '0', dueUsd: '2.5' });
-    const [first] = (await book()).people;
+    const first = (await book()).people.find((person) => person.code === code);
     expect(first).toMatchObject({ code, status: 'approved', swaps: 1, dueUsd: '2.5', lastPaidAt: null });
     const line = `${BOOK}/${first?.id ?? ''}`;
     const { swaps } = swapReferralSwapsResponse.parse((await alice.client.get(`${line}/swaps`)).body);
@@ -147,10 +150,8 @@ describe('who brings people to Swap', () => {
     for (const usd of ['0', '-1', '1.0000001', '1e2']) expect((await pay({ usd })).status).toBe(400);
     expect((await pay({ transaction: 'https://example.org/tx/1' })).status).toBe(400);
 
-    expect(swapReferralBookResponse.parse((await pay({})).body).people[0]).toMatchObject({
-      paidUsd: '2',
-      dueUsd: '0.5',
-    });
+    const { people } = swapReferralBookResponse.parse((await pay({})).body);
+    expect(people.find((person) => person.code === code)).toMatchObject({ paidUsd: '2', dueUsd: '0.5' });
     expect(errorCode(await pay({ usd: '0.1' }))).toBe('REFERRAL_PAYMENT_REFUSED');
     expect(await own()).toMatchObject({ dueUsd: '0.5', payments: [{ usd: '2', address: EVM }] });
     expect(await audited('swap_referral.paid')).toMatchObject([{ target: first?.id, data: payment }]);
