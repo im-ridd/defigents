@@ -144,7 +144,7 @@ const ticketTerms = z.object({
 const ticketTransaction = z.object({ ticketId: uuid, transaction: z.string().min(1).max(65_536) });
 
 /** What may be signed for a ticket: by whoever moves the swaps on, API or engine. */
-const TICKET_STEPS = ['swap', 'approve', 'deliver', 'refund', 'fee', 'gas'] as const;
+const TICKET_STEPS = ['swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund'] as const;
 
 export const ROUTES: readonly Route[] = [
   route('GET', '/status', z.undefined(), async (vault) => ({ state: await vault.state() })),

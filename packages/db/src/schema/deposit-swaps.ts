@@ -125,6 +125,8 @@ export const depositSwapRuns = pgTable(
     feeKept: numeric('fee_kept', { precision: 78, scale: 0 }).notNull().default('0'),
     /** Where they go: the wallet that pays the gas. */
     keptTo: text('kept_to'),
+    /** The deposit comes from the wallet that pays the gas, and what it buys goes back there. */
+    fromGasWallet: boolean('from_gas_wallet').notNull().default(false),
     /** When to move it on; null when there is nothing left to do. */
     nextStepAt: timestamp('next_step_at', { withTimezone: true }).defaultNow(),
   },
@@ -182,7 +184,7 @@ export const depositSwapTransactions = pgTable(
       .where(sql`${t.status} = 'pending'`),
     check(
       'deposit_swap_transactions_purpose',
-      sql`${t.purpose} IN ('gas', 'approve', 'swap', 'deliver', 'fee', 'refund')`,
+      sql`${t.purpose} IN ('fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund')`,
     ),
     check(
       'deposit_swap_transactions_status',

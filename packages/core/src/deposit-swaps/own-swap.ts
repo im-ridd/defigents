@@ -53,7 +53,7 @@ export const OWN_SWAP_WATCHED_MS = 30 * DAY;
 /** Confirmed with the user on 2026-12-29: this long we look for a price, or for the rest of a deposit. */
 export const OWN_SWAP_PATIENCE_MS = 10 * MINUTE;
 
-export type OwnSwapPurpose = 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'refund';
+export type OwnSwapPurpose = 'fund' | 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'refund';
 /** `dropped`: the network never took it, or refused it when it was sent. */
 export type OwnTransactionStatus = 'pending' | 'confirmed' | 'failed' | 'dropped';
 
@@ -80,6 +80,8 @@ export interface OwnSwap {
   readonly sellAmount: bigint;
   /** What stays out of the swap and comes to us once it went through, in base units of `sell`; null for nothing. */
   readonly keeps: { readonly amount: bigint; readonly to: string } | null;
+  /** The deposit is ours to send, from the wallet that pays the gas: what came back to it is turned into gas. */
+  readonly fromGasWallet: boolean;
   /** After this it is no longer swapped: what is there goes back. */
   readonly expiresAt: Date;
   /** After this nobody looks at the address any more. */
@@ -106,6 +108,8 @@ export type OwnSwapStep =
   /** A transaction is on its way: ask the network where it stands. */
   | { readonly do: 'follow'; readonly transaction: OwnTransaction }
   | { readonly do: 'wait'; readonly stage: DepositSwapStage }
+  /** The deposit itself, from the gas wallet. */
+  | { readonly do: 'fund' }
   | { readonly do: 'swap' }
   /** Undefined: everything it holds of the coin bought. */
   | { readonly do: 'deliver'; readonly amount: bigint | undefined }
@@ -214,10 +218,18 @@ export function nextOwnSwapStep(swap: OwnSwap, held: OwnHoldings, now: Date): Ow
   if (confirmed(swap, 'refund') !== undefined) return afterRefund(swap, left, now);
   if (left > 0n) return depositStep(swap, left, now);
   if (swap.seenAt !== null && swap.ignored === 0n) return { do: 'recheck' };
-  if (now.getTime() < swap.expiresAt.getTime()) return { do: 'wait', stage: 'waiting' };
+  if (now.getTime() < swap.expiresAt.getTime()) return beforeDeposit(swap);
   return tookAnother(swap, held)
     ? { do: 'rest', stage: 'failed', trouble: 'wrong-coin' }
     : { do: 'rest', stage: 'expired' };
+}
+
+/** Our own deposit is sent once, as the signer signs it once: when it is lost, the operator asks for another swap. */
+function beforeDeposit(swap: OwnSwap): OwnSwapStep {
+  if (!swap.fromGasWallet) return { do: 'wait', stage: 'waiting' };
+  const sent = swap.transactions.findLast((t) => t.purpose === 'fund');
+  if (sent === undefined) return { do: 'fund' };
+  return sent.status === 'confirmed' ? { do: 'wait', stage: 'waiting' } : { do: 'rest', stage: 'expired' };
 }
 
 /** Something was sent there, and not the coin agreed. Only the other coins we read are noticed. */

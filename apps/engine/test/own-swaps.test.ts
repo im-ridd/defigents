@@ -81,8 +81,8 @@ class World {
   crash: { at: number; done: boolean } | undefined;
   calls = 0;
   dead = false;
-  /** The signer signs our part once. */
-  #feeSlot: string | undefined;
+  /** The signer signs our part once, and our own deposit too. */
+  readonly #slots = new Map<OwnSwapPurpose, string>();
 
   constructor(pair: Pair) {
     this.pair = pair;
@@ -108,6 +108,7 @@ class World {
         ...pair,
         sellAmount: 10_000n,
         keeps: null,
+        fromGasWallet: false,
         expiresAt: new Date(START + 60 * MINUTE),
         watchUntil: new Date(START + 30 * 24 * 60 * MINUTE),
         seenAt: null,
@@ -128,6 +129,12 @@ class World {
   /** Agrees that this much of the deposit stays with us. */
   keep(units: bigint): void {
     this.swap = { ...this.swap, run: { ...this.swap.run, keeps: { amount: units, to: US } } };
+  }
+  /** The tokens that came back to the gas wallet, sold for the coin that pays the gas. */
+  refill(): void {
+    this.set(GAS, this.pair.sell, 10_000n);
+    const run = { ...this.swap.run, fromGasWallet: true, keeps: { amount: 100n, to: GAS } };
+    this.swap = { ...this.swap, recipient: GAS, refundTo: GAS, run };
   }
   deposit(units: bigint): void {
     this.add(DEPOSIT, this.pair.sell, units);
@@ -188,6 +195,10 @@ class World {
   #prepare(asked: PrepareOwnStepData): PrepareOwnStepResult {
     const { sell, buy } = this.pair;
     const { step, to } = asked;
+    if (step === 'fund') {
+      const pays = { asset: sell, amount: asked.amount };
+      return this.#ready({ purpose: 'fund', from: GAS, to, pays });
+    }
     if (step === 'refund' && this.of(DEPOSIT, sell) <= NETWORK_FEE) return no('not-worth');
     if (sell !== this.native && this.of(DEPOSIT, this.native) < GAS_NEEDED / 2n) {
       if (!this.gasLeft) return no('no-gas');
@@ -236,16 +247,17 @@ class World {
       signDepositStep: (purpose, { transaction }) =>
         this.call(() => {
           ready();
-          if (this.signer === 'paused' && (purpose === 'swap' || purpose === 'fee'))
+          if (this.signer === 'paused' && ['swap', 'fee', 'fund'].includes(purpose))
             throw new SignerRefusedError('DEPOSITS_PAUSED', 'paused');
-          if (purpose === 'fee') {
-            const { to, pays, nonce } = JSON.parse(transaction) as Effect;
+          if (purpose === 'fee' || purpose === 'fund') {
+            const { pays, nonce } = JSON.parse(transaction) as Effect;
             // On Solana every transaction made is a new one; an address of an EVM network has its numbers.
             const slot = this.pair.chain === ARBITRUM ? String(nonce) : String(this.signed.length);
-            if (to !== US || BigInt(pays.amount) > 1000n || (this.#feeSlot ?? slot) !== slot) {
-              throw new SignerRefusedError('TRANSACTION_REFUSED', 'fee');
+            const most = purpose === 'fee' ? 1000n : 10_000n;
+            if (BigInt(pays.amount) > most || (this.#slots.get(purpose) ?? slot) !== slot) {
+              throw new SignerRefusedError('TRANSACTION_REFUSED', purpose);
             }
-            this.#feeSlot = slot;
+            this.#slots.set(purpose, slot);
           }
           this.signed.push(purpose);
           return { signed: transaction, hash: transaction };
@@ -596,6 +608,38 @@ describe('when something is missing', () => {
   });
 });
 
+describe('the tokens of the gas wallet', () => {
+  it('go to the address by themselves, and come back as the coin that pays the gas', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    world.refill();
+    await world.run(5);
+    expect(world.swap.known.stage).toBe('delivered');
+    expect(world.signed).toEqual(['fund', 'gas', 'swap', 'fee']);
+    // Our part of the token, and nothing left behind.
+    expect([world.of(GAS, world.pair.sell), world.of(DEPOSIT, world.pair.sell)]).toEqual([100n, 0n]);
+    expect(world.of(GAS, world.native)).toBeGreaterThan(900_000n);
+  });
+
+  it('come back as they are when no route gives the price agreed', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    world.refill();
+    world.price = 90n;
+    await world.run(20);
+    expect(world.swap.known.stage).toBe('refunded');
+    expect(world.of(GAS, world.pair.sell)).toBe(10_000n);
+  });
+
+  it('stay where they are when the network loses the deposit: it is not sent twice', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    world.refill();
+    world.lose = ({ purpose }) => purpose === 'fund';
+    await world.run(20);
+    expect(world.swap.known.stage).toBe('expired');
+    expect(world.signed).toEqual(['fund']);
+    expect(world.of(GAS, world.pair.sell)).toBe(10_000n);
+  });
+});
+
 describe('an engine that stops halfway', () => {
   const outcome = (world: World) => ({
     stage: world.swap.known.stage,
@@ -609,6 +653,13 @@ describe('an engine that stops halfway', () => {
     ['ETH for a token', ETH_FOR_TOKEN, () => undefined],
     ['a token for SOL', TOKEN_FOR_SOL, () => undefined],
     ['a refund', TOKEN_FOR_ETH, (world) => (world.price = 90n)],
+    [
+      'the tokens of the gas wallet',
+      TOKEN_FOR_ETH,
+      (world) => {
+        world.refill();
+      },
+    ],
     [
       'a token, with a part for us',
       TOKEN_FOR_ETH,
@@ -630,7 +681,7 @@ describe('an engine that stops halfway', () => {
       const world = new World(pair);
       prepare(world);
       world.crash = crash;
-      world.deposit(10_000n);
+      if (!world.swap.run.fromGasWallet) world.deposit(10_000n);
       await world.run(35);
       return world;
     };

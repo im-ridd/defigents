@@ -1,5 +1,5 @@
 import { KeyExistsError, WalletNotFoundError } from '../src/errors.ts';
-import type { StoredPhrase, Ticket, TicketSignature, TicketStore } from '../src/deposits/tickets.ts';
+import type { StoredPhrase, Ticket, TicketPurpose, TicketSignature, TicketStore } from '../src/deposits/tickets.ts';
 import type { PriceRecord } from '../src/swaps/policy.ts';
 import type {
   KeyStore,
@@ -78,9 +78,12 @@ function createMemoryTickets(): MemoryTickets {
     signedSince(since) {
       const recent = tickets.signed.filter(({ at }) => at.getTime() > since.getTime());
       const swapped = new Set(recent.filter(({ purpose }) => purpose === 'swap').map(({ ticketId }) => ticketId));
+      const spentOn = (what: TicketPurpose): bigint =>
+        recent.filter(({ purpose }) => purpose === what).reduce((sum, { gasValue }) => sum + gasValue, 0n);
       return Promise.resolve({
         swapped: [...swapped].reduce((sum, id) => sum + (tickets.opened.get(id)?.value ?? 0n), 0n),
-        gas: recent.reduce((sum, { gasValue }) => sum + gasValue, 0n),
+        gas: spentOn('gas'),
+        funded: spentOn('fund'),
       });
     },
   };

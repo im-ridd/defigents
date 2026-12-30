@@ -22,6 +22,7 @@ const swapOf = (over: Partial<OwnSwap> = {}): OwnSwap => ({
   buy: ethArbitrum.asset,
   sellAmount: 30_000_000n,
   keeps: null,
+  fromGasWallet: false,
   expiresAt: at(60),
   watchUntil: at(60 * 24 * 30),
   seenAt: null,
@@ -51,6 +52,21 @@ describe('the next step of a swap through an address of ours', () => {
     expect(nextOwnSwapStep(seen, FULL, at(5.1))).toEqual({ do: 'wait', stage: 'received' });
     expect(nextOwnSwapStep(seen, FULL, at(5.2))).toEqual({ do: 'swap' });
     expect(nextOwnSwapStep(seen, holds(31_000_000n), at(5.2))).toEqual({ do: 'swap' });
+  });
+
+  it('sends the deposit itself, once, when it comes from the gas wallet', () => {
+    const ours = (transactions: OwnTransaction[] = []) => swapOf({ fromGasWallet: true, transactions });
+    const fund = (status: OwnTransaction['status']) => sent({ purpose: 'fund', status });
+    expect(nextOwnSwapStep(ours(), NOTHING, at(1))).toEqual({ do: 'fund' });
+    expect(nextOwnSwapStep(ours([fund('pending')]), NOTHING, at(1))).toMatchObject({ do: 'follow' });
+    // The balance may lag behind.
+    expect(nextOwnSwapStep(ours([fund('confirmed')]), NOTHING, at(3))).toEqual({ do: 'wait', stage: 'waiting' });
+    for (const lost of ['failed', 'dropped'] as const) {
+      expect(nextOwnSwapStep(ours([fund(lost)]), NOTHING, at(3))).toEqual({ do: 'rest', stage: 'expired' });
+    }
+    expect(nextOwnSwapStep(ours(), NOTHING, at(60))).toEqual({ do: 'rest', stage: 'expired' });
+    const arrived = { ...ours([fund('confirmed')]), seenAt: at(3) };
+    expect(nextOwnSwapStep(arrived, FULL, at(4))).toEqual({ do: 'swap' });
   });
 
   it('gives a deposit that is too small ten minutes, then sends back what arrived', () => {

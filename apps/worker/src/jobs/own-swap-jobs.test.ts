@@ -238,6 +238,26 @@ describe('the next transaction of a swap of ours', () => {
   });
 });
 
+describe('a deposit from the gas wallet', () => {
+  const fund = { step: 'fund', amount: '6000000', minimum: '0', to: DEPOSIT };
+  const held = { [GAS_WALLET]: { [USDC]: 6_000_000n, [ETH]: RICH } };
+
+  it('is sent from there to the address, before any gas', async () => {
+    const { step, transfers } = scene({ held });
+    expect(await step(fund)).toMatchObject({ status: 'ready', purpose: 'fund', amount: '6000000' });
+    expect(transfers).toEqual([{ chain: ARBITRUM, asset: USDC, from: GAS_WALLET, to: DEPOSIT, amount: 6_000_000n }]);
+  });
+
+  it('is refused when the wallet holds less, and tells the operator when it cannot pay for it', async () => {
+    const less = scene({ held });
+    expect(await less.step({ ...fund, amount: '6000001' })).toMatchObject({ reason: 'insufficient-funds' });
+    expect([less.transfers, less.low]).toEqual([[], []]);
+    const dry = scene({ held, refuse: new TransferRefusedError('insufficient-funds', 'gas') });
+    expect(await dry.step(fund)).toMatchObject({ status: 'refused', reason: 'no-gas' });
+    expect(dry.low).toEqual([[ARBITRUM, true]]);
+  });
+});
+
 describe('sending what stays with us', () => {
   const fee = { step: 'fee', amount: '300000', minimum: '0', to: OPERATOR };
 

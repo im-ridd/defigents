@@ -63,7 +63,7 @@ const PASSING = new Set(['DEPOSITS_PAUSED', 'DEPOSITS_NOT_READY', 'PLATFORM_LIMI
 
 type Refused = Extract<PrepareOwnStepResult, { status: 'refused' }>;
 type Ready = Extract<PrepareOwnStepResult, { status: 'ready' }>;
-type Moving = Extract<OwnSwapStep, { do: 'swap' | 'deliver' | 'fee' | 'refund' }>;
+type Moving = Extract<OwnSwapStep, { do: 'fund' | 'swap' | 'deliver' | 'fee' | 'refund' }>;
 
 /** What a look found or did, to be written down. */
 interface Outcome {
@@ -84,9 +84,12 @@ const isSolana = (chain: ChainId): boolean => chain === OWN_SWAP_SOLANA;
 const isOutage = (error: unknown): boolean =>
   error instanceof SignerUnavailableError || error instanceof SwapNetworkUnavailableError;
 
+/** Its transactions take their numbers one after the other. */
+const leavesGasWallet = (purpose: StoredTransaction['purpose']): boolean => purpose === 'gas' || purpose === 'fund';
+
 /** Where a swap stands while a step is on its way. */
 function stageDuring(swap: StoredOwnSwap, purpose: StoredTransaction['purpose']): DepositSwapStage {
-  if (purpose === 'gas') return swap.known.stage;
+  if (leavesGasWallet(purpose)) return swap.known.stage;
   // Whoever receives was paid already.
   if (purpose === 'fee') return 'delivered';
   if (purpose !== 'refund') return 'swapping';
@@ -199,7 +202,7 @@ export class OwnSwaps {
     const endedAt = this.#deps.now();
     await this.#deps.store.ended(ref, t.id, status, endedAt);
     this.#sentAgain.delete(t.hash);
-    if (t.purpose === 'gas') this.#gasTurn.delete(chain);
+    if (leavesGasWallet(t.purpose)) this.#gasTurn.delete(chain);
     log.info('own swap transaction', { swapId: ref.swapId, purpose: t.purpose, status });
     return { ...t, status, endedAt };
   }
@@ -225,6 +228,7 @@ export class OwnSwaps {
 
   async #act(swap: StoredOwnSwap, step: OwnSwapStep, held: OwnHoldings): Promise<Outcome> {
     switch (step.do) {
+      case 'fund':
       case 'swap':
       case 'deliver':
       case 'fee':
@@ -250,7 +254,7 @@ export class OwnSwaps {
       return this.#refused(swap, step, prepared, held);
     }
     const { purpose } = prepared;
-    const later = purpose === 'gas' ? this.#gasWait(swap.run) : undefined;
+    const later = leavesGasWallet(purpose) ? this.#gasWait(swap.run) : undefined;
     if (later !== undefined) return { ...idle, wait: later };
     const sending = await this.#signed(swap, prepared, held);
     if ('refusal' in sending) return this.#notSigned(swap, step, { purpose, ...sending }, held);
@@ -284,6 +288,8 @@ export class OwnSwaps {
     const place = { chain: run.chain, address: swap.depositAddress, gasWallet: wallet, sell, buy };
     const asked = { ...place, keep: '0', minimum: '0' };
     switch (step.do) {
+      case 'fund':
+        return { ...asked, step: 'fund', amount: swap.sellAmount.toString(), to: swap.depositAddress };
       case 'swap':
         return {
           ...asked,
@@ -360,7 +366,7 @@ export class OwnSwaps {
     { purpose, refusal }: { readonly purpose: StoredTransaction['purpose']; readonly refusal: SignerRefusedError },
     held: OwnHoldings,
   ): Promise<Outcome> {
-    if (purpose === 'gas') this.#gasTurn.delete(swap.run.chain);
+    if (leavesGasWallet(purpose)) this.#gasTurn.delete(swap.run.chain);
     const { code, message } = refusal;
     log.warn('own swap step not signed', { swapId: swap.run.id, step: step.do, code, message });
     const passing = PASSING.has(code);
@@ -421,7 +427,7 @@ export class OwnSwaps {
     // Without an answer it may have left: the network tells, by its hash.
     if (answer?.status !== 'refused') return;
     log.warn('own swap transaction refused by the network', { swapId: ref.swapId, purpose, message: answer.message });
-    if (purpose === 'gas') this.#gasTurn.delete(chain);
+    if (leavesGasWallet(purpose)) this.#gasTurn.delete(chain);
     await this.#deps.store.ended(ref, id, 'dropped', this.#deps.now());
   }
 }

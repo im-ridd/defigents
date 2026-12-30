@@ -18,6 +18,8 @@ export interface TicketCaps {
   /** Over 24 hours, for all the workspaces together. */
   perDay: bigint;
   gasPerDay: bigint;
+  /** Of the tokens the gas wallet may sell, over 24 hours. */
+  fundPerDay: bigint;
 }
 
 /** Chosen with the user on 2026-12-29 (docs/piani/fase-swap-3.md). */
@@ -25,6 +27,7 @@ export const TICKET_CAPS: TicketCaps = {
   perSwap: parseUnits('500') ?? 0n,
   perDay: parseUnits('2000') ?? 0n,
   gasPerDay: parseUnits('20') ?? 0n,
+  fundPerDay: parseUnits('50') ?? 0n,
 };
 
 /** The networks these addresses exist on. */
@@ -32,6 +35,8 @@ const CHAINS: ReadonlySet<string> = new Set(['eip155:1', 'eip155:42161', SOLANA_
 const MAX_LIFE_MS = 24 * 3_600_000;
 const MAX_FEE_BPS = 1000;
 const BPS = 10_000n;
+/** The least that what the gas wallet gets back must be worth, against what it gives. */
+const FUND_LEAST_BPS = 9_500n;
 const EVM_ADDRESS = /^0x[0-9a-f]{40}$/u;
 const EVM_TOKEN = /^eip155:\d+\/erc20:(0x[0-9a-f]{40})$/u;
 const ZERO = `0x${'0'.repeat(40)}`;
@@ -163,4 +168,37 @@ export function feeRefusals(ticket: Ticket, moved: Moved, signed: readonly Ticke
 export function gasRefusals(ticket: Ticket, moved: Moved): string[] {
   const native = nativeAssetOf(ticket.chain);
   return ticket.sellAsset === native || moved.asset !== native ? ['pair'] : [];
+}
+
+/** What a deposit from the gas wallet is held against, besides its ticket. */
+export interface Funding {
+  /** The gas wallet, on the chain of the ticket. */
+  wallet: string;
+  /** Dollars of what is sold, and of the least that comes back; undefined without a fresh price. */
+  sold: bigint | undefined;
+  bought: bigint | undefined;
+}
+
+/**
+ * The tokens that came back to the gas wallet, sold for the coin that pays the gas (plan S-3e-2b). It is a swap like any
+ * other, whose deposit comes from there: so everything it can give goes back there, at a price near the market's.
+ */
+export function fundRefusals(
+  ticket: Ticket,
+  moved: Moved,
+  signed: readonly TicketSignature[],
+  { wallet, sold, bought }: Funding,
+): string[] {
+  const reasons: string[] = [];
+  const payees = [ticket.recipient, ticket.refundTo, ticket.feeTo ?? wallet];
+  if (payees.some((address) => address !== wallet)) reasons.push('not-ours');
+  const native = nativeAssetOf(ticket.chain);
+  if (moved.asset !== ticket.sellAsset || moved.asset === native || ticket.buyAsset !== native) reasons.push('pair');
+  if (moved.amount > ticket.sellAmount) reasons.push('amount');
+  if (signed.some(({ purpose, slot }) => purpose === 'fund' && slot !== moved.slot)) reasons.push('twice');
+  if (sold === undefined || bought === undefined) return [...reasons, 'unpriced'];
+  // What stays out of the swap comes back as it is.
+  const swapped = (sold * (BPS - BigInt(ticket.feeBps))) / BPS;
+  if (bought * BPS < swapped * FUND_LEAST_BPS) reasons.push('worse-price');
+  return reasons;
 }

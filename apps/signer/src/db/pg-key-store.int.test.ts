@@ -359,12 +359,17 @@ describe('the tickets of the deposit addresses on PostgreSQL', () => {
 
     const swap = { ticketId: first.id, purpose: 'swap', amount: 5n, gasValue: 0n, slot: '0', hash: '0xa', at: NOW };
     const gas = { ...swap, purpose: 'gas', gasValue: 1_500_000_000_000_000_000n } as const;
-    const signatures = [{ ...swap, purpose: 'swap' }, { ...swap, purpose: 'swap', slot: '1' }, gas] as const;
+    const fund = { ...swap, purpose: 'fund', gasValue: 4n * 10n ** 18n } as const;
+    const signatures = [{ ...swap, purpose: 'swap' }, { ...swap, purpose: 'swap', slot: '1' }, gas, fund] as const;
     for (const signature of signatures) await tickets.recordSignature(signature);
     expect(await tickets.signaturesOf(first.id)).toEqual(signatures);
     const before = new Date(NOW.getTime() - 1);
-    expect(await tickets.signedSince(before)).toEqual({ swapped: first.value, gas: gas.gasValue });
-    expect(await tickets.signedSince(NOW)).toEqual({ swapped: 0n, gas: 0n });
+    expect(await tickets.signedSince(before)).toEqual({
+      swapped: first.value,
+      gas: gas.gasValue,
+      funded: fund.gasValue,
+    });
+    expect(await tickets.signedSince(NOW)).toEqual({ swapped: 0n, gas: 0n, funded: 0n });
   });
 
   it('takes a part for the operator only with its address, and never over ten percent', async () => {

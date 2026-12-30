@@ -15,7 +15,7 @@ import { MAX_TRANSFER_GAS, nonceOf } from '../signing/evm.ts';
 import { prepareEvmTransfer, prepareSolanaTransfer, type PreparedTransfer } from '../signing/transfer.ts';
 import { evmAssetOf, evmChainOf, SOLANA_CHAIN } from '../swaps/assets.ts';
 import { decodeEvmApproval, NATIVE_TOKEN } from '../swaps/evm-routers.ts';
-import { swapValue } from '../swaps/policy.ts';
+import { assetValue, swapValue } from '../swaps/policy.ts';
 import { prepareEvmSwap, prepareSolanaSwap, readEvmCall, signEvmCall, type PreparedSwap } from '../swaps/prepare.ts';
 import type { KeyStore } from '../vault/key-store.ts';
 import { formatUnits } from '../venues/decimal.ts';
@@ -26,6 +26,7 @@ import {
   capRefusals,
   deliveryRefusals,
   feeRefusals,
+  fundRefusals,
   gasRefusals,
   nativeAssetOf,
   refundRefusals,
@@ -81,6 +82,8 @@ export interface DepositSigner {
   fee(request: TicketTransaction): Promise<SignedStep>;
   /** From the gas wallet to the ticket's address. */
   gas(request: TicketTransaction): Promise<SignedStep>;
+  /** The deposit itself, when what is sold are the tokens of the gas wallet. */
+  fund(request: TicketTransaction): Promise<SignedStep>;
 }
 
 export interface DepositDeps {
@@ -334,6 +337,32 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
     return record(ticket, 'gas', step, gasValue);
   };
 
+  const fund = async (request: TicketTransaction): Promise<SignedStep> => {
+    await requireReady();
+    const ticket = await ticketOf(request.ticketId);
+    const { chain, sellAsset, buyAsset, sellAmount, minBuy } = ticket;
+    const prices = await deps.store.latestPrices([sellAsset, buyAsset]);
+    const valueOf = (asset: string, amount: bigint) => assetValue(asset, amount, prices.get(asset), now());
+    const signed = await tickets.signaturesOf(ticket.id);
+    const { funded } = await signedToday();
+    let gasValue = 0n;
+    const step = await phrase.withAccount(familyOf(chain), GAS_KEY_INDEX, (keys): Step => {
+      // As the payees of a ticket are written.
+      const wallet = familyOf(chain) === 'evm' ? evmKey(keys).address.toLowerCase() : solanaKey(keys).address;
+      const prepared = prepareTransfer(ticket, request.transaction, ticket.depositAddress, keys);
+      const { amount, maxFee } = prepared;
+      const slot = slotOf(prepared.nonce, request.transaction);
+      const moved = { asset: movedAsset(ticket, prepared.token), amount, slot };
+      const [sold, bought] = [valueOf(sellAsset, sellAmount), valueOf(buyAsset, minBuy)];
+      allow(fundRefusals(ticket, moved, signed, { wallet, sold, bought }));
+      // Its fee is paid in the coin that is bought.
+      gasValue = (sold ?? 0n) + (valueOf(buyAsset, maxFee) ?? 0n);
+      if (funded + gasValue > caps.fundPerDay) within(['fund-cap']);
+      return { ...prepared.sign(), amount, slot };
+    });
+    return record(ticket, 'fund', step, gasValue);
+  };
+
   return {
     async status() {
       const stored = await tickets.readPhrase();
@@ -363,5 +392,6 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
         return transfer(request, 'fee', (t) => t.feeTo, feeRefusals);
       }),
     gas: (request) => inTurn(() => gas(request)),
+    fund: (request) => inTurn(() => fund(request)),
   };
 }

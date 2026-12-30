@@ -1345,6 +1345,13 @@
       "when": 1798641965401,
       "tag": "0191_swap_own_fee_security",
       "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1798643586770,
+      "tag": "0192_swap_gas_wallet_deposit",
+      "breakpoints": true
     }
   ]
 }

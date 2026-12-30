@@ -58,7 +58,7 @@ const ticketRow = z
 const signatureRow = z
   .object({
     ticket_id: z.string(),
-    purpose: z.enum(['swap', 'approve', 'deliver', 'refund', 'fee', 'gas']),
+    purpose: z.enum(['swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund']),
     amount: baseUnits,
     gas_value: dollars,
     slot: z.string(),
@@ -75,7 +75,7 @@ const signatureRow = z
     at: r.signed_at,
   }));
 
-const totalsRow = z.object({ swapped: dollars, gas: dollars });
+const totalsRow = z.object({ swapped: dollars, gas: dollars, funded: dollars });
 
 /** The deposits' phrase within a change of the platform passphrase; how many keys it was. */
 export async function rewrapPhrase(client: pg.PoolClient, rewrap: (dek: string) => string): Promise<number> {
@@ -181,7 +181,9 @@ export function createPgTicketStore(pool: pg.Pool): TicketStore {
               SELECT FROM swap_ticket_signatures s
               WHERE s.ticket_id = t.id AND s.purpose = 'swap' AND s.signed_at > $1)) AS swapped,
            (SELECT coalesce(sum(s.gas_value), 0)::text FROM swap_ticket_signatures s
-              WHERE s.purpose = 'gas' AND s.signed_at > $1) AS gas`,
+              WHERE s.purpose = 'gas' AND s.signed_at > $1) AS gas,
+           (SELECT coalesce(sum(s.gas_value), 0)::text FROM swap_ticket_signatures s
+              WHERE s.purpose = 'fund' AND s.signed_at > $1) AS funded`,
         [since],
       );
       return totalsRow.parse(rows[0]);

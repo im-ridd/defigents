@@ -107,6 +107,7 @@ export class PostgresOwnSwapStore implements OwnSwapStore {
         buy,
         sellAmount,
         keeps: run.keptTo === null ? null : { amount: BigInt(run.gasKept) + BigInt(run.feeKept), to: run.keptTo },
+        fromGasWallet: run.fromGasWallet,
         expiresAt: run.expiresAt,
         watchUntil: run.watchUntil,
         seenAt: now.seenAt,
