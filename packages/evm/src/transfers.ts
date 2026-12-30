@@ -6,6 +6,7 @@ import {
   type ChainId,
   type TransferDraft,
   type TransferProvider,
+  type TransactionCostReader,
   type TransferStatus,
   type UnsignedCall,
   type UnsignedTransfer,
@@ -95,7 +96,7 @@ function probeAmount(draft: TransferDraft, token: Hex | undefined, held: Holding
  * latest block, a gas limit from `eth_estimateGas` (which runs the transaction, so it is the
  * simulation), and the L1 data fee where a rollup charges one. Never signs.
  */
-export class EvmTransfers implements TransferProvider, ChainCallProvider {
+export class EvmTransfers implements TransferProvider, ChainCallProvider, TransactionCostReader {
   readonly id: string;
   readonly #http: HttpClient;
   readonly #url: RpcUrlResolver;
@@ -276,5 +277,9 @@ export class EvmTransfers implements TransferProvider, ChainCallProvider {
     if (receipt === 'reverted') return 'failed';
     const late = this.#clock.now() - sentAt.getTime() > DROPPED_AFTER_MS;
     return late && !(await rpc.knowsTransaction(hash)) ? 'dropped' : 'pending';
+  }
+
+  async paidFor(chain: ChainId, hash: string): Promise<bigint | undefined> {
+    return this.#target(chain).rpc.receiptCost(hash);
   }
 }

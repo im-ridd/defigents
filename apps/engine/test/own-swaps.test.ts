@@ -66,12 +66,15 @@ class World {
   readonly balances = new Map<string, bigint>();
   readonly alerts: DepositSwapAlert['data'][] = [];
   readonly signed: OwnSwapPurpose[] = [];
+  /** Why it waited, as "step reason", once each. */
+  readonly hitches = new Set<string>();
   readonly landed = new Set<string>();
   readonly #failed = new Set<string>();
   /** What the route gives for each unit sold; under 95 it is less than agreed. */
   price = 100n;
   signer: 'ready' | 'locked' | 'paused' = 'ready';
   gasLeft = true;
+  notes: 'kept' | 'lost' = 'kept';
   /** Bytes that the network loses. */
   lose: (effect: Effect) => boolean = () => false;
   fails: (effect: Effect) => boolean = () => false;
@@ -303,6 +306,10 @@ class World {
         this.call(() => {
           this.nextStepAt = at.getTime();
         }),
+      note: (_ref, { step, reason }) => {
+        this.hitches.add(`${step} ${reason}`);
+        return this.notes === 'lost' ? Promise.reject(new Error('the database is away')) : Promise.resolve();
+      },
     };
   }
 
@@ -388,6 +395,7 @@ describe('a swap that cannot be done', () => {
     world.deposit(10_000n);
     await world.run(9);
     expect(world.signed).toEqual(['gas']);
+    expect([...world.hitches]).toEqual(['swap price-moved']);
     await world.run(4);
     expect(world.of(REFUND, world.pair.sell)).toBe(10_000n);
     expect(world.swap.known).toMatchObject({ stage: 'refunded', refunded: 10_000n, trouble: 'price-moved' });
@@ -490,6 +498,7 @@ describe('a swap that cannot be done', () => {
     await world.run(5);
     expect(world.swap.known.stage).toBe('delivered');
     expect(world.of(US, world.pair.sell)).toBe(0n);
+    expect([...world.hitches]).toEqual(['fee DEPOSITS_PAUSED']);
     world.signer = 'ready';
     await world.run(3);
     expect(world.of(US, world.pair.sell)).toBe(100n);
@@ -552,8 +561,11 @@ describe('when something is missing', () => {
     const world = new World(TOKEN_FOR_ETH);
     world.gasLeft = false;
     world.deposit(10_000n);
+    // What cannot be written about a wait stops nothing.
+    world.notes = 'lost';
     await world.run(12);
     expect(world.signed).toEqual([]);
+    expect([...world.hitches]).toEqual(['swap no-gas']);
     world.gasLeft = true;
     await world.run(4);
     expect(world.swap.known.stage).toBe('delivered');
@@ -605,6 +617,7 @@ describe('when something is missing', () => {
     engine.kick();
     await engine.idle();
     expect(world.nextStepAt).toBe(START + MINUTE);
+    expect([...world.hitches]).toEqual(['look worker-away']);
   });
 });
 

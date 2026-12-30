@@ -1,4 +1,12 @@
-import { DEFAULT_SWAP_KEEP_BPS, type AssetId, type SwapCoin } from '@defigents/core';
+import {
+  DEFAULT_SWAP_KEEP_BPS,
+  type AssetId,
+  type DecimalString,
+  type DepositSwapStage,
+  type OwnSwapPurpose,
+  type OwnTransactionStatus,
+  type SwapCoin,
+} from '@defigents/core';
 import { desc, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import { swapCoins, swapFeeChoices, swapProviderChoices } from './schema/index.ts';
@@ -60,6 +68,80 @@ export async function swapKeptTotals(tx: Transaction): Promise<SwapKeptTotal[]> 
     sql`SELECT asset, swaps, gas::text, fee::text FROM app.swap_kept_totals()`,
   );
   return result.rows.map(({ asset, swaps, gas, fee }) => ({ asset, swaps, gas, fee }));
+}
+
+/** A transaction of a swap through an address of ours whose cost is still to be read. */
+export interface OwnSwapCostRef {
+  readonly tenantId: string;
+  readonly transactionId: number;
+}
+
+/** Of every workspace, the newest first. */
+export async function ownSwapCostsDue(db: Executor, limit: number): Promise<OwnSwapCostRef[]> {
+  const result = await db.execute<{ tenant_id: string; transaction_id: string }>(
+    sql`SELECT tenant_id, transaction_id::text FROM app.own_swap_costs_due(${limit})`,
+  );
+  return result.rows.map((row) => ({ tenantId: row.tenant_id, transactionId: Number(row.transaction_id) }));
+}
+
+/** A swap through an address of ours with all that was sent for it. Times are ISO, dollars decimals as text. */
+export interface OwnSwapLedgerLine {
+  readonly swapId: string;
+  readonly createdAt: Date;
+  readonly seenAt: Date | null;
+  readonly stage: DepositSwapStage;
+  readonly sellAsset: AssetId;
+  readonly buyAsset: AssetId;
+  readonly sellAmount: string;
+  readonly fromGasWallet: boolean;
+  readonly transactions: readonly {
+    readonly purpose: OwnSwapPurpose;
+    readonly provider: string | null;
+    readonly status: OwnTransactionStatus;
+    readonly hash: string;
+    readonly sentAt: string;
+    readonly endedAt: string | null;
+    readonly paidUsd: DecimalString | null;
+    readonly amountUsd: DecimalString | null;
+  }[];
+  readonly hitches: readonly {
+    readonly step: string;
+    readonly reason: string;
+    readonly message: string;
+    readonly times: number;
+    readonly firstAt: string;
+    readonly lastAt: string;
+  }[];
+}
+
+interface LedgerRow extends Record<string, unknown> {
+  swap_id: string;
+  created_at: string;
+  seen_at: string | null;
+  stage: DepositSwapStage;
+  sell_asset: AssetId;
+  buy_asset: AssetId;
+  sell_amount: string;
+  from_gas_wallet: boolean;
+  transactions: OwnSwapLedgerLine['transactions'];
+  hitches: OwnSwapLedgerLine['hitches'];
+}
+
+/** Inside `withUser`, the newest first; empty when the user is not the platform's own account. */
+export async function ownSwapLedger(tx: Transaction, limit: number): Promise<OwnSwapLedgerLine[]> {
+  const { rows } = await tx.execute<LedgerRow>(sql`SELECT * FROM app.own_swap_ledger(${limit})`);
+  return rows.map((row) => ({
+    swapId: row.swap_id,
+    createdAt: new Date(row.created_at),
+    seenAt: row.seen_at === null ? null : new Date(row.seen_at),
+    stage: row.stage,
+    sellAsset: row.sell_asset,
+    buyAsset: row.buy_asset,
+    sellAmount: row.sell_amount,
+    fromGasWallet: row.from_gas_wallet,
+    transactions: row.transactions,
+    hitches: row.hitches,
+  }));
 }
 
 /** The services and routes the operator turned off: their newest choice says so. */

@@ -6,6 +6,7 @@ import {
   type ChainId,
   type TransferDraft,
   type TransferProvider,
+  type TransactionCostReader,
   type TransferStatus,
   type UnsignedCall,
   type UnsignedTransfer,
@@ -75,6 +76,7 @@ const Signature = z.string().min(64).max(100);
 const Accounts = z.object({
   value: z.array(z.object({ owner: z.string(), data: z.tuple([z.string(), z.literal('base64')]) }).nullable()),
 });
+const Cost = z.object({ meta: z.object({ fee: Integer }) }).nullable();
 const Statuses = z.object({
   value: z.array(z.object({ err: z.unknown(), confirmationStatus: z.string().nullish() }).nullable()),
 });
@@ -140,7 +142,7 @@ function simulationError(err: unknown, logs: readonly string[] | null | undefine
  * Calls to programs (a route's swap, Agents 3-8) become v0 messages with the route's lookup tables.
  * Never signs.
  */
-export class SolanaTransfers implements TransferProvider, ChainCallProvider {
+export class SolanaTransfers implements TransferProvider, ChainCallProvider, TransactionCostReader {
   readonly id: string;
   readonly #http: HttpClient;
   readonly #url: string;
@@ -382,5 +384,12 @@ export class SolanaTransfers implements TransferProvider, ChainCallProvider {
     const status = await this.#statusOf(hash);
     if (status) return status;
     return this.#clock.now() - sentAt.getTime() > DROPPED_AFTER_MS ? 'dropped' : 'pending';
+  }
+
+  /** The network's fee, priority included; opening an account is not one, and does not count. */
+  async paidFor(chain: ChainId, hash: string): Promise<bigint | undefined> {
+    if (chain !== SOLANA_MAINNET) refuse('unsupported', 'Transfers are not available on this chain');
+    const options = { encoding: 'json', commitment: 'confirmed', maxSupportedTransactionVersion: 1 };
+    return (await this.#call('getTransaction', [hash, options], Cost))?.meta.fee;
   }
 }

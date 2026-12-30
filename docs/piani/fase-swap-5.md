@@ -1,6 +1,6 @@
 # Piano Swap 5 — Swap senza conto
 
-- **Stato:** S-5c, i link dei referral, confermato dall'utente il 2026-12-30 e sviluppato lo stesso giorno, da pubblicare. Il resto (S-5a, S-5b, S-5d) è una proposta da confermare.
+- **Stato:** S-5c, i link dei referral, confermato dall'utente il 2026-12-30 e in produzione dallo stesso giorno (18:39 UTC). Il resto (S-5a, S-5b, S-5d) è una proposta da confermare.
 - **Base:** [ADR 0056](../adr/0056-swap-con-indirizzo-di-deposito.md) · [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [piano S-3](fase-swap-3.md).
 - **Obiettivo:** chiunque apre la pagina, sceglie le coin, riceve l'indirizzo e segue lo scambio, senza registrarsi. Chi ha un conto ritrova i suoi scambi nell'app.
 - **Resta spento per gli altri fino al parere legale.** Si sviluppa e si prova con un interruttore che vede solo l'operatore. Al parere va chiesto anche questo: scambi con

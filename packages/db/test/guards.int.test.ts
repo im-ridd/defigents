@@ -158,6 +158,8 @@ const DEFINER_OWNERS: Record<string, string> = {
   news_record_posts: 'defigents_curator',
   open_trade_idea: 'defigents_strategist',
   operator_scans: 'defigents_operator',
+  own_swap_costs_due: 'defigents_scheduler',
+  own_swap_ledger: 'defigents_operator',
   post_limit_probe: 'defigents_strategist',
   raise_alert: 'defigents_notifier',
   raise_operator_alert: 'defigents_notifier',

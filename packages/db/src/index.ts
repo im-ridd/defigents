@@ -181,12 +181,16 @@ export {
   chooseSwapProvider,
   claimOwnSwaps,
   depositSwapsDue,
+  ownSwapCostsDue,
+  ownSwapLedger,
   savedSwapCoins,
   saveSwapCoins,
   swapKeepBps,
   swapKeptTotals,
   swapProvidersOff,
   type DepositSwapRef,
+  type OwnSwapCostRef,
+  type OwnSwapLedgerLine,
   type SwapKeptTotal,
 } from './deposit-swaps.ts';
 export {

@@ -2,6 +2,7 @@ import { swapCoinCatalogue, type SwapCoin } from '@defigents/core';
 import {
   chooseSwapFee,
   chooseSwapProvider,
+  ownSwapLedger,
   recordAudit,
   savedSwapCoins,
   schema,
@@ -12,12 +13,16 @@ import {
   withTenant,
   withUser,
   type Database,
+  type OwnSwapLedgerLine,
   type SwapKeptTotal,
   type TenantContext,
 } from '@defigents/db';
 import { desc, eq } from 'drizzle-orm';
 
 const { depositSwapProgress, depositSwapRuns, depositSwaps } = schema;
+
+/** Enough to see how things go; older ones stay in the database. */
+const LEDGER_SWAPS = 100;
 
 type SavedSwap = typeof depositSwaps.$inferSelect;
 /** A swap as it was opened, and where it stands. */
@@ -136,6 +141,11 @@ export class DepositSwapRepository {
   /** What came back of the gas we put forward, and our fee; nothing for anybody but the platform's own account. */
   kept(userId: string): Promise<SwapKeptTotal[]> {
     return withUser(this.#db, userId, swapKeptTotals);
+  }
+
+  /** The last swaps through our addresses, with every transaction; nothing for anybody but the platform's own account. */
+  ledger(userId: string): Promise<OwnSwapLedgerLine[]> {
+    return withUser(this.#db, userId, (tx) => ownSwapLedger(tx, LEDGER_SWAPS));
   }
 
   /** The providers the operator turned off. */

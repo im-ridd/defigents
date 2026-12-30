@@ -328,3 +328,62 @@ export type DepositSwapView = z.infer<typeof depositSwapView>;
 /** The last ones opened in the workspace, newest first. */
 export const depositSwapsResponse = z.object({ swaps: z.array(depositSwapView) });
 export type DepositSwapsResponse = z.infer<typeof depositSwapsResponse>;
+
+/** Dollars: what the networks took, and how the gas wallet came out of it (`walletUsd`, below zero for a loss). */
+const ownSwapSpentView = z.object({
+  networkUsd: decimalString,
+  /** Gas sent to the addresses that their transactions did not use. */
+  unusedUsd: decimalString,
+  backUsd: decimalString,
+  walletUsd: decimalString,
+  /** False while something is on its way, or has a cost still to be read. */
+  complete: z.boolean(),
+});
+
+const spentCoin = z.object({ symbol: z.string(), network: z.string(), decimals: z.number().int() }).nullable();
+const isoTime = z.iso.datetime({ offset: true });
+
+/** For the operator: every transaction of the last swaps through our addresses, its cost, and what held them up. */
+export const ownSwapCostsResponse = z.object({
+  totals: ownSwapSpentView,
+  /** The newest first. */
+  swaps: z.array(
+    z.object({
+      id: z.string(),
+      createdAt: isoTime,
+      seenAt: isoTime.nullable(),
+      stage: depositSwapStage,
+      chain: z.string(),
+      /** Null for a coin we no longer know. */
+      sell: spentCoin,
+      buy: spentCoin,
+      sellAmount: baseUnits,
+      fromGasWallet: z.boolean(),
+      spent: ownSwapSpentView,
+      transactions: z.array(
+        z.object({
+          purpose: z.enum(['fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund']),
+          provider: z.string().nullable(),
+          status: z.enum(['pending', 'confirmed', 'failed', 'dropped']),
+          hash: z.string(),
+          sentAt: isoTime,
+          endedAt: isoTime.nullable(),
+          /** Null until it is read from the chain; one that never reached it cost nothing. */
+          paidUsd: decimalString.nullable(),
+        }),
+      ),
+      hitches: z.array(
+        z.object({
+          step: z.string(),
+          reason: z.string(),
+          message: z.string(),
+          times: z.number().int(),
+          firstAt: isoTime,
+          lastAt: isoTime,
+        }),
+      ),
+    }),
+  ),
+});
+export type OwnSwapCostsResponse = z.infer<typeof ownSwapCostsResponse>;
+export type OwnSwapCostView = OwnSwapCostsResponse['swaps'][number];

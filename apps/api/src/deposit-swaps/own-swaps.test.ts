@@ -1,5 +1,6 @@
 import { decimal, DEPOSIT_SWAP_COINS, OWN_SWAP_CHAINS, ownSwapCoin, swapCoinCatalogue } from '@defigents/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OwnSwapLedgerLine } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import {
   NotFoundError,
@@ -39,6 +40,7 @@ const TERMS = {
 
 let now: Date;
 let audited: string[];
+let ledger: OwnSwapLedgerLine[];
 const signer = (change: Partial<DepositSwapSigner>): DepositSwapSigner => ({ ...noDepositSwapSigner, ...change });
 const says = (change: Partial<OwnDepositsStatus>) =>
   signer({ depositsStatus: () => Promise.resolve({ ...READY, ...change }) });
@@ -68,6 +70,7 @@ const serviceWith = (to: DepositSwapSigner): OwnSwapsService =>
           { asset: USDC, swaps: 2, gas: '310000', fee: '0' },
           { asset: 'eip155:1/erc20:0x0000000000000000000000000000000000000001', swaps: 1, gas: '5', fee: '0' },
         ]),
+      ledger: () => Promise.resolve(ledger),
     },
     policy: { idleSeconds: 3600, maxSeconds: 86_400, reauthSeconds: 300 },
     now: () => now,
@@ -76,6 +79,7 @@ const serviceWith = (to: DepositSwapSigner): OwnSwapsService =>
 beforeEach(() => {
   now = START;
   audited = [];
+  ledger = [];
 });
 
 describe('whether a swap of ours can be opened', () => {
@@ -252,5 +256,43 @@ describe('the panel of the operator', () => {
     expect(audited).toEqual([]);
     expect((await own.confirmPhrase(session(), { answers })).state).toBe('ready');
     expect(audited).toEqual(['deposit_swap.phrase_confirmed']);
+  });
+});
+
+describe('what our swaps cost', () => {
+  const sent = { provider: null, status: 'confirmed', hash: '0x1', sentAt: '2026-12-30T10:00:05Z' } as const;
+  const ended = { ...sent, endedAt: '2026-12-30T10:00:09Z' };
+  const line: OwnSwapLedgerLine = {
+    swapId: 'one',
+    createdAt: START,
+    seenAt: START,
+    stage: 'delivered',
+    sellAsset: USDC,
+    buyAsset: DEPOSIT_SWAP_COINS.ethArbitrum.asset,
+    sellAmount: '30000000',
+    fromGasWallet: false,
+    transactions: [
+      { ...ended, purpose: 'gas', paidUsd: decimal('0.001'), amountUsd: decimal('0.02') },
+      { ...ended, purpose: 'swap', provider: 'kyberswap', paidUsd: decimal('0.012'), amountUsd: null },
+      { ...ended, purpose: 'fee', paidUsd: decimal('0.002'), amountUsd: decimal('0.03') },
+    ],
+    hitches: [],
+  };
+
+  it('is told swap by swap and in all, with coins that may no longer be known', async () => {
+    const gone = 'eip155:42161/erc20:0x0000000000000000000000000000000000000001' as typeof USDC;
+    ledger = [line, { ...line, swapId: 'two', buyAsset: gone, seenAt: null, transactions: [] }];
+    const { totals, swaps } = await serviceWith(noDepositSwapSigner).costs(session());
+    const spent = { networkUsd: '0.015', unusedUsd: '0.006', backUsd: '0.03', walletUsd: '0.009', complete: true };
+    expect(totals).toEqual(spent);
+    expect(swaps).toMatchObject([
+      { id: 'one', chain: 'eip155:42161', sell: { symbol: 'USDC', network: 'Arbitrum', decimals: 6 }, spent },
+      { id: 'two', buy: null, seenAt: null, spent: { networkUsd: '0' } },
+    ]);
+  });
+
+  it('is for the operator only', async () => {
+    const other = { ...session(), userId: 'somebody' };
+    await expect(serviceWith(says({})).costs(other)).rejects.toBeInstanceOf(NotFoundError);
   });
 });

@@ -34,6 +34,10 @@ const HexData = z.string().regex(/^0x[0-9a-fA-F]*$/);
 const LatestBlock = z.object({ baseFeePerGas: HexQuantity });
 const TxHash = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
 const Receipt = z.object({ status: HexQuantity }).nullable();
+/** Networks that publish on Ethereum may ask for that apart (`l1Fee`); on Arbitrum it is inside the gas used. */
+const ReceiptCost = z
+  .object({ gasUsed: HexQuantity, effectiveGasPrice: HexQuantity, l1Fee: HexQuantity.nullish() })
+  .nullable();
 
 const toQuantity = (value: bigint): string => `0x${value.toString(16)}`;
 
@@ -116,6 +120,15 @@ export class EvmRpc {
     if (!receipt.success) throw new ProviderError(this.#http.service, 'invalid-response', 'malformed receipt');
     if (receipt.data === null) return undefined;
     return BigInt(receipt.data.status) === 1n ? 'success' : 'reverted';
+  }
+
+  /** What a mined transaction cost, in the network's coin; `undefined` while not mined. */
+  async receiptCost(hash: string): Promise<bigint | undefined> {
+    const receipt = ReceiptCost.safeParse(await jsonRpc(this.#http, this.#url, 'eth_getTransactionReceipt', [hash]));
+    if (!receipt.success) throw new ProviderError(this.#http.service, 'invalid-response', 'malformed receipt');
+    if (receipt.data === null) return undefined;
+    const { gasUsed, effectiveGasPrice, l1Fee } = receipt.data;
+    return BigInt(gasUsed) * BigInt(effectiveGasPrice) + BigInt(l1Fee ?? '0x0');
   }
 
   /** Many read-only calls in one eth_call through Multicall3; each call may fail on its own. */

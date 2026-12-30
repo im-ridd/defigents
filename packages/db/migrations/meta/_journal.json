@@ -1366,6 +1366,20 @@
       "when": 1798648696899,
       "tag": "0194_swap_referral_links_security",
       "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1798656325033,
+      "tag": "0195_swap_costs",
+      "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1798656328617,
+      "tag": "0196_swap_costs_security",
+      "breakpoints": true
     }
   ]
 }

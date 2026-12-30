@@ -61,6 +61,14 @@ export interface OwnSwapLook {
   readonly nextStepAt: Date | null;
 }
 
+/** Why a swap could not go on just now, for the operator to read. */
+export interface OwnSwapHitch {
+  readonly step: string;
+  /** Short and stable; the message tells the rest. */
+  readonly reason: string;
+  readonly message: string;
+}
+
 export interface OwnSwapStore {
   /** The swaps to be moved on now: nobody else gets them for a while. */
   claim(limit: number): Promise<readonly OwnSwapRef[]>;
@@ -78,4 +86,6 @@ export interface OwnSwapStore {
   ended(ref: OwnSwapRef, id: number, status: Exclude<OwnTransactionStatus, 'pending'>, at: Date): Promise<void>;
   /** Nothing could be done now: when to try again. */
   later(ref: OwnSwapRef, at: Date): Promise<void>;
+  /** Writes down what held it up; the same reason at the same step is counted, not repeated. */
+  note(ref: OwnSwapRef, hitch: OwnSwapHitch, at: Date): Promise<void>;
 }

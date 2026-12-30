@@ -5,6 +5,7 @@ import {
   depositSwapQuoteResponse,
   depositSwapsResponse,
   depositSwapView,
+  ownSwapCostsResponse,
   ownSwapPhraseResponse,
   ownSwapsResponse,
   swapFeeResponse,
@@ -570,6 +571,31 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     expect(depositSwapSigner.tickets).toMatchObject([{ feeBps: 5, feeTo: OUR_ADDRESS }]);
     expect(run).toMatchObject([{ gasKept: '1500000', feeKept: '0', keptTo: OUR_ADDRESS }]);
     expect(run[0]?.nextStepAt).not.toBeNull();
+  });
+
+  it('tells the operator what each of its transactions cost', async () => {
+    const { id } = depositSwapView.parse((await alice.client.post(swaps(), body)).body);
+    const tenantId = alice.me.tenants[0]?.id ?? '';
+    const at = new Date();
+    const moved = { tenantId, swapId: id, amount: '1', fee: '1', signed: 'secret', sentAt: at, endedAt: at };
+    await withTenant(t.database.db, { tenantId }, (tx) =>
+      tx.insert(schema.depositSwapTransactions).values([
+        { ...moved, purpose: 'swap', provider: 'jupiter', hash: 'a', status: 'confirmed', paid: '9', paidUsd: '0.002' },
+        { ...moved, purpose: 'deliver', hash: 'b', status: 'confirmed' },
+      ]),
+    );
+    const answer = await alice.client.get(`${OWN}/costs`);
+    expect(JSON.stringify(answer.body)).not.toContain('secret');
+    const costs = ownSwapCostsResponse.parse(answer.body);
+    expect(costs.swaps.find((swap) => swap.id === id)).toMatchObject({
+      sell: { symbol: 'SOL', network: 'Solana' },
+      // The cost of the second one is still to be read.
+      spent: { networkUsd: '0.002', complete: false },
+      transactions: [
+        { purpose: 'swap', provider: 'jupiter', status: 'confirmed' },
+        { purpose: 'deliver', paidUsd: null },
+      ],
+    });
   });
 
   it('carries the code of the link it came through, once the operator approved that link', async () => {

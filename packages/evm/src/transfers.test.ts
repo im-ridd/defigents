@@ -149,6 +149,16 @@ describe('EvmTransfers', () => {
     });
   });
 
+  it('reads what a mined transaction cost, with what some networks ask apart', async () => {
+    const mined = { status: '0x1', gasUsed: '0x5208', effectiveGasPrice: '0x1312d00' };
+    const read = (result: unknown) =>
+      transfers(rpcFetch({ eth_getTransactionReceipt: { result } })).paidFor(ARBITRUM, statusHash);
+    expect(await read(mined)).toBe(420_000_000_000n);
+    expect(await read({ ...mined, l1Fee: '0x5' })).toBe(420_000_000_005n);
+    expect(await read(null)).toBeUndefined();
+    await expect(read({ status: '0x1' })).rejects.toBeInstanceOf(ProviderError);
+  });
+
   it('takes a transaction nobody knows an hour after sending as dropped', async () => {
     const clock = new ManualClock();
     const adapter = transfers(

@@ -130,6 +130,22 @@ describe('the swaps through addresses of ours in the database', () => {
     expect(await member.told()).toHaveLength(1);
   });
 
+  it('tell what held them up, counted and not repeated', async () => {
+    const hitch = { step: 'swap', reason: 'price-moved', message: 'x'.repeat(400) };
+    const later = new Date(NOW.getTime() + 15_000);
+    await store.note(ref, hitch, NOW);
+    await store.note(ref, { ...hitch, message: 'still less' }, later);
+    await store.note(ref, { ...hitch, step: 'gas' }, NOW);
+    const { depositSwapHitches: hitches } = schema;
+    const rows = await withTenant(handle.db, { tenantId }, (tx) =>
+      tx.select().from(hitches).where(eq(hitches.swapId, swapId)).orderBy(hitches.step),
+    );
+    expect(rows).toMatchObject([
+      { step: 'gas', times: 1, message: 'x'.repeat(300) },
+      { step: 'swap', times: 2, message: 'still less', firstAt: NOW, lastAt: later },
+    ]);
+  });
+
   it('are given out when their time comes', async () => {
     const mine = async () => (await store.claim(100)).filter((found) => found.swapId === swapId);
     // The database reads its own clock, which may lag behind this one.
