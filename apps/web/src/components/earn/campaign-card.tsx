@@ -50,7 +50,7 @@ export function CampaignCard({
         <span className="flex items-start justify-between gap-3">
           <span className="min-w-0">
             <span className="block truncate font-semibold text-ink">{c.protocolName}</span>
-            <span className="block truncate text-xs text-sub">
+            <span className="block text-xs text-sub">
               {c.tokenSymbol} · {c.chainName}
             </span>
           </span>

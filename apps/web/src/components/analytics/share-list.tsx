@@ -3,6 +3,7 @@
 import type { JSX, ReactNode } from 'react';
 import { formatPercent } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
+import { Empty } from '@/components/ui.tsx';
 
 /** One part of the whole: what it is, what it is worth, its share. */
 export interface SharePart {
@@ -19,7 +20,7 @@ export interface SharePart {
  */
 export function ShareList({ parts }: Readonly<{ parts: readonly SharePart[] }>): JSX.Element {
   const money = useMoney();
-  if (parts.length === 0) return <p className="text-sm text-mute">Nothing valued yet.</p>;
+  if (parts.length === 0) return <Empty>Nothing valued yet.</Empty>;
   return (
     <ul className="space-y-3">
       {parts.map((part) => (

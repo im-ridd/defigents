@@ -181,7 +181,7 @@ export function StrategyPage({
   const strategy = data?.strategies.find((s) => strategyKey(s) === key);
   const back = backOf(strategy);
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5 nav:mx-0">
       <Link href={back.href} className="inline-flex text-sm text-sub hover:text-ink">
         ← {back.label}
       </Link>

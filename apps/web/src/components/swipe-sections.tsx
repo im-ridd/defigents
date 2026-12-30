@@ -129,7 +129,8 @@ function SectionTabs<T extends string>({
 
 /**
  * Sections of a page behind tabs that stick under the header while the page scrolls, so the
- * section in view is always named. On phones a sideways swipe moves to the next or previous
+ * section in view is always named; beside the side menu, which holds the same tabs, the row is not
+ * there. On phones a sideways swipe moves to the next or previous
  * section, the content following the finger.
  */
 export function SwipeSections<T extends string>({
@@ -156,7 +157,7 @@ export function SwipeSections<T extends string>({
   return (
     <>
       <div ref={anchor} aria-hidden className="scroll-mt-[var(--app-header-h,0px)]" />
-      <div className="sticky top-[var(--app-header-h,0px)] z-[5] -mx-4 bg-page/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
+      <div className="sticky top-[var(--app-header-h,0px)] z-[5] -mx-4 bg-page/95 px-4 backdrop-blur nav:hidden">
         <SectionTabs label={label} options={options} value={value} onChange={onChange} dragRef={dragTabs} />
       </div>
       <div className="overflow-x-clip">

@@ -1,8 +1,7 @@
 'use client';
 
 import type { AgentsStatusResponse } from '@defigents/api-contract';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useState, type JSX } from 'react';
+import { Suspense, useCallback, type JSX } from 'react';
 import { AgentsIntro } from '@/components/agents/intro.tsx';
 import { AgentsOverview } from '@/components/agents/overview.tsx';
 import { StopEverything } from '@/components/agents/pause-all.tsx';
@@ -19,33 +18,19 @@ import { api } from '@/lib/api.ts';
 import { onTrial } from '@/lib/bots.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { agentsTab, agentsTabs } from '@/lib/sections.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { useAddressTab } from '@/lib/use-address-tab.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 
 /** While they show, how often the bots' results are read again. */
 const BOTS_POLL_MS = 30_000;
 
-type Tab = 'overview' | 'wallets' | 'bots' | 'lab';
-
-const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'wallets', label: 'Wallets' },
-  { value: 'bots', label: 'Bots' },
-];
-/** The trials of the platform's own account: for anyone else the tab does not exist. */
-const OPERATOR_TABS: typeof TABS = [...TABS, { value: 'lab', label: 'Lab' }];
-const SECTION_ORDER: readonly Tab[] = OPERATOR_TABS.map((t) => t.value);
-
-/** Where the tabs of before the reorder went: their links keep working. */
-const FORMER_TABS: Readonly<Record<string, Tab>> = { log: 'overview', security: 'wallets' };
+const SECTION_ORDER = agentsTabs(true).map((t) => t.value);
 
 const TITLE = 'Agents';
 const DESCRIPTION = 'Wallets the platform manages for you, and the bots that use them.';
-
-function linkedTab(value: string | null, tabs: typeof TABS): Tab {
-  return tabs.find((t) => t.value === value)?.value ?? FORMER_TABS[value ?? ''] ?? 'overview';
-}
 
 /** Agents is on, with the notice in force accepted: before that there is nothing to show. */
 function isOn(status: AgentsStatusResponse | undefined): boolean {
@@ -54,7 +39,7 @@ function isOn(status: AgentsStatusResponse | undefined): boolean {
 
 function Agents(): JSX.Element {
   const { me, tenant } = useSession();
-  const tabs = me.operator ? OPERATOR_TABS : TABS;
+  const { operator } = me;
   const tenantId = tenant?.id;
   const loadStatus = useCallback(() => (tenantId ? api.agents(tenantId) : Promise.resolve(undefined)), [tenantId]);
   const loadWallets = useCallback(
@@ -68,15 +53,7 @@ function Agents(): JSX.Element {
   const read = useApiData(loadRead, cacheKey('wallets', tenantId));
   const portfolio = useAgentsPortfolio(tenantId);
   const money = useMoney(portfolio.data);
-  // The tab lives in the address (`/agents?tab=wallets`), as in the other sections.
-  const params = useSearchParams();
-  const [tab, setChosen] = useState<Tab>(linkedTab(params.get('tab'), tabs));
-  const setTab = useCallback((next: Tab) => {
-    setChosen(next);
-    const query = new URLSearchParams(window.location.search);
-    query.set('tab', next);
-    window.history.replaceState(null, '', `?${query.toString()}`);
-  }, []);
+  const [tab, setTab] = useAddressTab(useCallback((value: string | null) => agentsTab(value, operator), [operator]));
   const visited = useVisited(tab, SECTION_ORDER);
   const reloadStatus = status.reload;
   const reloadWallets = wallets.reload;
@@ -107,7 +84,7 @@ function Agents(): JSX.Element {
   if (!tenantId || !status.data || !wallets.data) return <p className="text-sm text-mute">Loading…</p>;
   if (!current) {
     return (
-      <Page title={TITLE} width="wide" description={DESCRIPTION}>
+      <Page title={TITLE} width="full" description={DESCRIPTION}>
         {status.data.enabled ? (
           <Alert tone="info">The notice changed since Agents was turned on: read it again to go on.</Alert>
         ) : null}
@@ -125,8 +102,8 @@ function Agents(): JSX.Element {
   const shownBots = me.operator ? allBots.filter((b) => !onTrial(b, strategies)) : allBots;
   const readWallets = readWalletsOf(read.data?.wallets ?? []);
   return (
-    <Page title={TITLE} width="wide" description={DESCRIPTION}>
-      <SwipeSections label="Section" options={tabs} value={tab} onChange={setTab}>
+    <Page title={TITLE} width="full" description={DESCRIPTION}>
+      <SwipeSections label="Section" options={agentsTabs(operator)} value={tab} onChange={setTab}>
         <KeptSection shown={tab === 'overview'} visited={visited.has('overview')}>
           <AgentsOverview
             tenantId={tenantId}

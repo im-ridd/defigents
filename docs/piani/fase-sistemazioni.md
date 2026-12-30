@@ -168,6 +168,8 @@ del post: contano fonti, importanza e ora. Se il modello non risponde, il post a
 ## Nice to have, senza data
 - **Costi di spostamento nella DeFi:** in Earn → Ideas il guadagno di un anno al netto di rete, swap e ponte, andata e ritorno, e in quanti giorni si ripaga. I preventivi degli swap ci
   sono già. Servirebbe anche a strategie future che spostano depositi.
+- **Sezione dei temi:** l'utente sceglie i colori dell'app, con anche una versione chiara (deciso il 2026-12-30: per ora restano i colori di oggi). I colori hanno già un nome in un
+  file solo ([ADR 0067](../adr/0067-regole-grafiche.md)): un tema è un altro elenco di valori, da controllare per il contrasto e per i grafici.
 
 ## Non scelti, per memoria
 - Agents, debiti e DeFi accanto al totale: no, restano separati.

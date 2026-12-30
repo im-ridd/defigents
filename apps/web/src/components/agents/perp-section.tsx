@@ -15,7 +15,7 @@ import type {
 } from '@defigents/api-contract';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { KeptSection, SwipeTabs, useVisited } from '@/components/swipe-sections.tsx';
-import { Alert, cn } from '@/components/ui.tsx';
+import { Alert, cn, Empty } from '@/components/ui.tsx';
 import { alertPercent } from '@/lib/emergency.ts';
 import type { TransferDirection } from '@/lib/venue-funds.ts';
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
@@ -57,7 +57,7 @@ function Positions({
   guard: LiquidationGuardBody | undefined;
   actions: PositionActions | undefined;
 }>): JSX.Element {
-  if (account.positions.length === 0) return <p className="text-sm text-mute">No open positions.</p>;
+  if (account.positions.length === 0) return <Empty>No open positions.</Empty>;
   return (
     <ul className="space-y-2">
       {account.positions.map((p) => (

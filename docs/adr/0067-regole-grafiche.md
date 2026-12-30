@@ -29,6 +29,8 @@ non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore signif
 - **Testo da 13 px in su.** I 12 px (`text-tiny`) sono solo per assi ed etichette dei grafici, menu in basso del telefono ed etichette minime.
 - **Grafici e canvas leggono gli stessi nomi** da `lib/theme.ts`, mai un valore. L'unico valore ripetuto è il fondo della pagina, che il browser vuole prima degli stili: un test
   controlla che sia uguale.
+- **Due larghezze contano** (passo 2, in `theme.css`): da 900 px (`nav`) il menu sta a sinistra, da 1200 px (`lg`) accanto al menu c'è posto per due colonne. Le pagine di schede
+  e tabelle usano tutto lo schermo fino a 1720 px, quelle da leggere o compilare restano strette (`Page` in `components/ui.tsx`).
 - **ESLint rifiuta** un colore o una misura di testo scritti a mano.
 - **Swap, per ora, tiene i nomi vecchi**, dipinti con i colori nuovi da `app/swap-colors.css`: su quella pagina è in corso un altro lavoro. Quando si converte, il file e la sua
   eccezione in ESLint si tolgono.
@@ -36,7 +38,7 @@ non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore signif
 ## Alternative scartate
 - **Cambiare solo i valori della tavolozza di Tailwind:** poche righe, ma il verde resterebbe insieme guadagno e pulsante.
 - **Una libreria di componenti già pronta:** porta un suo stile e molte dipendenze per componenti che abbiamo già.
-- **Un tema chiaro:** non richiesto. Con i nomi si può aggiungere cambiando un solo file.
+- **Un tema chiaro:** rimandato a una sezione dei temi (nelle [sistemazioni](../piani/fase-sistemazioni.md), senza data). Con i nomi si può aggiungere cambiando un solo file.
 - **Il pacchetto npm `geist`:** una dipendenza in più per un solo file.
 
 ## Conseguenze

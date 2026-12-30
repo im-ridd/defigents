@@ -6,7 +6,7 @@ import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatAmount, formatDateTime, formatPercent, shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { TokenLogo } from './token-logo.tsx';
-import { Badge, cn } from './ui.tsx';
+import { Badge, cn, Empty } from './ui.tsx';
 
 const KIND_LABEL: Readonly<Record<ActivityKind, string>> = {
   send: 'Sent',
@@ -196,7 +196,7 @@ export function ActivityList({
   items,
   showWallet,
 }: Readonly<{ items: readonly ActivityItem[]; showWallet: boolean }>): JSX.Element {
-  if (items.length === 0) return <p className="text-sm text-mute">No transactions yet.</p>;
+  if (items.length === 0) return <Empty>No transactions yet.</Empty>;
   return (
     <ul className="divide-y divide-line">
       {items.map((item) => (

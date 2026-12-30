@@ -2,7 +2,7 @@
 
 import type { ClosedPositionView, TradeHistoryResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, cn, ShowMore } from '@/components/ui.tsx';
+import { Alert, Badge, cn, Empty, ShowMore } from '@/components/ui.tsx';
 import { formatAmount, formatDateTime, formatPrice, formatUsd, formatUsdFine } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { CAUSE_LABELS, closedRoe, heldFor } from '@/lib/perp-history.ts';
@@ -104,7 +104,7 @@ export function PerpHistory({
   if (history.error !== undefined && !history.data) return <Alert tone="error">{errorMessage(history.error)}</Alert>;
   if (!history.data) return <p className="text-sm text-mute">Loading…</p>;
   const { positions, totals } = history.data;
-  if (positions.length === 0) return <p className="text-sm text-mute">No closed positions yet.</p>;
+  if (positions.length === 0) return <Empty>No closed positions yet.</Empty>;
   const shown = all ? positions : positions.slice(0, FIRST_SHOWN);
   return (
     <div className="space-y-3">

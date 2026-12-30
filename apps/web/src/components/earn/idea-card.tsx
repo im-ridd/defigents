@@ -241,7 +241,7 @@ export function PoolCard({
               ) : null}
               <span className="truncate">{s.protocolName}</span>
             </span>
-            <span className="block truncate text-xs text-sub">{subtitle}</span>
+            <span className="block text-xs text-sub">{subtitle}</span>
           </span>
           <span className="shrink-0 text-right">
             <span className="block text-lg leading-6 font-semibold tabular-nums text-gain">{formatPercent(s.apy)}</span>

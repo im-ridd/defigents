@@ -2,7 +2,7 @@
 
 import type { AirdropCardResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
+import { Alert, Badge, Card, cn, Empty } from '@/components/ui.tsx';
 import { REPEAT_LABELS, TASK_KIND_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -48,7 +48,7 @@ export function TaskList({
       title="Tasks"
       description={card.tasks > 0 ? `${String(card.tasksDone)} of ${String(card.tasks)} done` : undefined}
     >
-      {card.taskList.length === 0 ? <p className="text-sm text-mute">No tasks listed.</p> : null}
+      {card.taskList.length === 0 ? <Empty>No tasks listed.</Empty> : null}
       <ul className="space-y-1">
         {card.taskList.map((task) => (
           <li key={task.id} className="flex items-start gap-3 rounded-lg px-1 py-1.5">

@@ -138,7 +138,7 @@ function TraderView({ address }: Readonly<{ address: string }>): JSX.Element {
   const canEdit = tenant.role === 'owner' || tenant.role === 'admin';
   const { perp, followed } = data;
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6 nav:mx-0">
       <Header trader={data} tenantId={tenant.id} canEdit={canEdit} onFollowed={trader.reload} />
       {data.error ? <Alert tone="warning">The last reading failed: {data.error}</Alert> : null}
       <Figures trader={data} />

@@ -56,7 +56,7 @@ export function PnlTable({
       <div className="mb-3 flex justify-end">
         <Toggle label="Sort by" options={SORTS} value={sort} onChange={setSort} />
       </div>
-      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_7rem_7rem_9rem_7rem] gap-3 pb-2 text-xs text-mute uppercase md:grid">
+      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_7rem_7rem_9rem_7rem] gap-3 pb-2 text-xs text-mute uppercase lg:grid">
         <span>Coin</span>
         <span className="text-right">Avg price</span>
         <span className="text-right">Cost</span>
@@ -76,7 +76,7 @@ export function PnlTable({
           return (
             <li
               key={coin.key}
-              className="relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm md:grid-cols-[minmax(0,1fr)_7rem_7rem_7rem_9rem_7rem]"
+              className="relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm lg:grid-cols-[minmax(0,1fr)_7rem_7rem_7rem_9rem_7rem]"
             >
               <Link
                 href={coinHref(coin.key, walletId)}
@@ -87,27 +87,27 @@ export function PnlTable({
                 <TokenLogo url={coin.logoUrl} symbol={coin.symbol} load />
                 <div className="min-w-0">
                   <p className="truncate font-medium text-ink">{coin.name}</p>
-                  <p className="truncate text-xs text-mute md:hidden">
+                  <p className="truncate text-xs text-mute lg:hidden">
                     avg {average === null ? '—' : money.formatAmount(average, 'fine')} · cost{' '}
                     {cost === null ? '—' : money.formatAmount(cost)}
                   </p>
                   {note ? <p className="truncate text-xs text-warn/80">{note}</p> : null}
                 </div>
               </div>
-              <span className="hidden text-right tabular-nums text-sub md:block">
+              <span className="hidden text-right tabular-nums text-sub lg:block">
                 {average === null ? '—' : money.formatAmount(average, 'fine')}
               </span>
-              <span className="hidden text-right tabular-nums text-sub md:block">
+              <span className="hidden text-right tabular-nums text-sub lg:block">
                 {cost === null ? '—' : money.formatAmount(cost)}
               </span>
-              <span className="hidden text-right tabular-nums text-ink md:block">
+              <span className="hidden text-right tabular-nums text-ink lg:block">
                 {value === null ? '—' : money.formatAmount(value)}
               </span>
               <span className={cn('text-right tabular-nums', tone(pnl))}>
                 {signed(pnl, money)}
-                <span className="block text-xs text-mute md:ml-1 md:inline">{signedPercent(pct)}</span>
+                <span className="block text-xs text-mute lg:ml-1 lg:inline">{signedPercent(pct)}</span>
               </span>
-              <span className={cn('hidden text-right tabular-nums md:block', tone(realized))}>
+              <span className={cn('hidden text-right tabular-nums lg:block', tone(realized))}>
                 {realized === null || Math.abs(realized) < 1e-9 ? '—' : signed(realized, money)}
               </span>
             </li>

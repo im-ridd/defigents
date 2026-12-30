@@ -2,7 +2,7 @@
 
 import type { PnlCoin } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { cn } from '@/components/ui.tsx';
+import { cn, Empty } from '@/components/ui.tsx';
 import type { Money } from '@/lib/money.tsx';
 import { inCurrency, percentOf, signed, signedPercent, tone } from '@/lib/pnl.ts';
 import { color } from '@/lib/theme.ts';
@@ -34,7 +34,7 @@ export function PnlBars({ coins, money }: Readonly<{ coins: readonly PnlCoin[]; 
     .toSorted((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl))
     .slice(0, SHOWN)
     .toSorted((a, b) => b.pnl - a.pnl);
-  if (rows.length === 0) return <p className="text-sm text-mute">No profit or loss to show yet.</p>;
+  if (rows.length === 0) return <Empty>No profit or loss to show yet.</Empty>;
   const largest = Math.max(...rows.map((r) => Math.abs(r.pnl)), 1e-12);
   const hasLoss = rows.some((r) => r.pnl < 0);
   const hasGain = rows.some((r) => r.pnl > 0);

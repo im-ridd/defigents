@@ -2,7 +2,7 @@
 
 import type { PointsPlanLook, PointsPlanResponse } from '@defigents/api-contract';
 import { useCallback, type JSX, type ReactNode } from 'react';
-import { Card, cn, Fold, Stat } from '@/components/ui.tsx';
+import { Card, cn, Empty, Fold, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
 import { fundingEventLook } from '@/lib/funding.ts';
@@ -111,7 +111,7 @@ function LastLook({ look, shared }: Readonly<{ look: PointsPlanLook | null; shar
   return (
     <>
       <p className="text-xs text-mute">{about}</p>
-      {look.pairs.length === 0 ? <p className="text-sm text-mute">No pair to choose from.</p> : null}
+      {look.pairs.length === 0 ? <Empty>No pair to choose from.</Empty> : null}
       <ul className="divide-y divide-line text-xs tabular-nums">
         {look.pairs.map((pair) => (
           <li

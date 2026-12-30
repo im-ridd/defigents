@@ -2,7 +2,7 @@
 
 import type { FundingCandidateView, FundingTrialResponse, FundingTrialSummary } from '@defigents/api-contract';
 import { useCallback, type JSX } from 'react';
-import { Fold, Stat } from '@/components/ui.tsx';
+import { Empty, Fold, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatUsd } from '@/lib/format.ts';
 import { fundingEventLook, pointsCost, yearlyResult } from '@/lib/funding.ts';
@@ -50,7 +50,7 @@ function Figures({ trial }: Readonly<{ trial: FundingTrialSummary }>): JSX.Eleme
 }
 
 function Candidates({ list }: Readonly<{ list: readonly FundingCandidateView[] }>): JSX.Element {
-  if (list.length === 0) return <p className="text-sm text-mute">No pair was worth its costs.</p>;
+  if (list.length === 0) return <Empty>No pair was worth its costs.</Empty>;
   return (
     <ul className="divide-y divide-line text-xs tabular-nums">
       {list.map((c) => (

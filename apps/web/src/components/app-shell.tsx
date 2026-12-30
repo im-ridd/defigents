@@ -11,7 +11,8 @@ import { Popover } from './popover.tsx';
 import { PnlWarmup } from '@/lib/use-pnl.ts';
 import { RefreshButton } from './refresh-button.tsx';
 import { ScanNotice, ScanStatusProvider } from './scan-status.tsx';
-import { BottomNav, HeaderNav } from './section-nav.tsx';
+import { BottomNav, SideNav } from './section-nav.tsx';
+import { cn } from './ui.tsx';
 import { WalletSwitcher } from './wallet-switcher.tsx';
 
 /** Account and settings pages: secondary, so they live in the account menu. */
@@ -102,22 +103,36 @@ function headerHeight(element: HTMLElement | null): (() => void) | undefined {
   };
 }
 
+/** The width of the page and its margins: all of the screen beside the menu, up to 1720 px. */
+const CONTENT = 'mx-auto max-w-[107.5rem] px-4 nav:mx-0 nav:px-6 xl:px-10';
+
+function Brand({ className }: Readonly<{ className: string }>): JSX.Element {
+  return (
+    <Link href="/" className={cn('font-semibold tracking-tight text-ink', className)}>
+      <span>
+        DeFi<span className="text-accent">Gents</span>
+      </span>
+    </Link>
+  );
+}
+
 export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
     <MoneyProvider>
       <ScanStatusProvider>
-        <div className="min-h-screen">
+        <div className="min-h-screen nav:pl-54">
+          <aside className="fixed inset-y-0 left-0 z-10 hidden w-54 space-y-5 overflow-y-auto bg-side px-3.5 py-5 nav:block">
+            <Brand className="flex items-center gap-2.5 px-3 text-lg" />
+            <Suspense fallback={null}>
+              <SideNav />
+            </Suspense>
+          </aside>
           <header
             ref={headerHeight}
-            className="sticky top-0 z-10 border-b border-line bg-page/80 pt-[env(safe-area-inset-top)] backdrop-blur"
+            className="sticky top-0 z-10 border-b border-line bg-page/80 pt-[env(safe-area-inset-top)] backdrop-blur nav:border-transparent"
           >
-            <div className="mx-auto flex max-w-6xl items-center gap-x-3 px-4 py-3 sm:gap-x-4">
-              <Link href="/" className="shrink-0 font-semibold tracking-tight text-ink">
-                DeFi<span className="text-accent">Gents</span>
-              </Link>
-              <Suspense fallback={null}>
-                <HeaderNav />
-              </Suspense>
+            <div className={cn('flex items-center gap-x-3 py-3 sm:gap-x-4', CONTENT)}>
+              <Brand className="shrink-0 nav:hidden" />
               <div className="ml-auto flex min-w-0 items-center gap-2">
                 <Suspense fallback={null}>
                   <RefreshButton />
@@ -128,9 +143,11 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
                 <AccountMenu />
               </div>
             </div>
-            <ScanNotice />
+            <ScanNotice className={CONTENT} />
           </header>
-          <main className="mx-auto max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pt-8 md:pb-8">
+          <main
+            className={cn('pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pt-8 nav:pt-2 nav:pb-12', CONTENT)}
+          >
             {children}
           </main>
           <Suspense fallback={null}>
