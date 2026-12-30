@@ -1,7 +1,9 @@
 'use client';
 
 import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useCallback, useMemo, useState, type JSX } from 'react';
+import { ReferralArrival } from '@/components/swap-referrals/arrival.tsx';
 import { Alert, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { firstDraft, type SwapDraft } from '@/lib/deposit-swap.ts';
@@ -86,7 +88,17 @@ export function DepositSwapPage(): JSX.Element {
   const { data, error, reload } = useApiData(api.depositSwapCoins, cacheKey('deposit-swap-coins'));
   return (
     <div className="mx-auto max-w-lg lg:max-w-none">
-      <Page title="Swap" width="wide" description="From one coin to another, even on different networks.">
+      <Page
+        title="Swap"
+        width="wide"
+        description="From one coin to another, even on different networks."
+        actions={
+          <Link href="/swap/referrals" className="py-1 text-sm text-accent hover:underline">
+            Invite and earn
+          </Link>
+        }
+      >
+        <ReferralArrival />
         {data ? <SwapBody listed={data.coins} onProviders={() => void reload()} /> : null}
         {!data && error !== undefined ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
         {!data && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}

@@ -28,6 +28,7 @@ describe('where an address stands', () => {
 
   it('leaves the tab out where the page belongs to none', () => {
     expect(at('/swap', true)).toEqual({ section: 'swap' });
+    expect(at('/swap/referrals', true)).toEqual({ section: 'swap' });
     expect(at('/smart-money/trader?address=0x1')).toEqual({ section: 'smartMoney' });
   });
 
