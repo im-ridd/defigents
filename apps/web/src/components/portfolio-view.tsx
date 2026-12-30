@@ -4,7 +4,7 @@ import type { CoinHolding, HistoryRange, HistoryResponse, PnlCoin, PortfolioResp
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { matchesCoin } from '@/lib/coin-search.ts';
-import { Badge, Card, cn, Toggle } from '@/components/ui.tsx';
+import { Badge, Card, cn, Empty, Toggle } from '@/components/ui.tsx';
 import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
 import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
@@ -244,7 +244,7 @@ interface BarRow {
 /** Horizontal bars of one magnitude: label and value as text, a thin bar for the proportion. */
 function BarList({ rows, money }: Readonly<{ rows: BarRow[]; money: Money }>): JSX.Element {
   const max = Math.max(...rows.map((r) => Number(r.valueUsd)), 0);
-  if (rows.length === 0) return <p className="text-sm text-mute">Nothing valued yet.</p>;
+  if (rows.length === 0) return <Empty>Nothing valued yet.</Empty>;
   return (
     <ul className="space-y-3">
       {rows.map((row) => (
@@ -471,7 +471,7 @@ function CoinList({
   pnl: ReadonlyMap<string, PnlCoin>;
 }>) {
   const [asAmount, setAsAmount] = useFlagPreference('day-change-in-usd', false);
-  if (coins.length === 0) return <p className="text-sm text-mute">No assets.</p>;
+  if (coins.length === 0) return <Empty>No assets.</Empty>;
   const toggle = (): void => {
     setAsAmount(!asAmount);
   };
@@ -813,7 +813,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, aside }: Portfol
             <RecentActivityCard tenantId={tenantId} walletId={walletId} />
           </div>
         </div>
-        <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none lg:sticky lg:top-20 lg:self-start">
+        <div className="order-3 flex min-w-0 flex-col gap-6 lg:order-none lg:sticky lg:top-[calc(var(--app-header-h,0px)+0.5rem)] lg:self-start">
           {side}
           {data ? <NetworksCard portfolio={data} money={money} /> : null}
         </div>

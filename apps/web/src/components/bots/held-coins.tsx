@@ -1,6 +1,6 @@
 import type { HeldPositionView, HeldSide } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { Badge, Card, Stat } from '@/components/ui.tsx';
+import { Badge, Card, Empty, Stat } from '@/components/ui.tsx';
 import { formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
 import { costPerThousand, heldCosts, SIMULATED_COST, type Held, type HeldJudge } from '@/lib/held-coins.ts';
 import { percent } from '@/lib/ratios.ts';
@@ -120,7 +120,7 @@ export function HeldNow<P extends HeldPositionView>({
   return (
     <Card title={`Held now (${String(positions.length)})`} description={description}>
       {positions.length === 0 ? (
-        <p className="text-sm text-mute">Nothing.</p>
+        <Empty>Nothing.</Empty>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2">
           <Side side="long" {...list} />

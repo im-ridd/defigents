@@ -3,7 +3,7 @@
 import type { TradeIdeaGroup, TradeIdeasResponse } from '@defigents/api-contract';
 import Link from 'next/link';
 import type { JSX } from 'react';
-import { Alert, Badge, Card, Fold, Page, Stat } from '@/components/ui.tsx';
+import { Alert, Badge, Card, Empty, Fold, Page, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { share, splitIdeas, verdictText } from '@/lib/trade-ideas.ts';
@@ -77,7 +77,7 @@ function Ideas({ data }: Readonly<{ data: TradeIdeasResponse }>): JSX.Element {
     <>
       <Card title="Your call" description="Choose before the time is up: later the price has moved on.">
         {waiting.length === 0 ? (
-          <p className="text-sm text-mute">Nothing now. A message on Telegram tells you when there is.</p>
+          <Empty>Nothing now. A message on Telegram tells you when there is.</Empty>
         ) : (
           <IdeaList ideas={waiting} />
         )}

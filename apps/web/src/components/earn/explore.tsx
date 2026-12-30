@@ -13,7 +13,7 @@ import { useCallback, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { PoolCard, poolKey, tokensLabel, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { Card, cn, SectionTitle, Toggle } from '@/components/ui.tsx';
+import { Card, cn, Empty, SectionTitle, Toggle } from '@/components/ui.tsx';
 import { CampaignCard } from '@/components/earn/campaign-card.tsx';
 import { api } from '@/lib/api.ts';
 import { useMoney } from '@/lib/money.tsx';
@@ -365,9 +365,7 @@ export function Explore({
       />
       <RefreshError requests={[explore]} />
       {explore.data === undefined && explore.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
-      {explore.data?.pools.length === 0 ? (
-        <p className="text-sm text-mute">No pool of this kind with these filters.</p>
-      ) : null}
+      {explore.data?.pools.length === 0 ? <Empty>No pool of this kind with these filters.</Empty> : null}
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {(explore.data?.pools ?? []).map((pool) => (
           <ExploreCard key={poolKey(pool)} pool={pool} onChoose={choose} />

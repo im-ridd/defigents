@@ -76,19 +76,21 @@ export function Card({ title, description, actions, children, className }: CardP
   );
 }
 
+const PAGE_WIDTHS = { narrow: 'max-w-3xl', wide: 'max-w-5xl', full: 'max-w-5xl nav:max-w-none' } as const;
+
 export type PageProps = Readonly<{
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
-  /** "narrow" for forms and lists of settings, "wide" for tables. */
-  width?: 'narrow' | 'wide';
+  /** "narrow" for forms and lists of settings, "wide" for tables, "full" for grids that fill the screen. */
+  width?: keyof typeof PAGE_WIDTHS;
   children: ReactNode;
 }>;
 
-/** Settings and management pages: the same header and centered column everywhere. */
+/** A page with its title: one column, beside the menu on computers and centered without it. */
 export function Page({ title, description, actions, width = 'narrow', children }: PageProps): JSX.Element {
   return (
-    <div className={cn('mx-auto space-y-6', width === 'narrow' ? 'max-w-3xl' : 'max-w-5xl')}>
+    <div className={cn('mx-auto space-y-6 nav:mx-0', PAGE_WIDTHS[width])}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
@@ -228,6 +230,11 @@ export function Stat({
 function Count({ value }: Readonly<{ value: number | undefined }>): JSX.Element | null {
   if (value === undefined) return null;
   return <span className="rounded-full bg-strong px-2 py-0.5 text-xs font-medium tabular-nums text-sub">{value}</span>;
+}
+
+/** What a list says when it has nothing to show. */
+export function Empty({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
+  return <p className="text-sm text-mute">{children}</p>;
 }
 
 /** Title of a section inside a page, with a count and actions on the right. */

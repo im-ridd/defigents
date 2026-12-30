@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { formatPercent } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
+import { Empty } from '@/components/ui.tsx';
 
 export interface Segment {
   readonly key: string;
@@ -27,7 +28,7 @@ export function SegmentBar({
 }: Readonly<{ segments: readonly Segment[]; label: string }>): JSX.Element {
   const money = useMoney();
   const parts = segments.filter((s) => Number(s.share) > 0);
-  if (parts.length === 0) return <p className="text-sm text-mute">Nothing valued yet.</p>;
+  if (parts.length === 0) return <Empty>Nothing valued yet.</Empty>;
   return (
     <div>
       <div

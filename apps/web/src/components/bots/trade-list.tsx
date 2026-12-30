@@ -2,13 +2,14 @@ import type { BotTradeView } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { formatAmount, formatDay, formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
 import { Result } from './parts.tsx';
+import { Empty } from '@/components/ui.tsx';
 
 /** The positions a bot closed, the latest first. */
 export function TradeList({
   trades,
   market,
 }: Readonly<{ trades: readonly BotTradeView[]; market: string }>): JSX.Element {
-  if (trades.length === 0) return <p className="text-sm text-mute">No closed position yet.</p>;
+  if (trades.length === 0) return <Empty>No closed position yet.</Empty>;
   return (
     <ul className="divide-y divide-line">
       {trades.map((t) => (

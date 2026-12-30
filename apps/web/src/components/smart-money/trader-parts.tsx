@@ -19,7 +19,7 @@ import {
   traderHref,
 } from '@/lib/smart-money.ts';
 import { TokenLogo } from '../token-logo.tsx';
-import { Alert, Button, Card, cn, Field, Toggle } from '../ui.tsx';
+import { Alert, Button, Card, cn, Empty, Field, Toggle } from '../ui.tsx';
 import { ValueChart, type ChartFormat, type ChartPoint } from '../value-chart.tsx';
 
 type Perp = NonNullable<TraderResponse['perp']>;
@@ -128,7 +128,7 @@ export function PositionsCard({ perp }: Readonly<{ perp: Perp }>): JSX.Element {
       description={perp.live ? 'Hyperliquid · read just now' : `Hyperliquid · read ${formatAgo(perp.updatedAt)}`}
     >
       {total === 0 ? (
-        <p className="text-sm text-mute">No open positions.</p>
+        <Empty>No open positions.</Empty>
       ) : (
         <ul className="divide-y divide-line">
           {shown.map((p) => (
@@ -254,7 +254,7 @@ export function TokensCard({ evm }: Readonly<{ evm: NonNullable<TraderResponse['
   return (
     <Card title={`EVM tokens ${evm.balances.length > 0 ? money.format(evm.valueUsd) : ''}`} description={description}>
       {evm.balances.length === 0 ? (
-        <p className="text-sm text-mute">No tokens worth $1 or more.</p>
+        <Empty>No tokens worth $1 or more.</Empty>
       ) : (
         <ul className="divide-y divide-line">
           {evm.balances.map((b) => (

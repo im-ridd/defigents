@@ -778,7 +778,7 @@ export function AgentWallet({
     money,
   );
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5 nav:mx-0">
       <Link href="/agents?tab=wallets" className="inline-flex text-sm text-sub hover:text-ink">
         ← Agents
       </Link>

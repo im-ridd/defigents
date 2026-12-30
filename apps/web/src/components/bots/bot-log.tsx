@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { cn } from '@/components/ui.tsx';
+import { cn, Empty } from '@/components/ui.tsx';
 import { eventLook, type EventLook } from '@/lib/bots.ts';
 import { formatDateTime } from '@/lib/format.ts';
 
@@ -21,7 +21,7 @@ export function BotLog({
   events,
   look: lookOf = eventLook,
 }: Readonly<{ events: readonly LogEntry[]; look?: (kind: string) => EventLook }>): JSX.Element {
-  if (events.length === 0) return <p className="text-sm text-mute">Nothing yet.</p>;
+  if (events.length === 0) return <Empty>Nothing yet.</Empty>;
   return (
     <ul className="space-y-3 text-sm">
       {events.map((e) => {

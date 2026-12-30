@@ -15,7 +15,7 @@ const LOADING = <p className="text-sm text-mute">Loading…</p>;
 
 function Missing({ text }: Readonly<{ text: string }>): JSX.Element {
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
+    <div className="mx-auto max-w-3xl space-y-3 nav:mx-0">
       <Alert tone="info">{text}</Alert>
       <Link href="/agents?tab=wallets" className="text-sm text-accent hover:underline">
         ← Back to Agents

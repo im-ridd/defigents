@@ -42,6 +42,11 @@
   --color-white: #fff;
   --color-black: #000;
 
+  /* From here up the sections are a menu on the left, below they are a bar at the bottom (900 px). */
+  --breakpoint-nav: 56.25rem;
+  /* Two columns beside the menu: Tailwind's 64rem would leave them too narrow (1200 px). */
+  --breakpoint-lg: 75rem;
+
   /* 12 px only for chart axes, chart labels and the phone's bottom menu; text starts at 13 px. */
   --text-tiny: 0.75rem;
   --text-tiny--line-height: 1rem;

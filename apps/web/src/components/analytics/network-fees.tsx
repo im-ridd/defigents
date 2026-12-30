@@ -4,7 +4,7 @@ import type { FeesResponse } from '@defigents/api-contract';
 import { useCallback, type JSX } from 'react';
 import { DailyBars } from '@/components/daily-bars.tsx';
 import { ShareList } from '@/components/analytics/share-list.tsx';
-import { Alert, Card, Stat } from '@/components/ui.tsx';
+import { Alert, Card, Empty, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatMonth } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
@@ -57,9 +57,7 @@ export function NetworkFees({
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <p className="text-sm text-mute">Loading…</p>;
   if (data.transactions === 0) {
-    return (
-      <p className="text-sm text-mute">No network fees yet: they show once the history of your wallets is read.</p>
-    );
+    return <Empty>No network fees yet: they show once the history of your wallets is read.</Empty>;
   }
   return (
     <>

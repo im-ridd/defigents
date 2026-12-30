@@ -17,10 +17,11 @@
 - [ ] Stati di attesa, vuoto ed errore di ogni riquadro; link agli explorer; pulsanti *Copy* con la conferma.
 
 ## Passo 2 — Cornice
-- [ ] Cinque voci: Portfolio, Agents, Swap, Earn, Smart Money (*Market* quando cambia la pagina).
-- [ ] Selettore dei wallet: *All wallets*, i seguiti con il valore, quelli gestiti in Agents ("not in the total"), *+ Add or manage wallets*.
-- [ ] Rotella di aggiornamento **(op)**: ambra mentre legge, con cosa sta leggendo; riga di avanzamento che sparisce da sola.
-- [ ] Menu dell'account: Wallets and exchanges, Telegram alerts, Security, Invite people, Admin **(op)**, Sign out.
+- [x] Cinque voci: Portfolio, Agents, Swap, Earn, Smart Money (*Market* quando cambia la pagina).
+- [x] Sul computer le schede della sezione aperta stanno nel menu a sinistra; sul telefono restano in alto e si scorrono col dito.
+- [x] Selettore dei wallet: *All wallets*, i seguiti con il valore, quelli gestiti in Agents ("not in the total"), *+ Add or manage wallets*.
+- [x] Rotella di aggiornamento **(op)**: ambra mentre legge, con cosa sta leggendo; riga di avanzamento che sparisce da sola.
+- [x] Menu dell'account: Wallets and exchanges, Telegram alerts, Security, Invite people, Admin **(op)**, Sign out.
 
 ## Passo 3 — Portfolio
 **Overview**

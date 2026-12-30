@@ -3,7 +3,7 @@
 import type { DetectWalletResponse, ManualEntriesResponse, WalletFamily, WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX, type ReactNode, type SubmitEvent } from 'react';
-import { Alert, Badge, Button, Card, cn, Field, Page, Toggle } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Card, cn, Empty, Field, Page, Toggle } from '@/components/ui.tsx';
 import { useAgentsPortfolio } from '@/components/agents/values.tsx';
 import { AddExchangeAccount, ExchangeAccountsList } from '@/components/exchange-accounts.tsx';
 import { AddEntry, ManualEntriesList } from '@/components/manual-entries.tsx';
@@ -565,7 +565,7 @@ export default function WalletsPage(): JSX.Element {
             />
           </div>
         ) : null}
-        {data && all.length === 0 ? <p className="text-sm text-mute">No wallets yet.</p> : null}
+        {data && all.length === 0 ? <Empty>No wallets yet.</Empty> : null}
         <div className={cn('divide-y divide-line', data ? '' : 'opacity-60')}>
           {groups.map(([family, wallets]) => (
             <Group

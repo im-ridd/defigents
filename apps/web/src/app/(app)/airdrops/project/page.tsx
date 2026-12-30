@@ -361,7 +361,7 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
   const canEdit = tenant.role === 'owner' || tenant.role === 'admin';
   const deadlines = card.deadlines.length > 0;
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6 nav:mx-0">
       <Header card={card} curator={me.operator} onSaved={() => void reload()} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

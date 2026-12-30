@@ -341,7 +341,7 @@ function Earn(): JSX.Element {
   return (
     <Page
       title="Earn"
-      width="wide"
+      width="full"
       description={airdrops ? AIRDROPS_INTRO : EARN_INTRO}
       actions={airdrops ? null : <RangePicker value={range} onChange={setRange} />}
     >

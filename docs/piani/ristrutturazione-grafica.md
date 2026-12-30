@@ -35,11 +35,13 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
 - I colori diventano nomi (*testo*, *linea*, *guadagno*…) definiti in un unico file; le classi scritte a mano si sostituiscono, grafici compresi. Geist servito da noi.
 - Un controllo automatico impedisce di tornare a scriverli a mano. Un ADR fissa le regole.
 - **Si vede:** stessa disposizione, colori e testo nuovi in tutta l'app. È il passo che tocca più file e meno comportamento.
-- **Scritto il 2026-12-30** ([ADR 0067](../adr/0067-regole-grafiche.md)): colori in `apps/web/src/app/theme.css`. Swap tiene i nomi vecchi, dipinti con i colori nuovi, fino al passo 5.
+- **Pubblicato il 2026-12-30** ([ADR 0067](../adr/0067-regole-grafiche.md)): colori in `apps/web/src/app/theme.css`. Swap tiene i nomi vecchi, dipinti con i colori nuovi, fino al passo 5.
 
 ### 2 — Menu laterale e struttura della pagina
 - Menu a sinistra sopra i 900 px; sotto, barra in basso come oggi. Contenuto fino a circa 1700 px.
 - Componenti comuni: intestazione, tabella che su telefono diventa elenco, scelta a segmenti, cifre grandi, stati vuoti.
+- **Scritto il 2026-12-30.** Il menu e le schede di ogni sezione stanno in un solo file, `apps/web/src/lib/sections.ts`. Intestazione, scelta a segmenti e cifre grandi c'erano già in
+  `components/ui.tsx`; gli elenchi vuoti ora hanno un componente solo (`Empty`). La tabella si fa nel passo 3, insieme all'elenco delle coin, che è il primo a usarla.
 
 ### 3 — Portfolio
 - Overview come nel modello; poi Analytics, Activity, Wallets e la pagina di una coin.

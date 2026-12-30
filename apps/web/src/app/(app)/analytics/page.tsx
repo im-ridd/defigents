@@ -234,7 +234,7 @@ function Analytics(): JSX.Element {
   const money = useMoney();
   return (
     <Page
-      width="wide"
+      width="full"
       title="Analytics"
       description="How the portfolio is made, the profit and loss of your coins and the fees you paid."
       actions={

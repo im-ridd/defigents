@@ -2,7 +2,7 @@
 
 import type { OperatorSystemResponse } from '@defigents/api-contract';
 import { useEffect, type JSX } from 'react';
-import { Alert, Badge, Card, Stat } from '@/components/ui.tsx';
+import { Alert, Badge, Card, Empty, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -146,7 +146,7 @@ function sortedProviders(providers: readonly Provider[]): { used: Provider[]; id
 }
 
 function Providers({ providers }: Readonly<{ providers: readonly Provider[] }>): JSX.Element {
-  if (providers.length === 0) return <p className="text-sm text-mute">No report from the worker.</p>;
+  if (providers.length === 0) return <Empty>No report from the worker.</Empty>;
   const { used, idle } = sortedProviders(providers);
   return (
     <>

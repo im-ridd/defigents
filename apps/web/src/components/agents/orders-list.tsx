@@ -2,7 +2,7 @@
 
 import type { TradeOrderView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, cn, ShowMore } from '@/components/ui.tsx';
+import { Alert, Badge, cn, Empty, ShowMore } from '@/components/ui.tsx';
 import { originLabel } from '@/lib/emergency.ts';
 import { formatAmount, formatDay } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -192,7 +192,7 @@ export function OrdersList({
   actions: OrderActions | undefined;
 }>): JSX.Element {
   const [error, setError] = useState<string | null>(null);
-  if (orders.length === 0) return <p className="text-sm text-mute">No orders yet.</p>;
+  if (orders.length === 0) return <Empty>No orders yet.</Empty>;
   const { rows, latestCarrier } = groupOrders(orders);
   const live = rows.filter(isLive);
   const past = rows.filter((o) => !isLive(o));
@@ -219,7 +219,7 @@ export function OrdersList({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-mute">No open orders.</p>
+        <Empty>No open orders.</Empty>
       )}
       {past.length > 0 ? <PastOrders orders={past} carriers={latestCarrier} /> : null}
     </div>

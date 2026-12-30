@@ -2,7 +2,7 @@ import type { EarnResponse, EarnSource, PositionsResponse, PositionView } from '
 import { useState, type JSX } from 'react';
 import { PositionCard } from '@/components/position-card.tsx';
 import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
-import { Card, SectionTitle, ShowMore, Stat, Toggle } from '@/components/ui.tsx';
+import { Card, Empty, SectionTitle, ShowMore, Stat, Toggle } from '@/components/ui.tsx';
 import {
   byEcosystem,
   delegationsOf,
@@ -238,9 +238,7 @@ export function Positions({
         </div>
         <RefreshError requests={[earn, positions]} />
       </div>
-      {loaded && working === 0 && income.length === 0 ? (
-        <p className="text-sm text-mute">Nothing here for these wallets yet.</p>
-      ) : null}
+      {loaded && working === 0 && income.length === 0 ? <Empty>Nothing here for these wallets yet.</Empty> : null}
       {tabs.map((tab) => (
         <Working key={tab.mechanism} tab={tab} positions={own ?? []} sources={sources} />
       ))}

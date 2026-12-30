@@ -2,7 +2,7 @@
 
 import type { AirdropUpdateView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Button, Card, Field } from '@/components/ui.tsx';
+import { Alert, Button, Card, Empty, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -91,7 +91,7 @@ export function Timeline({
   };
   return (
     <Card title="Timeline">
-      {updates.length === 0 ? <p className="text-sm text-mute">No updates yet.</p> : null}
+      {updates.length === 0 ? <Empty>No updates yet.</Empty> : null}
       <ol className="space-y-3">
         {updates.map((u) => (
           <li key={u.id} className="border-l-2 border-line pl-3 text-sm">

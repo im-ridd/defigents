@@ -457,7 +457,7 @@ function TraderGrid({
     return <p className="text-sm text-mute">{emptyText(early, vaults)}</p>;
   }
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19.5rem),1fr))] gap-3">
       {data.traders.map((t) => (
         <TraderCard
           key={t.address}

@@ -190,7 +190,7 @@ export function TrialPage({
   details?: ReactNode;
 }>): JSX.Element {
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-5 nav:mx-0">
       <Link href={LAB_HREF} className="inline-flex text-sm text-sub hover:text-ink">
         ← Lab
       </Link>

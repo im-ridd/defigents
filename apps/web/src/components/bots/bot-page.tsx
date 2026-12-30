@@ -195,7 +195,7 @@ export function BotPage({
     reload().catch(() => undefined);
   };
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-5 nav:mx-0">
       <Link
         href={lab ? labHref(data?.bot) : '/agents?tab=bots'}
         className="inline-flex text-sm text-sub hover:text-ink"

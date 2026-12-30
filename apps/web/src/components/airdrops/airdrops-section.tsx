@@ -6,7 +6,7 @@ import { useCallback, useState, type JSX } from 'react';
 import { AirdropTile, type TileActions } from '@/components/airdrops/airdrop-tile.tsx';
 import { AlertsCard, RewardsCard } from '@/components/airdrops/alerts.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { SectionTitle, ShowMore } from '@/components/ui.tsx';
+import { Empty, SectionTitle, ShowMore } from '@/components/ui.tsx';
 import { sectionsOf, STATUS_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { waitingCount } from '@/lib/radar.ts';
@@ -72,7 +72,7 @@ function Mine({
     <section>
       <SectionTitle title="My airdrops" count={projects.length} hint="The cards you track." />
       {projects.length === 0 ? (
-        <p className="text-sm text-mute">Nothing tracked yet: open an opportunity below and track it.</p>
+        <Empty>Nothing tracked yet: open an opportunity below and track it.</Empty>
       ) : (
         <Tiles projects={projects} now={now} actions={actions} />
       )}
@@ -87,7 +87,7 @@ function Opportunities({
   return (
     <section className="space-y-6">
       <SectionTitle title="Opportunities" hint="Picked from the channel, not tracked yet." />
-      {groups.length === 0 ? <p className="text-sm text-mute">No new opportunity right now.</p> : null}
+      {groups.length === 0 ? <Empty>No new opportunity right now.</Empty> : null}
       {groups.map(([status, list]) => (
         <div key={status}>
           <h3 className="mb-1 text-sm font-semibold text-ink">
