@@ -88,7 +88,7 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
 - [ ] **Il gas che torna** (quando S-3e-2 è online): 20–30 USDC → ETH su Arbitrum. Pochi centesimi di USDC devono arrivare
       nel wallet del gas, e *Gas paid back by the swaps* li conta.
-- [ ] **Quanto è costato** (dopo la prossima pubblicazione): *Swap* → parte dell'operatore → *Every transaction, and what it cost*. Entro un paio di minuti dalla
+- [ ] **Quanto è costato:** *Swap* → parte dell'operatore → *Every transaction, and what it cost*. Entro un paio di minuti dalla
       fine dello scambio ogni riga deve avere un costo. Si capisce dove vanno i centesimi?
 - [ ] **I centesimi che diventano gas** (online dal 2026-12-30; serve qualche dollaro in un token nel wallet del gas): *Turn into ETH* in *Gas paid back by
       the swaps*. Lo scambio compare in *Your swaps* segnato *Gas wallet*, e alla fine il gas del wallet è salito.
