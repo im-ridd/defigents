@@ -53,7 +53,7 @@ export const OWN_SWAP_WATCHED_MS = 30 * DAY;
 /** Confirmed with the user on 2026-12-29: this long we look for a price, or for the rest of a deposit. */
 export const OWN_SWAP_PATIENCE_MS = 10 * MINUTE;
 
-export type OwnSwapPurpose = 'gas' | 'approve' | 'swap' | 'deliver' | 'refund';
+export type OwnSwapPurpose = 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'refund';
 /** `dropped`: the network never took it, or refused it when it was sent. */
 export type OwnTransactionStatus = 'pending' | 'confirmed' | 'failed' | 'dropped';
 
@@ -78,6 +78,8 @@ export interface OwnSwap {
   readonly sell: AssetId;
   readonly buy: AssetId;
   readonly sellAmount: bigint;
+  /** What stays out of the swap and comes to us once it went through, in base units of `sell`; null for nothing. */
+  readonly keeps: { readonly amount: bigint; readonly to: string } | null;
   /** After this it is no longer swapped: what is there goes back. */
   readonly expiresAt: Date;
   /** After this nobody looks at the address any more. */
@@ -107,6 +109,8 @@ export type OwnSwapStep =
   | { readonly do: 'swap' }
   /** Undefined: everything it holds of the coin bought. */
   | { readonly do: 'deliver'; readonly amount: bigint | undefined }
+  /** Our part, once whoever receives was paid. */
+  | { readonly do: 'fee'; readonly amount: bigint; readonly to: string }
   | { readonly do: 'refund'; readonly trouble: DepositSwapTrouble | null }
   /** The deposit is gone and nothing of ours explains it: something the network seemed to refuse may have gone through. */
   | { readonly do: 'recheck' }
@@ -171,12 +175,26 @@ function depositStep(swap: OwnSwap, left: bigint, now: Date): OwnSwapStep {
   return { do: 'swap' };
 }
 
-/** What is bought goes to who receives it, then what was not swapped goes back. */
+/**
+ * Our part, while it can still be sent. The signer signs it once: another try is only the same transaction again, which
+ * Solana does not allow. What we cannot have goes back with the rest.
+ */
+function feeOf(swap: OwnSwap, left: bigint): OwnSwapStep | undefined {
+  if (swap.keeps === null) return undefined;
+  const tries = swap.transactions.filter((t) => t.purpose === 'fee');
+  const isOver = tries.some((t) => t.status !== 'dropped') || (tries.length > 0 && isSolana(swap.chain));
+  if (isOver || tries.length >= OWN_SWAP_ATTEMPTS) return undefined;
+  const { amount, to } = swap.keeps;
+  return { do: 'fee', amount: left < amount ? left : amount, to };
+}
+
+/** What is bought goes to who receives it, then our part comes to us, and what is left goes back. */
 function afterSwap(swap: OwnSwap, swapped: OwnTransaction, held: OwnHoldings, left: bigint, now: Date): OwnSwapStep {
   if (isSettling(swap, now)) return { do: 'wait', stage: 'swapping' };
   const delivery = deliveryOf(swap, swapped, held);
   if (delivery !== undefined) return delivery;
-  return left > 0n ? { do: 'refund', trouble: null } : { do: 'rest', stage: 'delivered' };
+  if (left === 0n) return { do: 'rest', stage: 'delivered' };
+  return feeOf(swap, left) ?? { do: 'refund', trouble: null };
 }
 
 /** What arrives after a refund goes back as well. */

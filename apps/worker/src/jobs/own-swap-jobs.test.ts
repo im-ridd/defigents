@@ -24,6 +24,7 @@ const USDC = `${ARBITRUM}/erc20:${USDC_TOKEN}` as AssetId;
 const ETH = `${ARBITRUM}/slip44:60` as AssetId;
 const DEPOSIT = '0x1111111111111111111111111111111111111111';
 const GAS_WALLET = '0x2222222222222222222222222222222222222222';
+const OPERATOR = '0x4444444444444444444444444444444444444444';
 const USER = '0x3333333333333333333333333333333333333333';
 const ROUTER = '0x6131b5fae19ea4f9d964eac0408e4408b66337b5';
 const GWEI = 10n ** 9n;
@@ -39,6 +40,7 @@ const ASK = {
   buy: ETH,
   amount: '100000000',
   minimum: '900',
+  keep: '0',
   to: USER,
 };
 
@@ -212,6 +214,14 @@ describe('the next transaction of a swap of ours', () => {
     expect(await dust.step(eth)).toMatchObject({ status: 'refused', reason: 'insufficient-funds' });
   });
 
+  it('leaves our part of a deposit in the coin of the network out of the swap', async () => {
+    const [deposit, keep] = [10n ** 17n, 10n ** 15n];
+    const { step, requests } = scene({ held: { [DEPOSIT]: { [ETH]: deposit } } });
+    const eth = { sell: ETH, buy: USDC, amount: String(deposit - keep), keep: String(keep) };
+    expect(await step(eth)).toMatchObject({ purpose: 'swap', amount: String(deposit - keep - SWAP_GAS) });
+    expect(requests[0]?.amount).toBe(deposit - keep - SWAP_GAS);
+  });
+
   it('never swaps more than agreed when more was sent', async () => {
     const amount = 10n ** 17n;
     const { step } = scene({ held: { [DEPOSIT]: { [ETH]: 2n * amount } } });
@@ -225,6 +235,26 @@ describe('the next transaction of a swap of ours', () => {
     expect(await none.step()).toMatchObject({ status: 'refused', reason: 'no-route' });
     const down = scene(withGas({ route: new Error('502') }));
     await expect(down.step()).rejects.toThrow('502');
+  });
+});
+
+describe('sending what stays with us', () => {
+  const fee = { step: 'fee', amount: '300000', minimum: '0', to: OPERATOR };
+
+  it('sends exactly that, with gas first when the address has none', async () => {
+    const { step, transfers } = scene({ held: { [DEPOSIT]: { [USDC]: 300_000n, [ETH]: SEND_GAS } } });
+    expect(await step(fee)).toMatchObject({ purpose: 'fee', amount: '300000' });
+    expect(transfers).toEqual([{ chain: ARBITRUM, asset: USDC, from: DEPOSIT, to: OPERATOR, amount: 300_000n }]);
+    const dry = scene({ held: { [DEPOSIT]: { [USDC]: 300_000n }, [GAS_WALLET]: { [ETH]: RICH } } });
+    expect(await dry.step(fee)).toMatchObject({ purpose: 'gas', amount: String(SEND_GAS) });
+  });
+
+  it('pays its own gas in the coin of the network, and is given up when nothing would be left', async () => {
+    const eth = { ...fee, sell: ETH, buy: USDC, amount: String(3n * SEND_GAS) };
+    const { step } = scene({ held: { [DEPOSIT]: { [ETH]: 3n * SEND_GAS } } });
+    expect(await step(eth)).toMatchObject({ purpose: 'fee', amount: String(2n * SEND_GAS) });
+    const dust = scene({ held: { [DEPOSIT]: { [ETH]: SEND_GAS } } });
+    expect(await dust.step(eth)).toMatchObject({ status: 'refused', reason: 'not-worth' });
   });
 });
 

@@ -1,6 +1,6 @@
 # Swap S-3, l'indirizzo nostro — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione dal 2026-12-29, S-3b e S-3c dal 2026-12-30 (11:15 UTC). S-3e-1, i referral, sviluppato il 2026-12-30 e da pubblicare. Mancano le prove vere dell'utente e S-3e-2.
+- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione dal 2026-12-29, S-3b e S-3c dal 2026-12-30 (11:15 UTC). S-3e-1, i referral, pubblicato il 2026-12-30. S-3e-2 pubblicato lo stesso giorno. Mancano le prove vere dell'utente e S-3e-2b.
 - **Base:** [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) ·
   [piano S-2](fase-swap-2.md).
 - **Bitcoin, Litecoin e Tron:** nessun indirizzo nostro, si va dal servizio. Nella ricerca 24 firmare noi non vince mai: ci sarebbero una transazione in
@@ -202,7 +202,7 @@ Partenza, confermata dall'utente il 2026-12-29:
 
 **Piano breve, confermato dall'utente il 2026-12-30.** Due blocchi, i referral per primi (chiesto dall'utente).
 
-*S-3e-1 — I referral.* Sviluppato il 2026-12-30, da pubblicare. Nessun soldo si muove e il signer non cambia.
+*S-3e-1 — I referral.* Sviluppato e pubblicato il 2026-12-30. Nessun soldo si muove e il signer non cambia.
 1. **Chi invita ha un conto nell'app.** Attiva il suo link da una pagina *Referrals* e scrive l'indirizzo dove vuole essere pagato; per cambiarlo serve la passkey.
 2. **Il link** porta a Swap con un codice. Chi arriva resta legato al primo che lo ha invitato, per 12 mesi dal suo primo scambio. Chi ha già fatto uno
    scambio non si può più legare a nessuno, e nessuno può invitare sé stesso.
@@ -226,15 +226,73 @@ Com'è fatto:
 - **L'indirizzo di pagamento** è uno solo, EVM o Solana. La coin e la rete del pagamento le sceglie l'operatore quando paga.
 - **Da fare quando Swap apre a tutti:** togliere il blocco "solo operatore" da link e pagina, e la frase sui conti a zero.
 
-*S-3e-2 — La commissione sul nostro indirizzo.* Piano a parte: cambia il signer, quindi un riavvio e uno sblocco. Trattiene la nostra percentuale e
-recupera il gas anticipato per i depositi in token.
+*S-3e-2 — La commissione sul nostro indirizzo.* **Piano breve, confermato dall'utente il 2026-12-30 e pubblicato lo stesso giorno.** Riguarda solo gli scambi firmati da noi.
+
+**Il signer non cambia**, al contrario di quanto scritto prima: da S-3b sa già firmare l'invio della commissione, solo dopo lo scambio, una volta sola ed entro la
+percentuale fissata all'apertura (al massimo 10%). Oggi lo ferma solo un vincolo del database. Quindi niente riavvio e niente sblocco.
+
+1. **Dove arriva.** Nel **wallet del gas**, quello che ha anticipato la spesa (cambiato dall'utente il 2026-12-30: prima erano due indirizzi dell'operatore da
+   salvare). Quando un giorno ci sarà una commissione, quella andrà invece a un wallet dell'operatore.
+2. **Due parti tenute separate.** Il **gas** che abbiamo anticipato, e la **commissione**. Nel conto dei referral entra solo la commissione.
+3. **Come si trattiene.** All'arrivo del deposito si scambia l'importo meno la nostra parte. Quando lo scambio è confermato, la nostra parte va al wallet
+   del gas, nella coin depositata. Prima riceve l'utente, poi noi. Se il nostro invio si perde prima di arrivare in rete si riprova; se il signer o la rete
+   lo rifiutano, quei centesimi tornano a chi ha mandato il deposito: mai fermi, mai due volte. Su Solana si prova una volta sola.
+4. **Il prezzo mostrato non cambia:** toglie già il gas, e quando la commissione sarà accesa toglierà anche quella. Finisce solo il "di più" che oggi arriva
+   a chi riceve quando deposita un token.
+5. **Un rimborso rende tutto quello che è arrivato**, senza commissione.
+6. **Se la nostra parte vale meno di due volte il costo di mandarla** non si trattiene niente e si scambia tutto. Succede con importi piccoli su Ethereum.
+7. **Quello che arriva in più del dovuto** torna indietro come oggi, dopo aver tolto solo la nostra parte.
+8. **Pannello dell'operatore:** quanto gas è tornato, coin per coin.
+
+**Cosa resta spento.** Il recupero del gas parte subito, sugli scambi dell'operatore. La commissione resta a zero: la blocca ancora il vincolo su
+`deposit_swaps`, che si toglie solo dopo il parere legale.
+
+**Com'è fatto:**
+- Quanto si trattiene lo decide il worker all'apertura (`ownSwapKeep`), insieme al prezzo, e resta scritto con lo scambio: `gas_kept`, `fee_kept`, `kept_to`.
+- Il signer riceve all'apertura la percentuale più piccola che copre la nostra parte, e l'indirizzo. Oltre non firma.
+- Il motore aggiunge un passo, `fee`, dopo lo scambio confermato. Lo stato per l'utente è già *delivered*.
+- Un deposito in ETH o SOL si paga il gas da sé: lì di gas non si trattiene niente.
+- Migrazioni 0190 e 0191. Pannello: *Swap* → parte dell'operatore → *Gas paid back by the swaps*.
+
+**Da sapere:**
+- Quello che recuperiamo arriva in token (per esempio USDC) nel wallet del gas. Finché non c'è S-3e-2b resta lì fermo, e ETH e SOL si ricaricano a mano.
+- La nostra parte, gas compreso, non può superare il 10%, che è il limite del signer. Su importi molto piccoli su Ethereum una parte del gas resta a nostro carico.
+- Su Solana la prima volta che arriva un certo token si apre il conto di chi riceve: circa 0,002 SOL, una volta sola per token.
+
+**Non in questo blocco:**
+- La commissione sulle strade dei servizi (NEAR Intents e Relay): si raccoglie in conti da cui poi va ritirata. È il blocco dopo, **S-3e-3**, e va fatto prima
+  di accendere la commissione, perché deve valere uguale su tutte le strade.
+- Il gas avanzato sugli indirizzi, soprattutto su Solana, che torna al wallet del gas: cambia il signer. Si decide dopo le prime prove vere.
+
+**Prove:** riavvio simulato in ogni punto, prezzo che cambia, rimborsi, deposito in eccesso, invio della commissione che fallisce, tentativi di farsi mandare più del
+dovuto. Controllo completo, perché muove soldi. Poi uno scambio vero da 20–30 $ in USDC su Arbitrum: al wallet del gas devono arrivare pochi centesimi.
+
+*S-3e-2b — I centesimi del wallet del gas diventano gas.* **Chiesto e confermato dall'utente il 2026-12-30, con il cambio fatto partire a mano.**
+
+I centesimi si accumulano nel wallet del gas. Quando una coin arriva a qualche dollaro, l'operatore preme un pulsante e il wallet la cambia in ETH o SOL sulla stessa rete.
+
+1. **Quando.** Solo quando lo decide l'operatore: nel pannello, accanto a ogni coin del wallet del gas, quanto c'è, quanto vale e un pulsante. Prima di confermare si vede
+   quanto ETH o SOL arriva e quanto costa il cambio; se il costo mangia troppo del valore il pulsante lo dice. Serve la passkey. Mai mentre il wallet sta mandando gas a uno scambio.
+2. **Il signer cambia.** Oggi dal wallet del gas firma solo gas verso i nostri indirizzi. Impara una cosa in più: vendere un token per ETH o SOL che tornano **allo
+   stesso wallet**. Mai vendere ETH o SOL, mai verso altri, solo tramite gli aggregatori che già conosce, mai a più del 3% sotto il prezzo di mercato, al massimo 50 $ al giorno.
+3. **Nello stesso cambio** il signer impara a mandare gas e commissione in due posti diversi, così quando si accenderà la commissione non servirà un altro riavvio.
+4. **Ogni passo si scrive prima di mandarlo**, come per gli scambi: dopo un riavvio si riprende da lì.
+5. **Pannello:** gli ultimi cambi con il loro esito. Se uno non riesce non riparte da solo: si preme di nuovo.
+
+**Da sapere:**
+- Il signer si riavvia: va sbloccato una volta, dopo la pubblicazione.
+- La ricarica a mano diventa rara ma non sparisce: rimborsi e scambi falliti costano gas che nessuno ci ridà.
+- Le coin senza un prezzo o senza nessuno che le compri restano nel wallet, recuperabili con la frase.
+
+**Prove:** tentativi di vendere ETH, di mandare altrove, di accettare un prezzo cattivo o di superare il tetto; riavvio in ogni punto; gas e cambio nello stesso
+momento. Controllo completo, perché muove soldi.
 
 ## I nostri wallet (deciso con l'utente il 2026-12-29)
 **L'unico da ricaricare è il wallet del gas.** Il resto non chiede manutenzione:
 
 | Cosa | Chi ha la chiave | Cosa ci passa |
 | --- | --- | --- |
-| Wallet del gas, uno per Ethereum e Arbitrum e uno per Solana | il signer | un po' di ETH e SOL messi da noi, con un tetto al giorno |
+| Wallet del gas, uno per Ethereum e Arbitrum e uno per Solana | il signer | un po' di ETH e SOL messi da noi, con un tetto al giorno, e il gas che gli scambi restituiscono |
 | Indirizzi di deposito, uno nuovo per ogni scambio | il signer | il deposito, per pochi minuti |
 | Wallet dell'utente che riceve la commissione | solo l'utente | la nostra parte: l'app conosce l'indirizzo e non può spendere |
 | Wallet di chi invita | chi invita | la sua fetta, mandata a mano dall'utente |

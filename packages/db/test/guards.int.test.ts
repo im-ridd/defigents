@@ -198,6 +198,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   settle_limit_probe: 'defigents_strategist',
   start_funding_trial: 'defigents_strategist',
   stop_funding_trial: 'defigents_strategist',
+  swap_kept_totals: 'defigents_operator',
   swap_referral_book: 'defigents_referrals',
   swap_referral_book_swaps: 'defigents_referrals',
   swap_referrals_due: 'defigents_referrals',

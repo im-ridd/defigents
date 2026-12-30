@@ -46,6 +46,22 @@ export async function chooseSwapFee(tx: Transaction, keepBps: number): Promise<b
   return result.rows[0]?.chosen ?? false;
 }
 
+/** What came back to us of one coin, in its base units. */
+export interface SwapKeptTotal {
+  readonly asset: string;
+  readonly swaps: number;
+  readonly gas: string;
+  readonly fee: string;
+}
+
+/** Inside `withUser`; empty when the user is not the platform's own account. */
+export async function swapKeptTotals(tx: Transaction): Promise<SwapKeptTotal[]> {
+  const result = await tx.execute<{ asset: string; swaps: number; gas: string; fee: string }>(
+    sql`SELECT asset, swaps, gas::text, fee::text FROM app.swap_kept_totals()`,
+  );
+  return result.rows.map(({ asset, swaps, gas, fee }) => ({ asset, swaps, gas, fee }));
+}
+
 /** The services and routes the operator turned off: their newest choice says so. */
 export async function swapProvidersOff(db: Executor): Promise<string[]> {
   const c = swapProviderChoices;

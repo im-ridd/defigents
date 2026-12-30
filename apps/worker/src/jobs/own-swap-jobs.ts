@@ -136,7 +136,7 @@ async function prepareSwapStep(deps: OwnSwapJobDeps, asked: Asked, held: bigint)
   if (asked.amount === 'max') throw new TypeError('a swap needs its amount');
   let amount = BigInt(asked.amount);
   if (sell === asked.native) {
-    const spare = held - gas.reserve;
+    const spare = held - gas.reserve - BigInt(asked.keep);
     if (spare <= 0n) return refused('insufficient-funds', 'The network would take the whole deposit');
     if (spare < amount) amount = spare;
   }
@@ -193,10 +193,20 @@ async function isWorthSending(deps: OwnSwapJobDeps, asked: Asked): Promise<boole
   }
 }
 
-async function prepareSend(deps: OwnSwapJobDeps, asked: Asked): Promise<PrepareOwnStepResult> {
-  const { step, address, to } = asked;
-  const purpose = step === 'deliver' ? 'deliver' : 'refund';
-  const amount = asked.amount === 'max' ? ('max' as const) : BigInt(asked.amount);
+/** `held`: of the network's own coin. Our part never takes what its transaction needs. */
+async function prepareSend(
+  deps: OwnSwapJobDeps,
+  asked: Asked,
+  purpose: 'deliver' | 'fee' | 'refund',
+  held: bigint,
+): Promise<PrepareOwnStepResult> {
+  const { step, address, to, gas } = asked;
+  let amount = asked.amount === 'max' ? ('max' as const) : BigInt(asked.amount);
+  if (step === 'fee' && asked.sell === asked.native && amount !== 'max') {
+    const spare = held - gas.send;
+    if (spare <= 0n) return refused('not-worth', 'The network would take all of it');
+    if (spare < amount) amount = spare;
+  }
   const sent = { asset: step === 'deliver' ? asked.buy : asked.sell, from: address, to, amount };
   const prepared = await transferOf(deps, asked, sent);
   return prepared.status === 'refused' ? prepared : { ...prepared, purpose, provider: null };
@@ -218,7 +228,8 @@ export async function prepareOwnStep(deps: OwnSwapJobDeps, data: unknown): Promi
   const held = await nativeHeld(deps, chain, asked.address);
   const needed = asked.step === 'swap' ? gas.swap : gas.send;
   if (!paysForItself && held < needed) return sendGas(deps, asked, needed - held);
-  const prepared = await (asked.step === 'swap' ? prepareSwapStep(deps, asked, held) : prepareSend(deps, asked));
+  const { step } = asked;
+  const prepared = await (step === 'swap' ? prepareSwapStep(deps, asked, held) : prepareSend(deps, asked, step, held));
   if (prepared.status === 'ready' || !lacksGas(prepared)) return prepared;
   if (!paysForItself) return sendGas(deps, asked, gas.more);
   // All that is left of the network's own coin would go to the network.

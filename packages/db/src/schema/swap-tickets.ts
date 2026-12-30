@@ -67,8 +67,8 @@ export const swapTickets = pgTable(
       sql`${t.keyIndex} > 0 AND ${t.sellAmount} > 0 AND ${t.minBuy} > 0 AND ${t.value} > 0`,
     ),
     check('swap_tickets_pair', sql`${t.sellAsset} <> ${t.buyAsset}`),
-    // Nobody pays a fee of ours before the legal opinion (ADR 0063, section 6): turning it on takes a migration.
-    check('swap_tickets_no_fee', sql`${t.feeBps} = 0 AND ${t.feeTo} IS NULL`),
+    // The gas we put forward leaves as a fee too: that nobody pays a fee of ours is held in `deposit_swaps` and its runs.
+    check('swap_tickets_fee', sql`${t.feeBps} BETWEEN 0 AND 1000 AND (${t.feeBps} > 0) = (${t.feeTo} IS NOT NULL)`),
   ],
 );
 

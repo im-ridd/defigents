@@ -1331,6 +1331,20 @@
       "when": 1798634106095,
       "tag": "0189_swap_referrals_security",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1798641960253,
+      "tag": "0190_swap_own_fee",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1798641965401,
+      "tag": "0191_swap_own_fee_security",
+      "breakpoints": true
     }
   ]
 }

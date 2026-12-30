@@ -149,6 +149,20 @@ describe('a direct swap of the deposits', () => {
       });
       expect(quote.expectedBuy).toBe(999_940_000n);
     });
+
+    it('tells the part of the deposit that comes to us: the gas we put forward, and our fee', async () => {
+      const evm = { ...REQUEST, sell: usdcArbitrum.asset, buy: ethArbitrum.asset, amount: 1_000_000_000n };
+      const keeps = async (request: DepositSwapRequest, quoter = opened(new Route('kyber', {}))) =>
+        (await quoter.quote(request)).keeps;
+      // Three transactions of 0.02 out of 1,000, in the coin sent.
+      expect(await keeps({ ...evm, appFeeBps: 0 })).toEqual({ gas: 60_000n, fee: 0n });
+      expect(await keeps({ ...evm, appFeeBps: 100 })).toEqual({ gas: 60_000n, fee: 10_000_000n });
+      // The network's own coin paid its gas already.
+      const native = { ...token, sell: sol.asset, buy: usdcSolana.asset, amount: 10n ** 9n };
+      expect(await keeps(native, opened(jupiter()))).toEqual({ gas: 0n, fee: 0n });
+      expect(await keeps({ ...native, appFeeBps: 100 }, opened(jupiter()))).toEqual({ gas: 0n, fee: 10n ** 7n });
+      expect(await keeps(evm, direct(new Route('kyber', {})))).toBeUndefined();
+    });
   });
 
   it('tells a missing route from a provider that is down', async () => {

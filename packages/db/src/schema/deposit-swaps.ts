@@ -120,6 +120,11 @@ export const depositSwapRuns = pgTable(
     missedAt: timestamp('missed_at', { withTimezone: true }),
     /** Base units left there because sending them costs more than they are worth. */
     ignored: numeric('ignored', { precision: 78, scale: 0 }).notNull().default('0'),
+    /** Base units of the coin sent that stay out of the swap and come to us: the gas we put forward, and our fee. */
+    gasKept: numeric('gas_kept', { precision: 78, scale: 0 }).notNull().default('0'),
+    feeKept: numeric('fee_kept', { precision: 78, scale: 0 }).notNull().default('0'),
+    /** Where they go: the wallet that pays the gas. */
+    keptTo: text('kept_to'),
     /** When to move it on; null when there is nothing left to do. */
     nextStepAt: timestamp('next_step_at', { withTimezone: true }).defaultNow(),
   },
@@ -133,6 +138,12 @@ export const depositSwapRuns = pgTable(
       .on(t.nextStepAt)
       .where(sql`${t.nextStepAt} IS NOT NULL`),
     check('deposit_swap_runs_times', sql`${t.watchUntil} >= ${t.expiresAt} AND ${t.ignored} >= 0`),
+    // As on the swap itself: no fee of ours before the legal opinion. The gas is not one.
+    check('deposit_swap_runs_no_fee', sql`${t.feeKept} = 0`),
+    check(
+      'deposit_swap_runs_kept',
+      sql`${t.gasKept} >= 0 AND (${t.gasKept} + ${t.feeKept} > 0) = (${t.keptTo} IS NOT NULL)`,
+    ),
   ],
 );
 
@@ -169,7 +180,10 @@ export const depositSwapTransactions = pgTable(
     uniqueIndex('deposit_swap_transactions_pending')
       .on(t.swapId)
       .where(sql`${t.status} = 'pending'`),
-    check('deposit_swap_transactions_purpose', sql`${t.purpose} IN ('gas', 'approve', 'swap', 'deliver', 'refund')`),
+    check(
+      'deposit_swap_transactions_purpose',
+      sql`${t.purpose} IN ('gas', 'approve', 'swap', 'deliver', 'fee', 'refund')`,
+    ),
     check(
       'deposit_swap_transactions_status',
       sql`${t.status} IN ('pending', 'confirmed', 'failed', 'dropped') AND (${t.status} = 'pending') = (${t.endedAt} IS NULL)`,

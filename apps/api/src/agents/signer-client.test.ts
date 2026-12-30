@@ -172,7 +172,7 @@ describe('HttpSigner', () => {
     await expect(signer.approveVenueAgent(venueRef)).rejects.toBeInstanceOf(type);
   });
 
-  it('opens a deposit address without any fee, until a given time', async () => {
+  it('opens a deposit address with the terms as they are, until a given time', async () => {
     const seen: Seen[] = [];
     const address = '0x52908400098527886E0F7030069857D2E4169EE7';
     const terms = {
@@ -185,12 +185,14 @@ describe('HttpSigner', () => {
       minBuy: '9',
       recipient: 'r',
       refundTo: 'f',
+      feeBps: 12,
+      feeTo: '0x8617E340B3D01FA5F11F306F4090FD50E238070D',
     };
     const expiresAt = new Date('2026-12-30T10:00:00Z');
     expect(await signerWith(fakeFetch(200, { address }, seen)).openTicket({ ...terms, expiresAt })).toBe(address);
     expect(seen[0]).toMatchObject({
       url: 'http://localhost:3002/deposits/open',
-      body: { ...terms, feeBps: 0, feeTo: null, expiresAt: '2026-12-30T10:00:00.000Z' },
+      body: { ...terms, expiresAt: '2026-12-30T10:00:00.000Z' },
     });
   });
 

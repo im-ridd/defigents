@@ -1,6 +1,7 @@
 import type { DecimalString } from '../decimal.ts';
 import { DomainError } from '../errors.ts';
 import type { AssetId } from '../ids/caip.ts';
+import type { OwnSwapKeep } from './own-swap-keep.ts';
 
 /**
  * Swaps with a deposit address (ADR 0056): the user sends coins to an address the service makes, and
@@ -35,6 +36,8 @@ export interface DepositSwapQuote {
   readonly minBuy: bigint | null;
   /** The fee of ours the amounts already include. */
   readonly appFeeBps: number;
+  /** Of a swap through an address of ours, the parts of the amounts' costs that would come to us. */
+  readonly keeps?: OwnSwapKeep | undefined;
   /** Seconds from the deposit to the delivery, as the service estimates them. */
   readonly seconds: number | null;
   /** What the service says the two amounts are worth, in dollars: used only where the market price is not known. */

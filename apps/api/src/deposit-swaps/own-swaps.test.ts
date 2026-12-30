@@ -1,4 +1,4 @@
-import { decimal, OWN_SWAP_CHAINS } from '@defigents/core';
+import { decimal, DEPOSIT_SWAP_COINS, OWN_SWAP_CHAINS, swapCoinCatalogue } from '@defigents/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionContext } from '../auth/session.ts';
 import {
@@ -31,6 +31,8 @@ const TERMS = {
   minBuy: '1',
   recipient: EVM,
   refundTo: EVM,
+  feeBps: 0,
+  feeTo: null,
 };
 
 let now: Date;
@@ -53,6 +55,14 @@ const serviceWith = (to: DepositSwapSigner): OwnSwapsService =>
     audit: (_user, _workspaces, event) => {
       audited.push(event.action);
       return Promise.resolve();
+    },
+    repository: {
+      coins: () => Promise.resolve(swapCoinCatalogue([])),
+      kept: () =>
+        Promise.resolve([
+          { asset: DEPOSIT_SWAP_COINS.usdcArbitrum.asset, swaps: 2, gas: '310000', fee: '0' },
+          { asset: 'eip155:1/erc20:0x0000000000000000000000000000000000000001', swaps: 1, gas: '5', fee: '0' },
+        ]),
     },
     policy: { idleSeconds: 3600, maxSeconds: 86_400, reauthSeconds: 300 },
     now: () => now,
@@ -82,6 +92,12 @@ describe('whether a swap of ours can be opened', () => {
     const rested = serviceWith(says({ limits: { ...LIMITS, swappedToday: '0' } }));
     expect(await rested.takes(decimal('500'))).toBe(true);
     expect(await rested.takes(decimal('500.01'))).toBe(false);
+  });
+
+  it('gives back the gas to the wallet that put it forward, once the signer tells which one', async () => {
+    const own = serviceWith(says({}));
+    expect(await Promise.all(OWN_SWAP_CHAINS.map((chain) => own.gasWallet(chain)))).toEqual([EVM, EVM, SOLANA]);
+    expect(await serviceWith(says({ gasWallet: null })).gasWallet(OWN_SWAP_CHAINS[0]!)).toBeUndefined();
   });
 
   it('takes none that nobody can value', async () => {
@@ -133,6 +149,23 @@ describe('a new address', () => {
 });
 
 describe('the panel of the operator', () => {
+  it('says what was kept of every coin we still know, even while the signer is away', async () => {
+    const down = signer({ depositsStatus: () => Promise.reject(new Error('down')) });
+    const panel = await serviceWith(down).panel(session());
+    expect(panel).toMatchObject({ state: 'unreachable' });
+    expect(panel.kept).toEqual([
+      {
+        asset: DEPOSIT_SWAP_COINS.usdcArbitrum.asset,
+        network: 'Arbitrum',
+        symbol: 'USDC',
+        decimals: 6,
+        swaps: 2,
+        gas: '310000',
+        fee: '0',
+      },
+    ]);
+  });
+
   it('shows the gas of every network, and what could not be read', async () => {
     const panel = await serviceWith(says({})).panel(session());
     expect(panel).toMatchObject({ state: 'ready', limits: LIMITS });
@@ -155,7 +188,7 @@ describe('the panel of the operator', () => {
 
   it('tells when the signer does not answer', async () => {
     const panel = await serviceWith(noDepositSwapSigner).panel(session());
-    expect(panel).toEqual({ state: 'unreachable', gas: [], limits: null });
+    expect(panel).toMatchObject({ state: 'unreachable', gas: [], limits: null });
   });
 
   it('is not there for anybody else', async () => {

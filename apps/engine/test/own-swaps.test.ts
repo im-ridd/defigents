@@ -26,7 +26,7 @@ const ARBITRUM = 'eip155:42161' as ChainId;
 const REF: OwnSwapRef = { tenantId: 'tenant', swapId: 'swap' };
 const START = Date.UTC(2026, 11, 30, 10);
 const MINUTE = 60_000;
-const [DEPOSIT, GAS, USER, REFUND] = ['deposit', 'gas-wallet', 'user', 'refund'];
+const [DEPOSIT, GAS, USER, REFUND, US] = ['deposit', 'gas-wallet', 'user', 'refund', 'our-wallet'];
 const GAS_NEEDED = 100n;
 const NETWORK_FEE = 10n;
 
@@ -81,6 +81,8 @@ class World {
   crash: { at: number; done: boolean } | undefined;
   calls = 0;
   dead = false;
+  /** The signer signs our part once. */
+  #feeSlot: string | undefined;
 
   constructor(pair: Pair) {
     this.pair = pair;
@@ -105,6 +107,7 @@ class World {
         id: REF.swapId,
         ...pair,
         sellAmount: 10_000n,
+        keeps: null,
         expiresAt: new Date(START + 60 * MINUTE),
         watchUntil: new Date(START + 30 * 24 * 60 * MINUTE),
         seenAt: null,
@@ -122,6 +125,10 @@ class World {
   add = (who: string, asset: AssetId, units: bigint): void => {
     this.set(who, asset, this.of(who, asset) + units);
   };
+  /** Agrees that this much of the deposit stays with us. */
+  keep(units: bigint): void {
+    this.swap = { ...this.swap, run: { ...this.swap.run, keeps: { amount: units, to: US } } };
+  }
   deposit(units: bigint): void {
     this.add(DEPOSIT, this.pair.sell, units);
   }
@@ -170,7 +177,7 @@ class World {
   #prepareSwap(asked: PrepareOwnStepData): PrepareOwnStepResult {
     const { sell, buy, chain } = this.pair;
     const all = BigInt(asked.amount);
-    const spare = this.of(DEPOSIT, this.native) - GAS_NEEDED;
+    const spare = this.of(DEPOSIT, this.native) - GAS_NEEDED - BigInt(asked.keep);
     const amount = sell === this.native && spare < all ? spare : all;
     if (all * this.price < BigInt(asked.minimum)) return no('price-moved');
     const gives = { asset: buy, amount: String(all * this.price) };
@@ -229,7 +236,17 @@ class World {
       signDepositStep: (purpose, { transaction }) =>
         this.call(() => {
           ready();
-          if (this.signer === 'paused' && purpose === 'swap') throw new SignerRefusedError('DEPOSITS_PAUSED', 'paused');
+          if (this.signer === 'paused' && (purpose === 'swap' || purpose === 'fee'))
+            throw new SignerRefusedError('DEPOSITS_PAUSED', 'paused');
+          if (purpose === 'fee') {
+            const { to, pays, nonce } = JSON.parse(transaction) as Effect;
+            // On Solana every transaction made is a new one; an address of an EVM network has its numbers.
+            const slot = this.pair.chain === ARBITRUM ? String(nonce) : String(this.signed.length);
+            if (to !== US || BigInt(pays.amount) > 1000n || (this.#feeSlot ?? slot) !== slot) {
+              throw new SignerRefusedError('TRANSACTION_REFUSED', 'fee');
+            }
+            this.#feeSlot = slot;
+          }
           this.signed.push(purpose);
           return { signed: transaction, hash: transaction };
         }),
@@ -403,6 +420,69 @@ describe('a swap that cannot be done', () => {
     expect(world.swap.known.stage).toBe('delivered');
   });
 
+  it('swaps the deposit less our part, which comes to us once the recipient was paid', async () => {
+    for (const pair of [TOKEN_FOR_ETH, ETH_FOR_TOKEN, TOKEN_FOR_SOL, SOL_FOR_TOKEN]) {
+      const world = new World(pair);
+      world.keep(100n);
+      world.deposit(10_000n);
+      await world.run(4);
+      expect(world.of(US, pair.sell)).toBe(100n);
+      expect(world.of(USER, pair.buy)).toBe(990_000n);
+      expect(world.swap.known).toMatchObject({ stage: 'delivered', trouble: null });
+      expect(world.news).toEqual(['received', 'delivered']);
+      expect(world.signed.indexOf('fee')).toBeGreaterThan(world.signed.indexOf('swap'));
+    }
+  });
+
+  it('takes our part, and no more, out of what was sent beyond the amount agreed', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    world.keep(100n);
+    world.deposit(12_000n);
+    await world.run(5);
+    expect([world.of(US, world.pair.sell), world.of(REFUND, world.pair.sell)]).toEqual([100n, 2_000n]);
+  });
+
+  it('gives a deposit back whole, whatever was to stay with us', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    world.keep(100n);
+    world.price = 90n;
+    world.deposit(10_000n);
+    await world.run(15);
+    expect([world.of(US, world.pair.sell), world.of(REFUND, world.pair.sell)]).toEqual([0n, 10_000n]);
+    expect(world.signed).not.toContain('fee');
+  });
+
+  it('gives our part back too when it cannot come to us', async () => {
+    const undone = new World(TOKEN_FOR_ETH);
+    undone.fails = ({ purpose }) => purpose === 'fee';
+    const lost = new World(TOKEN_FOR_SOL);
+    lost.lose = ({ purpose }) => purpose === 'fee';
+    for (const world of [undone, lost]) {
+      world.keep(100n);
+      world.deposit(10_000n);
+      await world.run(15);
+      expect([world.of(US, world.pair.sell), world.of(REFUND, world.pair.sell)]).toEqual([0n, 100n]);
+      expect(world.swap.known.stage).toBe('delivered');
+      expect(world.signed.filter((purpose) => purpose === 'fee')).toHaveLength(1);
+    }
+  });
+
+  it('waits with our part while the signer is paused', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    world.keep(100n);
+    world.lose = ({ purpose }) => {
+      if (purpose === 'swap') world.signer = 'paused';
+      return false;
+    };
+    world.deposit(10_000n);
+    await world.run(5);
+    expect(world.swap.known.stage).toBe('delivered');
+    expect(world.of(US, world.pair.sell)).toBe(0n);
+    world.signer = 'ready';
+    await world.run(3);
+    expect(world.of(US, world.pair.sell)).toBe(100n);
+  });
+
   it('gives up after three swaps that the network undid', async () => {
     const world = new World(TOKEN_FOR_ETH);
     world.fails = ({ purpose }) => purpose === 'swap';
@@ -520,7 +600,8 @@ describe('an engine that stops halfway', () => {
   const outcome = (world: World) => ({
     stage: world.swap.known.stage,
     user: world.of(USER, world.pair.buy),
-    back: world.of(REFUND, world.pair.sell),
+    // Signed and lost before it was written down, on Solana our part goes back instead.
+    left: world.of(REFUND, world.pair.sell) + world.of(US, world.pair.sell),
     gas: world.of(GAS, world.native),
   });
   const scenes: [string, Pair, (world: World) => void][] = [
@@ -528,6 +609,20 @@ describe('an engine that stops halfway', () => {
     ['ETH for a token', ETH_FOR_TOKEN, () => undefined],
     ['a token for SOL', TOKEN_FOR_SOL, () => undefined],
     ['a refund', TOKEN_FOR_ETH, (world) => (world.price = 90n)],
+    [
+      'a token, with a part for us',
+      TOKEN_FOR_ETH,
+      (world) => {
+        world.keep(100n);
+      },
+    ],
+    [
+      'a token on Solana, with a part for us',
+      TOKEN_FOR_SOL,
+      (world) => {
+        world.keep(100n);
+      },
+    ],
   ];
 
   it.each(scenes)('ends the same way wherever it stopped: %s', async (_name, pair, prepare) => {

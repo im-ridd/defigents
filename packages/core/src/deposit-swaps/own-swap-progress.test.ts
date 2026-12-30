@@ -13,6 +13,7 @@ const swapOf = (transactions: readonly OwnTransaction[] = [], over: Partial<OwnS
   sell: usdcArbitrum.asset,
   buy: ethArbitrum.asset,
   sellAmount: 30n,
+  keeps: null,
   expiresAt: AT,
   watchUntil: AT,
   seenAt: AT,

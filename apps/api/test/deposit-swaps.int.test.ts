@@ -85,7 +85,14 @@ class FakeAsker implements DepositSwapAsker {
     return this.opened ? Promise.resolve(this.opened) : Promise.reject(new SwapsUnavailableError());
   }
 
-  agreed: AgreeOwnSwapResult = { status: 'agreed', expectedBuy: '299000000', minBuy: '296010000', seconds: 60 };
+  agreed: AgreeOwnSwapResult = {
+    status: 'agreed',
+    expectedBuy: '299000000',
+    minBuy: '296010000',
+    seconds: 60,
+    gasKept: '1500000',
+    feeKept: '0',
+  };
 
   agreeOwn(data: OpenDepositSwapData): Promise<AgreeOwnSwapResult> {
     this.opening.push(data);
@@ -550,6 +557,9 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     // The worker follows only the swaps of a service.
     expect(progress).toMatchObject([{ nextLookAt: null }]);
     expect(run).toMatchObject([{ expiresAt: depositSwapSigner.tickets[0]?.expiresAt }]);
+    // The gas put forward goes back to its wallet: 0.0015 of 3 SOL is five basis points, the least that lets it go.
+    expect(depositSwapSigner.tickets).toMatchObject([{ feeBps: 5, feeTo: OUR_ADDRESS }]);
+    expect(run).toMatchObject([{ gasKept: '1500000', feeKept: '0', keptTo: OUR_ADDRESS }]);
     expect(run[0]?.nextStepAt).not.toBeNull();
   });
 

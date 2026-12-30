@@ -6,10 +6,12 @@ import {
   savedSwapCoins,
   schema,
   swapKeepBps,
+  swapKeptTotals,
   swapProvidersOff,
   withTenant,
   withUser,
   type Database,
+  type SwapKeptTotal,
   type TenantContext,
 } from '@defigents/db';
 import { desc, eq } from 'drizzle-orm';
@@ -31,6 +33,8 @@ export interface NewOwnSwap {
   readonly id: string;
   readonly expiresAt: Date;
   readonly watchUntil: Date;
+  /** What stays out of the swap for us, in base units of the coin sent, and where it goes; null for nothing. */
+  readonly keeps: { readonly gas: string; readonly fee: string; readonly to: string } | null;
 }
 
 /** How many the page lists. */
@@ -87,6 +91,7 @@ export class DepositSwapRepository {
                 tenantId: ctx.tenantId,
                 expiresAt: own.expiresAt,
                 watchUntil: own.watchUntil,
+                ...(own.keeps && { gasKept: own.keeps.gas, feeKept: own.keeps.fee, keptTo: own.keeps.to }),
               })
               .returning();
       const { provider, sellAsset, buyAsset, sellAmount, recipient, refundTo, depositAddress, reference } = row;
@@ -107,6 +112,11 @@ export class DepositSwapRepository {
   /** False when the user is not the platform's own account: the database checks it again. */
   chooseKeepBps(userId: string, keepBps: number): Promise<boolean> {
     return withUser(this.#db, userId, (tx) => chooseSwapFee(tx, keepBps));
+  }
+
+  /** What came back of the gas we put forward, and our fee; nothing for anybody but the platform's own account. */
+  kept(userId: string): Promise<SwapKeptTotal[]> {
+    return withUser(this.#db, userId, swapKeptTotals);
   }
 
   /** The providers the operator turned off. */

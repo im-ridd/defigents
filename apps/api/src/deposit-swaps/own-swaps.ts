@@ -16,6 +16,7 @@ import type { AuditEvent } from '@defigents/db';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
 import { NotFoundError, PlatformLimitError, SignerRefusedError, SwapRefusedError } from '../errors.ts';
+import type { DepositSwapRepository } from './deposit-swap-repository.ts';
 import type { OwnSwapGasReader } from './own-swap-gas.ts';
 import type { DepositSwapSigner, OwnDepositsStatus, SwapTicketTerms } from './own-swap-signer.ts';
 
@@ -27,6 +28,7 @@ import type { DepositSwapSigner, OwnDepositsStatus, SwapTicketTerms } from './ow
 export interface OwnSwapsDeps {
   readonly signer: DepositSwapSigner;
   readonly gas: OwnSwapGasReader;
+  readonly repository: Pick<DepositSwapRepository, 'coins' | 'kept'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   readonly audit: (userId: string, tenantIds: readonly string[], event: AuditEvent) => Promise<void>;
@@ -44,6 +46,10 @@ export interface OpenedTicket {
 
 /** A quote is asked again every few seconds, and nothing of this changes that fast. */
 const STATUS_MS = 10_000;
+
+type GasWallet = NonNullable<OwnDepositsStatus['gasWallet']>;
+
+const addressOn = (chain: ChainId, { evm, solana }: GasWallet): string => (chain.startsWith('solana:') ? solana : evm);
 
 const stateOf = ({ phrase, paused, gasWallet }: OwnDepositsStatus): OwnSwapsResponse['state'] => {
   if (phrase !== 'confirmed') return phrase;
@@ -89,6 +95,12 @@ export class OwnSwapsService {
     );
   }
 
+  /** The wallet that pays the gas on a network; undefined while the signer does not tell it. */
+  async gasWallet(chain: ChainId): Promise<string | undefined> {
+    const wallet = (await this.#status())?.gasWallet ?? null;
+    return wallet === null ? undefined : addressOn(chain, wallet);
+  }
+
   /** A new address for this swap alone. The signer holds the terms against its own limits and prices. */
   async open(terms: Omit<SwapTicketTerms, 'expiresAt'>): Promise<OpenedTicket> {
     const now = this.#now().getTime();
@@ -124,21 +136,29 @@ export class OwnSwapsService {
   async panel(session: SessionContext): Promise<OwnSwapsResponse> {
     await this.#operator(session, false);
     this.#known = undefined;
-    const status = await this.#status();
-    if (status === undefined) return { state: 'unreachable', gas: [], limits: null };
+    const [status, kept] = await Promise.all([this.#status(), this.#kept(session.userId)]);
+    if (status === undefined) return { state: 'unreachable', gas: [], limits: null, kept };
     const { gasWallet, limits } = status;
     const gas = gasWallet === null ? [] : await Promise.all(OWN_SWAP_CHAINS.map((c) => this.#gasOn(c, gasWallet)));
-    return { state: stateOf(status), gas: gas.flat(), limits };
+    return { state: stateOf(status), gas: gas.flat(), limits, kept };
   }
 
-  async #gasOn(
-    chain: ChainId,
-    wallet: { readonly evm: string; readonly solana: string },
-  ): Promise<OwnSwapsResponse['gas']> {
+  async #kept(userId: string): Promise<OwnSwapsResponse['kept']> {
+    const { repository } = this.#deps;
+    const [totals, coins] = await Promise.all([repository.kept(userId), repository.coins()]);
+    return totals.flatMap((total) => {
+      const coin = coins.find(({ asset }) => asset === total.asset);
+      if (coin === undefined) return [];
+      const { network, symbol, decimals } = coin;
+      return [{ ...total, network, symbol, decimals }];
+    });
+  }
+
+  async #gasOn(chain: ChainId, wallet: GasWallet): Promise<OwnSwapsResponse['gas']> {
     const asset = ownSwapCoin(chain);
     const coin = asset && depositSwapCoin(asset);
     if (coin === undefined) return [];
-    const address = chain.startsWith('solana:') ? wallet.solana : wallet.evm;
+    const address = addressOn(chain, wallet);
     const { network, symbol, decimals } = coin;
     return [{ chain, network, symbol, decimals, address, balance: await this.#deps.gas.balance(chain, address) }];
   }

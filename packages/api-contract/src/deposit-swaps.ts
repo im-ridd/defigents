@@ -171,6 +171,18 @@ export const ownSwapsResponse = z.object({
       gasToday: dollars,
     })
     .nullable(),
+  /** What the swaps gave back to the gas wallet, coin by coin, in base units: the gas put forward, and our fee. */
+  kept: z.array(
+    z.object({
+      asset: z.string(),
+      network: z.string(),
+      symbol: z.string(),
+      decimals: z.number().int(),
+      swaps: z.number().int(),
+      gas: baseUnits,
+      fee: baseUnits,
+    }),
+  ),
 });
 export type OwnSwapsResponse = z.infer<typeof ownSwapsResponse>;
 

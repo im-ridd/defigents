@@ -510,7 +510,7 @@ export class HttpSigner implements Signer, DepositSwapSigner {
   }
 
   async openTicket(terms: SwapTicketTerms): Promise<string> {
-    const body = { ...terms, feeBps: 0, feeTo: null, expiresAt: terms.expiresAt.toISOString() };
+    const body = { ...terms, expiresAt: terms.expiresAt.toISOString() };
     const answer = await this.#call(
       '/deposits/open',
       body,

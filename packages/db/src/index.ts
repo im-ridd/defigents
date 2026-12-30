@@ -184,8 +184,10 @@ export {
   savedSwapCoins,
   saveSwapCoins,
   swapKeepBps,
+  swapKeptTotals,
   swapProvidersOff,
   type DepositSwapRef,
+  type SwapKeptTotal,
 } from './deposit-swaps.ts';
 export {
   acceptSwapReferral,

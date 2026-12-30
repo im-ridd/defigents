@@ -2,6 +2,7 @@ import { parseAssetId, type AssetId, type ChainId } from '../ids/caip.ts';
 import { rankSwapQuotes, SwapRefusedError, type SwapQuote, type SwapRouteProvider } from '../trading/swap.ts';
 import { ownSwapSeconds, OWN_SWAP_SOLANA } from './own-swap.ts';
 import type { OwnSwapGas } from './own-swap-gas.ts';
+import { ownSwapKeep, type OwnSwapKeep } from './own-swap-keep.ts';
 import type { NetworkCosts } from './signed-route.ts';
 import {
   DepositSwapRefusedError,
@@ -87,9 +88,25 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
       expectedBuy,
       minBuy,
       appFeeBps,
+      keeps: await this.#keeps(request, { chain, network, gross: best.expectedBuy }),
       seconds: ownSwapSeconds(chain),
       expiresAt: best.expiresAt,
     };
+  }
+
+  /** What would come to us, in the coin sent: a deposit in the network's own coin already pays for its gas. */
+  async #keeps(
+    { sell, amount, appFeeBps }: DepositSwapRequest,
+    cost: { readonly chain: ChainId; readonly network: bigint; readonly gross: bigint },
+  ): Promise<OwnSwapKeep | undefined> {
+    if (this.#own === undefined) return undefined;
+    if (isOwnCoin(sell)) {
+      const { send } = await this.#own.gas(cost.chain);
+      return ownSwapKeep({ sellAmount: amount, gas: 0n, appFeeBps, sending: send });
+    }
+    const gas = (amount * cost.network) / cost.gross;
+    // Sending a token costs less than any of the transactions we count.
+    return ownSwapKeep({ sellAmount: amount, gas, appFeeBps, sending: gas / transactions(sell) });
   }
 
   async #keptFor(sell: AssetId, chain: ChainId): Promise<bigint> {

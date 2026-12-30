@@ -27,6 +27,7 @@ import {
   isLateDepositSwap,
   isSignedRoute,
   isOfferedSwapCoin,
+  keptShareBps,
   MAX_SWAP_KEEP_BPS,
   multiplyDecimals,
   parseAssetId,
@@ -47,7 +48,7 @@ import type { SessionPolicy } from '../config.ts';
 import { NotFoundError, SwapRefusedError } from '../errors.ts';
 import { canReceive } from './addresses.ts';
 import type { DepositSwapAsker } from './deposit-swap-quoter.ts';
-import type { DepositSwapRepository, DepositSwapRow } from './deposit-swap-repository.ts';
+import type { DepositSwapRepository, DepositSwapRow, NewOwnSwap } from './deposit-swap-repository.ts';
 import type { OwnSwapsService } from './own-swaps.ts';
 
 /**
@@ -66,7 +67,7 @@ export interface DepositSwapServiceDeps {
     'add' | 'coins' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider'
   >;
   /** The swaps through addresses of ours (ADR 0063). */
-  readonly own: Pick<OwnSwapsService, 'open' | 'ready' | 'takes'>;
+  readonly own: Pick<OwnSwapsService, 'gasWallet' | 'open' | 'ready' | 'takes'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   /** Writes a platform event into the audit of those workspaces. */
@@ -395,6 +396,7 @@ export class DepositSwapService {
     const { provider, sell, buy, amount: sellAmount, recipient, refundTo } = asked;
     const { expectedBuy, minBuy, seconds } = agreed;
     const id = randomUUID();
+    const keeps = await this.#keeps(sell, agreed);
     const { depositAddress, depositBefore, ...times } = await own.open({
       id,
       tenantId: ctx.tenantId,
@@ -405,10 +407,22 @@ export class DepositSwapService {
       minBuy,
       recipient,
       refundTo,
+      feeBps: keeps === null ? 0 : keptShareBps(BigInt(sellAmount), BigInt(keeps.gas) + BigInt(keeps.fee)),
+      feeTo: keeps?.to ?? null,
     });
     // Until it is saved nobody has seen the address: if this fails nothing can be lost.
     const swap = { provider, sellAsset: sell, buyAsset: buy, sellAmount, expectedBuy, minBuy, seconds };
     const place = { recipient, refundTo, depositAddress, depositBefore, reference: id, proof: '{}' };
-    return repository.add(ctx, { ...swap, ...place }, { id, ...times });
+    return repository.add(ctx, { ...swap, ...place }, { id, keeps, ...times });
+  }
+
+  /** What stays out of the swap for us: it goes to the wallet that put the gas forward. */
+  async #keeps(
+    sell: string,
+    { gasKept: gas, feeKept: fee }: { readonly gasKept: string; readonly feeKept: string },
+  ): Promise<NewOwnSwap['keeps']> {
+    if (BigInt(gas) + BigInt(fee) === 0n) return null;
+    const to = await this.#deps.own.gasWallet(parseAssetId(sell).chainId);
+    return to === undefined ? null : { gas, fee, to };
   }
 }
