@@ -116,6 +116,20 @@ const transferOf = (
 const nativeHeld = async (deps: OwnSwapJobDeps, chain: ChainId, address: string): Promise<bigint> =>
   BigInt((await readHoldings(deps, { chain, address, assets: [] })).native);
 
+/** The deposit itself, when what is sold are tokens of the gas wallet: that wallet pays for sending them. */
+async function prepareFund(deps: OwnSwapJobDeps, asked: Asked): Promise<PrepareOwnStepResult> {
+  const { chain, address, gasWallet, sell } = asked;
+  if (asked.amount === 'max') throw new TypeError('a deposit needs its amount');
+  const amount = BigInt(asked.amount);
+  const { held } = await readHoldings(deps, { chain, address: gasWallet, assets: [sell] });
+  if (BigInt(held[0] ?? '0') < amount) return refused('insufficient-funds', 'The gas wallet does not hold that much');
+  const prepared = await transferOf(deps, asked, { asset: sell, from: gasWallet, to: address, amount });
+  if (prepared.status === 'ready') return { ...prepared, purpose: 'fund', provider: null };
+  if (!lacksGas(prepared)) return prepared;
+  deps.onLowGas(chain, true);
+  return refused('no-gas', 'The gas wallet has too little for this swap');
+}
+
 /** Gas from our wallet to the address: `units` of the network's coin. */
 async function sendGas(deps: OwnSwapJobDeps, asked: Asked, units: bigint): Promise<PrepareOwnStepResult> {
   const { chain, address, gasWallet, native, gas } = asked;
@@ -221,6 +235,7 @@ export async function prepareOwnStep(deps: OwnSwapJobDeps, data: unknown): Promi
   const chain = parsed.chain as ChainId;
   const [native, gas] = [nativeOf(chain), await ownSwapGas(chain, deps.gasPrice)];
   const asked: Asked = { ...parsed, chain, sell: asset(parsed.sell), buy: asset(parsed.buy), native, gas };
+  if (asked.step === 'fund') return prepareFund(deps, asked);
   const paysForItself = asked.sell === native;
   if (asked.step === 'refund' && !paysForItself && !(await isWorthSending(deps, asked))) {
     return refused('not-worth', 'Sending it costs more than it is worth');

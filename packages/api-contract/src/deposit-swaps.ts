@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { baseUnits, confirmManagedWalletBody } from './agents.ts';
 import { decimalString } from './portfolio.ts';
+import { referralCode } from './swap-referrals.ts';
 
 /**
  * Swaps with a deposit address (ADR 0056), for the platform's own account: the quotes, and the opening that
@@ -152,6 +153,8 @@ export const ownSwapsResponse = z.object({
   /** The wallet that pays the network for them: one address for the EVM networks, one for Solana. */
   gas: z.array(
     z.object({
+      /** The coin that pays there. */
+      asset: z.string(),
       chain: z.string(),
       network: z.string(),
       symbol: z.string(),
@@ -167,8 +170,11 @@ export const ownSwapsResponse = z.object({
       perSwap: dollars,
       perDay: dollars,
       gasPerDay: dollars,
+      /** What the gas wallet may turn into gas of the tokens it holds. */
+      fundPerDay: dollars,
       swappedToday: dollars,
       gasToday: dollars,
+      fundedToday: dollars,
     })
     .nullable(),
   /** What the swaps gave back to the gas wallet, coin by coin, in base units: the gas put forward, and our fee. */
@@ -181,6 +187,8 @@ export const ownSwapsResponse = z.object({
       swaps: z.number().int(),
       gas: baseUnits,
       fee: baseUnits,
+      /** What the gas wallet holds of it now; null when it could not be read. */
+      held: baseUnits.nullable(),
     }),
   ),
 });
@@ -220,9 +228,25 @@ export const openDepositSwapBody = z
     expectedBuy: baseUnits,
     recipient: address,
     refundTo: address,
+    /** Of the link they came through; it counts only if the operator approved it. */
+    referral: referralCode.optional(),
   })
   .refine((body) => body.sell !== body.buy, { message: 'Choose two different coins', path: ['buy'] });
 export type OpenDepositSwapBody = z.infer<typeof openDepositSwapBody>;
+
+/**
+ * Turns a token that the gas wallet holds into the coin that pays the gas there: a swap of ours like any other, whose
+ * deposit comes from that wallet and whose coins go back to it. Started by the operator, with a recent passkey check.
+ */
+export const refillGasBody = z.object({
+  provider: z.string().min(1).max(64),
+  sell: asset,
+  /** Base units of `sell`. */
+  amount: z.string().regex(/^[1-9]\d{0,77}$/),
+  /** What the operator saw would come back: a worse offer is refused. */
+  expectedBuy: baseUnits,
+});
+export type RefillGasBody = z.infer<typeof refillGasBody>;
 
 export const depositSwapStage = z.enum([
   'waiting',
@@ -285,10 +309,12 @@ export const depositSwapView = z.object({
   seconds: z.number().int().nonnegative().nullable(),
   recipient: z.string(),
   refundTo: z.string(),
+  /** The deposit comes from the wallet that pays our gas: there is nothing for the user to send. */
+  fromGasWallet: z.boolean(),
   pricedOnArrival: z.boolean(),
   /**
    * Null once `depositBefore` has passed, as a late deposit may not be swapped (ADR 0056, section 5), and once a
-   * deposit was seen: the address is good for one.
+   * deposit was seen: the address is good for one. Never told of a deposit that comes from the gas wallet.
    */
   depositAddress: z.string().nullable(),
   depositBefore: z.iso.datetime(),

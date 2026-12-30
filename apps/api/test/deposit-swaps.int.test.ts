@@ -13,7 +13,7 @@ import {
   type CreateInviteResponse,
 } from '@defigents/api-contract';
 import { DEPOSIT_SWAP_COINS, type AssetId, type SwapCoin } from '@defigents/core';
-import { schema, saveSwapCoins, withTenant } from '@defigents/db';
+import { decideSwapReferrer, saveSwapCoins, saveSwapReferrer, schema, withTenant, withUser } from '@defigents/db';
 import type {
   AgreeOwnSwapResult,
   FindSwapTokensResult,
@@ -109,7 +109,15 @@ class FakeDepositSigner implements DepositSwapSigner {
     phrase: 'none',
     paused: false,
     gasWallet: null,
-    limits: { perSwap: '500', perDay: '2000', gasPerDay: '20', swappedToday: '0', gasToday: '0' },
+    limits: {
+      perSwap: '500',
+      perDay: '2000',
+      gasPerDay: '20',
+      fundPerDay: '50',
+      swappedToday: '0',
+      gasToday: '0',
+      fundedToday: '0',
+    },
   };
 
   depositsStatus(): Promise<OwnDepositsStatus> {
@@ -146,12 +154,13 @@ class FakeDepositSigner implements DepositSwapSigner {
 }
 
 const asker = new FakeAsker();
+const ownSwapGas = { balance: () => Promise.resolve('7'), token: () => Promise.resolve('40000000') };
 const depositSwapSigner = new FakeDepositSigner();
 let t: TestApp;
 let alice: Account;
 
 beforeAll(async () => {
-  t = await startApp({}, { depositSwapAsker: asker, depositSwapSigner });
+  t = await startApp({}, { depositSwapAsker: asker, depositSwapSigner, ownSwapGas });
   alice = await setupAccount(t.app, 'Alice deposit swaps');
 });
 
@@ -561,6 +570,76 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     expect(depositSwapSigner.tickets).toMatchObject([{ feeBps: 5, feeTo: OUR_ADDRESS }]);
     expect(run).toMatchObject([{ gasKept: '1500000', feeKept: '0', keptTo: OUR_ADDRESS }]);
     expect(run[0]?.nextStepAt).not.toBeNull();
+  });
+
+  it('carries the code of the link it came through, once the operator approved that link', async () => {
+    const { db } = t.database;
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '', userId: alice.me.user.id };
+    const inviter = randomUUID();
+    const code = 'invite22';
+    await withUser(db, inviter, async (tx) => {
+      await tx.insert(schema.users).values({ id: inviter, displayName: 'Invites' });
+      await saveSwapReferrer(tx, { userId: inviter, code, payoutAddress: EVM });
+    });
+    const opened = async (referral?: string) => {
+      const answer = await alice.client.post(swaps(), { ...body, ...(referral && { referral }) });
+      const { id } = depositSwapView.parse(answer.body);
+      const [row] = await withTenant(db, ctx, (tx) =>
+        tx.select().from(schema.depositSwaps).where(eq(schema.depositSwaps.id, id)),
+      );
+      return row?.referralCode;
+    };
+    expect(await opened(code)).toBeNull();
+    expect(await withUser(db, ctx.userId, (tx) => decideSwapReferrer(tx, inviter, true))).toBe(true);
+    expect([await opened(code), await opened('nobody22'), await opened()]).toEqual([code, null, null]);
+    expect((await alice.client.post(swaps(), { ...body, referral: 'NOT A CODE' })).status).toBe(400);
+  });
+
+  it('turns a token of the gas wallet into gas, and tells nobody to send anything', async () => {
+    depositSwapSigner.tickets.length = 0;
+    const refill = { provider: 'jupiter', sell: usdcSolana.asset, amount: '40000000', expectedBuy: '399000000' };
+    const agreed = asker.agreed;
+    asker.agreed = { ...agreed, expectedBuy: '398000000', minBuy: '394000000', gasKept: '500000' } as typeof agreed;
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.post(`${swaps()}/gas`, refill))).toBe('REAUTH_REQUIRED');
+    for (const wrong of [
+      { amount: '40000001' },
+      { sell: sol.asset },
+      // Not a route we sign, and one of another network.
+      { provider: 'relay' },
+      { provider: 'velora' },
+    ]) {
+      expect(errorCode(await alice.client.post(`${swaps()}/gas`, { ...refill, ...wrong }))).toBe('SWAP_REFUSED');
+    }
+    expect(asker.opening).toEqual([]);
+
+    const answer = await alice.client.post(`${swaps()}/gas`, refill);
+    asker.agreed = agreed;
+    expect(answer.status).toBe(201);
+    const swap = depositSwapView.parse(answer.body);
+    const wallet = { recipient: OUR_ADDRESS, refundTo: OUR_ADDRESS };
+    expect(swap).toMatchObject({ ...wallet, buy: sol.asset, fromGasWallet: true, depositAddress: null });
+    // Whatever it can give goes back to the gas wallet: the signer lets nothing else leave it.
+    expect(depositSwapSigner.tickets).toMatchObject([{ ...wallet, feeTo: OUR_ADDRESS, sellAsset: usdcSolana.asset }]);
+    const listed = depositSwapsResponse.parse((await alice.client.get(swaps())).body).swaps;
+    expect(listed.find(({ id }) => id === swap.id)).toMatchObject({ fromGasWallet: true, depositAddress: null });
+    expect(listed.filter(({ fromGasWallet }) => fromGasWallet)).toHaveLength(1);
+
+    // Of what comes back to the wallet, only what the swaps of the users left there counts as gas paid back.
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
+    const cameBack = (swapId: string, amount: string) =>
+      withTenant(t.database.db, ctx, (tx) =>
+        tx.insert(schema.depositSwapTransactions).values({
+          ...ctx,
+          ...{ swapId, purpose: 'fee', amount, fee: '5000', hash: swapId, signed: 'bytes', status: 'confirmed' },
+          ...{ sentAt: new Date(), endedAt: new Date() },
+        }),
+      );
+    const ofUser = listed.find(({ sell, signed }) => signed && sell === sol.asset);
+    await cameBack(ofUser?.id ?? '', '1500000');
+    await cameBack(swap.id, '500000');
+    const { kept } = ownSwapsResponse.parse((await alice.client.get(OWN)).body);
+    expect(kept).toMatchObject([{ asset: sol.asset, swaps: 1, gas: '1500000', held: '7' }]);
   });
 
   it('saves nothing when the price moved or the signer says no', async () => {

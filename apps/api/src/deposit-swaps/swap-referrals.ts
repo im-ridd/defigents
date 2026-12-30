@@ -1,6 +1,5 @@
 import { randomInt } from 'node:crypto';
 import type {
-  AcceptSwapReferralResponse,
   OwnSwapReferralsResponse,
   RecordSwapReferralPaymentBody,
   SwapReferralBookResponse,
@@ -11,7 +10,6 @@ import {
   decimal,
   DEPOSIT_SWAP_COINS,
   subtractDecimals,
-  SWAP_REFERRAL_MONTHS,
   type DecimalString,
   type DepositSwapCoin,
 } from '@defigents/core';
@@ -70,14 +68,10 @@ export class SwapReferralService {
 
   async own(session: SessionContext): Promise<OwnSwapReferralsResponse> {
     await this.#allowed(session);
-    const { repository } = this.#deps;
-    const [mine, shareBps] = await Promise.all([repository.own(session.userId), repository.shareBps()]);
+    const mine = await this.#deps.repository.own(session.userId);
     const paid = mine.payments.reduce((sum, { usd }) => addDecimals(sum, decimal(usd)), ZERO);
     return {
       link: mine.referrer,
-      shareBps,
-      months: SWAP_REFERRAL_MONTHS,
-      invited: mine.invited,
       swaps: mine.swaps,
       owedUsd: decimal(mine.owedUsd),
       paidUsd: paid,
@@ -110,9 +104,15 @@ export class SwapReferralService {
     throw new Error('no free code for a referral link');
   }
 
-  async accept(session: SessionContext, code: string): Promise<AcceptSwapReferralResponse> {
-    await this.#allowed(session);
-    return { outcome: await this.#deps.repository.accept(session.userId, code) };
+  /** From the next swaps on. Turning a link down only takes risk away, so it asks for no passkey. */
+  async decide(session: SessionContext, personId: string, approved: boolean): Promise<SwapReferralBookResponse> {
+    const workspaces = await this.#allowed(session, approved);
+    if (!(await this.#deps.repository.decide(session.userId, personId, approved))) {
+      throw new NotFoundError('Person not found');
+    }
+    const action = approved ? 'swap_referral.approved' : 'swap_referral.refused';
+    await this.#deps.audit(session.userId, workspaces, { action, target: personId });
+    return this.book(session);
   }
 
   async book(session: SessionContext): Promise<SwapReferralBookResponse> {
@@ -126,7 +126,7 @@ export class SwapReferralService {
         name: line.name,
         code: line.code,
         payoutAddress: line.payoutAddress,
-        invited: line.people,
+        status: line.status,
         swaps: line.swaps,
         owedUsd: decimal(line.owedUsd),
         paidUsd: decimal(line.paidUsd),

@@ -17,15 +17,14 @@ export const swapReferralPayment = z.object({
 });
 export type SwapReferralPaymentView = z.infer<typeof swapReferralPayment>;
 
-/** What one person sees of their own: how many swaps, never whose. */
+/** A link counts only once the operator approved it: the swaps opened before that, or after it was turned down, do not. */
+export const swapReferralStatus = z.enum(['waiting', 'approved', 'refused']);
+export type SwapReferralStatus = z.infer<typeof swapReferralStatus>;
+
+/** What one person sees of their own: how many swaps, never whose. How big their part is, only the operator sees. */
 export const ownSwapReferralsResponse = z.object({
   /** Null until they ask for their link. */
-  link: z.object({ code: referralCode, payoutAddress: z.string() }).nullable(),
-  /** The part of our fee that goes to who invites, in basis points, and for how many months from the first swap. */
-  shareBps: z.number().int(),
-  months: z.number().int(),
-  /** Whether they came through somebody's link. */
-  invited: z.boolean(),
+  link: z.object({ code: referralCode, payoutAddress: z.string(), status: swapReferralStatus }).nullable(),
   swaps: z.number().int(),
   owedUsd: decimalString,
   paidUsd: decimalString,
@@ -40,25 +39,18 @@ export type OwnSwapReferralsResponse = z.infer<typeof ownSwapReferralsResponse>;
 export const swapReferrerBody = z.object({ payoutAddress: z.string().trim().min(1).max(120) });
 export type SwapReferrerBody = z.infer<typeof swapReferrerBody>;
 
-export const acceptSwapReferralBody = z.object({ code: referralCode });
-export const acceptSwapReferralResponse = z.object({
-  /** `already`: they came through a link before. `swapped`: they had swapped before coming. */
-  outcome: z.enum(['accepted', 'already', 'own', 'swapped', 'unknown']),
-});
-export type AcceptSwapReferralResponse = z.infer<typeof acceptSwapReferralResponse>;
-
 /** The operator's book: who to pay, how much and where. */
 export const swapReferralBookResponse = z.object({
   shareBps: z.number().int(),
-  /** The ones with most still to be paid first. */
+  /** The ones who wait for an answer first, then those with most still to be paid. */
   people: z.array(
     z.object({
       id: z.uuid(),
       name: z.string(),
       code: z.string(),
       payoutAddress: z.string(),
-      /** How many came through the link, and the swaps they made. */
-      invited: z.number().int(),
+      status: swapReferralStatus,
+      /** Made through the link. */
       swaps: z.number().int(),
       owedUsd: decimalString,
       paidUsd: decimalString,
@@ -71,6 +63,9 @@ export type SwapReferralBookResponse = z.infer<typeof swapReferralBookResponse>;
 export type SwapReferralPersonView = SwapReferralBookResponse['people'][number];
 
 export const swapReferralPersonParams = z.object({ personId: z.uuid() });
+
+/** Approving a link needs a recent passkey check; turning one down does not. */
+export const swapReferralApprovalBody = z.object({ approved: z.boolean() });
 
 export const swapReferralSwapsResponse = z.object({
   /** The newest first. */

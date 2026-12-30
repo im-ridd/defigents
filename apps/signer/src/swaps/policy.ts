@@ -61,7 +61,12 @@ const SCALE = 10n ** 18n;
 const PLAIN = /^(\d+)(?:\.(\d+))?$/u;
 
 /** amount × usd / 10^decimals in units of 10^-18 USD, rounded up; undefined without a usable price. */
-function valueOf(asset: string, amount: bigint, price: PriceRecord | undefined, now: Date): bigint | undefined {
+export function assetValue(
+  asset: string,
+  amount: bigint,
+  price: PriceRecord | undefined,
+  now: Date,
+): bigint | undefined {
   if (price === undefined || price.spam === true) return undefined;
   if (now.getTime() - price.at.getTime() > PRICE_MAX_AGE_MS) return undefined;
   const decimals = price.decimals ?? coinDecimals(asset);
@@ -82,8 +87,8 @@ function valueOf(asset: string, amount: bigint, price: PriceRecord | undefined, 
  */
 export function swapValue(facts: SwapFacts, prices: ReadonlyMap<string, PriceRecord>, now: Date): bigint | undefined {
   const values = [
-    valueOf(facts.sellAsset, facts.amountIn, prices.get(facts.sellAsset), now),
-    valueOf(facts.buyAsset, facts.minOut, prices.get(facts.buyAsset), now),
+    assetValue(facts.sellAsset, facts.amountIn, prices.get(facts.sellAsset), now),
+    assetValue(facts.buyAsset, facts.minOut, prices.get(facts.buyAsset), now),
   ].filter((v): v is bigint => v !== undefined);
   return values.length === 0 ? undefined : values.reduce((a, b) => (a > b ? a : b), 0n);
 }

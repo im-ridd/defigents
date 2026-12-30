@@ -132,7 +132,8 @@ describe('the swaps through addresses of ours in the database', () => {
 
   it('are given out when their time comes', async () => {
     const mine = async () => (await store.claim(100)).filter((found) => found.swapId === swapId);
-    await store.later(ref, new Date(Date.now() - 1000));
+    // The database reads its own clock, which may lag behind this one.
+    await store.later(ref, new Date(Date.now() - 60_000));
     expect(await mine()).toEqual([ref]);
     expect(await mine()).toEqual([]);
     await store.save(ref, { ...LOOK, changed: false, nextStepAt: null }, undefined, undefined);

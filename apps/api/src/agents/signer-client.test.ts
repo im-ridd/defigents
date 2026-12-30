@@ -197,7 +197,8 @@ describe('HttpSigner', () => {
   });
 
   it('reads the deposit addresses, and refuses a gas wallet with half of its addresses', async () => {
-    const limits = { perSwap: '500', perDay: '2000', gasPerDay: '20', swappedToday: '0', gasToday: '0.12' };
+    const caps = { perSwap: '500', perDay: '2000', gasPerDay: '20', fundPerDay: '50' };
+    const limits = { ...caps, swappedToday: '0', gasToday: '0.12', fundedToday: '0' };
     const status = { phrase: 'confirmed', paused: false, gasWallet: { evm: '0xabc', solana: 'abc' }, limits };
     expect(await signerWith(fakeFetch(200, status)).depositsStatus()).toEqual(status);
     const half = signerWith(fakeFetch(200, { ...status, gasWallet: { evm: '0xabc' } }));

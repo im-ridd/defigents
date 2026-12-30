@@ -10,7 +10,6 @@ import {
   bestRoute,
   leastNote,
   marketGap,
-  marketGapUsd,
   missingLines,
   shareUsd,
   shortSummary,
@@ -64,17 +63,15 @@ function Rate({ sent, received }: Readonly<{ sent: Side; received: Side }>): JSX
 }
 
 type Quoted = Readonly<{
-  /** Base units sent, and what they are worth. */
+  /** Base units sent. */
   amount: string;
-  sentUsd: string | null;
   route: DepositSwapRouteView;
   sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
-  money: Money;
 }>;
 
-/** The rate, the least that arrives and how far the price is from the market's. */
-function QuoteRows({ route, amount, sentUsd, sell, buy, money }: Quoted): JSX.Element {
+/** The rate and the least that arrives. What we lose against the market is for the operator, among the routes. */
+function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
   return (
     <>
       <Row label="Rate">
@@ -84,23 +81,16 @@ function QuoteRows({ route, amount, sentUsd, sell, buy, money }: Quoted): JSX.El
         {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
         <span className="block text-xs text-zinc-500">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
       </Row>
-      <Row label="Vs market price">
-        {route.cost === null ? 'Unknown' : (marketGapUsd(route.cost, sentUsd, money.format) ?? marketGap(route.cost))}
-        {route.cost === null ? null : (
-          <span className="block text-xs text-zinc-500">{marketGap(route.cost)}, all costs in</span>
-        )}
-      </Row>
     </>
   );
 }
 
-/** On a phone, the best route: how long it takes and what it costs, and a tap away the rest. */
+/** On a phone, the best route: how long it takes, and a tap away the rest. */
 export function QuoteSummary(quoted: Quoted): JSX.Element {
-  const { route, sentUsd, money } = quoted;
   return (
     <details className="group rounded-xl border border-zinc-800 px-3 text-sm lg:hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-zinc-300 tabular-nums [&::-webkit-details-marker]:hidden">
-        {shortSummary(route, sentUsd, money.format)}
+        {shortSummary(quoted.route)}
         <span aria-hidden className="shrink-0 text-zinc-500 transition group-open:rotate-90">
           ›
         </span>
@@ -112,7 +102,7 @@ export function QuoteSummary(quoted: Quoted): JSX.Element {
   );
 }
 
-const NOT_QUOTED = ['Arrives in', 'Rate', 'At least', 'Vs market price'];
+const NOT_QUOTED = ['Arrives in', 'Rate', 'At least'];
 
 /** On a computer there is room for the best route in full; its lines are there before the quote too, still empty. */
 export function QuotePanel({

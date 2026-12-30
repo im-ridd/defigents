@@ -10,6 +10,7 @@ import type {
   DepositSwapStatusView,
   DepositSwapView,
   OpenDepositSwapBody,
+  RefillGasBody,
   SwapFeeResponse,
   SwapProvidersResponse,
   SwapTokenSearchBody,
@@ -32,6 +33,7 @@ import {
   multiplyDecimals,
   parseAssetId,
   pricedOnArrival,
+  signedRoutesOn,
   SWAP_PROVIDERS,
   swapCostPercent,
   withOwnSwaps,
@@ -64,10 +66,10 @@ export interface DepositSwapServiceDeps {
   readonly logos: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, { readonly logoUrl: string | null }>>;
   readonly repository: Pick<
     DepositSwapRepository,
-    'add' | 'coins' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider'
+    'add' | 'coins' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider' | 'referral'
   >;
   /** The swaps through addresses of ours (ADR 0063). */
-  readonly own: Pick<OwnSwapsService, 'gasWallet' | 'open' | 'ready' | 'takes'>;
+  readonly own: Pick<OwnSwapsService, 'gasWallet' | 'open' | 'ready' | 'refillOf' | 'takes'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   /** Writes a platform event into the audit of those workspaces. */
@@ -172,10 +174,10 @@ function statusOf({ swap, progress, nextStepAt }: DepositSwapRow, now: Date): De
 }
 
 function viewOf(saved: DepositSwapRow, now: Date): DepositSwapView {
-  const row = saved.swap;
+  const { swap: row, fromGasWallet } = saved;
   const { id, provider, seconds, recipient, refundTo, reference } = row;
   const status = statusOf(saved, now);
-  const open = now.getTime() < row.depositBefore.getTime() && !hasDeposit(status.stage);
+  const open = !fromGasWallet && now.getTime() < row.depositBefore.getTime() && !hasDeposit(status.stage);
   return {
     id,
     provider,
@@ -188,6 +190,7 @@ function viewOf(saved: DepositSwapRow, now: Date): DepositSwapView {
     seconds,
     recipient,
     refundTo,
+    fromGasWallet,
     pricedOnArrival: pricedOnArrival(provider),
     depositAddress: open ? row.depositAddress : null,
     depositBefore: row.depositBefore.toISOString(),
@@ -364,7 +367,10 @@ export class DepositSwapService {
       throw new SwapRefusedError('This route does not swap these two coins now: look at the new quote');
     }
     const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, expectedBuy, recipient, refundTo };
-    if (isSignedRoute(provider)) return viewOf(await this.#openOwn(ctx, asked), this.#now());
+    const referralCode = await this.#deps.repository.referral(session.userId, body.referral);
+    if (isSignedRoute(provider)) {
+      return viewOf(await this.#openOwn(ctx, asked, { fromGasWallet: false, referralCode }), this.#now());
+    }
     const opened = await this.#deps.asker.open(asked);
     if (opened.status === 'refused') throw new SwapRefusedError(REFUSALS[opened.reason]);
     if (!canReceive(sell.asset, opened.depositAddress, coins)) {
@@ -384,12 +390,37 @@ export class DepositSwapService {
       depositBefore: new Date(opened.depositBefore),
       reference: opened.reference,
       proof: opened.proof,
+      referralCode,
     });
     return viewOf(row, this.#now());
   }
 
+  /**
+   * Turns a token of the gas wallet into the coin that pays the gas (plan S-3e-2b): a swap of ours whose deposit the
+   * engine sends from that wallet, and that gives everything back to it.
+   */
+  async refillGas(session: SessionContext, tenantId: string, body: RefillGasBody): Promise<DepositSwapView> {
+    const ctx = await this.#workspace(session, tenantId);
+    requireRecentReauth(session, this.#deps.policy, this.#now());
+    const { coins, off } = await this.#catalogue();
+    const { provider, amount: sellAmount, expectedBuy } = body;
+    const sell = known(coins, body.sell);
+    const { buy, wallet } = await this.#deps.own.refillOf(sell.asset, BigInt(sellAmount));
+    const ours = signedRoutesOn(parseAssetId(buy).chainId).includes(provider) && !off.includes(provider);
+    if (!ours || !canSwapThrough(provider, sell, known(coins, buy))) {
+      throw new SwapRefusedError('This route cannot do it now: look at the new quote');
+    }
+    const place = { recipient: wallet, refundTo: wallet };
+    const asked = { provider, sell: sell.asset, buy, amount: sellAmount, expectedBuy, ...place };
+    return viewOf(await this.#openOwn(ctx, asked, { fromGasWallet: true, referralCode: null }), this.#now());
+  }
+
   /** The same through an address of ours: the price is agreed first, then the signer writes the terms down. */
-  async #openOwn(ctx: TenantContext, asked: OpenDepositSwapData): Promise<DepositSwapRow> {
+  async #openOwn(
+    ctx: TenantContext,
+    asked: OpenDepositSwapData,
+    { fromGasWallet, referralCode }: { readonly fromGasWallet: boolean; readonly referralCode: string | null },
+  ): Promise<DepositSwapRow> {
     const { asker, own, repository } = this.#deps;
     const agreed = await asker.agreeOwn(asked);
     if (agreed.status === 'refused') throw new SwapRefusedError(REFUSALS[agreed.reason]);
@@ -412,8 +443,8 @@ export class DepositSwapService {
     });
     // Until it is saved nobody has seen the address: if this fails nothing can be lost.
     const swap = { provider, sellAsset: sell, buyAsset: buy, sellAmount, expectedBuy, minBuy, seconds };
-    const place = { recipient, refundTo, depositAddress, depositBefore, reference: id, proof: '{}' };
-    return repository.add(ctx, { ...swap, ...place }, { id, keeps, ...times });
+    const place = { recipient, refundTo, depositAddress, depositBefore, reference: id, proof: '{}', referralCode };
+    return repository.add(ctx, { ...swap, ...place }, { id, keeps, fromGasWallet, ...times });
   }
 
   /** What stays out of the swap for us: it goes to the wallet that put the gas forward. */

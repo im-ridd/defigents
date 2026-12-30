@@ -409,8 +409,10 @@ describe('the gas wallet', () => {
       perSwap: '500',
       perDay: '2000',
       gasPerDay: '20',
+      fundPerDay: '50',
       swappedToday: '0',
       gasToday: '18.06',
+      fundedToday: '0',
     });
     await expect(gas(coinTransfer(address, 10n ** 15n))).rejects.toThrow(/gas-cap/u);
     // A fee nobody needs would burn it just as well.
@@ -420,6 +422,66 @@ describe('the gas wallet', () => {
     now = new Date(now.getTime() + 86_400_001);
     store.prices.set(ETH, price('3000', null));
     await expect(gas(coinTransfer(address, 10n ** 15n))).resolves.toBeDefined();
+  });
+});
+
+describe('selling what came back to the gas wallet', () => {
+  const FUNDS = { sellAmount: 40_000_000n, minBuy: 13n * 10n ** 15n, feeBps: 100 };
+  const fund = (transaction: string, n = 1) => vault.deposits.fund({ ticketId: ticketId(n), transaction });
+  const wallet = async (): Promise<string> => (await vault.deposits.status()).gasWallet?.evm ?? '';
+  /** 40 USDC of the gas wallet for at least 0.013 ETH, 39 dollars. */
+  const open = async (over: Partial<TicketTerms> = {}): Promise<string> => {
+    const own = await wallet();
+    const back = { recipient: own, refundTo: own, feeTo: own };
+    return (await vault.deposits.open(terms({ ...FUNDS, ...back, ...over }))).address;
+  };
+
+  it('deposits its tokens to a ticket that pays only itself, once', async () => {
+    const address = await open();
+    const signed = await fund(tokenTransfer(address, 40_000_000n, { nonce: 7 }));
+    expect(await signerOf(signed.signed)).toBe(await wallet());
+    expect(purposes()).toEqual(['fund']);
+    await expect(fund(tokenTransfer(address, 40_000_000n, { nonce: 8 }))).rejects.toThrow(/twice/u);
+  });
+
+  it.each([
+    ['the recipient', { recipient: RECIPIENT }],
+    ['the refund', { refundTo: REFUND }],
+    ['our part', { feeTo: OURS }],
+  ])('gives nothing where %s would go elsewhere', async (_who, over) => {
+    const address = await open(over);
+    await expect(fund(tokenTransfer(address, 1n))).rejects.toThrow(/not-ours/u);
+  });
+
+  it('sends only what the ticket sells, to its address, and never the coin that pays the gas', async () => {
+    const address = await open();
+    await expect(fund(tokenTransfer(THIEF, 1n))).rejects.toBeInstanceOf(TransactionRefusedError);
+    await expect(fund(tokenTransfer(address, 40_000_001n))).rejects.toThrow(/amount/u);
+    await expect(fund(tokenTransfer(address, 1n, { token: USDT_TOKEN }))).rejects.toThrow(/pair/u);
+    await expect(fund(coinTransfer(address, 1n))).rejects.toThrow(/pair/u);
+    const eth = { sellAsset: ETH, buyAsset: USDC, sellAmount: 10n ** 16n, minBuy: 29_000_000n };
+    const other = await open({ id: ticketId(2), ...eth });
+    await expect(fund(coinTransfer(other, 1n), 2)).rejects.toThrow(/pair/u);
+  });
+
+  it('refuses a price far from the market, or one that nobody can tell', async () => {
+    // 0.0125 ETH are 37.5 dollars: less than 95% of the 39.6 that are swapped.
+    const address = await open({ minBuy: 125n * 10n ** 14n });
+    await expect(fund(tokenTransfer(address, 40_000_000n))).rejects.toThrow(/worse-price/u);
+    const fair = await open({ id: ticketId(2) });
+    store.prices.delete(USDC);
+    await expect(fund(tokenTransfer(fair, 40_000_000n), 2)).rejects.toThrow(/unpriced/u);
+  });
+
+  it('stops at 50 dollars a day, and while paused', async () => {
+    const first = await open();
+    await fund(tokenTransfer(first, 40_000_000n, { nonce: 1 }));
+    const second = await open({ id: ticketId(2) });
+    const again = tokenTransfer(second, 40_000_000n, { nonce: 2 });
+    await expect(fund(again, 2)).rejects.toThrow(/fund-cap/u);
+    now = new Date(now.getTime() + 86_400_001);
+    await vault.deposits.pause();
+    await expect(fund(again, 2)).rejects.toBeInstanceOf(DepositsPausedError);
   });
 });
 

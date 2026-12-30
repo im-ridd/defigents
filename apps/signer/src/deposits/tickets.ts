@@ -35,7 +35,7 @@ export interface Ticket extends TicketTerms {
   value: bigint;
 }
 
-export type TicketPurpose = 'swap' | 'approve' | 'deliver' | 'refund' | 'fee' | 'gas';
+export type TicketPurpose = 'swap' | 'approve' | 'deliver' | 'refund' | 'fee' | 'gas' | 'fund';
 
 /** One signature, written before it leaves the signer. */
 export interface TicketSignature {
@@ -43,7 +43,7 @@ export interface TicketSignature {
   purpose: TicketPurpose;
   /** Base units of what it moves. */
   amount: bigint;
-  /** Dollars of gas it may spend from the gas wallet, in units of 10^-18; zero for anything else. */
+  /** Dollars that may leave the gas wallet with it, in units of 10^-18; zero when it is not from there. */
   gasValue: bigint;
   /** Two signatures with the same slot exclude each other on the chain: only one can go through. */
   slot: string;
@@ -70,6 +70,6 @@ export interface TicketStore {
   readTicket(id: string): Promise<Ticket | undefined>;
   signaturesOf(ticketId: string): Promise<TicketSignature[]>;
   recordSignature(signature: TicketSignature): Promise<void>;
-  /** Dollars since then, for every workspace: of the tickets swapped, each once, and of the gas sent. */
-  signedSince(since: Date): Promise<{ swapped: bigint; gas: bigint }>;
+  /** Dollars since then, for every workspace: of the tickets swapped, each once, and of what left the gas wallet. */
+  signedSince(since: Date): Promise<{ swapped: bigint; gas: bigint; funded: bigint }>;
 }

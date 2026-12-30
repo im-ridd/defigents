@@ -47,15 +47,21 @@ export const depositSwaps = pgTable(
     /** The swap's name at the service, and its whole answer (signed, on NEAR Intents). */
     reference: text('reference').notNull(),
     proof: text('proof').notNull(),
+    /** The link it came through, when that link counted at the opening. */
+    referralCode: text('referral_code'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique('deposit_swaps_tenant_id_id').on(t.tenantId, t.id),
     index('deposit_swaps_recent_idx').on(t.tenantId, t.createdAt),
+    index('deposit_swaps_referral_idx')
+      .on(t.referralCode)
+      .where(sql`${t.referralCode} IS NOT NULL`),
     check('deposit_swaps_amounts', sql`${t.sellAmount} > 0 AND ${t.minBuy} > 0 AND ${t.expectedBuy} >= ${t.minBuy}`),
     // Nobody pays a fee of ours before the legal opinion (ADR 0056, section 7): turning it on takes a migration.
     check('deposit_swaps_no_fee', sql`${t.appFeeBps} = 0`),
+    check('deposit_swaps_referral', sql`${t.referralCode} ~ '^[a-z2-9]{8}$'`),
     check('deposit_swaps_pair', sql`${t.sellAsset} <> ${t.buyAsset}`),
   ],
 );
@@ -125,6 +131,8 @@ export const depositSwapRuns = pgTable(
     feeKept: numeric('fee_kept', { precision: 78, scale: 0 }).notNull().default('0'),
     /** Where they go: the wallet that pays the gas. */
     keptTo: text('kept_to'),
+    /** The deposit comes from the wallet that pays the gas, and what it buys goes back there. */
+    fromGasWallet: boolean('from_gas_wallet').notNull().default(false),
     /** When to move it on; null when there is nothing left to do. */
     nextStepAt: timestamp('next_step_at', { withTimezone: true }).defaultNow(),
   },
@@ -182,7 +190,7 @@ export const depositSwapTransactions = pgTable(
       .where(sql`${t.status} = 'pending'`),
     check(
       'deposit_swap_transactions_purpose',
-      sql`${t.purpose} IN ('gas', 'approve', 'swap', 'deliver', 'fee', 'refund')`,
+      sql`${t.purpose} IN ('fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund')`,
     ),
     check(
       'deposit_swap_transactions_status',

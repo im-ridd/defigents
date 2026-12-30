@@ -12,8 +12,11 @@ export interface OwnDepositsStatus {
     readonly perSwap: string;
     readonly perDay: string;
     readonly gasPerDay: string;
+    /** The tokens of the gas wallet that may be turned into gas. */
+    readonly fundPerDay: string;
     readonly swappedToday: string;
     readonly gasToday: string;
+    readonly fundedToday: string;
   };
 }
 

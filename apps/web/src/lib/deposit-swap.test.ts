@@ -12,7 +12,6 @@ import {
   flipped,
   missingLines,
   marketGap,
-  marketGapUsd,
   needsReference,
   networksOf,
   noRouteText,
@@ -165,21 +164,22 @@ describe('the choice of a coin', () => {
 });
 
 describe('how a quote reads', () => {
-  it('sums up time and cost in one line', () => {
-    const line = (cost: string | null, seconds: number | null, sentUsd: string | null = '1000'): string =>
-      shortSummary({ cost, seconds }, sentUsd, (usd) => `$${usd}`);
-    expect(line('0.5', 840)).toBe('Arrives in about 14 min · costs $5');
-    expect(line('-0.5', 840)).toBe('Arrives in about 14 min · $5 better than the market');
-    expect(line('0.001', 9)).toBe('Arrives in about 9 s · at the market price');
-    expect(line('0.5', null, null)).toMatch(/^Time not estimated · costs 0\.50?%$/);
-    expect(line(null, 9)).toContain('cost unknown');
+  it('tells how long it takes, and not what it loses against the market', () => {
+    expect(shortSummary({ seconds: 840 })).toBe('Arrives in about 14 min');
+    expect(shortSummary({ seconds: null })).toBe('Time not estimated');
   });
 
   it('warns of a price that is bad, or not known', () => {
-    expect(priceWarning('0.8', 'ETH')).toBeNull();
-    expect(priceWarning('-4', 'ETH')).toBeNull();
-    expect(priceWarning('3.5', 'ETH')).toContain('loses 3.5');
-    expect(priceWarning(null, 'ETH')).toContain('ETH');
+    expect(priceWarning({ cost: '0.8', kept: '0' }, 'ETH')).toBeNull();
+    expect(priceWarning({ cost: '-4', kept: '0' }, 'ETH')).toBeNull();
+    expect(priceWarning({ cost: '3.5', kept: '0' }, 'ETH')).toMatch(/^The price of this swap is worse than usual/u);
+    expect(priceWarning({ cost: null, kept: '3' }, 'ETH')).toContain('ETH');
+  });
+
+  it('never blames the price for our own fee', () => {
+    expect(priceWarning({ cost: '3.4', kept: '3' }, 'ETH')).toBeNull();
+    expect(priceWarning({ cost: '10.2', kept: '10' }, 'ETH')).toBeNull();
+    expect(priceWarning({ cost: '6.5', kept: '3' }, 'ETH')).not.toBeNull();
   });
 
   it('asks for a wallet, not an exchange, only on TON', () => {
@@ -208,12 +208,7 @@ describe('how a quote reads', () => {
   });
 
   it('compares with the market in both directions', () => {
-    const dollars = (usd: string): string => `$${usd}`;
     expect([marketGap('0.4231'), marketGap('-0.085'), marketGap('0.001')]).toEqual(['−0.42%', '+0.09%', '0%']);
-    expect(marketGapUsd('0.5', '1000', dollars)).toBe('−$5');
-    expect(marketGapUsd('-0.5', '1000', dollars)).toBe('+$5');
-    expect(marketGapUsd('0.001', '1000', dollars)).toBe('$0');
-    expect(marketGapUsd('0.5', null, dollars)).toBeNull();
     expect(shareUsd('0.5', '1000')).toBe('5');
     expect(shareUsd('0.5', null)).toBeNull();
   });
@@ -300,6 +295,7 @@ describe('where a swap stands', () => {
     seconds: 600,
     recipient: 'to',
     refundTo: 'back',
+    fromGasWallet: false,
     depositAddress: null,
     depositBefore: '2026-12-29T12:30:00Z',
     reference: 'ref',
@@ -323,6 +319,12 @@ describe('where a swap stands', () => {
     ...over,
   });
   const read = (view: DepositSwapView) => swapStatusText(view, btc, eth);
+
+  it('asks nobody for a deposit that comes from the gas wallet', () => {
+    const refill = { signed: true, fromGasWallet: true };
+    expect(read(swap({}, refill)).line).toBe('On its way from the gas wallet');
+    expect(read(swap({ stage: 'expired', over: true }, refill)).line).toMatch(/^Nothing left the gas wallet/u);
+  });
 
   it('changes line with the swap', () => {
     expect(read(swap({}, { depositAddress: 'address' }))).toEqual({

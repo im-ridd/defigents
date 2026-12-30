@@ -7,10 +7,11 @@ import { AddressLine } from '@/components/agents/parts.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, cn } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { gasAddresses, gasText, keptLines, limitLines, ownSwapsText } from '@/lib/own-swaps.ts';
+import { gasAddresses, gasText, keptLines, limitLines, ownSwapsText, refillOf, type Refill } from '@/lib/own-swaps.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, reloadAllData, useApiData } from '@/lib/use-api-data.ts';
 import { DETAILS, Row } from './quote-parts.tsx';
+import { RefillGasSheet } from './refill-gas.tsx';
 
 /** The phrase shown once, then two of its words typed back. It lives only here, and goes with the sheet. */
 function PhraseSheet({
@@ -75,8 +76,33 @@ function Figures({ gas, limits }: Readonly<Pick<OwnSwapsResponse, 'gas' | 'limit
   );
 }
 
-/** What the users gave back of the gas we put forward (plan S-3e-2). */
-function GasBack({ kept }: Readonly<Pick<OwnSwapsResponse, 'kept'>>): JSX.Element {
+function RefillButton({
+  refill,
+  onChoose,
+}: Readonly<{ refill: Refill | null; onChoose: (refill: Refill) => void }>): JSX.Element | null {
+  if (refill === null) return null;
+  return (
+    <Button
+      variant="secondary"
+      className="mt-2"
+      onClick={() => {
+        onChoose(refill);
+      }}
+    >
+      Turn into {refill.into.symbol}
+    </Button>
+  );
+}
+
+/** What the users gave back of the gas we put forward (plan S-3e-2), and the way to turn it into gas again. */
+function GasBack({ data }: Readonly<{ data: OwnSwapsResponse }>): JSX.Element {
+  const { kept } = data;
+  const [chosen, setChosen] = useState<Refill | null>(null);
+  const [started, setStarted] = useState(false);
+  const refills = new Map(kept.map((coin) => [coin.asset, refillOf(coin, data)]));
+  const close = (): void => {
+    setChosen(null);
+  };
   return (
     <div className="space-y-2">
       <h4 className="font-medium text-zinc-200">Gas paid back by the swaps</h4>
@@ -86,14 +112,30 @@ function GasBack({ kept }: Readonly<Pick<OwnSwapsResponse, 'kept'>>): JSX.Elemen
       </p>
       {kept.length === 0 ? null : (
         <dl className={cn(DETAILS, 'lg:w-1/2')}>
-          {keptLines(kept).map(({ asset, label, gas, fee, swaps }) => (
+          {keptLines(kept).map(({ asset, label, gas, fee, swaps, held }) => (
             <Row key={asset} label={label}>
               {gas === null ? null : <span className="block">{gas}</span>}
               {fee === null ? null : <span className="block">{fee} of our fee</span>}
               <span className="block text-xs text-zinc-500">{swaps}</span>
+              {held === null ? null : <span className="block text-xs text-zinc-500">{held}</span>}
+              <RefillButton refill={refills.get(asset) ?? null} onChoose={setChosen} />
             </Row>
           ))}
         </dl>
+      )}
+      {started ? <Alert>Started: follow it in Your swaps.</Alert> : null}
+      {chosen === null ? null : (
+        <RefillGasSheet
+          refill={chosen}
+          limits={data.limits}
+          onStarted={() => {
+            close();
+            setStarted(true);
+            // The list of the swaps shows it at once, and follows it from there.
+            void reloadAllData();
+          }}
+          onClose={close}
+        />
       )}
     </div>
   );
@@ -138,7 +180,7 @@ export function OwnSwapsPanel({ onChanged }: Readonly<{ onChanged: () => void }>
       <h3 className="font-medium text-zinc-100">Swaps signed by us</h3>
       {text ? <p className={text.good ? 'text-emerald-300' : 'text-amber-200'}>{text.line}</p> : null}
       {data ? <Figures gas={data.gas} limits={data.limits} /> : null}
-      {data ? <GasBack kept={data.kept} /> : null}
+      {data ? <GasBack data={data} /> : null}
       {text?.needsPhrase ? (
         <Button busy={busy} onClick={() => void make()}>
           Make the recovery phrase

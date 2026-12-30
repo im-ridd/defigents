@@ -9,6 +9,8 @@ import {
   OWN_SWAP_SHOWN_MS,
   OWN_SWAP_WATCHED_MS,
   ownSwapCoin,
+  parseAssetId,
+  type AssetId,
   type ChainId,
   type DecimalString,
 } from '@defigents/core';
@@ -101,6 +103,22 @@ export class OwnSwapsService {
     return wallet === null ? undefined : addressOn(chain, wallet);
   }
 
+  /**
+   * What a token of the gas wallet can be turned into, and where that wallet is: refused when it is not a token, or
+   * when the wallet does not hold that much of it. What it may turn into gas in a day is for the signer to hold.
+   */
+  async refillOf(sell: AssetId, amount: bigint): Promise<{ readonly buy: AssetId; readonly wallet: string }> {
+    const { chainId } = parseAssetId(sell);
+    const buy = ownSwapCoin(chainId);
+    if (buy === undefined || buy === sell) throw new SwapRefusedError('This coin cannot be turned into gas');
+    const wallet = await this.gasWallet(chainId);
+    if (wallet === undefined) throw new SwapRefusedError('The signer is locked, or does not answer: try again later');
+    const held = await this.#deps.gas.token(chainId, wallet, sell);
+    if (held === null) throw new SwapRefusedError('The gas wallet could not be read: try again in a minute');
+    if (BigInt(held) < amount) throw new SwapRefusedError('The gas wallet holds less than this');
+    return { buy, wallet };
+  }
+
   /** A new address for this swap alone. The signer holds the terms against its own limits and prices. */
   async open(terms: Omit<SwapTicketTerms, 'expiresAt'>): Promise<OpenedTicket> {
     const now = this.#now().getTime();
@@ -136,7 +154,8 @@ export class OwnSwapsService {
   async panel(session: SessionContext): Promise<OwnSwapsResponse> {
     await this.#operator(session, false);
     this.#known = undefined;
-    const [status, kept] = await Promise.all([this.#status(), this.#kept(session.userId)]);
+    const status = await this.#status();
+    const kept = await this.#kept(session.userId);
     if (status === undefined) return { state: 'unreachable', gas: [], limits: null, kept };
     const { gasWallet, limits } = status;
     const gas = gasWallet === null ? [] : await Promise.all(OWN_SWAP_CHAINS.map((c) => this.#gasOn(c, gasWallet)));
@@ -146,21 +165,33 @@ export class OwnSwapsService {
   async #kept(userId: string): Promise<OwnSwapsResponse['kept']> {
     const { repository } = this.#deps;
     const [totals, coins] = await Promise.all([repository.kept(userId), repository.coins()]);
-    return totals.flatMap((total) => {
-      const coin = coins.find(({ asset }) => asset === total.asset);
-      if (coin === undefined) return [];
-      const { network, symbol, decimals } = coin;
-      return [{ ...total, network, symbol, decimals }];
-    });
+    const lines = await Promise.all(
+      totals.map(async (total) => {
+        const coin = coins.find(({ asset }) => asset === total.asset);
+        if (coin === undefined) return [];
+        const { asset, network, symbol, decimals } = coin;
+        return [{ ...total, network, symbol, decimals, held: await this.#held(asset) }];
+      }),
+    );
+    return lines.flat();
+  }
+
+  async #held(asset: AssetId): Promise<string | null> {
+    const { chainId } = parseAssetId(asset);
+    const wallet = await this.gasWallet(chainId);
+    if (wallet === undefined) return null;
+    const { gas } = this.#deps;
+    return asset === ownSwapCoin(chainId) ? gas.balance(chainId, wallet) : gas.token(chainId, wallet, asset);
   }
 
   async #gasOn(chain: ChainId, wallet: GasWallet): Promise<OwnSwapsResponse['gas']> {
-    const asset = ownSwapCoin(chain);
-    const coin = asset && depositSwapCoin(asset);
+    const native = ownSwapCoin(chain);
+    const coin = native && depositSwapCoin(native);
     if (coin === undefined) return [];
     const address = addressOn(chain, wallet);
-    const { network, symbol, decimals } = coin;
-    return [{ chain, network, symbol, decimals, address, balance: await this.#deps.gas.balance(chain, address) }];
+    const { asset, network, symbol, decimals } = coin;
+    const balance = await this.#deps.gas.balance(chain, address);
+    return [{ asset, chain, network, symbol, decimals, address, balance }];
   }
 
   /** Shown once: nobody, not even the operator, can ask for it again once it is confirmed. */

@@ -10,6 +10,7 @@ import { amountOf, arrivalTime, contractOf, custodyNote, priceWarning, swappedBy
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { swapProvider } from '@/lib/swap-comparison.ts';
+import { keptReferralCode } from '@/lib/swap-referrals.ts';
 import { DETAILS, Row, SmallText } from './quote-parts.tsx';
 
 /** The swap read back before its address is made. */
@@ -46,7 +47,9 @@ export function OpenSwapSheet({
     setBusy(true);
     setError(undefined);
     const { provider, expectedBuy } = chosen;
-    const body = { provider, sell: sell.asset, buy: buy.asset, amount, expectedBuy, recipient, refundTo };
+    const code = keptReferralCode();
+    const referral = code === null ? {} : { referral: code };
+    const body = { provider, sell: sell.asset, buy: buy.asset, amount, expectedBuy, recipient, refundTo, ...referral };
     try {
       onOpened(await withReauth(() => api.openDepositSwap(tenantId, body)));
     } catch (failure) {
@@ -56,7 +59,7 @@ export function OpenSwapSheet({
       setBusy(false);
     }
   };
-  const warning = route ? priceWarning(route.cost, buy.symbol) : null;
+  const warning = route ? priceWarning(route, buy.symbol) : null;
   return (
     <Sheet open onClose={onClose} title="Review the swap">
       <div className="space-y-4">

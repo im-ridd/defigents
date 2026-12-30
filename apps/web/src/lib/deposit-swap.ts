@@ -194,38 +194,26 @@ export function marketGap(cost: string): string {
   return `${value > 0 ? '−' : '+'}${formatPercent(String(Math.abs(value)))}`;
 }
 
-/** The same gap in dollars: "−$4.20", "+$0.90"; null without a price. */
-export function marketGapUsd(cost: string, sentUsd: string | null, format: (usd: string) => string): string | null {
-  const usd = shareUsd(cost, sentUsd);
-  if (usd === null) return null;
-  const sign = Number(cost) > 0 ? '−' : '+';
-  return Math.abs(Number(cost)) < SAME ? format('0') : `${sign}${format(usd)}`;
-}
-
-/** How long a swap takes and what it costs, in one line: "Arrives in about 14 min · costs $1.24". */
-export function shortSummary(
-  { cost, seconds }: Pick<DepositSwapRouteView, 'cost' | 'seconds'>,
-  sentUsd: string | null,
-  format: (usd: string) => string,
-): string {
-  const time = seconds === null ? 'Time not estimated' : `Arrives in about ${shortTime(seconds)}`;
-  if (cost === null) return `${time} · cost unknown`;
-  if (Math.abs(Number(cost)) < SAME) return `${time} · at the market price`;
-  const usd = shareUsd(cost, sentUsd);
-  const amount = usd === null ? formatPercent(String(Math.abs(Number(cost)))) : format(usd);
-  return Number(cost) > 0 ? `${time} · costs ${amount}` : `${time} · ${amount} better than the market`;
-}
+/** How long a swap takes, in one line: "Arrives in about 14 min". */
+export const shortSummary = ({ seconds }: Pick<DepositSwapRouteView, 'seconds'>): string =>
+  seconds === null ? 'Time not estimated' : `Arrives in about ${shortTime(seconds)}`;
 
 /** From this loss on, in percent, the user is warned before going on. */
 const DEAR = 3;
 
-/** What to say of a price that is bad, or that nothing tells apart from a bad one; null when there is no need. */
-export function priceWarning(cost: string | null, symbol: string): string | null {
+/**
+ * What to say of a price that is bad, or that nothing tells apart from a bad one; null when there is no need. Our own
+ * fee is left out: it is the same on every route, and with another amount or another coin it would not change.
+ */
+export function priceWarning(
+  { cost, kept }: Pick<DepositSwapRouteView, 'cost' | 'kept'>,
+  symbol: string,
+): string | null {
   if (cost === null) {
     return `We do not know the market price of these coins: check that this much ${symbol} is right for you.`;
   }
-  if (Number(cost) < DEAR) return null;
-  return `This swap loses ${formatPercent(cost)} against the market price. Another amount, or another coin, may cost less.`;
+  if (Number(cost) - Number(kept) < DEAR) return null;
+  return 'The price of this swap is worse than usual. Another amount, or another coin, may get a better one.';
 }
 
 /** Whether another coin has the same name on the same network: only the contract tells them apart. */
@@ -338,7 +326,7 @@ export function notReady(state: {
 }
 
 /** "0.02 BTC". */
-export const amountOf = (units: string, coin: DepositSwapCoinView): string =>
+export const amountOf = (units: string, coin: Pick<DepositSwapCoinView, 'symbol' | 'decimals'>): string =>
   `${formatAmount(fromBaseUnits(units, coin.decimals))} ${coin.symbol}`;
 
 /** What the least that arrives is worth as a promise. */
@@ -386,12 +374,17 @@ function silence({ provider, signed, status: { silent, readAt } }: DepositSwapVi
     : `${service} has not answered since ${formatDateTime(readAt)}.`;
 }
 
+function waitingLine({ fromGasWallet, depositAddress }: DepositSwapView): string {
+  if (fromGasWallet) return 'On its way from the gas wallet';
+  return depositAddress === null ? 'No deposit seen, and the address is closed' : 'Waiting for your deposit';
+}
+
 /** What happened, in one line. */
 function stageLine(swap: DepositSwapView, sell: DepositSwapCoinView, buy: DepositSwapCoinView): string {
   const { stage, delivered, refunded } = swap.status;
   switch (stage) {
     case 'waiting':
-      return swap.depositAddress === null ? 'No deposit seen, and the address is closed' : 'Waiting for your deposit';
+      return waitingLine(swap);
     case 'incomplete':
       return swap.signed
         ? 'Less than agreed arrived: send the rest within ten minutes, or it goes back to your refund address'
@@ -409,7 +402,7 @@ function stageLine(swap: DepositSwapView, sell: DepositSwapCoinView, buy: Deposi
     case 'failed':
       return `Stopped: write to ${swappedBy(swap)} with the reference`;
     case 'expired':
-      return 'Nothing arrived';
+      return swap.fromGasWallet ? 'Nothing left the gas wallet: start it again' : 'Nothing arrived';
   }
 }
 

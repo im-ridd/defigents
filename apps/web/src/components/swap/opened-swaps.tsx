@@ -182,7 +182,7 @@ export function OpenedSwaps({
                 <StatusLine swap={swap} sell={sell} buy={buy} />
               </div>
               <p className="mt-1 text-xs text-zinc-500">
-                {formatDateTime(swap.createdAt)} · {swappedBy(swap)}
+                {formatDateTime(swap.createdAt)} · {swap.fromGasWallet ? 'Gas wallet' : swappedBy(swap)}
               </p>
             </div>
             {swap.depositAddress === null ? null : (

@@ -200,8 +200,10 @@ const depositsStatus = z.object({
     perSwap: dollars,
     perDay: dollars,
     gasPerDay: dollars,
+    fundPerDay: dollars,
     swappedToday: dollars,
     gasToday: dollars,
+    fundedToday: dollars,
   }),
 });
 const newPhrase = z.object({

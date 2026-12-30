@@ -112,7 +112,6 @@ const GLOBAL_HYPERTABLES = new Set([
 ]);
 /** Every SECURITY DEFINER function and the narrow role that must own it. */
 const DEFINER_OWNERS: Record<string, string> = {
-  accept_swap_referral: 'defigents_referrals',
   add_market_metrics: 'defigents_refdata',
   airdrop_add_post: 'defigents_curator',
   airdrop_add_update: 'defigents_curator',
@@ -140,6 +139,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   choose_swap_provider: 'defigents_operator',
   choose_swap_referral_share: 'defigents_referrals',
   claim_own_swaps: 'defigents_scheduler',
+  decide_swap_referrer: 'defigents_referrals',
   deposit_swaps_due: 'defigents_scheduler',
   device_link_check: 'defigents_auth',
   device_link_consume: 'defigents_auth',
@@ -201,6 +201,7 @@ const DEFINER_OWNERS: Record<string, string> = {
   swap_kept_totals: 'defigents_operator',
   swap_referral_book: 'defigents_referrals',
   swap_referral_book_swaps: 'defigents_referrals',
+  swap_referral_counts: 'defigents_referrals',
   swap_referrals_due: 'defigents_referrals',
   telegram_chat_user: 'defigents_notifier',
   telegram_link: 'defigents_notifier',

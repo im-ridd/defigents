@@ -6,7 +6,7 @@ import { Alert, Button, Card, Empty, Field, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDate, formatUsd, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { paymentUrl, referralLink, sharePercent } from '@/lib/swap-referrals.ts';
+import { linkNote, paymentUrl, referralLink } from '@/lib/swap-referrals.ts';
 
 /** Where they want to be paid: saving it the first time makes the link. */
 function AddressForm({
@@ -52,7 +52,7 @@ function AddressForm({
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
       <div className="flex gap-2">
         <Button type="submit" busy={busy} disabled={address === '' || address === saved}>
-          {saved === undefined ? 'Get my link' : 'Save'}
+          {saved === undefined ? 'Ask for my link' : 'Save'}
         </Button>
         {onCancel ? (
           <Button variant="secondary" disabled={busy} onClick={onCancel}>
@@ -145,16 +145,20 @@ export function OwnReferrals({
   mine,
   onChanged,
 }: Readonly<{ mine: OwnSwapReferralsResponse; onChanged: () => void }>): JSX.Element {
-  const { link, shareBps, months, swaps, dueUsd, paidUsd, payments } = mine;
-  const terms = `You get ${sharePercent(shareBps)} of our fee on every swap of who comes through your link, for ${months} months from their first one. They pay the same price.`;
+  const { link, swaps, dueUsd, paidUsd, payments } = mine;
+  const note = link && linkNote(link.status);
   return (
     <>
-      <Card title="Your link" description={terms}>
+      <Card
+        title="Your link"
+        description="You get a part of our fee on every swap made through your link, your own aside. The price stays the same."
+      >
         {link === null ? (
           <AddressForm saved={undefined} onSaved={onChanged} />
         ) : (
           <div className="space-y-4">
             <LinkLine code={link.code} />
+            {note === null ? null : <Alert tone="warning">{note}</Alert>}
             <Address address={link.payoutAddress} onChanged={onChanged} />
           </div>
         )}

@@ -25,6 +25,3 @@ export function swapKeptUsd({ provider, appFeeBps, sent }: SwapFeeTaken, priceUs
   const share = multiplyDecimals(decimal(String(keptFeeBps(provider, appFeeBps))), ONE_BPS);
   return roundToStep(multiplyDecimals(valueOf(sent, priceUsd), share), USD_STEP, 'down');
 }
-
-/** For how long whoever came counts, from their first delivered swap: `app.swap_referrals_due` holds to it. */
-export const SWAP_REFERRAL_MONTHS = 12;

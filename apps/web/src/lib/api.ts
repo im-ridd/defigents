@@ -138,11 +138,9 @@ import {
   type DepositSwapView,
   type OpenDepositSwapBody,
   type SwapFeeResponse,
-  acceptSwapReferralResponse,
   ownSwapReferralsResponse,
   swapReferralBookResponse,
   swapReferralSwapsResponse,
-  type AcceptSwapReferralResponse,
   type OwnSwapReferralsResponse,
   type RecordSwapReferralPaymentBody,
   type SwapReferralBookResponse,
@@ -150,6 +148,7 @@ import {
   type ConfirmOwnSwapPhraseBody,
   type OwnSwapPhraseResponse,
   type OwnSwapsResponse,
+  type RefillGasBody,
   type SwapProvidersResponse,
   strategyCatalogResponse,
   operatorStrategy,
@@ -536,12 +535,15 @@ export const api = {
   swapReferrals: (): Promise<OwnSwapReferralsResponse> => request('GET', '/swap-referrals', ownSwapReferralsResponse),
   chooseReferralAddress: (payoutAddress: string): Promise<OwnSwapReferralsResponse> =>
     request('PUT', '/swap-referrals', ownSwapReferralsResponse, { payoutAddress }),
-  acceptSwapReferral: (code: string): Promise<AcceptSwapReferralResponse> =>
-    request('POST', '/swap-referrals/accept', acceptSwapReferralResponse, { code }),
   swapReferralBook: (): Promise<SwapReferralBookResponse> =>
     request('GET', '/swap-referrals/book', swapReferralBookResponse),
   swapReferralSwaps: (personId: string): Promise<SwapReferralSwapsResponse> =>
     request('GET', `/swap-referrals/book/${encodeURIComponent(personId)}/swaps`, swapReferralSwapsResponse),
+  /** Approving needs a fresh passkey check (`withReauth`); turning down does not. */
+  decideSwapReferral: (personId: string, approved: boolean): Promise<SwapReferralBookResponse> =>
+    request('PUT', `/swap-referrals/book/${encodeURIComponent(personId)}/approval`, swapReferralBookResponse, {
+      approved,
+    }),
   recordReferralPayment: (personId: string, body: RecordSwapReferralPaymentBody): Promise<SwapReferralBookResponse> =>
     request('POST', `/swap-referrals/book/${encodeURIComponent(personId)}/payments`, swapReferralBookResponse, body),
   chooseReferralShare: (shareBps: number): Promise<SwapReferralBookResponse> =>
@@ -553,6 +555,9 @@ export const api = {
   /** Makes the deposit address of a swap: needs a fresh passkey check (`withReauth`). */
   openDepositSwap: (tenantId: string, body: OpenDepositSwapBody): Promise<DepositSwapView> =>
     request('POST', `/tenants/${tenantId}/deposit-swaps`, depositSwapView, body),
+  /** Turns a token of the wallet that pays our gas into gas: needs a fresh passkey check too. */
+  refillSwapGas: (tenantId: string, body: RefillGasBody): Promise<DepositSwapView> =>
+    request('POST', `/tenants/${tenantId}/deposit-swaps/gas`, depositSwapView, body),
   /** The Eye test of the Lab (ADR 0061): each decision says which question it was made on. */
   eyeTestDecks: (): Promise<EyeTestDecksResponse> => request('GET', '/eye-test/decks', eyeTestDecksResponse),
   eyeTestQuestion: (deck: string): Promise<EyeTestQuestionResponse> =>

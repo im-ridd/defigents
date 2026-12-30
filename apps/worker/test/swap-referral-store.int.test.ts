@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DEPOSIT_SWAP_COINS, depositSwapCoin } from '@defigents/core';
 import {
-  acceptSwapReferral,
   createDatabase,
   ownSwapReferrals,
   saveSwapReferrer,
@@ -26,7 +25,6 @@ beforeAll(async () => {
   await withUser(handle.db, inviter, (tx) =>
     saveSwapReferrer(tx, { userId: inviter, code: 'worker22', payoutAddress }),
   );
-  await withUser(handle.db, guest, (tx) => acceptSwapReferral(tx, 'worker22'));
   await withTenant(handle.db, { tenantId, userId: guest }, async (tx) => {
     await tx.insert(schema.tenants).values({ id: tenantId, name: 'referrals test' });
     const [swap] = await tx
@@ -46,6 +44,7 @@ beforeAll(async () => {
         depositBefore: new Date(),
         reference: 'ref',
         proof: '{}',
+        referralCode: 'worker22',
       })
       .returning({ id: schema.depositSwaps.id });
     if (!swap) throw new Error('not saved');

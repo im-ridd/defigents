@@ -3,7 +3,6 @@
 import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useMemo, useState, type JSX } from 'react';
-import { ReferralArrival } from '@/components/swap-referrals/arrival.tsx';
 import { Alert, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { firstDraft, type SwapDraft } from '@/lib/deposit-swap.ts';
@@ -98,7 +97,6 @@ export function DepositSwapPage(): JSX.Element {
           </Link>
         }
       >
-        <ReferralArrival />
         {data ? <SwapBody listed={data.coins} onProviders={() => void reload()} /> : null}
         {!data && error !== undefined ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
         {!data && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}

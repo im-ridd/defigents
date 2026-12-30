@@ -1,4 +1,4 @@
-import { decimal, DEPOSIT_SWAP_COINS, OWN_SWAP_CHAINS, swapCoinCatalogue } from '@defigents/core';
+import { decimal, DEPOSIT_SWAP_COINS, OWN_SWAP_CHAINS, ownSwapCoin, swapCoinCatalogue } from '@defigents/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionContext } from '../auth/session.ts';
 import {
@@ -14,7 +14,9 @@ import { OwnSwapsService } from './own-swaps.ts';
 const EVM = '0x52908400098527886E0F7030069857D2E4169EE7';
 const SOLANA = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
 const START = new Date('2026-12-30T10:00:00Z');
-const LIMITS = { perSwap: '500', perDay: '2000', gasPerDay: '20', swappedToday: '1700', gasToday: '0.4' };
+const CAPS = { perSwap: '500', perDay: '2000', gasPerDay: '20', fundPerDay: '50' };
+const LIMITS = { ...CAPS, swappedToday: '1700', gasToday: '0.4', fundedToday: '0' };
+const USDC = DEPOSIT_SWAP_COINS.usdcArbitrum.asset;
 const READY: OwnDepositsStatus = {
   phrase: 'confirmed',
   paused: false,
@@ -50,7 +52,10 @@ const session = (reauthAt: Date | null = START): SessionContext => ({
 const serviceWith = (to: DepositSwapSigner): OwnSwapsService =>
   new OwnSwapsService({
     signer: to,
-    gas: { balance: (chain) => Promise.resolve(chain.startsWith('solana:') ? null : '7') },
+    gas: {
+      balance: (chain) => Promise.resolve(chain.startsWith('solana:') ? null : '7'),
+      token: (_chain, address, asset) => Promise.resolve(address === EVM && asset === USDC ? '300000' : null),
+    },
     operatorWorkspaces: (userId) => Promise.resolve(userId === 'operator' ? ['w'] : undefined),
     audit: (_user, _workspaces, event) => {
       audited.push(event.action);
@@ -60,7 +65,7 @@ const serviceWith = (to: DepositSwapSigner): OwnSwapsService =>
       coins: () => Promise.resolve(swapCoinCatalogue([])),
       kept: () =>
         Promise.resolve([
-          { asset: DEPOSIT_SWAP_COINS.usdcArbitrum.asset, swaps: 2, gas: '310000', fee: '0' },
+          { asset: USDC, swaps: 2, gas: '310000', fee: '0' },
           { asset: 'eip155:1/erc20:0x0000000000000000000000000000000000000001', swaps: 1, gas: '5', fee: '0' },
         ]),
     },
@@ -124,6 +129,23 @@ describe('whether a swap of ours can be opened', () => {
   });
 });
 
+describe('the tokens of the gas wallet', () => {
+  const own = (change: Partial<OwnDepositsStatus> = {}) => serviceWith(says(change));
+
+  it('turn into the coin that pays the gas there, as far as the wallet holds them', async () => {
+    const eth = ownSwapCoin(OWN_SWAP_CHAINS[1]!);
+    expect(await own().refillOf(USDC, 300_000n)).toEqual({ buy: eth, wallet: EVM });
+    await expect(own().refillOf(USDC, 300_001n)).rejects.toThrow(/holds less/u);
+    await expect(own().refillOf(eth!, 1n)).rejects.toThrow(/cannot be turned/u);
+    await expect(own().refillOf(DEPOSIT_SWAP_COINS.btc.asset, 1n)).rejects.toThrow(/cannot be turned/u);
+  });
+
+  it('stay where they are while the signer is locked or the wallet cannot be read', async () => {
+    await expect(own({ gasWallet: null }).refillOf(USDC, 1n)).rejects.toThrow(/locked/u);
+    await expect(own().refillOf(DEPOSIT_SWAP_COINS.usdcSolana.asset, 1n)).rejects.toThrow(/could not be read/u);
+  });
+});
+
 describe('a new address', () => {
   it('is shown for half an hour, good for one, and watched for a month', async () => {
     const openTicket = vi.fn(() => Promise.resolve(EVM));
@@ -155,15 +177,18 @@ describe('the panel of the operator', () => {
     expect(panel).toMatchObject({ state: 'unreachable' });
     expect(panel.kept).toEqual([
       {
-        asset: DEPOSIT_SWAP_COINS.usdcArbitrum.asset,
+        asset: USDC,
         network: 'Arbitrum',
         symbol: 'USDC',
         decimals: 6,
         swaps: 2,
         gas: '310000',
         fee: '0',
+        // Nobody says where the gas wallet is.
+        held: null,
       },
     ]);
+    expect((await serviceWith(says({})).panel(session())).kept).toMatchObject([{ asset: USDC, held: '300000' }]);
   });
 
   it('shows the gas of every network, and what could not be read', async () => {
