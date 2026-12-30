@@ -47,7 +47,7 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
 - Overview come nel modello; poi Analytics, Activity, Wallets e la pagina di una coin.
 - Resta tutto quello che c'è oggi: euro e bitcoin con un tocco sul totale, profitto e perdita, monete piccole e spam nascosti, note sul grafico, avvisi degli airdrop.
 - Si aggiunge **NumberFlow** (gratuita, MIT, versione esatta) per le cifre che scorrono. È l'unica libreria nuova.
-- **Scritto il 2026-12-30, da pubblicare con l'ok dell'utente.** Pezzi comuni nuovi, da usare nei passi 4 e 5: `components/list-table.tsx` (tabella che dove lo spazio è poco diventa
+- **Pubblicato il 2026-12-30.** Pezzi comuni nuovi, da usare nei passi 4 e 5: `components/list-table.tsx` (tabella che dove lo spazio è poco diventa
   elenco), `components/figure.tsx` (cifra grande che scorre), `components/split-bar.tsx` (le parti di un intero), e in `components/ui.tsx` `Section`, `Columns`, `Facts`. I singoli movimenti
   non hanno il valore in dollari: l'API non lo manda, e aggiungerlo è un lavoro sui dati, non sull'aspetto.
 
