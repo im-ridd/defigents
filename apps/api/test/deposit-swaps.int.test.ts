@@ -85,7 +85,14 @@ class FakeAsker implements DepositSwapAsker {
     return this.opened ? Promise.resolve(this.opened) : Promise.reject(new SwapsUnavailableError());
   }
 
-  agreed: AgreeOwnSwapResult = { status: 'agreed', expectedBuy: '299000000', minBuy: '296010000', seconds: 60 };
+  agreed: AgreeOwnSwapResult = {
+    status: 'agreed',
+    expectedBuy: '299000000',
+    minBuy: '296010000',
+    seconds: 60,
+    gasKept: '1500000',
+    feeKept: '0',
+  };
 
   agreeOwn(data: OpenDepositSwapData): Promise<AgreeOwnSwapResult> {
     this.opening.push(data);
@@ -474,6 +481,7 @@ describe('opening a swap', () => {
 describe('a swap through an address of ours (ADR 0063)', () => {
   const OWN = '/api/deposit-swaps/own';
   const SOLANA = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
+  const KEPT = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
   /** 3 SOL: 300 dollars. */
   const pair = { sell: sol.asset, buy: usdcSolana.asset, amount: '3000000000' };
   const body = { ...pair, provider: 'jupiter', expectedBuy: '299500000', recipient: SOLANA, refundTo: SOLANA };
@@ -550,7 +558,29 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     // The worker follows only the swaps of a service.
     expect(progress).toMatchObject([{ nextLookAt: null }]);
     expect(run).toMatchObject([{ expiresAt: depositSwapSigner.tickets[0]?.expiresAt }]);
+    // The operator has given no address yet: the whole deposit is swapped.
+    expect(depositSwapSigner.tickets).toMatchObject([{ feeBps: 0, feeTo: null }]);
+    expect(run).toMatchObject([{ gasKept: '0', feeKept: '0', keptTo: null }]);
     expect(run[0]?.nextStepAt).not.toBeNull();
+  });
+
+  it('keeps the gas we put forward for the address of the operator, from the next swap on', async () => {
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    const wallet = { family: 'solana', address: KEPT };
+    expect(errorCode(await later.put(`${OWN}/wallet`, wallet))).toBe('REAUTH_REQUIRED');
+    expect(errorCode(await alice.client.put(`${OWN}/wallet`, { ...wallet, address: EVM }))).toBe('INVALID_WALLET');
+    const panel = ownSwapsResponse.parse((await alice.client.put(`${OWN}/wallet`, wallet)).body);
+    expect(panel).toMatchObject({ wallets: { evm: null, solana: KEPT }, kept: [] });
+    const before = depositSwapSigner.tickets.length;
+    const swap = depositSwapView.parse((await alice.client.post(swaps(), body)).body);
+    // 0.0015 of 3 SOL is five basis points, the least that lets the signer send it.
+    expect(depositSwapSigner.tickets.slice(before)).toMatchObject([{ id: swap.id, feeBps: 5, feeTo: KEPT }]);
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
+    const { depositSwapRuns } = schema;
+    const run = await withTenant(t.database.db, ctx, (tx) =>
+      tx.select().from(depositSwapRuns).where(eq(depositSwapRuns.swapId, swap.id)),
+    );
+    expect(run).toMatchObject([{ gasKept: '1500000', feeKept: '0', keptTo: KEPT }]);
   });
 
   it('saves nothing when the price moved or the signer says no', async () => {
@@ -579,5 +609,6 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     expect(errorCode(await bob.get(OWN))).toBe('NOT_FOUND');
     expect(errorCode(await bob.post(`${OWN}/phrase`, {}))).toBe('NOT_FOUND');
     expect(errorCode(await bob.put(`${OWN}/pause`, { paused: true }))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.put(`${OWN}/wallet`, { family: 'evm', address: EVM }))).toBe('NOT_FOUND');
   });
 });

@@ -520,7 +520,7 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    Solana, solo per l'operatore e senza commissione. Mancano gli scambi veri dell'utente ([prove](prove-da-fare.md), 3e; [piano S-3](piani/fase-swap-3.md)).
    Con la stessa pubblicazione gli swap Solana di Agents chiedono a Jupiter il formato attuale, che dal 1° febbraio 2027 non sarà più quello predefinito.
    WBTC su Arbitrum (e ogni altra coin delle nostre reti) si può anche mandare: in produzione dal 2026-12-30 (12:44 UTC). I **referral** (S-3e-1),
-   link, conto per persona e pagina di chi pagare: in produzione dal 2026-12-30. Poi S-3e-2, la commissione sul nostro indirizzo: piano da confermare.
+   link, conto per persona e pagina di chi pagare: in produzione dal 2026-12-30. Poi S-3e-2, la commissione sul nostro indirizzo: piano confermato, in sviluppo.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
    in più (alla fine), Fase 5 Radar, Fase 9 SaaS. Scartati: NFT.

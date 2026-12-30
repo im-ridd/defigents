@@ -92,6 +92,7 @@ export {
   depositSwapTransactions,
   swapCoins,
   swapFeeChoices,
+  swapFeeWallets,
   swapProviderChoices,
 } from './deposit-swaps.ts';
 export {

@@ -303,6 +303,7 @@ describe('agreeing on a swap through an address of ours', () => {
     recipient: 'user-eth',
     refundTo: 'user-usdc',
   };
+  const NOTHING_KEPT = { gasKept: '0', feeKept: '0' };
 
   it('gives the terms, and writes down the prices the signer needs', async () => {
     const kept: string[] = [];
@@ -313,13 +314,25 @@ describe('agreeing on a swap through an address of ours', () => {
       },
     });
     const agreed = agreeOwnSwapResult.parse(await agreeOwnSwap(at, CONFIRMED));
-    expect(agreed).toEqual({ status: 'agreed', expectedBuy: '1000', minBuy: '990', seconds: 60 });
+    expect(agreed).toEqual({ status: 'agreed', expectedBuy: '1000', minBuy: '990', seconds: 60, ...NOTHING_KEPT });
     expect(kept).toEqual([usdcArbitrum.asset, ethArbitrum.asset]);
     kept.length = 0;
     const jupiter = { ...at, quoters: [answer('jupiter', 1000n)] };
     const token = `${usdcSolana.asset.split('/')[0] ?? ''}/token:JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN`;
     await agreeOwnSwap(jupiter, { ...CONFIRMED, provider: 'jupiter', sell: usdcSolana.asset, buy: token });
     expect(kept).toEqual([usdcSolana.asset, token, sol.asset]);
+  });
+
+  it('says what would stay with us, in the coin sent', async () => {
+    const quoter = answer('kyberswap', 1000n);
+    const keeping = {
+      ...quoter,
+      quote: async (request: DepositSwapRequest) => ({
+        ...(await quoter.quote(request)),
+        keeps: { gas: 40_000n, fee: 1n },
+      }),
+    };
+    expect(await agreeOwnSwap(services([keeping]), CONFIRMED)).toMatchObject({ gasKept: '40000', feeKept: '1' });
   });
 
   it('is offered only on one network where the signer has addresses, and never through a service', async () => {

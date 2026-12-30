@@ -4,10 +4,13 @@ import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant, withUser } from '../src/context.ts';
 import {
   chooseSwapFee,
+  chooseSwapFeeWallet,
   chooseSwapProvider,
   claimOwnSwaps,
   depositSwapsDue,
+  readSwapFeeWallets,
   swapKeepBps,
+  swapKeptTotals,
   swapProvidersOff,
 } from '../src/deposit-swaps.ts';
 import {
@@ -16,6 +19,7 @@ import {
   depositSwaps,
   depositSwapTransactions,
   swapFeeChoices,
+  swapFeeWallets,
   swapProviderChoices,
 } from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, type Workspace } from './helpers.ts';
@@ -139,6 +143,14 @@ describe('what we keep of a swap', () => {
     await expectDbRefusal(app.db.insert(swapFeeChoices).values({ keepBps: 5 }), /permission denied/);
     expect(await swapKeepBps(app.db)).toBe(before);
   });
+
+  it('goes to addresses that only the operator writes', async () => {
+    expect(await readSwapFeeWallets(app.db)).toEqual({ evm: null, solana: null });
+    const address = '0x52908400098527886E0F7030069857D2E4169EE7';
+    expect(await withUser(app.db, bob.userId, (tx) => chooseSwapFeeWallet(tx, 'evm', address))).toBe(false);
+    await expectDbRefusal(app.db.insert(swapFeeWallets).values({ family: 'eip155', address }), /permission denied/);
+    expect(await withUser(app.db, bob.userId, swapKeptTotals)).toEqual([]);
+  });
 });
 
 describe('the providers the platform chooses from', () => {
@@ -203,9 +215,25 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     );
     for (const refused of [
       withTenant(app.db, alice, (tx) => tx.update(depositSwapRuns).set({ expiresAt: new Date() })),
+      withTenant(app.db, alice, (tx) => tx.update(depositSwapRuns).set({ keptTo: 'thief' })),
       withTenant(app.db, alice, (tx) => tx.delete(depositSwapRuns)),
     ]) {
       await expectDbRefusal(refused, /permission denied/);
+    }
+  });
+
+  it('keeps the gas we put forward, for an address of ours, and no fee', async () => {
+    const keep = (terms: { gasKept?: string; feeKept?: string; keptTo?: string }) =>
+      withTenant(app.db, alice, async (tx) => {
+        const [swap] = await tx.insert(depositSwaps).values(swapOf(alice)).returning({ id: depositSwaps.id });
+        const times = { expiresAt: LONG_AGO, watchUntil: LONG_AGO, nextStepAt: null };
+        await tx
+          .insert(depositSwapRuns)
+          .values({ swapId: swap?.id ?? '', tenantId: alice.tenantId, ...times, ...terms });
+      });
+    await keep({ gasKept: '5', keptTo: 'us' });
+    for (const wrong of [{ gasKept: '5' }, { keptTo: 'us' }, { gasKept: '5', feeKept: '1', keptTo: 'us' }]) {
+      await expectDbRefusal(keep(wrong), /check constraint/);
     }
   });
 

@@ -13,6 +13,7 @@ import {
   ownSwapPauseBody,
   ownSwapPhraseResponse,
   ownSwapsResponse,
+  ownSwapWalletBody,
   swapFeeBody,
   swapFeeResponse,
   swapProviderBody,
@@ -79,6 +80,11 @@ export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsServic
       '/deposit-swaps/own/pause',
       { schema: { tags, body: ownSwapPauseBody, response: { 200: ownSwapsResponse } } },
       (request) => own.setPaused(requireSession(request), request.body.paused),
+    );
+    app.put(
+      '/deposit-swaps/own/wallet',
+      { schema: { tags, body: ownSwapWalletBody, response: { 200: ownSwapsResponse } } },
+      (request) => own.chooseWallet(requireSession(request), request.body),
     );
     app.post(
       '/deposit-swaps/own/phrase',

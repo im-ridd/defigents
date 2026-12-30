@@ -171,6 +171,20 @@ export const ownSwapsResponse = z.object({
       gasToday: dollars,
     })
     .nullable(),
+  /** The operator's own addresses where what stays with us arrives; without one everything is swapped. */
+  wallets: z.object({ evm: z.string().nullable(), solana: z.string().nullable() }),
+  /** What reached them, coin by coin, in base units: the gas we had put forward, and our fee. */
+  kept: z.array(
+    z.object({
+      asset: z.string(),
+      network: z.string(),
+      symbol: z.string(),
+      decimals: z.number().int(),
+      swaps: z.number().int(),
+      gas: baseUnits,
+      fee: baseUnits,
+    }),
+  ),
 });
 export type OwnSwapsResponse = z.infer<typeof ownSwapsResponse>;
 
@@ -184,6 +198,10 @@ export type OwnSwapPhraseResponse = z.infer<typeof ownSwapPhraseResponse>;
 
 export const confirmOwnSwapPhraseBody = confirmManagedWalletBody;
 export type ConfirmOwnSwapPhraseBody = z.infer<typeof confirmOwnSwapPhraseBody>;
+
+/** Holds from the next swap on: one already open keeps its own. Needs a passkey check. */
+export const ownSwapWalletBody = z.object({ family: z.enum(['evm', 'solana']), address });
+export type OwnSwapWalletBody = z.infer<typeof ownSwapWalletBody>;
 
 /** Pausing takes risk away, so it asks for no passkey; going on again does. */
 export const ownSwapPauseBody = z.object({ paused: z.boolean() });

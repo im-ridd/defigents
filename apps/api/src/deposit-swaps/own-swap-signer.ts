@@ -30,6 +30,9 @@ export interface SwapTicketTerms {
   readonly minBuy: string;
   readonly recipient: string;
   readonly refundTo: string;
+  /** The most that may come to us once swapped, in basis points of what is sold, and where; null for nothing. */
+  readonly feeBps: number;
+  readonly feeTo: string | null;
   readonly expiresAt: Date;
 }
 

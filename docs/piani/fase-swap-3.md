@@ -226,7 +226,7 @@ Com'è fatto:
 - **L'indirizzo di pagamento** è uno solo, EVM o Solana. La coin e la rete del pagamento le sceglie l'operatore quando paga.
 - **Da fare quando Swap apre a tutti:** togliere il blocco "solo operatore" da link e pagina, e la frase sui conti a zero.
 
-*S-3e-2 — La commissione sul nostro indirizzo.* **Piano breve, scritto il 2026-12-30, da confermare.** Riguarda solo gli scambi firmati da noi.
+*S-3e-2 — La commissione sul nostro indirizzo.* **Piano breve, confermato dall'utente il 2026-12-30.** Riguarda solo gli scambi firmati da noi.
 
 **Il signer non cambia**, al contrario di quanto scritto prima: da S-3b sa già firmare l'invio della commissione, solo dopo lo scambio, una volta sola ed entro la
 percentuale fissata all'apertura (al massimo 10%). Oggi lo ferma solo un vincolo del database. Quindi niente riavvio e niente sblocco.

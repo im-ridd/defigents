@@ -1,8 +1,14 @@
-import type { ConfirmOwnSwapPhraseBody, OwnSwapPhraseResponse, OwnSwapsResponse } from '@defigents/api-contract';
+import type {
+  ConfirmOwnSwapPhraseBody,
+  OwnSwapPhraseResponse,
+  OwnSwapsResponse,
+  OwnSwapWalletBody,
+} from '@defigents/api-contract';
 import {
   addDecimals,
   compareDecimals,
   decimal,
+  DEPOSIT_SWAP_COINS,
   depositSwapCoin,
   OWN_SWAP_LIFE_MS,
   OWN_SWAP_CHAINS,
@@ -15,7 +21,15 @@ import {
 import type { AuditEvent } from '@defigents/db';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
-import { NotFoundError, PlatformLimitError, SignerRefusedError, SwapRefusedError } from '../errors.ts';
+import {
+  InvalidWalletError,
+  NotFoundError,
+  PlatformLimitError,
+  SignerRefusedError,
+  SwapRefusedError,
+} from '../errors.ts';
+import { canReceive } from './addresses.ts';
+import type { DepositSwapRepository } from './deposit-swap-repository.ts';
 import type { OwnSwapGasReader } from './own-swap-gas.ts';
 import type { DepositSwapSigner, OwnDepositsStatus, SwapTicketTerms } from './own-swap-signer.ts';
 
@@ -27,6 +41,7 @@ import type { DepositSwapSigner, OwnDepositsStatus, SwapTicketTerms } from './ow
 export interface OwnSwapsDeps {
   readonly signer: DepositSwapSigner;
   readonly gas: OwnSwapGasReader;
+  readonly repository: Pick<DepositSwapRepository, 'coins' | 'feeWallets' | 'chooseFeeWallet' | 'kept'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   readonly audit: (userId: string, tenantIds: readonly string[], event: AuditEvent) => Promise<void>;
@@ -41,6 +56,9 @@ export interface OpenedTicket {
   readonly expiresAt: Date;
   readonly watchUntil: Date;
 }
+
+/** Any address of its networks can hold it. */
+const FAMILY_COIN = { evm: DEPOSIT_SWAP_COINS.ethArbitrum.asset, solana: DEPOSIT_SWAP_COINS.sol.asset } as const;
 
 /** A quote is asked again every few seconds, and nothing of this changes that fast. */
 const STATUS_MS = 10_000;
@@ -124,11 +142,38 @@ export class OwnSwapsService {
   async panel(session: SessionContext): Promise<OwnSwapsResponse> {
     await this.#operator(session, false);
     this.#known = undefined;
-    const status = await this.#status();
-    if (status === undefined) return { state: 'unreachable', gas: [], limits: null };
+    const [status, wallets, kept] = await Promise.all([
+      this.#status(),
+      this.#deps.repository.feeWallets(),
+      this.#kept(session.userId),
+    ]);
+    if (status === undefined) return { state: 'unreachable', gas: [], limits: null, wallets, kept };
     const { gasWallet, limits } = status;
     const gas = gasWallet === null ? [] : await Promise.all(OWN_SWAP_CHAINS.map((c) => this.#gasOn(c, gasWallet)));
-    return { state: stateOf(status), gas: gas.flat(), limits };
+    return { state: stateOf(status), gas: gas.flat(), limits, wallets, kept };
+  }
+
+  async #kept(userId: string): Promise<OwnSwapsResponse['kept']> {
+    const { repository } = this.#deps;
+    const [totals, coins] = await Promise.all([repository.kept(userId), repository.coins()]);
+    return totals.flatMap((total) => {
+      const coin = coins.find(({ asset }) => asset === total.asset);
+      if (coin === undefined) return [];
+      const { network, symbol, decimals } = coin;
+      return [{ ...total, network, symbol, decimals }];
+    });
+  }
+
+  /** Where what stays with us arrives from the next swap on. The app knows the address, and cannot spend from it. */
+  async chooseWallet(session: SessionContext, { family, address }: OwnSwapWalletBody): Promise<OwnSwapsResponse> {
+    const workspaces = await this.#operator(session, true);
+    const { repository, audit } = this.#deps;
+    if (!canReceive(FAMILY_COIN[family], address, await repository.coins())) {
+      throw new InvalidWalletError(`Not a valid ${family === 'evm' ? 'EVM (0x…)' : 'Solana'} address`);
+    }
+    if (!(await repository.chooseFeeWallet(session.userId, family, address))) throw new NotFoundError('Not found');
+    await audit(session.userId, workspaces, { action: 'deposit_swap.fee_wallet', data: { family, address } });
+    return this.panel(session);
   }
 
   async #gasOn(

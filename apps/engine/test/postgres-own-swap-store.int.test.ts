@@ -66,6 +66,8 @@ beforeAll(async () => {
       expiresAt: new Date(NOW.getTime() + 3_600_000),
       watchUntil: new Date(NOW.getTime() + 30 * 24 * 3_600_000),
       nextStepAt: NOW,
+      gasKept: '40000',
+      keptTo: 'our wallet',
     });
   });
   member = await telegramMember(handle.db, tenantId);
@@ -82,7 +84,14 @@ describe('the swaps through addresses of ours in the database', () => {
       provider: 'kyberswap',
       minBuy: 9_800_000_000_000_000n,
       known: WAITING_DEPOSIT_SWAP,
-      run: { id: swapId, chain: 'eip155:42161', seenAt: null, ignored: 0n, transactions: [] },
+      run: {
+        id: swapId,
+        chain: 'eip155:42161',
+        seenAt: null,
+        ignored: 0n,
+        transactions: [],
+        keeps: { amount: 40_000n, to: 'our wallet' },
+      },
     });
     expect(swap?.coin(usdcArbitrum.asset)?.symbol).toBe('USDC');
     expect(await store.read({ ...ref, swapId: randomUUID() })).toBeUndefined();

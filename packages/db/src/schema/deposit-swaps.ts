@@ -120,6 +120,11 @@ export const depositSwapRuns = pgTable(
     missedAt: timestamp('missed_at', { withTimezone: true }),
     /** Base units left there because sending them costs more than they are worth. */
     ignored: numeric('ignored', { precision: 78, scale: 0 }).notNull().default('0'),
+    /** Base units of the coin sent that stay out of the swap and come to us: the gas we put forward, and our fee. */
+    gasKept: numeric('gas_kept', { precision: 78, scale: 0 }).notNull().default('0'),
+    feeKept: numeric('fee_kept', { precision: 78, scale: 0 }).notNull().default('0'),
+    /** Where they go: the operator's address when the swap was opened. */
+    keptTo: text('kept_to'),
     /** When to move it on; null when there is nothing left to do. */
     nextStepAt: timestamp('next_step_at', { withTimezone: true }).defaultNow(),
   },
@@ -133,6 +138,12 @@ export const depositSwapRuns = pgTable(
       .on(t.nextStepAt)
       .where(sql`${t.nextStepAt} IS NOT NULL`),
     check('deposit_swap_runs_times', sql`${t.watchUntil} >= ${t.expiresAt} AND ${t.ignored} >= 0`),
+    // As on the swap itself: no fee of ours before the legal opinion. The gas is not one.
+    check('deposit_swap_runs_no_fee', sql`${t.feeKept} = 0`),
+    check(
+      'deposit_swap_runs_kept',
+      sql`${t.gasKept} >= 0 AND (${t.gasKept} + ${t.feeKept} > 0) = (${t.keptTo} IS NOT NULL)`,
+    ),
   ],
 );
 
@@ -169,7 +180,10 @@ export const depositSwapTransactions = pgTable(
     uniqueIndex('deposit_swap_transactions_pending')
       .on(t.swapId)
       .where(sql`${t.status} = 'pending'`),
-    check('deposit_swap_transactions_purpose', sql`${t.purpose} IN ('gas', 'approve', 'swap', 'deliver', 'refund')`),
+    check(
+      'deposit_swap_transactions_purpose',
+      sql`${t.purpose} IN ('gas', 'approve', 'swap', 'deliver', 'fee', 'refund')`,
+    ),
     check(
       'deposit_swap_transactions_status',
       sql`${t.status} IN ('pending', 'confirmed', 'failed', 'dropped') AND (${t.status} = 'pending') = (${t.endedAt} IS NULL)`,
@@ -189,6 +203,28 @@ export const swapFeeChoices = pgTable(
     chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check('swap_fee_choices_range', sql`${t.keepBps} BETWEEN 0 AND 1000`)],
+);
+
+/**
+ * Where what stays with us arrives: addresses of the operator, one for the EVM networks and one for Solana, that the app
+ * knows and cannot spend from. The newest row of each counts, and a swap already opened keeps its own. Global.
+ */
+export const swapFeeWallets = pgTable(
+  'swap_fee_wallets',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    family: text('family').notNull(),
+    address: text('address').notNull(),
+    chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'swap_fee_wallets_address',
+      sql`(${t.family} = 'eip155' AND ${t.address} ~ '^0x[0-9a-fA-F]{40}$')
+          OR (${t.family} = 'solana' AND ${t.address} ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$')`,
+    ),
+    index('swap_fee_wallets_newest_idx').on(t.family, t.id.desc()),
+  ],
 );
 
 /**

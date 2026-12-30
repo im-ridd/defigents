@@ -309,6 +309,8 @@ export async function agreeOwnSwap(services: DepositSwapServices, data: unknown)
       expectedBuy: quote.expectedBuy.toString(),
       minBuy: minBuy.toString(),
       seconds: quote.seconds,
+      gasKept: (quote.keeps?.gas ?? 0n).toString(),
+      feeKept: (quote.keeps?.fee ?? 0n).toString(),
     };
   });
 }

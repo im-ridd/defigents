@@ -628,7 +628,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     quotes: { rounds: () => swapQuoteRounds(deps.db), summaries: () => swapQuoteSummaries(deps.db) },
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
   });
+  const depositSwapRepository = new DepositSwapRepository(deps.db);
   const ownSwaps = new OwnSwapsService({
+    repository: depositSwapRepository,
     signer: deps.depositSwapSigner ?? noDepositSwapSigner,
     gas: deps.ownSwapGas ?? noOwnSwapGasReader,
     operatorWorkspaces,
@@ -636,7 +638,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     policy: config.session,
     ...clock,
   });
-  const depositSwapRepository = new DepositSwapRepository(deps.db);
   const depositSwaps = new DepositSwapService({
     own: ownSwaps,
     asker: deps.depositSwapAsker ?? noDepositSwapAsker,

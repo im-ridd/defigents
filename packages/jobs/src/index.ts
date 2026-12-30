@@ -843,6 +843,9 @@ export const agreeOwnSwapResult = z.discriminatedUnion('status', [
     expectedBuy: baseUnits,
     minBuy: baseUnits,
     seconds: z.number().int().nonnegative().nullable(),
+    /** Of the coin sent, what would stay with us: the gas we put forward, and our fee. */
+    gasKept: baseUnits,
+    feeKept: baseUnits,
   }),
   refusedOpening,
 ]);
@@ -896,18 +899,20 @@ export type ReadHoldingsResult = z.infer<typeof readHoldingsResult>;
  * what was asked: the address may need gas first, or the router its approval.
  */
 export const prepareOwnStepData = z.object({
-  step: z.enum(['swap', 'deliver', 'refund']),
+  step: z.enum(['swap', 'deliver', 'fee', 'refund']),
   chain: z.string().min(3).max(100),
   /** The deposit address, and the wallet that sends it gas. */
   address: z.string().min(1).max(100),
   gasWallet: z.string().min(1).max(100),
   sell: swapAsset,
   buy: swapAsset,
-  /** Of what is swapped at most, delivered or sent back; `max` for all there is. */
+  /** Of what is swapped at most, delivered, kept or sent back; `max` for all there is. */
   amount: z.union([baseUnits, z.literal('max')]),
+  /** What a swap leaves on the address for us, besides its gas. */
+  keep: baseUnits,
   /** The least a swap must give. */
   minimum: baseUnits,
-  /** Who receives: the recipient, or the refund address. */
+  /** Who receives: the recipient, the refund address, or us. */
   to: z.string().min(1).max(100),
 });
 export type PrepareOwnStepData = z.infer<typeof prepareOwnStepData>;
@@ -915,7 +920,7 @@ export type PrepareOwnStepData = z.infer<typeof prepareOwnStepData>;
 export const prepareOwnStepResult = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('ready'),
-    purpose: z.enum(['gas', 'approve', 'swap', 'deliver', 'refund']),
+    purpose: z.enum(['gas', 'approve', 'swap', 'deliver', 'fee', 'refund']),
     /** The route of a swap. */
     provider: z.string().max(64).nullable(),
     amount: baseUnits,
