@@ -29,13 +29,14 @@ export function BotActions({ tenantId, bot, onChanged }: Props): JSX.Element | n
     onChanged();
   };
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 max-sm:w-full">
       <div className="grid grid-cols-2 gap-2 sm:flex">
-        <Button variant="secondary" busy={busy} onClick={toggle}>
+        <Button variant="secondary" className="sm:min-w-24" busy={busy} onClick={toggle}>
           {bot.status === 'running' ? 'Pause' : 'Resume'}
         </Button>
         <Button
           variant="danger"
+          className="sm:min-w-24"
           disabled={busy}
           onClick={() => {
             setStopping(true);

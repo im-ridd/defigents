@@ -1,11 +1,10 @@
 'use client';
 
 import type { TradeIdeaChoice, TradeIdeaDetail, TradeIdeaView } from '@defigents/api-contract';
-import Link from 'next/link';
 import { useCallback, type JSX } from 'react';
 import { SideBadge } from '@/components/bots/held-coins.tsx';
 import { CandleChart } from '@/components/candle-chart.tsx';
-import { Alert, Button, Card, Page, Stat } from '@/components/ui.tsx';
+import { Alert, Button, Columns, Facts, Page, Section, type Fact } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -31,25 +30,28 @@ function Plan({ detail }: Readonly<{ detail: TradeIdeaDetail }>): JSX.Element {
   const { idea, stopNow, price } = detail;
   const { entry, stop, target } = idea;
   const hasMoved = formatPrice(stopNow) !== formatPrice(stop);
+  const rows: Fact[] = [
+    { label: 'Entry', value: formatPrice(entry), hint: 'The close that gave the signal' },
+    {
+      label: 'Stop',
+      value: formatPrice(stopNow),
+      hint: hasMoved ? `Started at ${formatPrice(stop)}` : `${fromEntry(stop, entry)} from the entry`,
+    },
+    {
+      label: 'Target',
+      value: target === null ? 'None' : formatPrice(target),
+      hint: target === null ? 'The stop follows the price' : `${fromEntry(target, entry)} from the entry`,
+    },
+    {
+      label: idea.end === null ? 'Now' : 'Closed at',
+      value: closing(idea, price),
+      hint: idea.end === null ? nowHint(idea, price) : endingText(idea.end.ending),
+    },
+  ];
   return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-      <Stat label="Entry" value={formatPrice(entry)} hint="The close that gave the signal" />
-      <Stat
-        label="Stop"
-        value={formatPrice(stopNow)}
-        hint={hasMoved ? `Started at ${formatPrice(stop)}` : `${fromEntry(stop, entry)} from the entry`}
-      />
-      <Stat
-        label="Target"
-        value={target === null ? 'None' : formatPrice(target)}
-        hint={target === null ? 'The stop follows the price' : `${fromEntry(target, entry)} from the entry`}
-      />
-      <Stat
-        label={idea.end === null ? 'Now' : 'Closed at'}
-        value={closing(idea, price)}
-        hint={idea.end === null ? nowHint(idea, price) : endingText(idea.end.ending)}
-      />
-    </div>
+    <Section title="The plan">
+      <Facts rows={rows} />
+    </Section>
   );
 }
 
@@ -64,7 +66,7 @@ const nowHint = ({ entry }: TradeIdeaView, price: string | null): string =>
 function Reasons({ title, reasons }: Readonly<{ title: string; reasons: readonly string[] }>): JSX.Element {
   return (
     <div>
-      <h3 className="text-xs font-medium tracking-wide text-sub uppercase">{title}</h3>
+      <h3 className="text-sm font-medium text-sub">{title}</h3>
       {reasons.length === 0 ? (
         <p className="mt-1 text-sm text-mute">Nothing in particular</p>
       ) : (
@@ -130,14 +132,49 @@ function Decision({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action
   );
 }
 
-function Idea({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action: KeyedAction }>): JSX.Element {
-  const { idea, what, inFavour, against, past, candles } = detail;
+/** What speaks for it and against it, and how it went before. */
+function Why({ detail }: Readonly<{ detail: TradeIdeaDetail }>): JSX.Element {
+  const { idea, inFavour, against, past } = detail;
   return (
-    <>
-      <Card title={idea.headline} description={what} actions={<SideBadge side={idea.side} />}>
+    <div>
+      <div className="grid gap-x-12 gap-y-6 sm:grid-cols-2">
+        <Reasons title="For" reasons={inFavour} />
+        <Reasons title="Against" reasons={against} />
+      </div>
+      <p className="mt-4 text-sm text-sub">In the past: {past}.</p>
+      {idea.end === null ? (
+        <p className="mt-1 text-sm text-sub">
+          {idea.choice === null
+            ? `To risk $10 the position is about ${formatUsd(sizeForTen(idea).toFixed(0), true)}. `
+            : null}
+          {idea.until === null ? null : `Closed anyway on ${formatDateTime(idea.until)}.`}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Idea({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action: KeyedAction }>): JSX.Element {
+  const { idea, what, candles } = detail;
+  return (
+    <Columns
+      side={
+        <>
+          <Section title="Your call">
+            {action.error === null ? null : <Alert tone="error">{action.error}</Alert>}
+            <Decision detail={detail} action={action} />
+          </Section>
+          {idea.choice === 'take' && idea.end === null ? <OrderFromIdea detail={detail} /> : null}
+          <Plan detail={detail} />
+        </>
+      }
+      last={<Why detail={detail} />}
+    >
+      <Section title={idea.headline} hint={what} actions={<SideBadge side={idea.side} />}>
         <CandleChart
           candles={candles}
           busy={false}
+          tall
           format={(value) => formatPrice(String(value))}
           levels={ideaLevels(detail)}
           marks={ideaMarks(detail)}
@@ -145,34 +182,13 @@ function Idea({ detail, action }: Readonly<{ detail: TradeIdeaDetail; action: Ke
         {detail.range === null ? null : (
           <p className="mt-2 text-xs text-accent">Blue lines: the range it came out of.</p>
         )}
-      </Card>
+      </Section>
       {idea.end === null ? null : (
         <Alert tone="info">
           {endingText(idea.end.ending)}: <Made result={idea.end.result} /> for every $10 risked, costs included.
         </Alert>
       )}
-      <Card title="Your call">
-        {action.error === null ? null : <Alert tone="error">{action.error}</Alert>}
-        <Decision detail={detail} action={action} />
-      </Card>
-      {idea.choice === 'take' && idea.end === null ? <OrderFromIdea detail={detail} /> : null}
-      <Plan detail={detail} />
-      <Card>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Reasons title="For" reasons={inFavour} />
-          <Reasons title="Against" reasons={against} />
-        </div>
-        <p className="mt-4 text-sm text-sub">In the past: {past}.</p>
-        {idea.end === null ? (
-          <p className="mt-1 text-sm text-sub">
-            {idea.choice === null
-              ? `To risk $10 the position is about ${formatUsd(sizeForTen(idea).toFixed(0), true)}. `
-              : null}
-            {idea.until === null ? null : `Closed anyway on ${formatDateTime(idea.until)}.`}
-          </p>
-        ) : null}
-      </Card>
-    </>
+    </Columns>
   );
 }
 
@@ -185,12 +201,9 @@ export function TradeIdeaPage({ id }: Readonly<{ id: string }>): JSX.Element {
   return (
     <Page
       title="Trade idea"
+      width="full"
       {...(data === undefined ? {} : { description: `${data.idea.signal} · ${formatDateTime(data.idea.at)}` })}
-      actions={
-        <Link href={IDEAS_HREF} className="text-sm text-sub hover:text-ink">
-          ← All ideas
-        </Link>
-      }
+      back={{ href: IDEAS_HREF, label: 'All ideas' }}
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
       {data === undefined && error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}

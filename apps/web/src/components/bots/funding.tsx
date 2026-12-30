@@ -2,7 +2,7 @@
 
 import type { FundingCandidateView, FundingTrialResponse, FundingTrialSummary } from '@defigents/api-contract';
 import { useCallback, type JSX } from 'react';
-import { Empty, Fold, Stat } from '@/components/ui.tsx';
+import { Empty, Fold, Folds, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatUsd } from '@/lib/format.ts';
 import { fundingEventLook, pointsCost, yearlyResult } from '@/lib/funding.ts';
@@ -13,6 +13,7 @@ import { percent } from '@/lib/ratios.ts';
 import { fundingTrialOf } from '@/lib/funding-trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { FigureRow } from './back-page.tsx';
 import { BotLog } from './bot-log.tsx';
 import { CapitalChart, OpenPairs, StopPaper, VenueTable } from './funding-parts.tsx';
 import { Result } from './parts.tsx';
@@ -32,20 +33,21 @@ function Figures({ trial }: Readonly<{ trial: FundingTrialSummary }>): JSX.Eleme
   const yearly = yearlyResult(trial);
   const costs = Number(trial.fees) + Number(trial.transferCosts);
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <FigureRow>
       <Stat
+        bare
         label="Result"
         value={<Result value={trial.result} />}
         hint={yearly === null ? 'Yearly rate after 3 days' : `${signedPercent(yearly)} a year`}
       />
-      <Stat label="Funding" value={<Result value={trial.funding} />} hint="received minus paid" />
-      <Stat label="Costs" value={formatUsd(String(costs))} hint="fees and transfers" />
+      <Stat bare label="Funding" value={<Result value={trial.funding} />} hint="received minus paid" />
+      <Stat bare label="Costs" value={formatUsd(String(costs))} hint="fees and transfers" />
       {trial.objective === 'points' ? (
-        <Stat label="Points volume" value={formatUsd(trial.pointsVolume, true)} hint={pointsText(trial)} />
+        <Stat bare label="Points volume" value={formatUsd(trial.pointsVolume, true)} hint={pointsText(trial)} />
       ) : (
-        <Stat label="Pairs open" value={String(trial.open)} hint={`${String(trial.closed)} closed so far`} />
+        <Stat bare label="Pairs open" value={String(trial.open)} hint={`${String(trial.closed)} closed so far`} />
       )}
-    </div>
+    </FigureRow>
   );
 }
 
@@ -68,33 +70,25 @@ function Candidates({ list }: Readonly<{ list: readonly FundingCandidateView[] }
   );
 }
 
-/** What it made, once it has opened a pair. */
-function Progress({ trial }: Readonly<{ trial: FundingTrialResponse }>): JSX.Element | null {
-  if (trial.open + trial.closed === 0) return null;
-  return (
-    <>
-      <Figures trial={trial} />
-      <CapitalChart curve={trial.curve} equity={trial.equity} />
-    </>
-  );
-}
-
 function Details({ trial, onChanged }: Readonly<{ trial: FundingTrialResponse; onChanged: () => void }>): JSX.Element {
   return (
     <>
       <OpenPairs positions={trial.positions} description="Reviewed once a day, after midnight UTC." />
-      <Fold title="By exchange" hint="Where the money is, its margin and what it traded.">
-        <VenueTable accounts={trial.accounts} />
-      </Fold>
-      <Fold
-        title="Best pairs at the last review"
-        hint="A year of funding after costs, before looking at the order books."
-      >
-        <Candidates list={trial.candidates} />
-      </Fold>
-      <Fold title="What it did">
-        <BotLog events={trial.events} look={fundingEventLook} />
-      </Fold>
+      <Folds>
+        <Fold bare title="By exchange" hint="Where the money is, its margin and what it traded.">
+          <VenueTable accounts={trial.accounts} />
+        </Fold>
+        <Fold
+          bare
+          title="Best pairs at the last review"
+          hint="A year of funding after costs, before looking at the order books."
+        >
+          <Candidates list={trial.candidates} />
+        </Fold>
+        <Fold bare title="What it did">
+          <BotLog events={trial.events} look={fundingEventLook} />
+        </Fold>
+      </Folds>
       {trial.status === 'running' ? (
         <StopPaper label="Stop this trial" onStop={() => api.stopFundingTrial(trial.id)} onStopped={onChanged} />
       ) : null}
@@ -111,8 +105,11 @@ export function FundingTrialPage({ id }: Readonly<{ id: string }>): JSX.Element 
   const fetcher = useCallback(() => api.fundingTrial(id), [id]);
   const { data, error, reload } = useApiData(fetcher, cacheKey('funding-trial', id));
   usePoll(reload, POLL_MS, data?.status !== 'stopped');
+  /** Whether it has opened a pair. */
+  const traded = data !== undefined && data.open + data.closed > 0;
   return (
     <TrialPage
+      figures={traded ? <Figures trial={data} /> : null}
       trial={data === undefined ? undefined : fundingTrialOf(data)}
       failure={error === undefined ? null : errorMessage(error)}
       details={
@@ -126,7 +123,7 @@ export function FundingTrialPage({ id }: Readonly<{ id: string }>): JSX.Element 
         )
       }
     >
-      {data === undefined ? null : <Progress trial={data} />}
+      {traded ? <CapitalChart curve={data.curve} equity={data.equity} /> : null}
     </TrialPage>
   );
 }

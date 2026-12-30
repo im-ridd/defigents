@@ -1,10 +1,9 @@
 'use client';
 
 import type { CatalogStrategy } from '@defigents/api-contract';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
-import { Alert, Button, Card, cn, Stat, Toggle } from '@/components/ui.tsx';
+import { Alert, Button, cn, Columns, Facts, Section, Stat, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartFormat } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import {
@@ -24,7 +23,8 @@ import { signedPercent, tone } from '@/lib/pnl.ts';
 import { percent, ratio } from '@/lib/ratios.ts';
 import { strategyKey, strategyTrialHref } from '@/lib/strategies.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { CatalogBadges } from './catalog-card.tsx';
+import { BackPage } from './back-page.tsx';
+import { CatalogBadges } from './catalog-row.tsx';
 import { WIDE } from './choices.tsx';
 import { StartSheet } from './start-form.tsx';
 
@@ -41,13 +41,13 @@ const inPercent: ChartFormat = (value, style) => signedPercent(value * 100, styl
 function Figures({ result }: Readonly<{ result: ShownResult }>): JSX.Element {
   const { maxDrawdown, trades, won, sharpe, days } = result;
   return (
-    <div className="grid grid-cols-3 gap-2">
-      <Stat label="Drop" value={percent(maxDrawdown)} hint="Largest, from a peak" />
-      <Stat label="Trades" value={String(trades)} hint={won === null ? 'Closed' : `${percent(won)} won`} />
+    <div className="grid grid-cols-3 gap-4">
+      <Stat compact label="Drop" value={percent(maxDrawdown)} hint="Largest, from a peak" />
+      <Stat compact label="Trades" value={String(trades)} hint={won === null ? 'Closed' : `${percent(won)} won`} />
       {days === null ? (
-        <Stat label="Sharpe" value={ratio(sharpe)} hint="Yearly" />
+        <Stat compact label="Sharpe" value={ratio(sharpe)} hint="Yearly" />
       ) : (
-        <Stat label="Days" value={String(days)} hint="Of the oldest bot" />
+        <Stat compact label="Days" value={String(days)} hint="Of the oldest bot" />
       )}
     </div>
   );
@@ -61,11 +61,17 @@ function Results({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JSX.Ele
   const result = shownResult(strategy, kind, market);
   const points = curvePoints(result?.curve ?? []);
   return (
-    <Card title="Results">
-      <div className="space-y-4">
-        <Toggle label="Results of" options={KINDS} value={kind} onChange={setKind} className={WIDE} />
+    <Section title="Results">
+      <div className="space-y-5">
+        <Toggle
+          label="Results of"
+          options={KINDS}
+          value={kind}
+          onChange={setKind}
+          className={cn(WIDE, 'sm:max-w-md')}
+        />
         <div className="flex min-h-9 items-center justify-between gap-3">
-          <p className={cn('text-3xl font-semibold tabular-nums', tone(result?.totalReturn ?? null))}>
+          <p className={cn('text-4xl font-medium tracking-tight tabular-nums', tone(result?.totalReturn ?? null))}>
             {result === null ? '—' : inPercent(result.totalReturn, 'full')}
           </p>
           {kind === 'backtest' && markets.length > 1 && market !== undefined ? (
@@ -86,22 +92,15 @@ function Results({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JSX.Ele
         </p>
         <Alert tone="warning">{PAST_RESULTS} You can lose money.</Alert>
       </div>
-    </Card>
+    </Section>
   );
 }
 
 function HowItTrades({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JSX.Element {
   return (
-    <Card title="How it trades">
-      <dl className="space-y-2.5 text-sm">
-        {howItTrades(strategy).map(({ label, value }) => (
-          <div key={label} className="flex items-baseline justify-between gap-4">
-            <dt className="shrink-0 text-sub">{label}</dt>
-            <dd className="text-right text-ink tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
+    <Section title="How it trades">
+      <Facts rows={howItTrades(strategy)} />
+    </Section>
   );
 }
 
@@ -137,21 +136,28 @@ function Detail({ tenantId, strategy }: Readonly<{ tenantId: string; strategy: C
           </div>
           <CatalogBadges strategy={strategy} />
         </div>
-        <p className="text-sm text-sub">{strategy.summary}</p>
+        <p className="max-w-prose text-sm text-sub">{strategy.summary}</p>
       </header>
-      <Results strategy={strategy} />
-      <HowItTrades strategy={strategy} />
-      {status.data?.canManage ? (
-        <Button
-          className="w-full"
-          disabled={bots.data === undefined}
-          onClick={() => {
-            setStarting(true);
-          }}
-        >
-          Start a bot
-        </Button>
-      ) : null}
+      <Columns
+        side={
+          <>
+            <HowItTrades strategy={strategy} />
+            {status.data?.canManage ? (
+              <Button
+                className="w-full"
+                disabled={bots.data === undefined}
+                onClick={() => {
+                  setStarting(true);
+                }}
+              >
+                Start a bot
+              </Button>
+            ) : null}
+          </>
+        }
+      >
+        <Results strategy={strategy} />
+      </Columns>
       {bots.error === undefined ? null : <Alert tone="error">{errorMessage(bots.error)}</Alert>}
       <StartSheet
         open={starting}
@@ -181,16 +187,13 @@ export function StrategyPage({
   const strategy = data?.strategies.find((s) => strategyKey(s) === key);
   const back = backOf(strategy);
   return (
-    <div className="mx-auto max-w-3xl space-y-5 nav:mx-0">
-      <Link href={back.href} className="inline-flex text-sm text-sub hover:text-ink">
-        ← {back.label}
-      </Link>
+    <BackPage href={back.href} label={back.label}>
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
       {strategy === undefined ? null : <Detail tenantId={tenantId} strategy={strategy} />}
       {data !== undefined && strategy === undefined ? (
         <Alert tone="info">This strategy is not in the catalog, or a newer version took its place.</Alert>
       ) : null}
       {data === undefined && error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
-    </div>
+    </BackPage>
   );
 }

@@ -3,16 +3,18 @@
 import type { BotMode, BotsResponse, BotView, CatalogStrategy } from '@defigents/api-contract';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
-import { Alert, Button, Card, SectionTitle, Stat, Toggle } from '@/components/ui.tsx';
+import { Alert, Button, Empty, Section, Stat, Toggle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { modeTotals } from '@/lib/bots.ts';
+import { PAST_RESULTS } from '@/lib/catalog.ts';
 import { signedUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { startChoice, strategyKey, type StartChoice } from '@/lib/strategies.ts';
 import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
-import { BotCard } from './bot-card.tsx';
-import { CatalogCard } from './catalog-card.tsx';
+import { FigureRow } from './back-page.tsx';
+import { BotTable } from './bot-row.tsx';
+import { CatalogRow } from './catalog-row.tsx';
 import { Result } from './parts.tsx';
 import { StartSheet } from './start-form.tsx';
 
@@ -20,10 +22,11 @@ const TOTALS_LABEL: Readonly<Record<BotMode, string>> = { live: 'Live, today', p
 
 function TotalsTile({ bots, mode }: Readonly<{ bots: readonly BotView[]; mode: BotMode }>): JSX.Element {
   const totals = modeTotals(bots, mode);
-  if (totals.bots === 0) return <Stat label={TOTALS_LABEL[mode]} value="—" hint={`No ${mode} bots`} />;
+  if (totals.bots === 0) return <Stat bare label={TOTALS_LABEL[mode]} value="—" hint={`No ${mode} bots`} />;
   const count = mode === 'paper' ? 'simulated' : `${String(totals.active)} running`;
   return (
     <Stat
+      bare
       label={TOTALS_LABEL[mode]}
       value={<Result value={String(totals.today)} />}
       hint={`${signedUsd(totals.total)} in all · ${count}`}
@@ -42,37 +45,32 @@ function YourBots({ bots }: Readonly<{ bots: readonly BotView[] }>): JSX.Element
   const listed = shown === 'active' ? active : stopped;
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      <FigureRow>
         <TotalsTile bots={bots} mode="live" />
         <TotalsTile bots={bots} mode="paper" />
-      </div>
-      <section>
-        <SectionTitle
-          title="Your bots"
-          actions={
-            <Toggle
-              label="Bots shown"
-              options={[
-                { value: 'active' as const, label: `Active ${String(active.length)}` },
-                { value: 'stopped' as const, label: `Stopped ${String(stopped.length)}` },
-              ]}
-              value={shown}
-              onChange={setShown}
-            />
-          }
-        />
+      </FigureRow>
+      <Section
+        title="Your bots"
+        actions={
+          <Toggle
+            label="Bots shown"
+            options={[
+              { value: 'active' as const, label: `Active ${String(active.length)}` },
+              { value: 'stopped' as const, label: `Stopped ${String(stopped.length)}` },
+            ]}
+            value={shown}
+            onChange={setShown}
+          />
+        }
+      >
         {listed.length === 0 ? (
-          <p className="text-sm text-mute">
+          <Empty>
             {shown === 'active' ? 'No bot is active: start one from a strategy below.' : 'No bot was stopped yet.'}
-          </p>
+          </Empty>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {listed.map((bot) => (
-              <BotCard key={bot.id} bot={bot} lab={false} />
-            ))}
-          </div>
+          <BotTable bots={listed} lab={false} />
         )}
-      </section>
+      </Section>
     </>
   );
 }
@@ -86,10 +84,10 @@ const TESTS = [
 
 function NothingPublished({ onWallets }: Readonly<{ onWallets: () => void }>): JSX.Element {
   return (
-    <div className="space-y-4">
-      <Card
+    <div className="grid gap-10 lg:grid-cols-2 lg:gap-x-12">
+      <Section
         title="The first strategies are being tested"
-        description="Before you can use one, we run it on past prices, then for at least a week with simulated money and a week with our own. It appears here once it has passed."
+        hint="Before you can use one, we run it on past prices, then for at least a week with simulated money and a week with our own. It appears here once it has passed."
       >
         <ol className="divide-y divide-line">
           {TESTS.map((t) => (
@@ -99,15 +97,15 @@ function NothingPublished({ onWallets }: Readonly<{ onWallets: () => void }>): J
             </li>
           ))}
         </ol>
-      </Card>
-      <Card
+      </Section>
+      <Section
         title="Meanwhile"
-        description="A live bot needs a managed wallet of its own with USDC on Hyperliquid. You can prepare it now."
+        hint="A live bot needs a managed wallet of its own with USDC on Hyperliquid. You can prepare it now."
       >
         <Button variant="secondary" onClick={onWallets}>
           Go to wallets
         </Button>
-      </Card>
+      </Section>
     </div>
   );
 }
@@ -140,18 +138,17 @@ function Catalog({
   const published = strategies.filter((s) => s.stage === 'published');
   if (published.length === 0) return <NothingPublished onWallets={onWallets} />;
   return (
-    <section>
-      <SectionTitle title="Strategies" />
-      <div className="grid gap-3 sm:grid-cols-2">
+    <Section title="Strategies" hint={PAST_RESULTS}>
+      <div className="divide-y divide-line border-t border-line">
         {published.map((strategy) => {
           const key = strategyKey(strategy);
           const start = (): void => {
             onStart({ strategy: key });
           };
-          return <CatalogCard key={key} strategy={strategy} onStart={canManage ? start : null} />;
+          return <CatalogRow key={key} strategy={strategy} onStart={canManage ? start : null} />;
         })}
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -190,7 +187,7 @@ export function BotsTab({
   const failure = bots.error ?? catalog.error;
   const loading = bots.data === undefined || catalog.data === undefined;
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {failure === undefined ? null : <Alert tone="error">{errorMessage(failure)}</Alert>}
       {me.operator ? <TrialsNote onLab={onLab} /> : null}
       <YourBots bots={shown} />

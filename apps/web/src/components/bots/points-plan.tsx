@@ -2,7 +2,7 @@
 
 import type { PointsPlanLook, PointsPlanResponse } from '@defigents/api-contract';
 import { useCallback, type JSX, type ReactNode } from 'react';
-import { Card, cn, Empty, Fold, Stat } from '@/components/ui.tsx';
+import { cn, Empty, Fold, Folds, Section, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime, formatPrice, formatUsd } from '@/lib/format.ts';
 import { fundingEventLook } from '@/lib/funding.ts';
@@ -12,6 +12,7 @@ import { costPerThousand, pairCost, pointsPlanOf, roundsShort, volumeLeft } from
 import { percent } from '@/lib/ratios.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { FigureRow } from './back-page.tsx';
 import { BotLog } from './bot-log.tsx';
 import { CapitalChart, OpenPairs, StopPaper, VenueTable } from './funding-parts.tsx';
 import { Result } from './parts.tsx';
@@ -34,37 +35,40 @@ function roundHint({ nextRoundAt, status }: PointsPlanResponse): string {
 
 /** The campaigns share a row, however many; two in a row on phones, the first one wider when they are odd. */
 const VOLUMES =
-  'grid grid-cols-2 gap-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none max-sm:[&>:first-child:nth-last-child(odd)]:col-span-2';
+  'grid grid-cols-2 gap-x-4 gap-y-6 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none max-sm:[&>:first-child:nth-last-child(odd)]:col-span-2';
 
 function Figures({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element {
   const cost = String(Math.max(0, Number(plan.spent)));
   const used = String(Number(plan.capital) - Number(plan.aside));
   return (
-    <div className="space-y-2">
+    <div className="space-y-6">
       <div className={VOLUMES}>
         {plan.campaigns.map((campaign) => (
           <Stat
             key={campaign.venue}
+            bare
             label={`Volume on ${venueName(campaign.venue)}`}
             value={formatUsd(campaign.done)}
             hint={volumeLeft(plan, campaign)}
           />
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <FigureRow>
         <Stat
+          bare
           label={plan.status === 'stopped' ? 'Cost' : 'Cost so far'}
           value={formatUsd(cost)}
           hint={costHint(plan)}
         />
         <Stat
+          bare
           label="Money used"
           value={formatUsd(used)}
           hint={`of ${formatPrice(plan.capital)}, at ${String(plan.leverage)}x leverage`}
         />
-        <Stat label="Round" value={`${String(plan.round)} of ${String(plan.rounds)}`} hint={roundHint(plan)} />
-        <Stat label="Skipped rounds" value={String(plan.past.skipped)} hint={roundsShort(plan)} />
-      </div>
+        <Stat bare label="Round" value={`${String(plan.round)} of ${String(plan.rounds)}`} hint={roundHint(plan)} />
+        <Stat bare label="Skipped rounds" value={String(plan.past.skipped)} hint={roundsShort(plan)} />
+      </FigureRow>
     </div>
   );
 }
@@ -83,7 +87,7 @@ function CostCard({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element
   const { fees, transfers, closing, funding, prices } = plan.cost;
   const paid = (amount: string): JSX.Element => <Result value={String(-Number(amount))} />;
   return (
-    <Card title="What makes the cost" description="Closing the open pairs now is already counted.">
+    <Section title="What makes the cost" hint="Closing the open pairs now is already counted.">
       <dl className="divide-y divide-line text-sm">
         <CostLine label="Fees paid">{paid(fees)}</CostLine>
         {Number(transfers) === 0 ? null : (
@@ -100,7 +104,7 @@ function CostCard({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element
           <span className="font-semibold">{paid(plan.spent)}</span>
         </CostLine>
       </dl>
-    </Card>
+    </Section>
   );
 }
 
@@ -141,15 +145,17 @@ function Details({ plan, onChanged }: Readonly<{ plan: PointsPlanResponse; onCha
         description={`About ${formatUsd(plan.leg)} a side, held until the next round opens its own.`}
       />
       <CostCard plan={plan} />
-      <Fold title="The last look for pairs" hint="What it chose, and where the other coins cost the least.">
-        <LastLook look={plan.look} shared={plan.campaigns.length > 1} />
-      </Fold>
-      <Fold title="By exchange" hint="Where the money is, its margin and what it traded.">
-        <VenueTable accounts={plan.accounts} />
-      </Fold>
-      <Fold title="What it did">
-        <BotLog events={plan.events} look={fundingEventLook} />
-      </Fold>
+      <Folds>
+        <Fold bare title="The last look for pairs" hint="What it chose, and where the other coins cost the least.">
+          <LastLook look={plan.look} shared={plan.campaigns.length > 1} />
+        </Fold>
+        <Fold bare title="By exchange" hint="Where the money is, its margin and what it traded.">
+          <VenueTable accounts={plan.accounts} />
+        </Fold>
+        <Fold bare title="What it did">
+          <BotLog events={plan.events} look={fundingEventLook} />
+        </Fold>
+      </Folds>
       {plan.status === 'running' ? (
         <StopPaper label="Stop this plan" onStop={() => api.stopPointsPlan(plan.id)} onStopped={onChanged} />
       ) : null}
@@ -167,6 +173,7 @@ export function PointsPlanPage({ id }: Readonly<{ id: string }>): JSX.Element {
   usePoll(reload, POLL_MS, data?.status !== 'stopped');
   return (
     <TrialPage
+      figures={data === undefined ? null : <Figures plan={data} />}
       trial={data === undefined ? undefined : pointsPlanOf(data)}
       failure={error === undefined ? null : errorMessage(error)}
       details={
@@ -180,12 +187,7 @@ export function PointsPlanPage({ id }: Readonly<{ id: string }>): JSX.Element {
         )
       }
     >
-      {data === undefined ? null : (
-        <>
-          <Figures plan={data} />
-          <CapitalChart curve={data.curve} equity={data.equity} />
-        </>
-      )}
+      {data === undefined ? null : <CapitalChart curve={data.curve} equity={data.equity} />}
     </TrialPage>
   );
 }

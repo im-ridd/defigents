@@ -3,7 +3,7 @@
 import type { FundingAccountView, FundingPositionView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Badge, Button, Card, cn } from '@/components/ui.tsx';
+import { Alert, Badge, Button, cn, Empty, Section } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { formatAgo, formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
 import { venueName } from '@/lib/market.ts';
@@ -13,15 +13,15 @@ import { useAction } from './use-action.ts';
 
 /** What the pages of the simulated funding bots share, trials (ADR 0045) and points plans (ADR 0047). */
 
-function PairCard({ position }: Readonly<{ position: FundingPositionView }>): JSX.Element {
+function PairRow({ position }: Readonly<{ position: FundingPositionView }>): JSX.Element {
   const { short, long } = position;
   return (
-    <li className="min-w-0 rounded-xl border border-line bg-page/60 p-3">
+    <li className="min-w-0 py-3">
       <p className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-semibold text-ink">
+        <span className="font-medium text-ink">
           {position.coin} <span className="font-normal text-mute">{formatUsd(position.value)} a side</span>
         </span>
-        <Result value={position.net} className="font-semibold" />
+        <Result value={position.net} className="font-medium" />
       </p>
       <p className="mt-1 text-xs text-sub tabular-nums">
         <span className="text-loss">Short</span> {venueName(short.venue)} {formatPrice(short.mark)} ·{' '}
@@ -45,17 +45,17 @@ export function OpenPairs({
   description,
 }: Readonly<{ positions: readonly FundingPositionView[]; description: string }>): JSX.Element {
   return (
-    <Card title={`Open pairs (${String(positions.length)})`} description={description}>
+    <Section title="Open pairs" count={positions.length} hint={description}>
       {positions.length === 0 ? (
-        <p className="text-sm text-mute">None now.</p>
+        <Empty>None now.</Empty>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="divide-y divide-line">
           {positions.map((p) => (
-            <PairCard key={p.id} position={p} />
+            <PairRow key={p.id} position={p} />
           ))}
         </ul>
       )}
-    </Card>
+    </Section>
   );
 }
 
@@ -66,9 +66,9 @@ export function CapitalChart({
 }: Readonly<{ curve: readonly { at: string; equity: string }[]; equity: string }>): JSX.Element | null {
   if (curve.length < 2) return null;
   return (
-    <Card title="Capital" description={`${formatUsd(equity)} now.`}>
+    <Section title="Capital" hint={`${formatUsd(equity)} now.`}>
       <ValueChart points={curve.map((p) => ({ ts: p.at, value: p.equity }))} busy={false} />
-    </Card>
+    </Section>
   );
 }
 

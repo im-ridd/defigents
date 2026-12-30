@@ -1,9 +1,8 @@
 'use client';
 
 import type { EyeTestResultsResponse, EyeTestSummary } from '@defigents/api-contract';
-import Link from 'next/link';
 import { useCallback, type JSX, type ReactNode } from 'react';
-import { Alert, Card, cn, Fold, Page } from '@/components/ui.tsx';
+import { Alert, cn, Fold, Folds, Page, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { deckHref, EYE_TEST_HREF } from '@/lib/eye-test/links.ts';
 import { change } from '@/lib/eye-test/order.ts';
@@ -65,9 +64,9 @@ function Table({ first = '', children }: Readonly<{ first?: string; children: Re
 
 function Conditions({ results }: Readonly<{ results: EyeTestResultsResponse }>): JSX.Element {
   return (
-    <Card
+    <Section
       title="Conditions"
-      description={`Fixed before the first answer, and read only after question ${String(results.deck.questions)}.`}
+      hint={`Fixed before the first answer, and read only after question ${String(results.deck.questions)}.`}
     >
       <ul className="space-y-2 text-sm">
         {results.checks.map(({ label, passed }) => (
@@ -80,14 +79,18 @@ function Conditions({ results }: Readonly<{ results: EyeTestResultsResponse }>):
           </li>
         ))}
       </ul>
-    </Card>
+    </Section>
   );
 }
 
 function Groups({ groups }: Readonly<Pick<EyeTestResultsResponse, 'groups'>>): JSX.Element {
   const names = [...new Set(groups.map((x) => x.by))];
   return (
-    <Fold title="By kind of decision" hint="To get ideas, not proofs: with few trades a good line comes by chance.">
+    <Fold
+      bare
+      title="By kind of decision"
+      hint="To get ideas, not proofs: with few trades a good line comes by chance."
+    >
       {names.map((by) => (
         <Table key={by} first={by}>
           {groups
@@ -109,7 +112,7 @@ function Groups({ groups }: Readonly<Pick<EyeTestResultsResponse, 'groups'>>): J
 function Reveal({ reveal }: Readonly<Pick<EyeTestResultsResponse, 'reveal'>>): JSX.Element | null {
   if (reveal.length === 0) return null;
   return (
-    <Fold title="What the charts were" count={reveal.length}>
+    <Fold bare title="What the charts were" count={reveal.length}>
       <table className="w-full text-sm">
         <tbody>
           {reveal.map(({ number, coin, at, side, risks }) => (
@@ -143,8 +146,8 @@ function Figures({ results }: Readonly<{ results: EyeTestResultsResponse }>): JS
   const { deck, robot } = results;
   const rule = robot.rule === 'against-move' ? 'Always against the last 4 hours' : 'Always with the last 4 hours';
   return (
-    <>
-      <Card title={headline(results)} description={resultsText(results)}>
+    <div className="space-y-10">
+      <Section title={headline(results)} hint={resultsText(results)}>
         <Table>
           <Row name="You" note="Real costs" summary={results.net} />
           <Row name="You" note="Double costs" summary={results.doubleCosts} />
@@ -152,11 +155,13 @@ function Figures({ results }: Readonly<{ results: EyeTestResultsResponse }>): JS
           <Row name={rule} note="On every question, with your usual stop and target" summary={robot.summary} />
         </Table>
         <p className="mt-3 text-xs text-mute">1 R is what you were ready to lose: +2 R means you won twice that.</p>
-      </Card>
+      </Section>
       {deck.practice ? null : <Conditions results={results} />}
-      {results.groups.length === 0 ? null : <Groups groups={results.groups} />}
-      <Reveal reveal={results.reveal} />
-    </>
+      <Folds>
+        {results.groups.length === 0 ? null : <Groups groups={results.groups} />}
+        <Reveal reveal={results.reveal} />
+      </Folds>
+    </div>
   );
 }
 
@@ -168,11 +173,7 @@ export function EyeTestResults({ deckId }: Readonly<{ deckId: string }>): JSX.El
   return (
     <Page
       title={data?.deck.title ?? 'Results'}
-      actions={
-        <Link href={open ? deckHref(deckId) : EYE_TEST_HREF} className="text-sm text-sub hover:text-ink">
-          {open ? '← Questions' : '← Eye test'}
-        </Link>
-      }
+      back={{ href: open ? deckHref(deckId) : EYE_TEST_HREF, label: open ? 'Questions' : 'Eye test' }}
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
       {data === undefined && error === undefined ? <p className="text-sm text-mute">Working it out…</p> : null}

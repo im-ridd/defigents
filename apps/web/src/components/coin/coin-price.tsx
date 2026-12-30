@@ -3,10 +3,11 @@
 import type { CoinHolding } from '@defigents/api-contract';
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
+import { ChartKindToggle, type ChartKind } from '@/components/chart-kind.tsx';
 import { BIG_FIGURE, Figure } from '@/components/figure.tsx';
-import { Change, RangePicker, UNDER_CHART, useRangePreference } from '@/components/range-picker.tsx';
+import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { cn, Toggle } from '@/components/ui.tsx';
+import { cn } from '@/components/ui.tsx';
 import { ValueChart, type ChartFormat, type ChartPoint } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
 import { CURRENCY_NAMES, useMoney } from '@/lib/money.tsx';
@@ -17,12 +18,6 @@ import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 function priceAsset(coin: CoinHolding): string | undefined {
   return coin.assetIds.find((id) => id.includes('/slip44:')) ?? coin.assetIds[0];
 }
-
-type ChartKind = 'line' | 'candles';
-const KINDS: readonly { value: ChartKind; label: string }[] = [
-  { value: 'line', label: 'Line' },
-  { value: 'candles', label: 'Candles' },
-];
 
 /** How often the chart is read again while the exchange keeps its last candle open (ADR 0021). */
 const LIVE_RELOAD_MS = 30_000;
@@ -41,7 +36,7 @@ function useLivePrice(reload: () => Promise<unknown>, live: boolean): void {
 }
 
 /**
- * The coin's price and its chart, a line or candles, with the period under it: over the chart the figures
+ * The coin's price and its chart, with the period and the kind (a line or candles) under it: over the chart the figures
  * are the ones of that point.
  */
 export function CoinPrice({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHolding }>): JSX.Element {
@@ -83,36 +78,22 @@ export function CoinPrice({ tenantId, coin }: Readonly<{ tenantId: string; coin:
   const upTo = active ? points.slice(0, index + 1) : points;
   return (
     <section>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm text-sub">{coin.name} price</p>
-          <p className={cn('mt-1', BIG_FIGURE)}>
-            {shownPrice === null ? (
-              '—'
-            ) : (
-              <Figure amount={Number(shownPrice)} money={money} style="fine" still={active !== undefined} />
-            )}
-          </p>
-          <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
-            <Change
-              points={upTo}
-              range={range}
-              format={(amount) => money.formatAmount(amount, 'fine')}
-              unit={CURRENCY_NAMES[money.currency]}
-            />
-            {live && !hovered ? <LiveMark /> : null}
-          </div>
-        </div>
-        <Toggle
-          label="Chart"
-          options={KINDS}
-          value={kind}
-          onChange={(next) => {
-            setHovered(null);
-            setKind(next);
-          }}
-          className="shrink-0"
+      <p className="text-sm text-sub">{coin.name} price</p>
+      <p className={cn('mt-1', BIG_FIGURE)}>
+        {shownPrice === null ? (
+          '—'
+        ) : (
+          <Figure amount={Number(shownPrice)} money={money} style="fine" still={active !== undefined} />
+        )}
+      </p>
+      <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
+        <Change
+          points={upTo}
+          range={range}
+          format={(amount) => money.formatAmount(amount, 'fine')}
+          unit={CURRENCY_NAMES[money.currency]}
         />
+        {live && !hovered ? <LiveMark /> : null}
       </div>
       <div className="-mx-4 mt-4 nav:mx-0">
         {history.data === undefined && history.error !== undefined ? (
@@ -128,7 +109,20 @@ export function CoinPrice({ tenantId, coin }: Readonly<{ tenantId: string; coin:
           />
         )}
       </div>
-      <RangePicker value={range} onChange={setRange} className={UNDER_CHART} />
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <RangePicker
+          value={range}
+          onChange={setRange}
+          className="max-sm:flex-1 max-sm:justify-between max-sm:[&>button]:px-1.5"
+        />
+        <ChartKindToggle
+          value={kind}
+          onChange={(next) => {
+            setHovered(null);
+            setKind(next);
+          }}
+        />
+      </div>
       {history.data ? (
         <>
           <p className="mt-3 text-xs text-mute">{sourceLine(history.data.source)}</p>
