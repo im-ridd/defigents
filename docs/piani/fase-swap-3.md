@@ -1,6 +1,6 @@
 # Swap S-3, l'indirizzo nostro — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione dal 2026-12-29, S-3b e S-3c dal 2026-12-30 (11:15 UTC). Mancano le prove vere dell'utente e i referral (S-3e).
+- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione dal 2026-12-29, S-3b e S-3c dal 2026-12-30 (11:15 UTC). S-3e-1, i referral, sviluppato il 2026-12-30 e da pubblicare. Mancano le prove vere dell'utente e S-3e-2.
 - **Base:** [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) ·
   [piano S-2](fase-swap-2.md).
 - **Bitcoin, Litecoin e Tron:** nessun indirizzo nostro, si va dal servizio. Nella ricerca 24 firmare noi non vince mai: ci sarebbero una transazione in
@@ -200,9 +200,9 @@ Partenza, confermata dall'utente il 2026-12-29:
 | Quale link | uno a parte, diverso dall'invito che apre un conto nell'app | serve anche se Swap si potrà usare senza conto |
 | Quando si paga | a mano, quando decide l'operatore | un solo modo per tutte le strade |
 
-**Piano breve, scritto il 2026-12-30, da confermare.** Due blocchi, i referral per primi (chiesto dall'utente).
+**Piano breve, confermato dall'utente il 2026-12-30.** Due blocchi, i referral per primi (chiesto dall'utente).
 
-*S-3e-1 — I referral.* Nessun soldo si muove e il signer non cambia.
+*S-3e-1 — I referral.* Sviluppato il 2026-12-30, da pubblicare. Nessun soldo si muove e il signer non cambia.
 1. **Chi invita ha un conto nell'app.** Attiva il suo link da una pagina *Referrals* e scrive l'indirizzo dove vuole essere pagato; per cambiarlo serve la passkey.
 2. **Il link** porta a Swap con un codice. Chi arriva resta legato al primo che lo ha invitato, per 12 mesi dal suo primo scambio. Chi ha già fatto uno
    scambio non si può più legare a nessuno, e nessuno può invitare sé stesso.
@@ -213,6 +213,18 @@ Partenza, confermata dall'utente il 2026-12-29:
 
 Finito quando i conti tornano su scambi di prova nei test e le pagine sono state guardate su telefono e PC. Con la commissione a zero tutti i conti veri
 segnano zero, e finché Swap è solo dell'operatore il link non apre la pagina a nessun altro: con persone vere si potrà provare solo dopo il parere legale.
+
+Com'è fatto:
+- **La pagina** è *Swap → Invite and earn* (`/swap/referrals`): a sinistra il proprio link e i propri conti, a destra, solo per l'operatore, *Who to pay*.
+- **Il link** è `/r/codice`, con otto caratteri a caso che non dicono di chi è. La pagina dice che chi ha invitato prende una parte della nostra commissione e che
+  il prezzo non cambia. Il codice resta nel browser finché la persona entra nell'app e apre Swap, poi si consegna una volta sola.
+- **Il conto lo scrive il worker**, ogni minuto, per gli scambi consegnati di chi è arrivato da un link: i dollari rimasti a noi al prezzo di quel
+  momento. Se manca il prezzo riprova al giro dopo. Con la commissione a zero scrive zero, senza chiedere prezzi.
+- **Mark as paid** non accetta più di quanto resta da pagare, né due volte la stessa transazione. Percentuale, indirizzo e pagamenti chiedono la passkey
+  e finiscono nel registro.
+- **Chi vede cosa lo decide il database:** chi invita legge solo le sue righe, senza lo scambio né chi lo ha fatto; il libro completo esce solo per l'operatore.
+- **L'indirizzo di pagamento** è uno solo, EVM o Solana. La coin e la rete del pagamento le sceglie l'operatore quando paga.
+- **Da fare quando Swap apre a tutti:** togliere il blocco "solo operatore" da link e pagina, e la frase sui conti a zero.
 
 *S-3e-2 — La commissione sul nostro indirizzo.* Piano a parte: cambia il signer, quindi un riavvio e uno sblocco. Trattiene la nostra percentuale e
 recupera il gas anticipato per i depositi in token.

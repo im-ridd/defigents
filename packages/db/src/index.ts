@@ -187,6 +187,24 @@ export {
   swapProvidersOff,
   type DepositSwapRef,
 } from './deposit-swaps.ts';
+export {
+  acceptSwapReferral,
+  bookSwapReferral,
+  chooseSwapReferralShare,
+  ownSwapReferrals,
+  recordSwapReferralPayment,
+  saveSwapReferrer,
+  swapReferralBook,
+  swapReferralBookSwaps,
+  swapReferralsDue,
+  swapReferralShare,
+  type AcceptedReferral,
+  type OwnReferrals,
+  type RecordedPayment,
+  type ReferralBookLine,
+  type ReferralBookSwap,
+  type ReferralPayment,
+} from './swap-referrals.ts';
 export { eyeTestDefinitions, eyeTestQuestions, saveEyeTestDeck, type EyeTestQuestionRow } from './eye-test.ts';
 export {
   recordSwapQuotes,

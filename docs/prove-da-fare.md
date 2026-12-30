@@ -81,12 +81,17 @@ Dal telefono e dal PC, senza fondi.
 Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [x] **La frase:** confermata il 2026-12-30.
 - [x] **Il gas:** mandato dall'utente il 2026-12-30.
-- [ ] **WBTC su Arbitrum:** si può scegliere come coin da mandare, per esempio WBTC → USDC.
+- [ ] **WBTC su Arbitrum** (online dal 2026-12-30): si può scegliere come coin da mandare, per esempio WBTC → USDC.
 - [ ] **Un token su Arbitrum:** USDC → ETH. In *Review the swap* deve esserci *Swapped by DeFiGents*.
 - [ ] **SOL → USDC su Solana:** qui il gas esce dal deposito.
 - [ ] **Un rimborso:** manda meno del dovuto. Dopo 10 minuti le coin devono tornare.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
+
+## 3f. I referral di Swap (da pubblicare, senza soldi)
+*Swap* → *Invite and earn*. Oggi tutti i conti segnano zero: gli scambi sono senza commissione, e Swap lo vedi solo tu.
+- [ ] **Il tuo link:** scrivi un tuo indirizzo e premi *Get my link*. Copialo e aprilo: si capisce cosa succede a chi arriva?
+- [ ] **Who to pay:** la pagina ha tutto quello che ti serve per pagare a mano?
 
 ## 4. Bot
 - [ ] **Primo bot live** su Hyperliquid, dal 2026-12-30 e solo se l'utente lo decide: [come farlo](piani/fase-agents-4.md), "Le prove".

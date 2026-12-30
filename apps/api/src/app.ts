@@ -107,6 +107,8 @@ import { DepositSwapService } from './deposit-swaps/deposit-swap-service.ts';
 import { noOwnSwapGasReader, type OwnSwapGasReader } from './deposit-swaps/own-swap-gas.ts';
 import { noDepositSwapSigner, type DepositSwapSigner } from './deposit-swaps/own-swap-signer.ts';
 import { OwnSwapsService } from './deposit-swaps/own-swaps.ts';
+import { SwapReferralRepository } from './deposit-swaps/swap-referral-repository.ts';
+import { SwapReferralService } from './deposit-swaps/swap-referrals.ts';
 import { EyeTestRepository } from './eye-test/eye-test-repository.ts';
 import { EyeTestService } from './eye-test/eye-test-service.ts';
 import { NewsRepository } from './news/news-repository.ts';
@@ -120,6 +122,7 @@ import { YieldSuggestionsService } from './portfolio/yield-suggestions-service.t
 import { YieldsRepository } from './portfolio/yields-repository.ts';
 import { ProtocolsRepository } from './portfolio/protocols-repository.ts';
 import { depositSwapRoutes } from './routes/deposit-swap-routes.ts';
+import { swapReferralRoutes } from './routes/swap-referral-routes.ts';
 import { eyeTestRoutes } from './routes/eye-test-routes.ts';
 import { tradeIdeaRoutes } from './routes/trade-idea-routes.ts';
 import { newsRoutes } from './routes/news-routes.ts';
@@ -633,11 +636,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     policy: config.session,
     ...clock,
   });
+  const depositSwapRepository = new DepositSwapRepository(deps.db);
   const depositSwaps = new DepositSwapService({
     own: ownSwaps,
     asker: deps.depositSwapAsker ?? noDepositSwapAsker,
     logos: (ids) => portfolioRepository.assetMeta(ids),
-    repository: new DepositSwapRepository(deps.db),
+    repository: depositSwapRepository,
+    operatorWorkspaces,
+    audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
+    policy: config.session,
+    ...clock,
+  });
+  const swapReferrals = new SwapReferralService({
+    repository: new SwapReferralRepository(deps.db),
+    coins: () => depositSwapRepository.coins(),
     operatorWorkspaces,
     audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
     policy: config.session,
@@ -682,6 +694,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { prefix: '/api' },
   );
   await app.register(depositSwapRoutes(depositSwaps, ownSwaps), { prefix: '/api' });
+  await app.register(swapReferralRoutes(swapReferrals), { prefix: '/api' });
   await app.register(eyeTestRoutes(eyeTest), { prefix: '/api' });
   await app.register(tradeIdeaRoutes(tradeIdeas), { prefix: '/api' });
   await app.register(newsRoutes(news), { prefix: '/api' });

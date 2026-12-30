@@ -138,6 +138,15 @@ import {
   type DepositSwapView,
   type OpenDepositSwapBody,
   type SwapFeeResponse,
+  acceptSwapReferralResponse,
+  ownSwapReferralsResponse,
+  swapReferralBookResponse,
+  swapReferralSwapsResponse,
+  type AcceptSwapReferralResponse,
+  type OwnSwapReferralsResponse,
+  type RecordSwapReferralPaymentBody,
+  type SwapReferralBookResponse,
+  type SwapReferralSwapsResponse,
   type ConfirmOwnSwapPhraseBody,
   type OwnSwapPhraseResponse,
   type OwnSwapsResponse,
@@ -518,6 +527,20 @@ export const api = {
     request('POST', '/deposit-swaps/own/phrase/confirm', ownSwapsResponse, body),
   pauseOwnSwaps: (paused: boolean): Promise<OwnSwapsResponse> =>
     request('PUT', '/deposit-swaps/own/pause', ownSwapsResponse, { paused }),
+  /** Who brings people to Swap. Choosing the address, a payment or the share need a fresh passkey check (`withReauth`). */
+  swapReferrals: (): Promise<OwnSwapReferralsResponse> => request('GET', '/swap-referrals', ownSwapReferralsResponse),
+  chooseReferralAddress: (payoutAddress: string): Promise<OwnSwapReferralsResponse> =>
+    request('PUT', '/swap-referrals', ownSwapReferralsResponse, { payoutAddress }),
+  acceptSwapReferral: (code: string): Promise<AcceptSwapReferralResponse> =>
+    request('POST', '/swap-referrals/accept', acceptSwapReferralResponse, { code }),
+  swapReferralBook: (): Promise<SwapReferralBookResponse> =>
+    request('GET', '/swap-referrals/book', swapReferralBookResponse),
+  swapReferralSwaps: (personId: string): Promise<SwapReferralSwapsResponse> =>
+    request('GET', `/swap-referrals/book/${encodeURIComponent(personId)}/swaps`, swapReferralSwapsResponse),
+  recordReferralPayment: (personId: string, body: RecordSwapReferralPaymentBody): Promise<SwapReferralBookResponse> =>
+    request('POST', `/swap-referrals/book/${encodeURIComponent(personId)}/payments`, swapReferralBookResponse, body),
+  chooseReferralShare: (shareBps: number): Promise<SwapReferralBookResponse> =>
+    request('PUT', '/swap-referrals/share', swapReferralBookResponse, { shareBps }),
   depositSwapAddress: (body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> =>
     request('POST', '/deposit-swaps/address', depositSwapAddressResponse, body),
   depositSwaps: (tenantId: string): Promise<DepositSwapsResponse> =>

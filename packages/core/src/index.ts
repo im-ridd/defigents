@@ -746,6 +746,7 @@ export {
   type SwapRequestKind,
 } from './deposit-swaps/outages.ts';
 export { isSignedRoute, signedRoutesOn, SWAP_PROVIDERS } from './deposit-swaps/providers.ts';
+export { SWAP_REFERRAL_MONTHS, swapKeptUsd, type SwapFeeTaken } from './deposit-swaps/referrals.ts';
 export {
   DIRECT_SWAP,
   DirectSwapQuotes,

@@ -328,6 +328,11 @@ export class OwnSwapsOffError extends DomainError {
   }
 }
 
+/** A payment to who invites that cannot be written in the book: more than what is owed, or already there. */
+export class ReferralPaymentRefusedError extends DomainError {
+  readonly code = 'REFERRAL_PAYMENT_REFUSED';
+}
+
 /** The swap is already on its way to the chain, or over. */
 export class SwapNotCancellableError extends DomainError {
   readonly code = 'SWAP_NOT_CANCELLABLE';
