@@ -226,7 +226,7 @@ Com'è fatto:
 - **L'indirizzo di pagamento** è uno solo, EVM o Solana. La coin e la rete del pagamento le sceglie l'operatore quando paga.
 - **Da fare quando Swap apre a tutti:** togliere il blocco "solo operatore" da link e pagina, e la frase sui conti a zero.
 
-*S-3e-2 — La commissione sul nostro indirizzo.* **Piano breve, confermato dall'utente il 2026-12-30.** Riguarda solo gli scambi firmati da noi.
+*S-3e-2 — La commissione sul nostro indirizzo.* **Piano breve, confermato dall'utente il 2026-12-30 e sviluppato lo stesso giorno.** Riguarda solo gli scambi firmati da noi.
 
 **Il signer non cambia**, al contrario di quanto scritto prima: da S-3b sa già firmare l'invio della commissione, solo dopo lo scambio, una volta sola ed entro la
 percentuale fissata all'apertura (al massimo 10%). Oggi lo ferma solo un vincolo del database. Quindi niente riavvio e niente sblocco.
@@ -235,7 +235,8 @@ percentuale fissata all'apertura (al massimo 10%). Oggi lo ferma solo un vincolo
    dietro l'indirizzo di quel momento: cambiarlo dopo vale solo per i successivi.
 2. **Due parti tenute separate.** Il **gas** che abbiamo anticipato, e la **commissione**. Nel conto dei referral entra solo la commissione.
 3. **Come si trattiene.** All'arrivo del deposito si scambia l'importo meno la nostra parte. Quando lo scambio è confermato, la nostra parte va all'indirizzo
-   dell'operatore, nella coin depositata. Prima riceve l'utente, poi noi: se il nostro invio non riesce si riprova, e l'utente non se ne accorge.
+   dell'operatore, nella coin depositata. Prima riceve l'utente, poi noi. Se il nostro invio si perde prima di arrivare in rete si riprova; se il signer o la rete
+   lo rifiutano, quei centesimi tornano a chi ha mandato il deposito: mai fermi, mai due volte. Su Solana si prova una volta sola.
 4. **Il prezzo mostrato non cambia:** toglie già il gas, e quando la commissione sarà accesa toglierà anche quella. Finisce solo il "di più" che oggi arriva
    a chi riceve quando deposita un token.
 5. **Un rimborso rende tutto quello che è arrivato**, senza commissione.
@@ -245,6 +246,14 @@ percentuale fissata all'apertura (al massimo 10%). Oggi lo ferma solo un vincolo
 
 **Cosa resta spento.** Il recupero del gas parte subito, sugli scambi dell'operatore. La commissione resta a zero: la blocca ancora il vincolo su
 `deposit_swaps`, che si toglie solo dopo il parere legale.
+
+**Com'è fatto:**
+- Quanto si trattiene lo decide il worker all'apertura (`ownSwapKeep`), insieme al prezzo, e resta scritto con lo scambio: `gas_kept`, `fee_kept`, `kept_to`.
+- Il signer riceve all'apertura la percentuale più piccola che copre la nostra parte, e l'indirizzo. Oltre non firma.
+- Il motore aggiunge un passo, `fee`, dopo lo scambio confermato. Lo stato per l'utente è già *delivered*.
+- Un deposito in ETH o SOL si paga il gas da sé: lì di gas non si trattiene niente.
+- Finché l'operatore non salva l'indirizzo di quella rete, si scambia tutto come prima.
+- Migrazioni 0190 e 0191. Pannello: *Swap* → parte dell'operatore → *What comes back to you*.
 
 **Da sapere:**
 - Quello che recuperiamo arriva in token (per esempio USDC) al wallet dell'operatore, non nel wallet del gas: ETH e SOL si continuano a ricaricare a mano.

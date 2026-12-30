@@ -59,6 +59,35 @@ export function gasAddresses(gas: readonly Gas[]): { address: string; networks: 
   }));
 }
 
+/** Where the operator can receive what stays with us: one address is good for every EVM network. */
+export const KEPT_WALLETS = [
+  { family: 'evm', networks: 'Ethereum and Arbitrum', placeholder: '0x…' },
+  { family: 'solana', networks: 'Solana', placeholder: 'Solana address' },
+] as const;
+
+export interface KeptLine {
+  readonly asset: string;
+  readonly label: string;
+  /** Null where there is only a fee: a deposit in the network's own coin pays for itself. */
+  readonly gas: string | null;
+  /** Null while no fee was ever taken in this coin. */
+  readonly fee: string | null;
+  readonly swaps: string;
+}
+
+/** What came back, a line for each coin. */
+export const keptLines = (kept: OwnSwapsResponse['kept']): KeptLine[] =>
+  kept.map(({ asset, network, symbol, decimals, swaps, gas, fee }) => {
+    const amount = (units: string): string => `${formatAmount(fromBaseUnits(units, decimals))} ${symbol}`;
+    return {
+      asset,
+      label: `${symbol} on ${network}`,
+      gas: gas === '0' && fee !== '0' ? null : amount(gas),
+      fee: fee === '0' ? null : amount(fee),
+      swaps: swaps === 1 ? 'from 1 swap' : `from ${String(swaps)} swaps`,
+    };
+  });
+
 /** What was used of each limit in the last 24 hours. */
 export const limitLines = (limits: NonNullable<OwnSwapsResponse['limits']>): { label: string; value: string }[] => [
   { label: 'Swapped in 24 hours', value: `${formatUsd(limits.swappedToday)} of ${formatUsd(limits.perDay)}` },

@@ -10,6 +10,7 @@ import { api } from '@/lib/api.ts';
 import { gasAddresses, gasText, limitLines, ownSwapsText } from '@/lib/own-swaps.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { OwnSwapWallets } from './own-swap-wallets.tsx';
 import { DETAILS, Row } from './quote-parts.tsx';
 
 /** The phrase shown once, then two of its words typed back. It lives only here, and goes with the sheet. */
@@ -114,6 +115,7 @@ export function OwnSwapsPanel({ onChanged }: Readonly<{ onChanged: () => void }>
       <h3 className="font-medium text-zinc-100">Swaps signed by us</h3>
       {text ? <p className={text.good ? 'text-emerald-300' : 'text-amber-200'}>{text.line}</p> : null}
       {data ? <Figures gas={data.gas} limits={data.limits} /> : null}
+      {data ? <OwnSwapWallets wallets={data.wallets} kept={data.kept} onSaved={() => void reload()} /> : null}
       {text?.needsPhrase ? (
         <Button busy={busy} onClick={() => void make()}>
           Make the recovery phrase

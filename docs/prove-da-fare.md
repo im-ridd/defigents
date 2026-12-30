@@ -86,6 +86,8 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [ ] **SOL → USDC su Solana:** qui il gas esce dal deposito.
 - [ ] **Un rimborso:** manda meno del dovuto. Dopo 10 minuti le coin devono tornare.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
+- [ ] **Il gas che torna** (quando S-3e-2 è online): in *What comes back to you* salva un tuo indirizzo per Ethereum e Arbitrum, non di un exchange.
+      Poi 20–30 USDC → ETH su Arbitrum: a quell'indirizzo devono arrivare pochi centesimi di USDC, e il pannello li conta.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
 ## 3f. I referral di Swap (online dal 2026-12-30, senza soldi)
