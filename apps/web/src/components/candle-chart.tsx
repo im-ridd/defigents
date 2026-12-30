@@ -23,6 +23,7 @@ import { ChartLevels } from '@/components/chart-levels.tsx';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
 import type { ChartMark } from '@/lib/bots.ts';
+import { levelsGutter } from '@/lib/chart-gutter.ts';
 import { formatDay } from '@/lib/format.ts';
 import { chartScale, type ChartLevel } from '@/lib/price-chart.ts';
 import { color } from '@/lib/theme.ts';
@@ -33,7 +34,7 @@ import { inDollars, type ChartFormat } from './value-chart.tsx';
  * and falling ones filled red (the user's choice of 2026-12-03, as exchanges draw them). Color is
  * not the only cue: a table carries O/H/L/C for screen readers. The pointer shows the moment (day,
  * year, time), the price is in the page's header. Same
- * frame as the line chart: levels inside the plot, crosshair on pointer, touch and keyboard.
+ * frame as the line chart: levels at the right end, where no candle goes, crosshair on pointer, touch and keyboard.
  */
 export interface Candle {
   ts: string;
@@ -132,7 +133,9 @@ export function CandleChart({
   const placed = chartScale([...lows, ...highs], levels);
   const scale = valueScale(placed?.min ?? Math.min(...lows), placed?.max ?? Math.max(...highs), height);
   const labels = levelLabels(scale.levels, format);
-  const band = width / candles.length;
+  const gutter = levelsGutter(labels, EDGE);
+  const plot = width - gutter;
+  const band = plot / candles.length;
   const body = Math.max(1, Math.min(BODY_MAX, band * BODY_SHARE));
   const center = (index: number): number => (index + 0.5) * band;
   const lastIndex = candles.length - 1;
@@ -152,8 +155,8 @@ export function CandleChart({
           aria-label={`Price candles: from ${format(Number(candles[0]?.open ?? '0'), 'full')} to ${format(Number(candles[lastIndex]?.close ?? '0'), 'full')}`}
           tabIndex={0}
           className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-          onPointerMove={pointer.pick}
-          onPointerDown={pointer.pick}
+          onPointerMove={pointer.pick(gutter)}
+          onPointerDown={pointer.pick(gutter)}
           onPointerLeave={() => {
             pointer.set(null);
           }}
@@ -214,7 +217,7 @@ export function CandleChart({
               </g>
             );
           })}
-          {placed ? <ChartLevels levels={placed.levels} y={scale.y} width={width} height={height} /> : null}
+          {placed ? <ChartLevels levels={placed.levels} y={scale.y} width={plot} height={height} /> : null}
           {marks.map((mark) => (
             <TradeMark
               key={`${mark.kind}-${String(mark.index)}-${String(mark.price)}`}
@@ -239,7 +242,7 @@ export function CandleChart({
           // The moment only: the price is in the header above the chart.
           <div
             className="pointer-events-none absolute top-0 rounded-md bg-panel/90 px-2 py-1 text-tiny whitespace-nowrap text-sub"
-            style={{ left: Math.min(Math.max(center(active) - 70, 0), width - 140) }}
+            style={{ left: Math.min(Math.max(center(active) - 70, 0), plot - 140) }}
           >
             {moment(shown.ts)}
           </div>

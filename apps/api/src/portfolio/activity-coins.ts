@@ -41,6 +41,12 @@ export function coinsMoved(
   prices: ReadonlyMap<string, DecimalString>,
 ): ActivityCoin[] {
   return groupCoins(assets.filter(isReal).map((asset) => toHolding(asset, prices)))
-    .map(({ key, name, symbol, assetIds }) => ({ key, name, symbol, assetIds: assetIds.slice(0, MAX_TOKENS) }))
+    .map(({ assetIds, key, name, symbol, logoUrl }) => ({
+      key,
+      name,
+      symbol,
+      logoUrl,
+      assetIds: assetIds.slice(0, MAX_TOKENS),
+    }))
     .toSorted((a, b) => a.name.localeCompare(b.name, 'en'));
 }

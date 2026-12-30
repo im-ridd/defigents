@@ -8,6 +8,7 @@ import type {
   WalletSummary,
 } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
+import { Picker } from '@/components/picker.tsx';
 import { Alert, Button, Card, cn, Field } from '@/components/ui.tsx';
 import { TRACKING_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
@@ -226,22 +227,12 @@ function TrackingForm({
         save();
       }}
     >
-      <label className="block text-sm">
-        <span className="font-medium text-ink">State</span>
-        <select
-          value={state}
-          onChange={(event) => {
-            setState(event.target.value as TrackingState);
-          }}
-          className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink"
-        >
-          {STATES.map((s) => (
-            <option key={s} value={s}>
-              {TRACKING_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Picker
+        label="State"
+        value={state}
+        options={STATES.map((s) => ({ value: s, label: TRACKING_LABELS[s] }))}
+        onChange={setState}
+      />
       <div className="text-sm">
         <p className="mb-1.5 font-medium text-ink">Wallets used</p>
         <WalletChips wallets={wallets} chosen={chosen} onToggle={toggle} />

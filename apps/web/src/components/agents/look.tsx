@@ -41,8 +41,13 @@ export function VenueLogo({ slug }: Readonly<{ slug: AccountVenueSlug }>): JSX.E
   );
 }
 
-/** A network as a small disc: its logo, else its initials. */
-export function ChainDot({ chainId, name }: Readonly<{ chainId: string; name: string }>): JSX.Element {
+/** A network as a disc, small beside a name or a logo and larger in a list: its logo, else its initials. */
+export function ChainDot({
+  chainId,
+  name,
+  size = 'sm',
+}: Readonly<{ chainId: string; name: string; size?: 'sm' | 'lg' }>): JSX.Element {
+  const room = size === 'lg' ? 'size-8' : 'size-5';
   const logo = chainLogo(chainId);
   if (logo !== undefined) {
     return (
@@ -53,14 +58,17 @@ export function ChainDot({ chainId, name }: Readonly<{ chainId: string; name: st
         title={name}
         width={20}
         height={20}
-        className="block size-5 shrink-0 rounded-full bg-strong ring-2 ring-page"
+        className={cn('block shrink-0 rounded-full bg-strong ring-2 ring-page', room)}
       />
     );
   }
   return (
     <span
       title={name}
-      className="flex size-5 shrink-0 items-center justify-center rounded-full bg-edge text-tiny font-semibold text-ink ring-2 ring-page"
+      className={cn(
+        'flex shrink-0 items-center justify-center rounded-full bg-edge text-tiny font-semibold text-ink ring-2 ring-page',
+        room,
+      )}
     >
       {chainInitials(name)}
     </span>

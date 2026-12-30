@@ -3,6 +3,7 @@
 import type { PlaceOrderBody, TradeOrderView, VenueMarketsResponse, VenuePositionView } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
+import { linkedExits } from '@/lib/position.ts';
 import { ticketLevels, type TicketForm as Form } from '@/lib/ticket-form.ts';
 import { useTicket } from '@/lib/use-ticket.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
@@ -10,8 +11,8 @@ import { MarketBar, MarketChart, type LoadCandles } from './market-chart.tsx';
 import { TicketForm } from './ticket-form.tsx';
 
 /**
- * A new order in a sheet, with its market and chart: on phones, where the page has no room for the
- * ticket beside the chart, and for a trade idea.
+ * A new order (Agents 3-6b), of a wallet or of a trade idea: its market, the chart with the lines of
+ * the position and of the order, and the ticket, under the chart on a phone and beside it on a computer.
  */
 export function TradeSheet({
   venue,
@@ -22,6 +23,7 @@ export function TradeSheet({
   orders,
   loadCandles,
   start,
+  blocked,
   onClose,
   onPlace,
 }: Readonly<{
@@ -38,26 +40,33 @@ export function TradeSheet({
   orders: readonly TradeOrderView[];
   /** What it is filled in with at first; every field can still be changed. */
   start?: Partial<Form> | undefined;
+  /** Why no order can leave now, or nothing. */
+  blocked?: string | undefined;
   onClose: () => void;
   onPlace: (body: PlaceOrderBody) => Promise<void>;
 }>): JSX.Element {
   const ticket = useTicket({ venue, markets, free, positions }, onPlace, start);
   const { form, reading } = ticket;
+  const position = reading?.position;
+  const exits = position === undefined ? [] : linkedExits(position, orders);
   return (
-    <Sheet open onClose={onClose} title={reading === null ? 'Trade' : `Trade on ${venue.name}`}>
-      <div className="space-y-4">
+    <Sheet open wide="chart" onClose={onClose} title={reading === null ? 'Trade' : `Trade on ${venue.name}`}>
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
         {reading === null ? null : (
-          <>
+          // The chart stays in view while the ticket, longer than it, scrolls.
+          <div className="min-w-0 space-y-4 self-start lg:sticky lg:top-18">
             <MarketBar markets={markets} stale={stale} value={form.market} onChange={ticket.pickMarket} />
             <MarketChart
               market={form.market}
               mark={reading.market.mark}
-              levels={ticketLevels(form, reading)}
+              levels={ticketLevels(form, reading, exits)}
               loadCandles={loadCandles}
             />
-          </>
+          </div>
         )}
-        <TicketForm ticket={ticket} venue={venue} markets={markets} free={free} orders={orders} />
+        <div className="min-w-0 lg:col-start-2">
+          <TicketForm ticket={ticket} venue={venue} markets={markets} free={free} orders={orders} blocked={blocked} />
+        </div>
       </div>
     </Sheet>
   );

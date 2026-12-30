@@ -91,7 +91,7 @@ selettore dei wallet e nel menu dell'account).
 - [x] *Liquidation guard*: avviso, riduzione, quanto chiudere. *Flatten* con conferma.
 
 **Ordine**
-- [x] Tutti i mercati del DEX, prezzo dal vivo, grafico con i periodi e le linee di ingresso, uscite e liquidazione.
+- [x] Tutti i mercati del DEX, prezzo dal vivo, grafico con i periodi e le linee di ingresso, uscite e liquidazione: tutto dentro *Trade*, con la ricerca fra i mercati.
 - [x] *Long / Short*, *Market / Limit*, *Post only*, dimensione in USDC o in coin, 25 / 50 / 75 / *Max*, leva.
 - [x] Più obiettivi e più stop, a prezzo o in %, ognuno per una parte; trailing stop in % o USD con partenza; pareggio; orario di chiusura.
 - [x] Rischio e guadagno, margine, liquidazione, prezzo peggiore, avvisi, posizione già aperta sommata al nuovo ordine.

@@ -9,8 +9,8 @@ type SheetProps = Readonly<{
   open: boolean;
   onClose: () => void;
   title: ReactNode;
-  /** More room on a computer, for long lists. */
-  wide?: boolean;
+  /** More room on a computer: for long lists, or for a chart with what is decided on it beside. */
+  wide?: boolean | 'chart';
   children: ReactNode;
 }>;
 
@@ -66,7 +66,8 @@ function SheetDialog({ onClose, title, wide, children }: Omit<SheetProps, 'open'
       className={cn(
         'm-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border border-b-0 border-line bg-page p-0 text-ink',
         'backdrop:bg-black/60 sm:m-auto sm:max-h-[85dvh] sm:max-w-lg sm:rounded-2xl sm:border-b',
-        wide && 'lg:max-w-3xl',
+        wide === true && 'lg:max-w-3xl',
+        wide === 'chart' && 'lg:max-w-5xl 2xl:max-w-6xl',
         'open:animate-[sheet-in_200ms_ease-out] motion-reduce:open:animate-none',
       )}
     >

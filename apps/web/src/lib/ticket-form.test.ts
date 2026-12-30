@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { LinkedExit } from './position.ts';
 import {
   bodyOf,
-  deskLevels,
   EMPTY_FORM,
   firstMarket,
   onMarket,
@@ -81,7 +80,7 @@ function read(typed: TicketForm, over: Partial<TicketContext> = {}): TicketReadi
   return reading;
 }
 
-const lines = (levels: ReturnType<typeof deskLevels>): string[] =>
+const lines = (levels: ReturnType<typeof ticketLevels>): string[] =>
   levels.map((l) => `${l.kind} ${l.label} ${String(Math.round(l.price))}`);
 
 describe('the market a ticket opens on', () => {
@@ -147,7 +146,7 @@ const exit = (over: Partial<LinkedExit>): LinkedExit => ({
 
 describe('the lines on the chart', () => {
   it('are only the price now while nothing is held or typed', () => {
-    expect(lines(deskLevels(form(), read(form()), []))).toEqual(['now Now 100000']);
+    expect(lines(ticketLevels(form(), read(form()), []))).toEqual(['now Now 100000']);
   });
 
   it('are those of the position, without the exits that have nothing left to do', () => {
@@ -158,7 +157,7 @@ describe('the lines on the chart', () => {
       exit({ price: '85000', idle: true }),
       exit({ kind: 'time-exit', price: null }),
     ];
-    expect(lines(deskLevels(form(), read(form(), { positions: [held] }), exits))).toEqual([
+    expect(lines(ticketLevels(form(), read(form(), { positions: [held] }), exits))).toEqual([
       'now Now 100000',
       'held Your entry 95000',
       'take-profit TP 1 105000',
@@ -171,7 +170,7 @@ describe('the lines on the chart', () => {
   it('call the exits of an order new beside those of a position', () => {
     const typed = form({ amount: '100', exits: withExits('110000', '92000') });
     const reading = read(typed, { positions: [held] });
-    const shown = lines(deskLevels(typed, reading, [exit({})]));
+    const shown = lines(ticketLevels(typed, reading, [exit({})]));
     expect(shown).toContain('take-profit New TP 110000');
     expect(shown).toContain('stop New SL 92000');
     expect(shown.at(-1)).toBe(`liquidation Liq. ${String(Math.round(reading.combined?.liquidation ?? 0))}`);
@@ -180,7 +179,6 @@ describe('the lines on the chart', () => {
   it('start from the limit of an order that waits', () => {
     const typed = form({ type: 'limit', price: '98000', amount: '100' });
     const reading = read(typed);
-    expect(lines(deskLevels(typed, reading, [])).slice(0, 2)).toEqual(['now Now 100000', 'entry Limit 98000']);
-    expect(lines(ticketLevels(typed, reading))[0]).toBe('entry Limit 98000');
+    expect(lines(ticketLevels(typed, reading, [])).slice(0, 2)).toEqual(['now Now 100000', 'entry Limit 98000']);
   });
 });

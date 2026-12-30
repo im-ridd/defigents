@@ -18,8 +18,8 @@ import {
 import type { PerpVenue } from './venues.ts';
 
 /**
- * The order ticket as it is typed, and what it reads as on its market: the same for the panel beside
- * the chart and for the sheet of a phone or of a trade idea.
+ * The order ticket as it is typed, and what it reads as on its market: the same for an order of a
+ * wallet's page and for that of a trade idea.
  */
 
 export type SizeUnit = 'usdc' | 'coin';
@@ -240,14 +240,6 @@ function liquidationLevel(price: number | string | null | undefined): ChartLevel
     : [{ kind: 'liquidation', label: 'Liq.', price: Number(price) }];
 }
 
-/** The order's lines on the sheet's chart: where it starts, its take profits, its stops and the liquidation. */
-export function ticketLevels(form: TicketForm, { frame, outcome, combined }: TicketReading): ChartLevel[] {
-  if (frame === null) return [];
-  const entry: ChartLevel = { kind: 'entry', label: form.type === 'limit' ? 'Limit' : 'Entry', price: frame.from };
-  if (outcome === null) return [entry];
-  return [entry, ...exitLevels(outcome), ...liquidationLevel(combined ? combined.liquidation : outcome.liquidation)];
-}
-
 const HELD_EXIT: Readonly<Record<LinkedExit['kind'], Pick<ChartLevel, 'kind' | 'label'> | null>> = {
   'take-profit': { kind: 'take-profit', label: 'TP' },
   limit: { kind: 'take-profit', label: 'Limit close' },
@@ -271,10 +263,10 @@ function heldLevels(position: VenuePositionView, exits: readonly LinkedExit[]): 
 }
 
 /**
- * The lines of the page's chart: the price now, what the wallet holds on the market with its exits,
+ * The lines of the ticket's chart: the price now, what the wallet holds on the market with its exits,
  * and the order being written, whose exits are "new" beside those of a position.
  */
-export function deskLevels(
+export function ticketLevels(
   form: TicketForm,
   { market, frame, outcome, position, combined }: TicketReading,
   exits: readonly LinkedExit[],

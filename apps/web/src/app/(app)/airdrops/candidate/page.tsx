@@ -1,15 +1,11 @@
 'use client';
 
-import type {
-  AirdropCandidateResponse,
-  AirdropMergeTarget,
-  AirdropProposalView,
-  CandidateState,
-} from '@defigents/api-contract';
+import type { AirdropCandidateResponse, AirdropProposalView, CandidateState } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
+import { Picker } from '@/components/picker.tsx';
 import { Alert, Badge, Button, Card, Page, Toggle } from '@/components/ui.tsx';
 import { ageLabel, CATEGORY_LABELS, POST_KIND_LABELS, STATUS_LABELS, STATUS_TONE } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
@@ -188,9 +184,6 @@ function PostItem({ signal }: Readonly<{ signal: AirdropProposalView }>): JSX.El
   );
 }
 
-const targetLabel = (target: AirdropMergeTarget): string =>
-  `${target.name} (${target.kind === 'card' ? 'card' : 'candidate'})`;
-
 /** The candidate is the same project as another candidate or a card: its posts go there. */
 function Merge({ candidate }: Readonly<{ candidate: AirdropCandidateResponse }>): JSX.Element | null {
   const router = useRouter();
@@ -209,21 +202,20 @@ function Merge({ candidate }: Readonly<{ candidate: AirdropCandidateResponse }>)
   return (
     <Card title="Same project as…" description="A duplicate, or news about a card we have: merge it there.">
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          aria-label="Merge into"
-          value={chosen}
-          onChange={(event) => {
-            setChosen(event.target.value);
-          }}
-          className="min-w-0 flex-1 rounded-lg border border-edge bg-page px-3 py-2 text-sm text-ink"
-        >
-          <option value="">Choose…</option>
-          {candidate.targets.map((t) => (
-            <option key={`${t.kind}:${t.id}`} value={`${t.kind}:${t.id}`}>
-              {t.similar ? `★ ${targetLabel(t)}` : targetLabel(t)}
-            </option>
-          ))}
-        </select>
+        <div className="min-w-0 flex-1">
+          <Picker
+            label="Merge into"
+            hideLabel
+            search="Search a project"
+            value={chosen}
+            options={candidate.targets.map((t) => ({
+              value: `${t.kind}:${t.id}`,
+              label: t.similar ? `★ ${t.name}` : t.name,
+              note: t.kind === 'card' ? 'card' : 'candidate',
+            }))}
+            onChange={setChosen}
+          />
+        </div>
         <Button variant="secondary" busy={busy} disabled={!target} onClick={merge}>
           Merge
         </Button>

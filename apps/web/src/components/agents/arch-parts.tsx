@@ -2,9 +2,10 @@
 
 import type { ArchAccountResponse, ArchChain } from '@defigents/api-contract';
 import type { JSX } from 'react';
+import { Picker } from '@/components/picker.tsx';
 import { Field } from '@/components/ui.tsx';
 import { ARCH_CHAIN_NAMES } from '@/lib/venues.ts';
-import { SELECT } from './parts.tsx';
+import { ChainDot } from './look.tsx';
 
 /** The network USDC comes from, or goes to. */
 export function NetworkSelect({
@@ -17,23 +18,16 @@ export function NetworkSelect({
   onChange: (chain: ArchChain) => void;
 }>): JSX.Element {
   return (
-    <label className="block text-sm">
-      <span className="font-medium text-ink">Network</span>
-      <select
-        value={value}
-        onChange={(event) => {
-          const picked = networks.find((n) => n.chain === event.target.value);
-          if (picked) onChange(picked.chain);
-        }}
-        className={SELECT}
-      >
-        {networks.map(({ chain }) => (
-          <option key={chain} value={chain}>
-            {ARCH_CHAIN_NAMES[chain]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Picker
+      label="Network"
+      value={value}
+      options={networks.map(({ chain }) => ({
+        value: chain,
+        label: ARCH_CHAIN_NAMES[chain],
+        mark: <ChainDot chainId={chain} name={ARCH_CHAIN_NAMES[chain]} />,
+      }))}
+      onChange={onChange}
+    />
   );
 }
 

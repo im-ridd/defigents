@@ -19,7 +19,7 @@ import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useCall } from '@/lib/use-call.ts';
 import { ARCH_CHAIN_NAMES } from '@/lib/venues.ts';
 import { NetworkSelect, UsdcAmount } from './arch-parts.tsx';
-import { DestinationList } from './send.tsx';
+import { DestinationPicker } from './send.tsx';
 
 /** The wallet itself first, then where its plain sends can go; while paused only the wallet itself. */
 function useDestinations(
@@ -85,7 +85,7 @@ export function ArchWithdrawSheet({
             if (archFamily(next) !== archFamily(chain)) setPicked(null);
           }}
         />
-        <DestinationList
+        <DestinationPicker
           destinations={destinations}
           value={picked ?? own ?? ''}
           onChange={(address) => {

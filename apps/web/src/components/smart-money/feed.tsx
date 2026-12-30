@@ -6,6 +6,7 @@ import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { usePageState } from '@/lib/preferences.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { Picker } from '../picker.tsx';
 import { FilterButton, FilterGroup } from '../sheet.tsx';
 import { Alert, Button, Card, Toggle } from '../ui.tsx';
 import { MoveList } from './move-list.tsx';
@@ -136,22 +137,7 @@ function TransactionFilters({
       <FilterGroup label="Size">
         <Toggle label="Size" options={MIN_VALUES} value={minValue} onChange={onMinValue} className="w-fit max-w-full" />
       </FilterGroup>
-      <label className="block space-y-1.5">
-        <span className="block text-sub">Kind of move</span>
-        <select
-          value={kind}
-          onChange={(event) => {
-            onKind(KINDS.find((k) => k.value === event.target.value)?.value ?? '');
-          }}
-          className="w-full rounded-lg border border-line bg-page px-3 py-2 text-ink"
-        >
-          {KINDS.map((k) => (
-            <option key={k.value} value={k.value}>
-              {k.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Picker label="Kind of move" value={kind} options={KINDS} onChange={onKind} />
     </>
   );
 }

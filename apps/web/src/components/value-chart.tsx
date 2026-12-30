@@ -13,7 +13,6 @@ import {
   PAD,
   SURFACE,
   GRID,
-  LEVELS_GUTTER,
   usePointer,
   useWidth,
   valueScale,
@@ -21,13 +20,14 @@ import {
 } from '@/components/chart-frame.tsx';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
+import { levelsGutter } from '@/lib/chart-gutter.ts';
 import { formatDay, formatUsd, type MoneyStyle } from '@/lib/format.ts';
 import { color } from '@/lib/theme.ts';
 
 /**
  * Value over time: one series, so no legend (the card names it). Edge to edge on phones, as consumer
- * apps draw it: a 2px line over a soft area, three hairline levels labelled at the right end (inside
- * the plot on phones), the end
+ * apps draw it: a 2px line over a soft area, three hairline levels labelled at the right end,
+ * where the line never goes, the end
  * dot ringed with the surface, crosshair and value on pointer, touch and keyboard. The exact values
  * stay readable without hover: the header shows the hovered point, and a table is there for
  * screen readers.
@@ -43,21 +43,6 @@ export type ChartFormat = (value: number, style: MoneyStyle) => string;
 export const inDollars: ChartFormat = (value, style) => formatUsd(String(value), style === 'compact');
 
 const SERIES = color('accent');
-
-interface Scale {
-  x: (index: number) => number;
-  y: (value: number) => number;
-  levels: number[];
-}
-
-/** Lowest, middle and highest value, with a little room above and below the line. */
-function buildScale(values: number[], plot: number, height: number): Scale {
-  const last = Math.max(values.length - 1, 1);
-  return {
-    x: (index) => (index / last) * plot,
-    ...valueScale(Math.min(...values), Math.max(...values), height),
-  };
-}
 
 function ScreenReaderTable({ points, format }: Readonly<{ points: ChartPoint[]; format: ChartFormat }>): JSX.Element {
   // A table ignores the 1px width of `sr-only` and would widen the page on phones: a div holds it.
@@ -88,15 +73,7 @@ export interface ValueChartProps {
 export function ValueChart({ points, busy, onActive, format = inDollars }: ValueChartProps): JSX.Element {
   const [ref, width] = useWidth();
   const gradient = useId();
-  const { height, narrow } = chartHeight(width);
-  // At least the end dot (radius 4.5 plus its ring) stays inside.
-  const gutter = narrow ? 7 : LEVELS_GUTTER;
-  const pointer = usePointer(
-    points.length,
-    (index) => onActive?.(index === null ? null : (points[index] ?? null)),
-    false,
-    gutter,
-  );
+  const pointer = usePointer(points.length, (index) => onActive?.(index === null ? null : (points[index] ?? null)));
   if (points.length === 0) {
     if (busy) return <ChartSkeleton />;
     return <p className="py-12 text-center text-sm text-mute">No snapshots in this period yet.</p>;
@@ -104,9 +81,12 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
   if (width === 0) return <div ref={ref} className={MEASURING} />;
   // Display only: the chart needs numbers; the exact values stay in the header and the table.
   const values = points.map((p) => Number(p.value));
+  const { height, narrow } = chartHeight(width);
+  const vertical = valueScale(Math.min(...values), Math.max(...values), height);
+  const labels = levelLabels(vertical.levels, format);
+  const gutter = levelsGutter(labels, EDGE);
   const plot = width - gutter;
-  const scale = buildScale(values, plot, height);
-  const labels = levelLabels(scale.levels, format);
+  const scale = { ...vertical, x: (index: number): number => (index / Math.max(points.length - 1, 1)) * plot };
   const lastIndex = points.length - 1;
   const line = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${scale.x(i).toFixed(1)},${scale.y(v).toFixed(1)}`);
   const bottom = height - PAD.bottom;
@@ -126,8 +106,8 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
           aria-label={`Value over time: from ${format(values[0] ?? 0, 'full')} to ${format(values[lastIndex] ?? 0, 'full')}`}
           tabIndex={0}
           className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-          onPointerMove={pointer.pick}
-          onPointerDown={pointer.pick}
+          onPointerMove={pointer.pick(gutter)}
+          onPointerDown={pointer.pick(gutter)}
           onPointerLeave={() => {
             pointer.set(null);
           }}

@@ -34,6 +34,11 @@ describe('the coins of the Activity filter', () => {
     expect(new Set(coins[1]?.assetIds)).toEqual(new Set([USDC, USDC_BASE]));
   });
 
+  it('gives each coin its logo, or none', () => {
+    const coins = coinsMoved([asset(USDC, 'USDC', { logoUrl: 'usdc.png' }), asset(STEEM, 'STEEM')], PRICES);
+    expect(coins.map((c) => c.logoUrl)).toEqual([null, 'usdc.png']);
+  });
+
   it('puts Steem Power with Steem', () => {
     const coins = coinsMoved([asset(VESTS, 'VESTS'), asset(STEEM, 'STEEM')], PRICES);
     expect(coins).toHaveLength(1);

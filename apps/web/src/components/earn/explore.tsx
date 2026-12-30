@@ -11,7 +11,9 @@ import type {
 } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
+import { ChainDot } from '@/components/agents/look.tsx';
 import { PoolCard, poolKey, tokensLabel, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
+import { FilterPicker, type Choice } from '@/components/picker.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
 import { Card, cn, Empty, SectionTitle, Toggle } from '@/components/ui.tsx';
 import { CampaignCard } from '@/components/earn/campaign-card.tsx';
@@ -32,46 +34,14 @@ const KINDS: readonly { value: ExploreKind; label: string }[] = [
   { value: 'toncoin', label: 'TON' },
 ];
 
-const RISKS: readonly { value: ExploreRisk; label: string }[] = [
-  { value: 'all', label: 'Any protocol' },
-  { value: 'established', label: 'Blue chip and established' },
-  { value: 'blue-chip', label: 'Blue chip only' },
+const RISKS: readonly Choice<ExploreRisk>[] = [
+  { value: 'all', label: 'Any protocol', short: 'Any' },
+  { value: 'established', label: 'Blue chip and established', short: 'Established' },
+  { value: 'blue-chip', label: 'Blue chip only', short: 'Blue chip' },
 ];
 
 /** Pools take coins through these: delegations are paid by accounts, not pools. */
 const MECHANISMS = MECHANISM_TABS.filter((t) => t.mechanism !== 'delegation');
-
-function Select<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: Readonly<{
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-}>): JSX.Element {
-  return (
-    <label className="flex min-w-0 flex-col gap-1 text-xs text-sub sm:flex-row sm:items-center sm:gap-2">
-      {label}
-      <select
-        value={value}
-        onChange={(event) => {
-          const picked = options.find((o) => o.value === event.target.value);
-          if (picked) onChange(picked.value);
-        }}
-        className="w-full min-w-0 rounded-md border border-line bg-page px-2 py-1 text-sm text-ink sm:w-auto"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 function ExploreCard({ pool, onChoose }: Readonly<{ pool: ExplorePool; onChoose: ChooseProtocol | undefined }>) {
   const money = useMoney();
@@ -110,10 +80,10 @@ const START: Filters = {
   priceRisk: false,
 };
 
-const SIZES: readonly { value: ExploreMinTvl; label: string }[] = [
-  { value: '1m', label: 'From $1M' },
-  { value: '10m', label: 'From $10M' },
-  { value: '100m', label: 'From $100M' },
+const SIZES: readonly Choice<ExploreMinTvl>[] = [
+  { value: '1m', label: 'From $1M', short: '$1M+' },
+  { value: '10m', label: 'From $10M', short: '$10M+' },
+  { value: '100m', label: 'From $100M', short: '$100M+' },
 ];
 
 /** Any token by its symbol: applied on Enter or with the button, cleared with the cross. */
@@ -187,9 +157,13 @@ function ExploreFilters({
   onChange: (next: Partial<Filters>) => void;
 }>): JSX.Element {
   const [open, setOpen] = useState(false);
-  const networkOptions = [
-    { value: '', label: 'All networks' },
-    ...networks.map((n) => ({ value: n.chainId, label: n.name })),
+  const networkOptions: Choice[] = [
+    { value: '', label: 'All networks', short: 'All' },
+    ...networks.map((n) => ({
+      value: n.chainId,
+      label: n.name,
+      mark: <ChainDot chainId={n.chainId} name={n.name} size="lg" />,
+    })),
   ];
   const mechanisms = [
     { value: '' as const, label: 'All' },
@@ -238,42 +212,48 @@ function ExploreFilters({
           </button>
         </div>
         <div
-          className={cn('grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center', open ? '' : 'hidden sm:flex')}
+          className={cn('grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center', open ? '' : 'hidden sm:flex')}
         >
-          <Select
+          <FilterPicker
             label="Network"
+            search="Search a network"
+            usual={START.chainId}
             value={filters.chainId}
             options={networkOptions}
             onChange={(chainId) => {
               onChange({ chainId });
             }}
           />
-          <Select
+          <FilterPicker
             label="How"
+            usual={START.mechanism}
             value={filters.mechanism}
             options={mechanisms}
             onChange={(mechanism) => {
               onChange({ mechanism });
             }}
           />
-          <Select
+          <FilterPicker
             label="Risk"
+            usual={START.risk}
             value={filters.risk}
             options={RISKS}
             onChange={(risk) => {
               onChange({ risk });
             }}
           />
-          <Select
+          <FilterPicker
             label="Sort"
+            usual={START.sort}
             value={filters.sort}
             options={SORTS}
             onChange={(sort) => {
               onChange({ sort });
             }}
           />
-          <Select
+          <FilterPicker
             label="Pools"
+            usual={START.minTvl}
             value={filters.minTvl}
             options={SIZES}
             onChange={(minTvl) => {

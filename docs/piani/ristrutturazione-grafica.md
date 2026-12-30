@@ -68,13 +68,27 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     dell'ordine che si compila); posizioni, ordini e storico in righe sotto il grafico, con *Liquidation guard* e *Flatten* sotto l'elenco. Sul telefono l'ordine si apre con *Trade*, come prima.
     I conti dell'ordine stanno in `lib/ticket-form.ts`, spostati com'erano da `trade.tsx`; la chiamata che lo manda non è cambiata.
     Dopo un ordine mandato la scheda si svuota e tiene mercato e direzione. Volume, open interest e funding del mercato non ci sono: l'API non li manda.
-  - **4c, Bots e Lab:** scritta il 2026-12-30. Pagina di un bot con il risultato in alto, posizione e grafico al centro, capitale e diario a destra; bot e prove in righe
+  - **4c, Bots e Lab:** pubblicata il 2026-12-30. Pagina di un bot con il risultato in alto, posizione e grafico al centro, capitale e diario a destra; bot e prove in righe
     (`bot-row.tsx`, `TrialTable`); nel Lab prima ciò che aspetta una decisione (*For you*), poi Trading e Funding, e chiusi in fondo punti, swap, prove finite ed *Eye test*.
     Le pagine delle prove hanno le cifre in alto e a destra *Where it is* e *How it works*. *Trade ideas* e la pagina di un'idea usano tutta la larghezza; il modulo dell'ordine è lo stesso.
     Nella pagina di una coin linea e candele sono due simboli, sotto il grafico accanto al periodo (`chart-kind.tsx`).
+    Nei grafici la linea e le candele si fermano prima delle cifre a destra, anche sul telefono (`lib/chart-gutter.ts`): segnalato dall'utente, corretto dopo la pubblicazione.
+  - **Correzioni chieste dall'utente il 2026-12-30, dopo la 4c** (scritte, aspettano l'ok per la pubblicazione):
+    - **Un solo menu a tendina in tutta l'app,** quello di Swap: un pannello con loghi, nome, riga piccola e ricerca da otto voci in su (`components/picker.tsx`). L'elenco del browser non si usa
+      più, e il linter lo rifiuta.
+    - *Send* ha lo stesso riquadro degli swap: quantità e coin insieme, destinazione scelta dallo stesso elenco. Anche il mercato del perp si sceglie così, con il prezzo di ognuno.
+    - **Il grafico del perp sta solo dentro *Trade*,** anche sui computer, dove la scheda si apre larga: grafico a sinistra, ordine a destra. Annulla l'ordine sempre aperto della 4b.
+    - Pagina di un wallet sui computer nello stesso ordine del telefono: a sinistra totale, Spot e Perp, conto, pulsanti ed elenchi; a destra, uguali per i due lati, il valore nel tempo e i bot.
 
 ### 5 — Earn, Smart Money, Swap e pagine dell'account
 - Swap per ultima, quando il lavoro in corso su quella pagina è finito.
+- **Piano proposto il 2026-12-30, da confermare.** Tre parti, ognuna con le schermate e l'ok dell'utente; poi *Market* e Swap, con un piano loro.
+  - **Parte 1, Earn (Overview, Positions, Ideas):** totale grande, guadagno al giorno e divisione per tipo; posizioni e idee in righe che si aprono con tutti i dettagli di oggi;
+    premi da ritirare ed entrate del periodo di lato; filtri di *Find a pool* su una riga.
+  - **Parte 2, Airdrops:** elenco in righe, con tutto quello che aspetta l'utente in alto; scheda in due colonne, con *My setup* in lettura e il modulo dietro *Edit*; pagine dell'operatore
+    (*Radar*, candidato, revisione, modifica della scheda).
+  - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso.
+  - Verde solo per ciò che è già stato guadagnato: i rendimenti promessi dalle idee diventano bianchi, i rischi restano scritti e in ambra se c'è una nota.
 
 ## Come si incastra con gli altri lavori
 - **[Sistemazioni](fase-sistemazioni.md), blocchi 1 e 2** (data della home, errori che cancellano la pagina): prima del passo 3, perché sono errori sulle stesse pagine.

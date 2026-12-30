@@ -2,6 +2,8 @@
 
 import type { ManualEntriesResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
+import { ChainDot } from '@/components/agents/look.tsx';
+import { Picker } from '@/components/picker.tsx';
 import { Alert, Button, cn, Field } from '@/components/ui.tsx';
 import { WALLET_ROW } from '@/components/wallets/wallet-columns.ts';
 import { api } from '@/lib/api.ts';
@@ -46,22 +48,17 @@ export function AddEntry({
         submit();
       }}
     >
-      <label className="block text-sm">
-        <span className="font-medium text-ink">Coin</span>
-        <select
-          value={assetId}
-          onChange={(event) => {
-            setAssetId(event.target.value);
-          }}
-          className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink"
-        >
-          {coins.map((c) => (
-            <option key={c.assetId} value={c.assetId}>
-              {c.name} ({c.symbol})
-            </option>
-          ))}
-        </select>
-      </label>
+      <Picker
+        label="Coin"
+        search="Search a coin"
+        value={assetId}
+        options={coins.map((c) => ({
+          value: c.assetId,
+          label: `${c.name} (${c.symbol})`,
+          mark: <ChainDot chainId={c.assetId.split('/')[0] ?? ''} name={c.name} />,
+        }))}
+        onChange={setAssetId}
+      />
       <Field
         label="Amount"
         inputMode="decimal"
