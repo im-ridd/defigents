@@ -257,6 +257,7 @@ export function Section({
   count?: number | undefined;
   hint?: ReactNode;
   actions?: ReactNode;
+  wideActions?: boolean;
   children: ReactNode;
   className?: string;
 }>): JSX.Element {
@@ -314,17 +315,23 @@ export function SectionTitle({
   count,
   hint,
   actions,
-}: Readonly<{ title: string; count?: number | undefined; hint?: ReactNode; actions?: ReactNode }>): JSX.Element {
+  wideActions = false,
+}: Readonly<{
+  title: string;
+  count?: number | undefined;
+  hint?: ReactNode;
+  actions?: ReactNode;
+  /** The actions do not fit beside the title on a phone: there they come last, after the hint. */
+  wideActions?: boolean;
+}>): JSX.Element {
   return (
-    <header className="mb-3">
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
-          {title}
-          <Count value={count} />
-        </h2>
-        {actions}
-      </div>
-      {hint ? <p className="mt-0.5 text-sm text-sub">{hint}</p> : null}
+    <header className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5">
+      <h2 className="flex min-h-9 items-center gap-2 text-lg font-semibold tracking-tight text-ink">
+        {title}
+        <Count value={count} />
+      </h2>
+      {wideActions ? <div className="max-sm:order-last max-sm:mt-2 max-sm:w-full">{actions}</div> : actions}
+      {hint ? <p className="basis-full text-sm text-sub">{hint}</p> : null}
     </header>
   );
 }

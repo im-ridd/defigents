@@ -193,6 +193,7 @@ export default function WalletsPage(): JSX.Element {
             title="Followed wallets"
             hint="To see one wallet on its own, open it here or pick it from the selector at the top right."
             actions={followed.length > SEARCH_FROM ? <WalletSearch value={search} onChange={setSearch} /> : null}
+            wideActions
           >
             <RefreshError requests={Object.values(requests)} className="mb-3" />
             {tenantId && wallets.data ? (

@@ -351,6 +351,7 @@ export function Assets({
           <CoinSearch value={search} onChange={setSearch} />
         </div>
       }
+      wideActions
     >
       <RefreshError
         // With coins on screen, the total's own line already says it could not be refreshed.
