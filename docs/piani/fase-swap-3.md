@@ -333,3 +333,21 @@ momento. Controllo completo, perché muove soldi. Resta la prova vera, quando il
   Con LTC, dove c'è solo lui, non resta nessuna strada.
 - Relay ha accettato fino al 20%. Sulle strade firmate da noi non c'è un limite del fornitore.
 - **Più teniamo, meno siamo convenienti:** con lo 0,3% costiamo meno di FixedFloat in 193 casi su 228, con lo 0,5% in 80, con l'1% in nessuno.
+
+## Valutato e messo da parte: tutto in una transazione (2026-12-30)
+L'utente ha chiesto se servono davvero 5 transazioni per uno scambio da un token (deposito, gas all'indirizzo, permesso, scambio, centesimi che tornano), e se non basta
+ricevere direttamente sul wallet del gas. Ricevere lì no: depositi uguali non si distinguono, e un errore toccherebbe i soldi di tutti.
+
+Si può invece far pagare al wallet del gas **una sola transazione** firmata anche dall'indirizzo dello scambio (EIP-7702 con il contratto Calibur di Uniswap su Ethereum e
+Arbitrum, un altro *fee payer* su Solana). Provato solo in simulazione sulle reti vere, con chiavi usa e getta e senza mandare niente:
+
+| Rete | Oggi, le 4 nostre | Una sola | Differenza |
+|---|---|---|---|
+| Arbitrum, USDC → ETH | 580.000 – 786.000 gas | 564.000 – 765.000 | circa −3% |
+| Ethereum, USDC → ETH | 818.000 gas | 799.000 | circa −2% |
+| Solana, USDC → SOL | non misurato | funziona, 13.000 lamport | l'indirizzo non ha bisogno di SOL |
+
+- **Funziona**, e rifiuta sia chi non è il wallet del gas sia istruzioni cambiate. **Ma non fa risparmiare:** quasi tutto il costo è lo scambio.
+- In cambio il signer dovrebbe firmare un tipo nuovo di autorizzazione, i soldi passerebbero da un contratto di altri, e su ogni rete tutti gli scambi farebbero la fila
+  dietro al wallet del gas. Su Solana, in quattro prove su conti altrui, una è riuscita, una strada era troppo lunga per una transazione e due si sono fermate per il conto scelto (uno era bloccato) o per un errore di Jupiter non approfondito.
+- **Consiglio:** restare come oggi. Da riguardare se le prove vere mostrano passaggi che si bloccano o attese lunghe, o per il SOL che avanza sugli indirizzi di Solana.
