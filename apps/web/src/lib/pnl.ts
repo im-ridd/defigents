@@ -33,8 +33,8 @@ export function percentOf(value: number | null, base: number | null): number | n
 
 /** Green ahead, red behind, gray at zero (the sign is always written too). */
 export function tone(value: number | null): string {
-  if (value === null || Math.abs(value) < 1e-12) return 'text-zinc-400';
-  return value > 0 ? 'text-emerald-300' : 'text-red-300';
+  if (value === null || Math.abs(value) < 1e-12) return 'text-sub';
+  return value > 0 ? 'text-gain' : 'text-loss';
 }
 
 /** One formatter per number of decimals: building an `Intl.NumberFormat` is slow, long lists call this a lot. */

@@ -19,7 +19,7 @@ export function StoryPicture({
         src={newsImageUrl(story.image)}
         alt=""
         loading={eager ? 'eager' : 'lazy'}
-        className={cn('bg-zinc-800', className)}
+        className={cn('bg-strong', className)}
         onError={() => {
           setFailed(true);
         }}
@@ -30,7 +30,7 @@ export function StoryPicture({
     <span
       aria-hidden
       className={cn(
-        'flex items-start justify-end bg-linear-to-br from-zinc-700 to-zinc-900 px-4 py-3 text-4xl font-bold tracking-tight text-zinc-500',
+        'flex items-start justify-end bg-linear-to-br from-strong to-panel px-4 py-3 text-4xl font-semibold tracking-tight text-mute',
         className,
       )}
     >

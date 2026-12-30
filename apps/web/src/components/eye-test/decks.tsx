@@ -10,8 +10,8 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { LAB_HREF } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
-const MAIN = 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400';
-const QUIET = 'bg-zinc-800 text-zinc-100 hover:bg-zinc-700';
+const MAIN = 'bg-ink text-page hover:bg-white';
+const QUIET = 'bg-strong text-ink hover:bg-edge';
 const LINK = 'inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition';
 
 function DeckCard({ deck }: Readonly<{ deck: EyeTestDeckView }>): JSX.Element {
@@ -20,7 +20,7 @@ function DeckCard({ deck }: Readonly<{ deck: EyeTestDeckView }>): JSX.Element {
   return (
     <Card title={title} description={question}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-zinc-400 tabular-nums">
+        <span className="text-sm text-sub tabular-nums">
           {answered} of {questions} answered
         </span>
         <span className="flex gap-2">
@@ -48,13 +48,13 @@ export function EyeTestDecks(): JSX.Element {
       title="Eye test"
       description="Real charts of the past, without the coin or the date; prices start from 100. Decide as if it were now: an answer cannot be changed. You can stop at any time and go on from another device."
       actions={
-        <Link href={LAB_HREF} className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href={LAB_HREF} className="text-sm text-sub hover:text-ink">
           ← Lab
         </Link>
       }
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {data === undefined && error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
       {data?.decks.length === 0 ? <Alert tone="info">No test is ready yet.</Alert> : null}
       {data?.decks.map((deck) => (
         <DeckCard key={deck.id} deck={deck} />

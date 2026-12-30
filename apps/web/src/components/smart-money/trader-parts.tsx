@@ -51,7 +51,7 @@ function PeriodChange({
   change,
 }: Readonly<{ field: Field_; span: CurveWindow; change: number | null }>): JSX.Element {
   const money = useMoney();
-  if (field === 'pnl' || change === null) return <p className="text-xs text-zinc-500">{SPAN_NAMES[span]}</p>;
+  if (field === 'pnl' || change === null) return <p className="text-xs text-mute">{SPAN_NAMES[span]}</p>;
   return <p className={cn('text-sm tabular-nums', tone(change))}>{signed(change, money)} in the period</p>;
 }
 
@@ -78,11 +78,9 @@ export function AccountChart({ perp }: Readonly<{ perp: Perp }>): JSX.Element {
       }
     >
       <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
-        <p className="text-2xl font-semibold tabular-nums text-zinc-50">
-          {headline ? money.format(headline.value) : '—'}
-        </p>
+        <p className="text-2xl font-semibold tabular-nums text-ink">{headline ? money.format(headline.value) : '—'}</p>
         {hovered ? (
-          <p className="text-xs text-zinc-500">{formatDay(hovered.ts, true)}</p>
+          <p className="text-xs text-mute">{formatDay(hovered.ts, true)}</p>
         ) : (
           <PeriodChange field={field} span={span} change={changeShown} />
         )}
@@ -99,21 +97,18 @@ function PositionRow({ position }: Readonly<{ position: PerpPositionView }>): JS
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-3">
       <TokenLogo url={null} symbol={position.coin} />
       <div className="min-w-0">
-        <p className="truncate font-medium text-zinc-100">
-          {position.coin}{' '}
-          <span className={position.side === 'long' ? 'text-emerald-300' : 'text-red-300'}>{position.side}</span>
-          {position.leverage === null ? null : (
-            <span className="text-zinc-500"> · {formatAmount(position.leverage)}×</span>
-          )}
+        <p className="truncate font-medium text-ink">
+          {position.coin} <span className={position.side === 'long' ? 'text-gain' : 'text-loss'}>{position.side}</span>
+          {position.leverage === null ? null : <span className="text-mute"> · {formatAmount(position.leverage)}×</span>}
         </p>
-        <p className="truncate text-xs text-zinc-500">
+        <p className="truncate text-xs text-mute">
           {formatAmount(position.size)} {position.coin}
           {position.entryPrice === null ? '' : ` · entry ${money.format(position.entryPrice, 'fine')}`}
           {position.liquidationPrice === null ? '' : ` · liq. ${money.format(position.liquidationPrice, 'fine')}`}
         </p>
       </div>
       <div className="text-right tabular-nums">
-        <p className="text-sm text-zinc-100">{money.format(position.valueUsd)}</p>
+        <p className="text-sm text-ink">{money.format(position.valueUsd)}</p>
         <p className={cn('text-xs', tone(pnl))}>{signed(pnl, money)}</p>
       </div>
     </li>
@@ -133,9 +128,9 @@ export function PositionsCard({ perp }: Readonly<{ perp: Perp }>): JSX.Element {
       description={perp.live ? 'Hyperliquid · read just now' : `Hyperliquid · read ${formatAgo(perp.updatedAt)}`}
     >
       {total === 0 ? (
-        <p className="text-sm text-zinc-500">No open positions.</p>
+        <p className="text-sm text-mute">No open positions.</p>
       ) : (
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {shown.map((p) => (
             <PositionRow key={`${p.coin}-${p.side}`} position={p} />
           ))}
@@ -158,9 +153,9 @@ export function PositionsCard({ perp }: Readonly<{ perp: Perp }>): JSX.Element {
 
 function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-t border-zinc-800 py-2 first:border-t-0">
-      <dt className="text-zinc-400">{label}</dt>
-      <dd className="text-right tabular-nums text-zinc-100">{children}</dd>
+    <div className="flex items-baseline justify-between gap-4 border-t border-line py-2 first:border-t-0">
+      <dt className="text-sub">{label}</dt>
+      <dd className="text-right tabular-nums text-ink">{children}</dd>
     </div>
   );
 }
@@ -259,19 +254,19 @@ export function TokensCard({ evm }: Readonly<{ evm: NonNullable<TraderResponse['
   return (
     <Card title={`EVM tokens ${evm.balances.length > 0 ? money.format(evm.valueUsd) : ''}`} description={description}>
       {evm.balances.length === 0 ? (
-        <p className="text-sm text-zinc-500">No tokens worth $1 or more.</p>
+        <p className="text-sm text-mute">No tokens worth $1 or more.</p>
       ) : (
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {evm.balances.map((b) => (
             <li key={b.asset} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-3">
               <TokenLogo url={b.logoUrl} symbol={b.symbol} />
               <div className="min-w-0">
-                <p className="truncate font-medium text-zinc-100">{b.symbol ?? '?'}</p>
-                <p className="truncate text-xs text-zinc-500">
+                <p className="truncate font-medium text-ink">{b.symbol ?? '?'}</p>
+                <p className="truncate text-xs text-mute">
                   {formatAmount(b.quantity)} · {b.chainName}
                 </p>
               </div>
-              <p className="text-right text-sm tabular-nums text-zinc-100">{money.format(b.valueUsd)}</p>
+              <p className="text-right text-sm tabular-nums text-ink">{money.format(b.valueUsd)}</p>
             </li>
           ))}
         </ul>

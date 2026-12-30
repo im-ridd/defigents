@@ -16,7 +16,7 @@ import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 function EmptyState(): JSX.Element {
   return (
     <Card title="No wallets yet" description="Add an address to see balances and net worth across every network.">
-      <Link href="/wallets" className="text-sm text-emerald-400 hover:underline">
+      <Link href="/wallets" className="text-sm text-accent hover:underline">
         Add a wallet →
       </Link>
     </Card>
@@ -40,7 +40,7 @@ function WalletCard({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Elemen
     <Card
       title={wallet.label}
       actions={
-        <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href="/" className="text-sm text-sub hover:text-ink">
           All wallets
         </Link>
       }
@@ -59,12 +59,12 @@ function WalletCard({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Elemen
         ))}
       </div>
       <div className="mt-3 flex items-start gap-2">
-        <code className="min-w-0 flex-1 break-all font-mono text-xs text-zinc-400">{wallet.address}</code>
+        <code className="min-w-0 flex-1 break-all font-mono text-xs text-sub">{wallet.address}</code>
         <Button variant="ghost" className="shrink-0 px-2 py-0.5 text-xs" onClick={copy}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>
-      <p className="mt-3 text-xs text-zinc-500">
+      <p className="mt-3 text-xs text-mute">
         {wallet.lastSnapshotAt === null
           ? 'First check in progress…'
           : `Checked ${formatDateTime(wallet.lastSnapshotAt)} · ${String(wallet.activeChains.length)} active networks`}
@@ -87,7 +87,7 @@ function Home(): JSX.Element {
   const loadWallets = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
   const wallets = useApiData(loadWallets, cacheKey('wallets', tenantId));
 
-  if (!tenantId) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!tenantId) return <p className="text-sm text-mute">Loading…</p>;
   // The portfolio is asked for right away, next to the wallets: waiting for them made it later.
   const list = wallets.data?.wallets;
   if (list?.length === 0) return <EmptyState />;
@@ -124,7 +124,7 @@ function Home(): JSX.Element {
 /** Home: the whole portfolio, or one wallet picked from the header switcher (`/?wallet=<id>`). */
 export default function PortfolioPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <Home />
     </Suspense>
   );

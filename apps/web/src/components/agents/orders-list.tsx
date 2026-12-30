@@ -29,7 +29,7 @@ export interface OrderActions {
   move: (order: TradeOrderView, price: string) => Promise<void>;
 }
 
-const LINK = 'text-xs text-zinc-400 hover:text-zinc-100';
+const LINK = 'text-xs text-sub hover:text-ink';
 
 /** When it was placed, by whom, why it ended and how fast it went. */
 function notesOf(order: TradeOrderView, carrier: TradeOrderView | undefined): string {
@@ -70,18 +70,18 @@ function OrderRow({
     <li className="space-y-1 py-2 text-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-zinc-100">
-            <span className={cn('font-medium', order.side === 'buy' ? 'text-emerald-300' : 'text-red-300')}>
+          <p className="text-ink">
+            <span className={cn('font-medium', order.side === 'buy' ? 'text-gain' : 'text-loss')}>
               {order.side === 'buy' ? 'Buy' : 'Sell'}
             </span>{' '}
             <span className="tabular-nums">
               {formatAmount(order.size)} {coinOf(order.market)}
             </span>{' '}
-            <span className="text-zinc-400">
+            <span className="text-sub">
               · {orderTypeLabel(order)} {orderDetail(order)}
             </span>
           </p>
-          <p className="text-xs text-zinc-500 tabular-nums">{notesOf(order, carrier)}</p>
+          <p className="text-xs text-mute tabular-nums">{notesOf(order, carrier)}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Badge tone={state.tone}>{state.label}</Badge>
@@ -148,16 +148,16 @@ function PastOrders({
         onClick={() => {
           setOpen((now) => !now);
         }}
-        className="flex w-full items-center justify-between gap-3 py-2 text-xs font-medium tracking-wide text-zinc-400 uppercase hover:text-zinc-100"
+        className="flex w-full items-center justify-between gap-3 py-2 text-xs font-medium tracking-wide text-sub uppercase hover:text-ink"
       >
         Past orders ({orders.length})
-        <span aria-hidden className={cn('text-base text-zinc-500 transition', open ? 'rotate-90' : '')}>
+        <span aria-hidden className={cn('text-base text-mute transition', open ? 'rotate-90' : '')}>
           ›
         </span>
       </button>
       {open ? (
         <>
-          <ul className="divide-y divide-zinc-800 opacity-80">
+          <ul className="divide-y divide-line opacity-80">
             {shown.map((o) => (
               <OrderRow
                 key={o.id}
@@ -192,7 +192,7 @@ export function OrdersList({
   actions: OrderActions | undefined;
 }>): JSX.Element {
   const [error, setError] = useState<string | null>(null);
-  if (orders.length === 0) return <p className="text-sm text-zinc-500">No orders yet.</p>;
+  if (orders.length === 0) return <p className="text-sm text-mute">No orders yet.</p>;
   const { rows, latestCarrier } = groupOrders(orders);
   const live = rows.filter(isLive);
   const past = rows.filter((o) => !isLive(o));
@@ -206,7 +206,7 @@ export function OrdersList({
     <div className="space-y-2">
       {error ? <Alert tone="error">{error}</Alert> : null}
       {live.length > 0 ? (
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {live.map((o) => (
             <OrderRow
               key={o.id}
@@ -219,7 +219,7 @@ export function OrdersList({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-zinc-500">No open orders.</p>
+        <p className="text-sm text-mute">No open orders.</p>
       )}
       {past.length > 0 ? <PastOrders orders={past} carriers={latestCarrier} /> : null}
     </div>

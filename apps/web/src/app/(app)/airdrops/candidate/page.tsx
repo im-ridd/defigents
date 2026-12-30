@@ -59,15 +59,15 @@ function Header({ candidate, now }: Readonly<{ candidate: AirdropCandidateRespon
         {candidate.category ? <Badge>{CATEGORY_LABELS[candidate.category]}</Badge> : null}
         {namedLongAgo(candidate, now) ? <Badge tone="bad">Likely farmed by many already</Badge> : null}
       </div>
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-sub">
         {named} · last {formatDate(candidate.lastPostedAt)} · {candidate.posts}{' '}
         {candidate.posts === 1 ? 'post' : 'posts'}
       </p>
       {candidate.similarTo === null ? null : (
-        <p className="text-sm text-amber-300">Maybe the same as {candidate.similarTo}: merge it below if so.</p>
+        <p className="text-sm text-warn">Maybe the same as {candidate.similarTo}: merge it below if so.</p>
       )}
       {candidate.projectId === null ? null : (
-        <Link href={`/airdrops/project?id=${candidate.projectId}`} className="text-sm text-emerald-300 underline">
+        <Link href={`/airdrops/project?id=${candidate.projectId}`} className="text-sm text-accent underline">
           Open the card written from it
         </Link>
       )}
@@ -89,7 +89,7 @@ function Decision({
     <Card title="Decision" description="To analyze: we research it and write the card together.">
       <div className="space-y-4">
         {candidate.state === 'card' ? (
-          <p className="text-sm text-zinc-400">A card was written from it.</p>
+          <p className="text-sm text-sub">A card was written from it.</p>
         ) : (
           <Toggle
             label="Decision"
@@ -102,7 +102,7 @@ function Decision({
           />
         )}
         <label className="block text-sm">
-          <span className="font-medium text-zinc-200">Note</span>
+          <span className="font-medium text-ink">Note</span>
           <textarea
             rows={3}
             maxLength={2000}
@@ -110,7 +110,7 @@ function Decision({
             onChange={(event) => {
               setNote(event.target.value);
             }}
-            className="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-emerald-400 focus:outline-none"
+            className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink focus:border-accent focus:outline-none"
           />
         </label>
         <Button
@@ -137,9 +137,9 @@ function WhatTheChannelSays({ candidate }: Readonly<{ candidate: AirdropCandidat
   return (
     <Card title="What the channel says" description="Read by the model from the posts: check it in the posts below.">
       <div className="space-y-3 text-sm">
-        {candidate.why ? <p className="text-zinc-300">{candidate.why}</p> : null}
+        {candidate.why ? <p className="text-sub">{candidate.why}</p> : null}
         {tasks.length > 0 ? (
-          <ul className="list-disc space-y-1 pl-5 text-zinc-300">
+          <ul className="list-disc space-y-1 pl-5 text-sub">
             {tasks.map((task) => (
               <li key={task}>{task}</li>
             ))}
@@ -149,7 +149,7 @@ function WhatTheChannelSays({ candidate }: Readonly<{ candidate: AirdropCandidat
           <ul className="space-y-1">
             {links.map((link) => (
               <li key={link} className="truncate">
-                <a href={link} target="_blank" rel="noreferrer noopener" className="text-emerald-300 hover:underline">
+                <a href={link} target="_blank" rel="noreferrer noopener" className="text-accent hover:underline">
                   {link}
                 </a>
               </li>
@@ -169,23 +169,18 @@ function PostItem({ signal }: Readonly<{ signal: AirdropProposalView }>): JSX.El
   ].filter((part) => part !== '');
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
-      <div className="flex items-start justify-between gap-3 text-xs text-zinc-500">
+      <div className="flex items-start justify-between gap-3 text-xs text-mute">
         <span>{facts.join(' · ')}</span>
         {signal.postUrl ? (
-          <a
-            href={signal.postUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="text-emerald-300 hover:underline"
-          >
+          <a href={signal.postUrl} target="_blank" rel="noreferrer noopener" className="text-accent hover:underline">
             Open
           </a>
         ) : null}
       </div>
-      {signal.summary ? <p className="text-sm text-zinc-300">{signal.summary}</p> : null}
+      {signal.summary ? <p className="text-sm text-sub">{signal.summary}</p> : null}
       <details>
-        <summary className="cursor-pointer text-xs text-zinc-400">Post text</summary>
-        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-zinc-950 p-3 text-sm break-words whitespace-pre-wrap text-zinc-400">
+        <summary className="cursor-pointer text-xs text-sub">Post text</summary>
+        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-page p-3 text-sm break-words whitespace-pre-wrap text-sub">
           {signal.postText}
         </p>
       </details>
@@ -220,7 +215,7 @@ function Merge({ candidate }: Readonly<{ candidate: AirdropCandidateResponse }>)
           onChange={(event) => {
             setChosen(event.target.value);
           }}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+          className="min-w-0 flex-1 rounded-lg border border-edge bg-page px-3 py-2 text-sm text-ink"
         >
           <option value="">Choose…</option>
           {candidate.targets.map((t) => (
@@ -247,12 +242,12 @@ function Candidate({ id }: Readonly<{ id: string }>): JSX.Element {
   const { data, error, reload } = useApiData(load, cacheKey('airdrop-candidate', id));
   const [now] = useState(() => new Date());
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   return (
     <Page
       title={data.name}
       actions={
-        <Link href={RADAR} className="text-sm text-zinc-400 hover:text-zinc-200">
+        <Link href={RADAR} className="text-sm text-sub hover:text-ink">
           Back to the radar
         </Link>
       }
@@ -261,7 +256,7 @@ function Candidate({ id }: Readonly<{ id: string }>): JSX.Element {
       <Decision key={data.note} candidate={data} onSaved={reload} />
       <WhatTheChannelSays candidate={data} />
       <Card title={`Posts (${String(data.signals.length)})`} description="Newest first.">
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {data.signals.map((signal) => (
             <PostItem key={signal.id} signal={signal} />
           ))}
@@ -282,7 +277,7 @@ function CandidateFromAddress(): JSX.Element {
 export default function AirdropCandidatePage(): JSX.Element {
   return (
     <CuratorOnly>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
         <CandidateFromAddress />
       </Suspense>
     </CuratorOnly>

@@ -32,7 +32,7 @@ const FIGURE = 'text-right tabular-nums';
 
 function Head({ names }: Readonly<{ names: readonly string[] }>): JSX.Element {
   return (
-    <thead className="text-xs text-zinc-500">
+    <thead className="text-xs text-mute">
       <tr>
         {names.map((name, i) => (
           <th key={name} scope="col" className={cn(CELL, 'font-medium', i > 0 && 'text-right')}>
@@ -46,23 +46,21 @@ function Head({ names }: Readonly<{ names: readonly string[] }>): JSX.Element {
 
 /** Dollars, with the percentage under them. */
 function Share({ percent, usd }: Readonly<{ percent: string | null; usd: number }>): JSX.Element {
-  if (percent === null) return <span className="text-zinc-500">—</span>;
+  if (percent === null) return <span className="text-mute">—</span>;
   return (
     <>
       <span className="block">{shareOf(percent, usd)}</span>
-      <span className="block text-xs text-zinc-500">{formatPercent(percent)}</span>
+      <span className="block text-xs text-mute">{formatPercent(percent)}</span>
     </>
   );
 }
 
 function WayRow({ way, usd }: Readonly<{ way: SwapWayView; usd: number }>): JSX.Element {
   return (
-    <tr className="border-t border-zinc-800">
+    <tr className="border-t border-line">
       <th scope="row" className={cn(CELL, 'text-left font-normal')}>
-        <span className="block font-medium text-zinc-100">{swapProvider(way.provider)}</span>
-        <span className={cn('block text-xs', throughUs(way) ? 'text-amber-300' : 'text-zinc-500')}>
-          {WAY_NOTES[way.kind]}
-        </span>
+        <span className="block font-medium text-ink">{swapProvider(way.provider)}</span>
+        <span className={cn('block text-xs', throughUs(way) ? 'text-warn' : 'text-mute')}>{WAY_NOTES[way.kind]}</span>
       </th>
       <td className={cn(CELL, FIGURE)}>
         <Share percent={way.typicalCost} usd={usd} />
@@ -70,7 +68,7 @@ function WayRow({ way, usd }: Readonly<{ way: SwapWayView; usd: number }>): JSX.
       <td className={cn(CELL, FIGURE)}>
         <Share percent={way.latestCost} usd={usd} />
       </td>
-      <td className={cn(CELL, FIGURE, Number(way.kept) > 0 ? 'text-emerald-300' : 'text-zinc-500')}>
+      <td className={cn(CELL, FIGURE, Number(way.kept) > 0 ? 'text-gain' : 'text-mute')}>
         <Share percent={way.kept} usd={usd} />
       </td>
     </tr>
@@ -83,9 +81,9 @@ function Ways({ swap }: Readonly<{ swap: ComparedSwap }>): JSX.Element {
   return (
     <div className="space-y-3">
       {ways.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nobody quoted this swap.</p>
+        <p className="text-sm text-mute">Nobody quoted this swap.</p>
       ) : (
-        <table className="w-full text-left text-sm text-zinc-200">
+        <table className="w-full text-left text-sm text-ink">
           <Head names={['Way', 'User pays', 'Last round', 'We keep']} />
           <tbody>
             {ways.map((way) => (
@@ -95,19 +93,19 @@ function Ways({ swap }: Readonly<{ swap: ComparedSwap }>): JSX.Element {
         </table>
       )}
       {missing.length === 0 ? null : (
-        <p className="text-xs text-zinc-500">Not possible with: {missing.map(swapProvider).join(', ')}.</p>
+        <p className="text-xs text-mute">Not possible with: {missing.map(swapProvider).join(', ')}.</p>
       )}
     </div>
   );
 }
 
 function Best({ way, usd }: Readonly<{ way: SwapWayView | undefined; usd: number }>): JSX.Element {
-  if (way === undefined) return <span className="text-zinc-500">—</span>;
+  if (way === undefined) return <span className="text-mute">—</span>;
   return (
     <>
-      <span className="block text-xs text-zinc-500">{swapProvider(way.provider)}</span>
+      <span className="block text-xs text-mute">{swapProvider(way.provider)}</span>
       <span className="block">{shareOf(way.typicalCost, usd)}</span>
-      <span className="block text-xs whitespace-nowrap text-emerald-300">{shareOf(way.kept, usd)} for us</span>
+      <span className="block text-xs whitespace-nowrap text-gain">{shareOf(way.kept, usd)} for us</span>
     </>
   );
 }
@@ -119,14 +117,14 @@ function AllSwaps({
   onPick,
 }: Readonly<{ swaps: readonly ComparedSwap[]; shown: string; onPick: (name: string) => void }>): JSX.Element {
   return (
-    <table className="w-full text-left text-sm text-zinc-200">
+    <table className="w-full text-left text-sm text-ink">
       <Head names={['Swap', 'Best service', 'Our wallets']} />
       <tbody>
         {swaps.map((swap) => {
           const name = swapName(swap);
           const { outside, ours } = bestWays(swap);
           return (
-            <tr key={name} className="border-t border-zinc-800">
+            <tr key={name} className="border-t border-line">
               <th scope="row" className={cn(CELL, 'text-left font-normal')}>
                 <button
                   type="button"
@@ -134,7 +132,7 @@ function AllSwaps({
                   onClick={() => {
                     onPick(name);
                   }}
-                  className={cn('text-left hover:underline', name === shown ? 'text-emerald-300' : 'text-zinc-100')}
+                  className={cn('text-left hover:underline', name === shown ? 'text-accent' : 'text-ink')}
                 >
                   {name}
                 </button>
@@ -182,12 +180,8 @@ function Comparison({ data }: Readonly<{ data: OperatorSwapComparisonResponse }>
             onChange={setSize}
           />
         </div>
-        {swap === undefined ? (
-          <p className="text-sm text-zinc-500">Not collected at this amount.</p>
-        ) : (
-          <Ways swap={swap} />
-        )}
-        <p className="mt-3 text-xs text-zinc-500">
+        {swap === undefined ? <p className="text-sm text-mute">Not collected at this amount.</p> : <Ways swap={swap} />}
+        <p className="mt-3 text-xs text-mute">
           “User pays” is everything lost against the market price, our fee included, in the median round of the last
           seven days. What the user’s own wallet pays to send the deposit is not counted: it is the same for every way.
         </p>
@@ -197,7 +191,7 @@ function Comparison({ data }: Readonly<{ data: OperatorSwapComparisonResponse }>
         description="What the user pays, and what stays with us. Press a swap to see all its ways."
       >
         <AllSwaps swaps={ofSize} shown={shown} onPick={setPicked} />
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="mt-3 text-xs text-mute">
           Through our wallets one transfer more is counted, at the network fees of Dec 26, 2026. A route we would sign
           ourselves already counts every transaction of ours. NEAR Intents is never paid from our wallets because its
           terms forbid a wallet in between that hides the sender; Relay and Chainflip because they already leave us the

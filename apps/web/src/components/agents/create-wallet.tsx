@@ -50,7 +50,7 @@ export function ConfirmWords<T>({
         submit();
       }}
     >
-      <p className="text-sm text-zinc-300">Type these words from what you wrote down, to show the phrase is saved.</p>
+      <p className="text-sm text-sub">Type these words from what you wrote down, to show the phrase is saved.</p>
       <div className="grid grid-cols-2 gap-3">
         {positions.map((position) => (
           <Field
@@ -120,7 +120,7 @@ function Details({
         }}
       />
       <GoalSelect value={goal} onChange={setGoal} />
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         One wallet for EVM networks and Solana, from a new 24-word recovery phrase. You confirm with your passkey.
       </p>
       {error ? <Alert tone="error">{error}</Alert> : null}
@@ -158,19 +158,19 @@ export function ShowPhrase({
       </Alert>
       <PhraseGrid phrase={phrase} />
       <SecretActions walletName={name} secret={phrase} />
-      <label className="flex items-start gap-2 text-sm text-zinc-300">
+      <label className="flex items-start gap-2 text-sm text-sub">
         <input
           type="checkbox"
           checked={saved}
           onChange={(event) => {
             setSaved(event.target.checked);
           }}
-          className="mt-0.5 size-4 accent-emerald-500"
+          className="mt-0.5 size-4 accent-accent"
         />
         I wrote down all 24 words, in order.
       </label>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-zinc-500">{note}</p>
+        <p className="text-xs text-mute">{note}</p>
         <Button disabled={!saved} onClick={onNext}>
           Continue
         </Button>
@@ -264,7 +264,7 @@ export function CreateWallet({
           />
           <button
             type="button"
-            className="text-xs text-zinc-500 hover:text-zinc-200"
+            className="text-xs text-mute hover:text-ink"
             onClick={() => {
               setStep({ kind: 'phrase', created: step.created });
             }}

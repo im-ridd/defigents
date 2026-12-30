@@ -6,7 +6,7 @@ import { Suspense, useCallback, type JSX } from 'react';
 import { NetworkFees } from '@/components/analytics/network-fees.tsx';
 import { PnlBars } from '@/components/analytics/pnl-bars.tsx';
 import { PnlTable } from '@/components/analytics/pnl-table.tsx';
-import { PART_COLORS, SegmentBar } from '@/components/analytics/segment-bar.tsx';
+import { SegmentBar } from '@/components/analytics/segment-bar.tsx';
 import { ShareList, type SharePart } from '@/components/analytics/share-list.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { Alert, Card, cn, Page, SectionTitle, Stat } from '@/components/ui.tsx';
@@ -17,6 +17,7 @@ import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { inCurrency, percentOf, signed, signedPercent, tone } from '@/lib/pnl.ts';
 import { useSession } from '@/lib/session.tsx';
+import { color, PART_COLORS } from '@/lib/theme.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePnl } from '@/lib/use-pnl.ts';
 import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
@@ -51,23 +52,23 @@ function PnlHeadline({ data, money }: Readonly<{ data: PnlResponse; money: Money
   const pct = percentOf(unrealized, cost);
   return (
     <div>
-      <p className="text-sm text-zinc-400">On the coins you hold</p>
+      <p className="text-sm text-sub">On the coins you hold</p>
       <p className={cn('mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl', tone(unrealized))}>
         {signed(unrealized, money)}
       </p>
       <p className={cn('mt-1 text-sm tabular-nums', tone(unrealized))}>{signedPercent(pct)} on what they cost</p>
-      <dl className="mt-5 divide-y divide-zinc-800 text-sm">
+      <dl className="mt-5 divide-y divide-line text-sm">
         {[
-          { label: 'Value now', value: value === null ? '—' : money.formatAmount(value), className: 'text-zinc-100' },
+          { label: 'Value now', value: value === null ? '—' : money.formatAmount(value), className: 'text-ink' },
           {
             label: 'Cost (average cost)',
             value: cost === null ? '—' : money.formatAmount(cost),
-            className: 'text-zinc-100',
+            className: 'text-ink',
           },
           { label: 'Realized by sales and swaps', value: signed(realized, money), className: tone(realized) },
         ].map((row) => (
           <div key={row.label} className="flex items-baseline justify-between gap-4 py-2">
-            <dt className="text-zinc-400">{row.label}</dt>
+            <dt className="text-sub">{row.label}</dt>
             <dd className={cn('font-medium tabular-nums', row.className)}>{row.value}</dd>
           </div>
         ))}
@@ -89,8 +90,8 @@ function ValueAgainstCost({
   if (value === null || cost === null) return null;
   const top = Math.max(value, cost, 1e-12);
   const bars = [
-    { label: 'Cost', amount: cost, color: '#71717a' },
-    { label: 'Value now', amount: value, color: value >= cost ? '#10b981' : '#f43f5e' },
+    { label: 'Cost', amount: cost, color: color('mute') },
+    { label: 'Value now', amount: value, color: color(value >= cost ? 'gain' : 'loss') },
   ];
   return (
     <div
@@ -101,10 +102,10 @@ function ValueAgainstCost({
       {bars.map((bar) => (
         <div key={bar.label}>
           <div className="flex justify-between text-xs">
-            <span className="text-zinc-400">{bar.label}</span>
-            <span className="tabular-nums text-zinc-200">{money.formatAmount(bar.amount)}</span>
+            <span className="text-sub">{bar.label}</span>
+            <span className="tabular-nums text-ink">{money.formatAmount(bar.amount)}</span>
           </div>
-          <div className="mt-1 h-2.5 rounded-full bg-zinc-800">
+          <div className="mt-1 h-2.5 rounded-full bg-strong">
             <div
               className="h-2.5 rounded-full"
               style={{ width: `${String(Math.max(1, (bar.amount / top) * 100))}%`, background: bar.color }}
@@ -126,7 +127,7 @@ function ProfitAndLoss({
 }: Readonly<{ tenantId: string | undefined; walletId: string | undefined; money: Money }>): JSX.Element {
   const { data, error } = usePnl(tenantId, walletId);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Working out the profit and loss…</p>;
+  if (!data) return <p className="text-sm text-mute">Working out the profit and loss…</p>;
   return (
     <>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -185,7 +186,7 @@ function Composition({
   );
   const { data, error } = useApiData(load, cacheKey('composition', tenantId, walletId));
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   return (
     <>
       <Concentration data={data} money={money} />
@@ -217,7 +218,7 @@ function Composition({
                 color: PART_COLORS[i % PART_COLORS.length] ?? PART_COLORS[0],
               }))}
             />
-            <p className="mt-4 text-xs text-zinc-500">
+            <p className="mt-4 text-xs text-mute">
               {formatPercent(data.earning.share)} is at work in Earn (staking, delegations, lending, liquidity).
             </p>
           </Card>
@@ -237,7 +238,7 @@ function Analytics(): JSX.Element {
       title="Analytics"
       description="How the portfolio is made, the profit and loss of your coins and the fees you paid."
       actions={
-        <Link href={walletHref(walletId)} className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href={walletHref(walletId)} className="text-sm text-sub hover:text-ink">
           ← Portfolio
         </Link>
       }
@@ -261,7 +262,7 @@ function Analytics(): JSX.Element {
 /** Analytics of all wallets, or of the one picked in the header switcher (`?wallet=<id>`). */
 export default function AnalyticsPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <Analytics />
     </Suspense>
   );

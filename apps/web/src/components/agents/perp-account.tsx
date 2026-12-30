@@ -47,7 +47,7 @@ export function VenueTitle({
   account,
 }: Readonly<{ venue: PerpVenue; account: VenueAccountResponse | undefined }>): JSX.Element {
   return (
-    <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-50">
+    <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
       {venue.name}
       {account?.network === 'testnet' ? <Badge tone="warn">Testnet</Badge> : null}
       {account ? <TradingBadge venue={venue} account={account} /> : null}
@@ -58,8 +58,8 @@ export function VenueTitle({
 export function Figure({ label, value }: Readonly<{ label: string; value: string }>): JSX.Element {
   return (
     <div className="min-w-0">
-      <p className="text-xs text-zinc-400">{label}</p>
-      <p className="mt-0.5 text-sm font-medium text-zinc-100 tabular-nums">{value}</p>
+      <p className="text-xs text-sub">{label}</p>
+      <p className="mt-0.5 text-sm font-medium text-ink tabular-nums">{value}</p>
     </div>
   );
 }

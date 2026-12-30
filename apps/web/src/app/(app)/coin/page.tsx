@@ -90,7 +90,7 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
   return (
     <Card className="overflow-hidden">
       <div className="flex items-start justify-between gap-4">
-        <p className="text-sm text-zinc-400">{coin.name} price</p>
+        <p className="text-sm text-sub">{coin.name} price</p>
         <Toggle
           label="Chart"
           options={KINDS}
@@ -102,18 +102,12 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
         />
       </div>
       <p className="mt-1 flex items-baseline gap-3">
-        <span className="text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+        <span className="text-3xl font-semibold tracking-tight text-ink tabular-nums">
           {shownPrice === null ? '—' : money.formatAmount(Number(shownPrice), 'fine')}
         </span>
         {live && !hovered ? (
-          <span
-            className="flex items-center gap-1.5 text-xs text-emerald-300"
-            title="Updated every minute from Binance"
-          >
-            <span
-              aria-hidden
-              className="size-1.5 animate-pulse rounded-full bg-emerald-400 motion-reduce:animate-none"
-            />
+          <span className="flex items-center gap-1.5 text-xs text-gain" title="Updated every minute from Binance">
+            <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-gain motion-reduce:animate-none" />
             Live
           </span>
         ) : null}
@@ -137,15 +131,13 @@ function PriceCard({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHo
             format={money.formatAmount}
           />
         ) : (
-          <p className="px-6 text-sm text-zinc-500">{errorMessage(history.error)}</p>
+          <p className="px-6 text-sm text-mute">{errorMessage(history.error)}</p>
         )}
       </div>
       <div className="mt-3 flex justify-center">
         <RangePicker value={range} onChange={setRange} />
       </div>
-      {history.data ? (
-        <p className="mt-3 text-center text-xs text-zinc-500">{sourceLine(history.data.source)}</p>
-      ) : null}
+      {history.data ? <p className="mt-3 text-center text-xs text-mute">{sourceLine(history.data.source)}</p> : null}
     </Card>
   );
 }
@@ -193,20 +185,20 @@ function Holding({
 }: Readonly<{ asset: AssetHolding; network: string; labels: ReadonlyMap<string, string> }>): JSX.Element {
   const money = useMoney();
   return (
-    <li className="border-t border-zinc-800 py-3 first:border-t-0">
+    <li className="border-t border-line py-3 first:border-t-0">
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <TokenLogo url={asset.logoUrl} symbol={asset.symbol} load={!asset.spam} />
           <div className="min-w-0">
-            <p className="truncate font-medium text-zinc-100">
-              {asset.symbol ?? '?'} <span className="font-normal text-zinc-500">on {network}</span>
+            <p className="truncate font-medium text-ink">
+              {asset.symbol ?? '?'} <span className="font-normal text-mute">on {network}</span>
             </p>
-            {asset.name ? <p className="truncate text-xs text-zinc-500">{asset.name}</p> : null}
+            {asset.name ? <p className="truncate text-xs text-mute">{asset.name}</p> : null}
           </div>
         </div>
         <div className="text-right">
-          <p className="text-sm font-medium tabular-nums text-zinc-100">{money.format(asset.valueUsd)}</p>
-          <p className="text-xs tabular-nums text-zinc-500">
+          <p className="text-sm font-medium tabular-nums text-ink">{money.format(asset.valueUsd)}</p>
+          <p className="text-xs tabular-nums text-mute">
             {formatAmount(asset.amount)} {asset.symbol ?? ''}
           </p>
         </div>
@@ -215,10 +207,10 @@ function Holding({
         <ul className="mt-2 space-y-1 pl-11 text-xs">
           {asset.wallets.map((w) => (
             <li key={w.walletId} className="flex justify-between gap-4">
-              <Link href={walletHref(w.walletId)} className="min-w-0 truncate text-zinc-400 hover:text-zinc-200">
+              <Link href={walletHref(w.walletId)} className="min-w-0 truncate text-sub hover:text-ink">
                 {labels.get(w.walletId) ?? 'Wallet'}
               </Link>
-              <span className="shrink-0 tabular-nums text-zinc-400">
+              <span className="shrink-0 tabular-nums text-sub">
                 {formatAmount(w.amount)} · {money.format(w.valueUsd)}
               </span>
             </li>
@@ -284,17 +276,17 @@ function EarnHint({
   return (
     <Link
       href={earnHref('ideas', walletId)}
-      className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm transition hover:bg-emerald-500/10"
+      className="flex items-center justify-between gap-3 rounded-xl border border-accent/20 bg-accent/5 px-4 py-3 text-sm transition hover:bg-accent/10"
     >
       <span className="min-w-0">
-        <span className="font-medium text-emerald-300">
+        <span className="font-medium text-accent">
           Your {coin.symbol ?? 'coin'} could earn up to {formatPercent(bestApy(ideas))} APR
         </span>
-        <span className="block truncate text-xs text-zinc-400">
+        <span className="block truncate text-xs text-sub">
           {best.protocolName}: about {money.format(best.yearlyUsd)} a year · {plural(ideas.length, 'idea')}
         </span>
       </span>
-      <span className="shrink-0 text-xs font-medium text-zinc-300">See ideas ›</span>
+      <span className="shrink-0 text-xs font-medium text-sub">See ideas ›</span>
     </Link>
   );
 }
@@ -311,7 +303,7 @@ function CoinPnl({
     // Worked out on the server the first time (several seconds): say so instead of showing nothing.
     return error === undefined ? (
       <Card title="Profit and loss">
-        <p className="text-sm text-zinc-500">Working out the profit and loss…</p>
+        <p className="text-sm text-mute">Working out the profit and loss…</p>
       </Card>
     ) : null;
   }
@@ -330,7 +322,7 @@ function CoinPnl({
     <Card
       title="Profit and loss"
       actions={
-        <Link href={walletHref(walletId, '/analytics')} className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href={walletHref(walletId, '/analytics')} className="text-sm text-sub hover:text-ink">
           All coins
         </Link>
       }
@@ -339,17 +331,17 @@ function CoinPnl({
         {signed(unrealized, money)}
         <span className="ml-2 text-sm font-normal">{signedPercent(percentOf(unrealized, cost))}</span>
       </p>
-      <p className="text-xs text-zinc-500">On what you hold, against its average cost</p>
+      <p className="text-xs text-mute">On what you hold, against its average cost</p>
       <dl className="mt-4 space-y-2 text-sm">
         {rows.map((r) => (
           <div key={r.label} className="flex justify-between gap-4">
-            <dt className="text-zinc-400">{r.label}</dt>
-            <dd className={cn('tabular-nums text-zinc-100', r.className)}>{r.value}</dd>
+            <dt className="text-sub">{r.label}</dt>
+            <dd className={cn('tabular-nums text-ink', r.className)}>{r.value}</dd>
           </div>
         ))}
       </dl>
       {figures.since === null ? null : (
-        <p className="mt-3 text-xs text-amber-300/80">
+        <p className="mt-3 text-xs text-warn/80">
           {figures.sinceShare === null ? 'Part' : `${figures.sinceShare}%`} of it is not in the transaction history (an
           exchange, a network without history): its cost is the price of {formatDate(figures.since)}, when the app first
           saw it.
@@ -380,12 +372,9 @@ function RecentActivity({
       {recent.data ? (
         <ActivityList items={recent.data.items} showWallet={walletId === undefined} />
       ) : (
-        <p className="text-sm text-zinc-500">Loading…</p>
+        <p className="text-sm text-mute">Loading…</p>
       )}
-      <Link
-        href={walletHref(walletId, '/activity')}
-        className="mt-4 inline-block text-sm text-zinc-400 hover:text-zinc-100"
-      >
+      <Link href={walletHref(walletId, '/activity')} className="mt-4 inline-block text-sm text-sub hover:text-ink">
         All activity →
       </Link>
     </Card>
@@ -405,7 +394,7 @@ function CoinDetail(): JSX.Element {
   const money = useMoney(portfolio.data);
   if (portfolio.error !== undefined) return <Alert tone="error">{errorMessage(portfolio.error)}</Alert>;
   const data = portfolio.data;
-  if (!tenantId || !data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!tenantId || !data) return <p className="text-sm text-mute">Loading…</p>;
   const coin = data.coins.find((c) => c.key === key);
   if (!coin) {
     return (
@@ -420,15 +409,15 @@ function CoinDetail(): JSX.Element {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href={walletHref(walletId)} className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href={walletHref(walletId)} className="text-sm text-sub hover:text-ink">
           ← Portfolio
         </Link>
       </div>
       <div className="flex items-center gap-4">
         <TokenLogo url={coin.logoUrl} symbol={coin.symbol} load={!coin.spam} />
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">{coin.name}</h1>
-          <p className="text-sm text-zinc-400 tabular-nums">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{coin.name}</h1>
+          <p className="text-sm text-sub tabular-nums">
             {formatAmount(coin.amount)} {coin.symbol ?? ''} · {money.format(coin.valueUsd)}
           </p>
         </div>
@@ -461,7 +450,7 @@ function CoinDetail(): JSX.Element {
 /** A coin of the portfolio: its price over time, and every network, token and wallet holding it. */
 export default function CoinPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <CoinDetail />
     </Suspense>
   );

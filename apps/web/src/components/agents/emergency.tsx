@@ -14,7 +14,7 @@ import type { PerpVenue } from '@/lib/venues.ts';
  * passkey, except a guard change that protects less.
  */
 
-const CHECKBOX = 'accent-emerald-400';
+const CHECKBOX = 'accent-accent';
 
 /** An action in two taps: the first one asks, the second one does it. */
 export function ConfirmButton({
@@ -67,9 +67,9 @@ export function GuardLine({
 }>): JSX.Element | null {
   if (!guard) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sub">
       <p className="min-w-0 flex-1">
-        <span className="font-medium text-zinc-300">Liquidation guard</span> · {guard.enabled ? 'On' : 'Off'}
+        <span className="font-medium text-sub">Liquidation guard</span> · {guard.enabled ? 'On' : 'Off'}
       </p>
       {onEdit ? (
         <Button variant="ghost" onClick={onEdit}>
@@ -143,11 +143,11 @@ export function GuardSheet({
   return (
     <Sheet open onClose={onClose} title="Liquidation guard">
       <div className="space-y-4">
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-sub">
           The engine watches every position of this wallet on {venue.name}. Near the liquidation price it alerts you on
           Telegram, then closes part of the position with a reduce-only market order.
         </p>
-        <label className="flex items-center gap-2 text-sm text-zinc-200">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
             className={CHECKBOX}
@@ -190,7 +190,7 @@ export function GuardSheet({
         <Button className="w-full" busy={busy} disabled={'problem' in checked} onClick={save}>
           Save
         </Button>
-        <p className="text-center text-xs text-zinc-500">
+        <p className="text-center text-xs text-mute">
           Turning it off, or alerting and reducing later or less, asks for your passkey.
         </p>
       </div>

@@ -5,9 +5,10 @@ import { useState, type JSX } from 'react';
 import { cn } from '@/components/ui.tsx';
 import type { Money } from '@/lib/money.tsx';
 import { inCurrency, percentOf, signed, signedPercent, tone } from '@/lib/pnl.ts';
+import { color } from '@/lib/theme.ts';
 
-const GAIN = '#10b981';
-const LOSS = '#f43f5e';
+const GAIN = color('gain');
+const LOSS = color('loss');
 /** Coins drawn: the largest gains and losses; the table has them all. */
 const SHOWN = 10;
 
@@ -33,7 +34,7 @@ export function PnlBars({ coins, money }: Readonly<{ coins: readonly PnlCoin[]; 
     .toSorted((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl))
     .slice(0, SHOWN)
     .toSorted((a, b) => b.pnl - a.pnl);
-  if (rows.length === 0) return <p className="text-sm text-zinc-500">No profit or loss to show yet.</p>;
+  if (rows.length === 0) return <p className="text-sm text-mute">No profit or loss to show yet.</p>;
   const largest = Math.max(...rows.map((r) => Math.abs(r.pnl)), 1e-12);
   const hasLoss = rows.some((r) => r.pnl < 0);
   const hasGain = rows.some((r) => r.pnl > 0);
@@ -68,14 +69,14 @@ export function PnlBars({ coins, money }: Readonly<{ coins: readonly PnlCoin[]; 
                 }}
                 className={cn(
                   'grid w-full grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1 py-1 text-left text-sm sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_9rem]',
-                  active === row.coin.key ? 'bg-zinc-800/60' : 'hover:bg-zinc-800/40',
+                  active === row.coin.key ? 'bg-raised' : 'hover:bg-raised',
                 )}
               >
-                <span className="truncate text-zinc-300">{row.coin.name}</span>
+                <span className="truncate text-sub">{row.coin.name}</span>
                 <span className="relative block h-6">
                   <span
                     aria-hidden
-                    className="absolute top-0 bottom-0 w-px bg-zinc-700"
+                    className="absolute top-0 bottom-0 w-px bg-edge"
                     style={{ left: `${String(zero)}%` }}
                   />
                   <span
@@ -90,14 +91,14 @@ export function PnlBars({ coins, money }: Readonly<{ coins: readonly PnlCoin[]; 
                 </span>
                 <span className={cn('text-right text-xs whitespace-nowrap tabular-nums', tone(row.pnl))}>
                   {signed(row.pnl, money, 'compact')}
-                  {pct === null ? null : <span className="ml-1 text-zinc-500">{signedPercent(pct, 1)}</span>}
+                  {pct === null ? null : <span className="ml-1 text-mute">{signedPercent(pct, 1)}</span>}
                 </span>
               </button>
             </li>
           );
         })}
       </ul>
-      <p className="mt-3 min-h-10 text-xs text-zinc-400">
+      <p className="mt-3 min-h-10 text-xs text-sub">
         {shown ? <Figures coin={shown.coin} money={money} /> : 'Tap or point at a coin for its figures.'}
       </p>
     </div>
@@ -111,7 +112,7 @@ function Figures({ coin, money }: Readonly<{ coin: PnlCoin; money: Money }>): JS
   const realized = inCurrency(coin.realized, money);
   return (
     <>
-      <span className="font-medium text-zinc-200">{coin.name}</span>: worth{' '}
+      <span className="font-medium text-ink">{coin.name}</span>: worth{' '}
       {value === null ? '—' : money.formatAmount(value)}, cost {cost === null ? '—' : money.formatAmount(cost)} (average{' '}
       {average === null ? '—' : money.formatAmount(average, 'fine')} each)
       {realized !== null && Math.abs(realized) > 0 ? `, realized ${signed(realized, money)}` : ''}.

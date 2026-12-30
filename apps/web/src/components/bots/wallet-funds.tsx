@@ -23,14 +23,14 @@ export function WalletFunds({
   if (data === undefined) {
     const text =
       error === undefined ? `Reading its funds on ${venue.name}…` : `Its funds on ${venue.name} cannot be read now.`;
-    return <p className="text-xs text-zinc-500">{text}</p>;
+    return <p className="text-xs text-mute">{text}</p>;
   }
   // As the API counts them at the start: the perp account and the USDC on the spot side.
   const funds = Number(data.equity) + Number(data.spotUsdc);
   const warning = fundsWarning(budget, funds, venue.name);
   return (
     <div className="space-y-2">
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         {formatUsd(String(funds))} on {venue.name}. Wallets that already run a live bot are not listed.
       </p>
       {warning === null ? null : <Alert tone="warning">{warning}</Alert>}

@@ -53,7 +53,7 @@ function Select<T extends string>({
   onChange: (value: T) => void;
 }>): JSX.Element {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-xs text-zinc-400 sm:flex-row sm:items-center sm:gap-2">
+    <label className="flex min-w-0 flex-col gap-1 text-xs text-sub sm:flex-row sm:items-center sm:gap-2">
       {label}
       <select
         value={value}
@@ -61,7 +61,7 @@ function Select<T extends string>({
           const picked = options.find((o) => o.value === event.target.value);
           if (picked) onChange(picked.value);
         }}
-        className="w-full min-w-0 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 sm:w-auto"
+        className="w-full min-w-0 rounded-md border border-line bg-page px-2 py-1 text-sm text-ink sm:w-auto"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -135,18 +135,18 @@ function SymbolSearch({ value, onSearch }: Readonly<{ value: string; onSearch: (
         placeholder="Any coin: BTC, CAKE, ARB…"
         aria-label="Token symbol"
         maxLength={20}
-        className="w-full min-w-0 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 placeholder:text-zinc-600 sm:w-40"
+        className="w-full min-w-0 rounded-md border border-line bg-page px-2 py-1 text-sm text-ink placeholder:text-mute sm:w-40"
       />
       <button
         type="submit"
-        className="shrink-0 rounded-md bg-zinc-800 px-2 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+        className="shrink-0 rounded-md bg-strong px-2 py-1 text-xs font-medium text-ink hover:bg-edge"
       >
         Search
       </button>
       {value ? (
         <button
           type="button"
-          className="shrink-0 text-xs text-zinc-500 hover:text-zinc-200"
+          className="shrink-0 text-xs text-mute hover:text-ink"
           onClick={() => {
             setText('');
             onSearch('');
@@ -231,7 +231,7 @@ function ExploreFilters({
             }}
             className={cn(
               'shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium sm:hidden',
-              changed > 0 ? 'border-emerald-700 text-emerald-300' : 'border-zinc-800 text-zinc-300',
+              changed > 0 ? 'border-accent text-accent' : 'border-line text-sub',
             )}
           >
             Filters{changed > 0 ? ` · ${String(changed)}` : ''} {open ? '▴' : '▾'}
@@ -281,7 +281,7 @@ function ExploreFilters({
             }}
           />
           <label
-            className="col-span-2 flex items-center gap-2 text-xs text-zinc-400"
+            className="col-span-2 flex items-center gap-2 text-xs text-sub"
             title="Pools of two tokens that can drift apart in price: you can get back less than holding them would be worth."
           >
             <input
@@ -290,7 +290,7 @@ function ExploreFilters({
               onChange={(event) => {
                 onChange({ priceRisk: event.target.checked });
               }}
-              className="size-4 accent-amber-500"
+              className="size-4 accent-accent"
             />
             Farms with impermanent loss
           </label>
@@ -364,11 +364,9 @@ export function Explore({
         }}
       />
       <RefreshError requests={[explore]} />
-      {explore.data === undefined && explore.error === undefined ? (
-        <p className="text-sm text-zinc-500">Loading…</p>
-      ) : null}
+      {explore.data === undefined && explore.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
       {explore.data?.pools.length === 0 ? (
-        <p className="text-sm text-zinc-500">No pool of this kind with these filters.</p>
+        <p className="text-sm text-mute">No pool of this kind with these filters.</p>
       ) : null}
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {(explore.data?.pools ?? []).map((pool) => (

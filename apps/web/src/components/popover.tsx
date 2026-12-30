@@ -56,17 +56,17 @@ export function Popover({ trigger, label, children, onOpen, panelClassName }: Po
           if (!open) onOpen?.();
           setOpen(!open);
         }}
-        className="flex min-w-0 items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-sm sm:gap-2 sm:px-3 text-zinc-100 hover:border-zinc-700 focus-visible:outline-2 focus-visible:outline-emerald-400"
+        className="flex min-w-0 items-center gap-1.5 rounded-lg border border-line bg-raised px-2 py-1.5 text-sm sm:gap-2 sm:px-3 text-ink hover:border-edge focus-visible:outline-2 focus-visible:outline-accent"
       >
         {trigger}
-        <span aria-hidden className={cn('text-xs text-zinc-500 transition', open ? 'rotate-180' : '')}>
+        <span aria-hidden className={cn('text-xs text-mute transition', open ? 'rotate-180' : '')}>
           ▾
         </span>
       </button>
       {open ? (
         <div
           className={cn(
-            'fixed inset-x-4 top-[calc(4rem+env(safe-area-inset-top))] z-20 max-h-[calc(100dvh-10rem)] overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-1 shadow-xl',
+            'fixed inset-x-4 top-[calc(4rem+env(safe-area-inset-top))] z-20 max-h-[calc(100dvh-10rem)] overflow-y-auto rounded-xl border border-line bg-page p-1 shadow-xl',
             'sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:max-h-none sm:max-w-[calc(100vw-2rem)] sm:overflow-visible',
             panelClassName,
           )}

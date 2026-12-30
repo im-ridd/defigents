@@ -103,7 +103,7 @@ export function ArchWithdrawSheet({
         <Button className="w-full" busy={busy} disabled={units === null || problem !== null} onClick={submit}>
           Withdraw
         </Button>
-        <p className="text-center text-xs text-zinc-500">
+        <p className="text-center text-xs text-mute">
           It arrives in USDC on {ARCH_CHAIN_NAMES[chain]}. You confirm with your passkey.
         </p>
       </div>

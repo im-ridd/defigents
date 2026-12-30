@@ -23,14 +23,14 @@ export function fearGreedLabel(value: string): string {
 /** Red in fear, green in greed. */
 export function fearGreedTone(value: string): string {
   const n = Number(value);
-  if (n < 45) return 'text-red-300';
-  return n > 55 ? 'text-emerald-300' : 'text-zinc-100';
+  if (n < 45) return 'text-loss';
+  return n > 55 ? 'text-gain' : 'text-ink';
 }
 
 export const REGIME_WORDS: Readonly<Record<RegimeView['regime'], { label: string; tone: string }>> = {
-  bull: { label: 'Uptrend', tone: 'text-emerald-300' },
-  bear: { label: 'Downtrend', tone: 'text-red-300' },
-  range: { label: 'Sideways', tone: 'text-zinc-100' },
+  bull: { label: 'Uptrend', tone: 'text-gain' },
+  bear: { label: 'Downtrend', tone: 'text-loss' },
+  range: { label: 'Sideways', tone: 'text-ink' },
 };
 
 /** "37% below its 200-day average". */
@@ -250,9 +250,9 @@ const PREMIUM_STRONG = 0.001;
 /** What US buyers do, from the Coinbase premium. */
 export function premiumWord(fraction: string): { label: string; tone: string } {
   const n = Number(fraction);
-  if (n >= PREMIUM_STRONG) return { label: 'US buying', tone: 'text-emerald-400' };
-  if (n <= -PREMIUM_STRONG) return { label: 'US selling', tone: 'text-rose-400' };
-  return { label: 'Neutral', tone: 'text-zinc-300' };
+  if (n >= PREMIUM_STRONG) return { label: 'US buying', tone: 'text-gain' };
+  if (n <= -PREMIUM_STRONG) return { label: 'US selling', tone: 'text-loss' };
+  return { label: 'Neutral', tone: 'text-sub' };
 }
 
 /** The skews the signal reads as fear and greed, in points. */
@@ -262,9 +262,9 @@ const SKEW_GREED = -4;
 /** The options' mood, from the month's 25-delta skew. */
 export function skewWord(points: string): { label: string; tone: string } {
   const n = Number(points);
-  if (n >= SKEW_FEAR) return { label: 'Fearful', tone: 'text-rose-400' };
-  if (n <= SKEW_GREED) return { label: 'Greedy', tone: 'text-emerald-400' };
-  return { label: 'Balanced', tone: 'text-zinc-300' };
+  if (n >= SKEW_FEAR) return { label: 'Fearful', tone: 'text-loss' };
+  if (n <= SKEW_GREED) return { label: 'Greedy', tone: 'text-gain' };
+  return { label: 'Balanced', tone: 'text-sub' };
 }
 
 /** Options imply big swings from this yearly volatility up (bitcoin's DVOL, in percent). */

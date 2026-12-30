@@ -55,7 +55,7 @@ export function SummaryFlows({ summary, limit }: Readonly<{ summary: StorySummar
   const money = useMoney();
   const flows = summary.flows.slice(0, limit);
   const largest = Math.max(...flows.map((f) => Math.abs(Number(f.netUsd))), 0);
-  if (flows.length === 0) return <p className="text-sm text-zinc-400">No change of exposure on perps.</p>;
+  if (flows.length === 0) return <p className="text-sm text-sub">No change of exposure on perps.</p>;
   return (
     <ul className="space-y-3">
       {flows.map((flow) => {
@@ -66,19 +66,19 @@ export function SummaryFlows({ summary, limit }: Readonly<{ summary: StorySummar
           <li key={flow.asset} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
             <TokenLogo url={flow.logoUrl} symbol={flow.symbol} />
             <div className="min-w-0">
-              <p className="truncate text-sm text-zinc-100">
-                {flow.symbol ?? '?'} <span className="text-zinc-500">· {words.traders}</span>
+              <p className="truncate text-sm text-ink">
+                {flow.symbol ?? '?'} <span className="text-mute">· {words.traders}</span>
               </p>
-              <div className="mt-1 h-1.5 rounded-full bg-zinc-800" aria-hidden="true">
+              <div className="mt-1 h-1.5 rounded-full bg-strong" aria-hidden="true">
                 <div
-                  className={cn('h-1.5 rounded-full', net < 0 ? 'bg-red-400/70' : 'bg-emerald-400/70')}
+                  className={cn('h-1.5 rounded-full', net < 0 ? 'bg-loss/70' : 'bg-gain/70')}
                   style={{ width: `${String(width)}%` }}
                 />
               </div>
             </div>
             <div className="text-right tabular-nums">
               <p className={cn('text-sm', tone(net))}>{signed(net, money, 'compact')}</p>
-              <p className="text-xs text-zinc-500">{words.direction}</p>
+              <p className="text-xs text-mute">{words.direction}</p>
             </div>
           </li>
         );
@@ -127,13 +127,13 @@ export function StoryRow({ story, showTrader }: Readonly<{ story: StoryView; sho
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
         <TokenLogo url={logo.url} symbol={logo.symbol} />
         <div className="min-w-0">
-          <p className="font-medium break-words text-zinc-100">
+          <p className="font-medium break-words text-ink">
             <span className={TONE_CLASSES[storyTone(story)]}>{title.action}</span> {title.subject}
           </p>
-          <p className="text-xs break-words text-zinc-500">
+          <p className="text-xs break-words text-mute">
             {showTrader ? (
               <>
-                <Link prefetch={false} href={traderHref(story.address)} className="text-zinc-300 hover:underline">
+                <Link prefetch={false} href={traderHref(story.address)} className="text-sub hover:underline">
                   {story.label}
                 </Link>
                 {' · '}
@@ -143,7 +143,7 @@ export function StoryRow({ story, showTrader }: Readonly<{ story: StoryView; sho
             {url ? (
               <>
                 {' · '}
-                <a href={url} target="_blank" rel="noreferrer" className="hover:text-zinc-200 hover:underline">
+                <a href={url} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
                   view
                 </a>
               </>
@@ -151,12 +151,12 @@ export function StoryRow({ story, showTrader }: Readonly<{ story: StoryView; sho
           </p>
         </div>
         <div className="text-right tabular-nums">
-          <p className="text-sm text-zinc-100">{money.format(story.valueUsd, 'compact')}</p>
-          <p className="text-xs text-zinc-500">{shareText(story.accountShare)}</p>
+          <p className="text-sm text-ink">{money.format(story.valueUsd, 'compact')}</p>
+          <p className="text-xs text-mute">{shareText(story.accountShare)}</p>
         </div>
       </div>
       {story.perp ? (
-        <p className="mt-1.5 ml-11 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400 tabular-nums">
+        <p className="mt-1.5 ml-11 flex flex-wrap gap-x-3 gap-y-1 text-xs text-sub tabular-nums">
           {facts.map((fact) => (
             <span key={fact}>{fact}</span>
           ))}
@@ -187,7 +187,7 @@ export function StoryFeed({
   const [error, setError] = useState<string | null>(null);
 
   if (first.error !== undefined) return <Alert tone="error">{errorMessage(first.error)}</Alert>;
-  if (!first.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!first.data) return <p className="text-sm text-mute">Loading…</p>;
   const stories = [...first.data.stories, ...(older?.stories ?? [])];
   const next = older ? older.next : first.data.nextBefore;
   const from = older?.from ?? first.data.from;
@@ -215,20 +215,20 @@ export function StoryFeed({
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Card>
         {stories.length === 0 ? (
-          <div className="space-y-3 text-sm text-zinc-400">
+          <div className="space-y-3 text-sm text-sub">
             <p>Nothing that weighs on these traders&apos; accounts since {formatDay(from)}.</p>
             <Button variant="secondary" onClick={onShowAll}>
               Show every move
             </Button>
           </div>
         ) : (
-          <ul className="divide-y divide-zinc-800">
+          <ul className="divide-y divide-line">
             {stories.map((story) => (
               <StoryRow key={story.id} story={story} showTrader={followedId === undefined} />
             ))}
           </ul>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-mute">
           {next ? (
             <Button variant="secondary" busy={busy} onClick={loadOlder}>
               Load older

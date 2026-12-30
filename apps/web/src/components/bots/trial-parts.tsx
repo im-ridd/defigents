@@ -15,8 +15,8 @@ import {
 
 function ProgressBar({ share }: Readonly<{ share: number }>): JSX.Element {
   return (
-    <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-zinc-800">
-      <span className="block h-full rounded-full bg-emerald-400" style={{ width: `${String(share * 100)}%` }} />
+    <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-strong">
+      <span className="block h-full rounded-full bg-accent" style={{ width: `${String(share * 100)}%` }} />
     </span>
   );
 }
@@ -26,14 +26,14 @@ function Result({ trial }: Readonly<{ trial: Trial }>): JSX.Element | null {
   const { result } = trial;
   const label = resultLabel(trial);
   if (label === null) return null;
-  if (result === null) return <span className="shrink-0 text-right text-xs text-zinc-500">{label}</span>;
+  if (result === null) return <span className="shrink-0 text-right text-xs text-mute">{label}</span>;
   const sign = resultSign(result);
-  const colour = sign === null ? 'text-zinc-200' : tone(sign);
+  const colour = sign === null ? 'text-ink' : tone(sign);
   return (
     <span className="shrink-0 text-right">
-      <span className={cn('block text-xs font-medium', sign === null ? 'text-zinc-400' : colour)}>{label}</span>
+      <span className={cn('block text-xs font-medium', sign === null ? 'text-sub' : colour)}>{label}</span>
       <span className={cn('block text-lg font-semibold tabular-nums', colour)}>{result.text}</span>
-      <span className="block text-xs text-zinc-500 tabular-nums">{result.note}</span>
+      <span className="block text-xs text-mute tabular-nums">{result.note}</span>
     </span>
   );
 }
@@ -46,7 +46,7 @@ function Status({ trial }: Readonly<{ trial: Trial }>): JSX.Element {
       <Badge tone={trial.verdict.tone}>{trial.verdict.label}</Badge>
       {trial.realFunds ? <Badge tone="bad">Real funds</Badge> : null}
       {text === null ? null : (
-        <span className={cn('tabular-nums', trial.needsYou === null ? 'text-zinc-400' : 'font-medium text-amber-300')}>
+        <span className={cn('tabular-nums', trial.needsYou === null ? 'text-sub' : 'font-medium text-warn')}>
           {text}
         </span>
       )}
@@ -59,16 +59,16 @@ function TrialCard({ trial }: Readonly<{ trial: Trial }>): JSX.Element {
   return (
     <Link
       href={trial.href}
-      className="flex h-full flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900 sm:p-5"
+      className="flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-edge hover:bg-raised sm:p-5"
     >
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="block font-semibold text-zinc-100">{trial.name}</span>
-          <span className="mt-0.5 block text-xs text-zinc-500">{trial.setup}</span>
+          <span className="block font-semibold text-ink">{trial.name}</span>
+          <span className="mt-0.5 block text-xs text-mute">{trial.setup}</span>
         </span>
         <Result trial={trial} />
       </span>
-      <span className="text-sm text-zinc-400">{trial.guide.what}</span>
+      <span className="text-sm text-sub">{trial.guide.what}</span>
       <span className="mt-auto block space-y-2.5 pt-1">
         {trial.goals.length === 0 ? null : <ProgressBar share={progressShare(trial.goals)} />}
         <Status trial={trial} />
@@ -93,16 +93,16 @@ export function TrialCards({ trials }: Readonly<{ trials: readonly Trial[] }>): 
 /** The trials that are over, a line each: how they were set up and what they made. */
 export function FinishedTrials({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
   return (
-    <ul className="divide-y divide-zinc-800">
+    <ul className="divide-y divide-line">
       {trials.map((trial) => (
         <li key={trial.key}>
           <Link href={trial.href} className="flex items-start justify-between gap-3 py-3 hover:opacity-80">
             <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                <span className="font-medium text-zinc-100">{trial.name}</span>
+                <span className="font-medium text-ink">{trial.name}</span>
                 <Badge tone={trial.verdict.tone}>{trial.verdict.label}</Badge>
               </span>
-              <span className="mt-0.5 block text-xs text-zinc-500">{trial.setup}</span>
+              <span className="mt-0.5 block text-xs text-mute">{trial.setup}</span>
             </span>
             <Result trial={trial} />
           </Link>
@@ -116,7 +116,7 @@ function GoalLine({ goal }: Readonly<{ goal: Goal }>): JSX.Element {
   return (
     <div className="space-y-1.5">
       <ProgressBar share={Math.min(1, goal.done / goal.of)} />
-      <p className="text-xs text-zinc-400 tabular-nums">{progressText([goal])}</p>
+      <p className="text-xs text-sub tabular-nums">{progressText([goal])}</p>
     </div>
   );
 }
@@ -131,8 +131,8 @@ function Lines({ lines }: Readonly<{ lines: readonly Line[] }>): JSX.Element {
     <dl className="space-y-3 text-sm">
       {lines.map(({ label, text }) => (
         <div key={label} className="sm:grid sm:grid-cols-[9rem_1fr] sm:gap-4">
-          <dt className="text-zinc-500">{label}</dt>
-          <dd className="mt-0.5 text-zinc-100 sm:mt-0">{text}</dd>
+          <dt className="text-mute">{label}</dt>
+          <dd className="mt-0.5 text-ink sm:mt-0">{text}</dd>
         </div>
       ))}
     </dl>
@@ -191,7 +191,7 @@ export function TrialPage({
 }>): JSX.Element {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <Link href={LAB_HREF} className="inline-flex text-sm text-zinc-400 hover:text-zinc-100">
+      <Link href={LAB_HREF} className="inline-flex text-sm text-sub hover:text-ink">
         ← Lab
       </Link>
       {failure === null ? null : <Alert tone="error">{failure}</Alert>}
@@ -199,16 +199,16 @@ export function TrialPage({
         <header className="space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold text-zinc-50">{trial.name}</h1>
-              <p className="mt-0.5 text-sm text-zinc-500">{trial.setup}</p>
+              <h1 className="text-xl font-semibold text-ink">{trial.name}</h1>
+              <p className="mt-0.5 text-sm text-mute">{trial.setup}</p>
             </div>
             <Result trial={trial} />
           </div>
-          <p className="text-sm text-zinc-300">{trial.guide.what}</p>
+          <p className="text-sm text-sub">{trial.guide.what}</p>
           <Status trial={trial} />
         </header>
       )}
-      {trial === undefined && failure === null ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {trial === undefined && failure === null ? <p className="text-sm text-mute">Loading…</p> : null}
       {children}
       {trial === undefined ? null : (
         <>

@@ -3,6 +3,7 @@
 import { useState, type JSX, type PointerEvent } from 'react';
 import { formatDate, formatMonth } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
+import { color } from '@/lib/theme.ts';
 
 /**
  * A value per day (or per month on long periods), such as the income in Earn or the fees paid: one
@@ -17,8 +18,8 @@ export interface BarPoint {
 }
 
 const HEIGHT = 160;
-const SERIES = '#10b981';
-const GRID = '#27272a';
+const SERIES = color('accent');
+const GRID = color('line');
 /** Over this many days the bars are months. */
 const MAX_DAILY_BARS = 120;
 
@@ -49,7 +50,7 @@ export function DailyBars({
   const [active, setActive] = useState<number | null>(null);
   // In the currency chosen on the total, at today's rate.
   const money = useMoney();
-  if (points.length === 0) return <p className="text-sm text-zinc-500">{empty}</p>;
+  if (points.length === 0) return <p className="text-sm text-mute">{empty}</p>;
   const max = Math.max(...points.map((p) => Number(p.valueUsd)), 0.01);
   const shown = active === null ? undefined : points[active];
   // The bar under the pointer, from its position across the chart: a finger sliding while pressed
@@ -93,9 +94,9 @@ export function DailyBars({
           })}
         </svg>
         {shown ? (
-          <div className="pointer-events-none absolute top-0 right-0 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-xs">
-            <div className="font-semibold text-zinc-100">{money.format(shown.valueUsd)}</div>
-            <div className="text-zinc-400">{describe(shown.label)}</div>
+          <div className="pointer-events-none absolute top-0 right-0 rounded-md border border-line bg-page px-2 py-1 text-xs">
+            <div className="font-semibold text-ink">{money.format(shown.valueUsd)}</div>
+            <div className="text-sub">{describe(shown.label)}</div>
           </div>
         ) : null}
       </div>

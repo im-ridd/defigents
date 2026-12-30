@@ -31,7 +31,7 @@ export function RecoveryCodesPanel({ codes, onDone }: Readonly<{ codes: string[]
       </Alert>
       <ol className="grid grid-cols-1 gap-2 font-mono text-sm sm:grid-cols-2">
         {codes.map((code) => (
-          <li key={code} className="rounded-md bg-zinc-950 px-3 py-2 text-center tracking-wider text-zinc-100">
+          <li key={code} className="rounded-md bg-page px-3 py-2 text-center tracking-wider text-ink">
             {code}
           </li>
         ))}
@@ -44,7 +44,7 @@ export function RecoveryCodesPanel({ codes, onDone }: Readonly<{ codes: string[]
           Download .txt
         </Button>
       </div>
-      <label className="flex items-center gap-2 text-sm text-zinc-300">
+      <label className="flex items-center gap-2 text-sm text-sub">
         <input
           type="checkbox"
           checked={saved}

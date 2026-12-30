@@ -63,9 +63,9 @@ export function AgentsIntro({
     <div className="space-y-4">
       <ul className="grid gap-2 sm:grid-cols-3 sm:gap-3">
         {FEATURES.map((f) => (
-          <li key={f.title} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
-            <p className="font-medium text-zinc-100">{f.title}</p>
-            <p className="mt-1 text-sm text-zinc-400">{f.text}</p>
+          <li key={f.title} className="rounded-2xl border border-line bg-panel p-4">
+            <p className="font-medium text-ink">{f.title}</p>
+            <p className="mt-1 text-sm text-sub">{f.text}</p>
           </li>
         ))}
       </ul>
@@ -73,20 +73,20 @@ export function AgentsIntro({
         <ul className="space-y-3 text-sm">
           {NOTICE.map((n) => (
             <li key={n.title}>
-              <strong className="text-zinc-100">{n.title}</strong> <span className="text-zinc-400">{n.text}</span>
+              <strong className="text-ink">{n.title}</strong> <span className="text-sub">{n.text}</span>
             </li>
           ))}
         </ul>
         {status.canManage ? (
           <div className="mt-5 space-y-3">
-            <label className="flex items-start gap-2 text-sm text-zinc-300">
+            <label className="flex items-start gap-2 text-sm text-sub">
               <input
                 type="checkbox"
                 checked={accepted}
                 onChange={(event) => {
                   setAccepted(event.target.checked);
                 }}
-                className="mt-0.5 size-4 accent-emerald-500"
+                className="mt-0.5 size-4 accent-accent"
               />
               I understand and accept these risks.
             </label>
@@ -98,7 +98,7 @@ export function AgentsIntro({
             </div>
           </div>
         ) : (
-          <p className="mt-5 text-sm text-zinc-500">An owner or admin of this workspace can turn on Agents.</p>
+          <p className="mt-5 text-sm text-mute">An owner or admin of this workspace can turn on Agents.</p>
         )}
       </Card>
     </div>

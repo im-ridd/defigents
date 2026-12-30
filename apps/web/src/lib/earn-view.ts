@@ -17,25 +17,25 @@ export const MECHANISM_TABS: readonly MechanismTab[] = [
     mechanism: 'staking',
     label: 'Staking',
     blurb: 'Coins locked to secure a network: Steem/Hive Power, liquid staking.',
-    accent: 'bg-violet-400',
+    accent: 'bg-part-4',
   },
   {
     mechanism: 'delegation',
     label: 'Delegations',
     blurb: 'Power lent to an account that pays you for it, with the yearly return it gives.',
-    accent: 'bg-sky-400',
+    accent: 'bg-part-1',
   },
   {
     mechanism: 'lending',
     label: 'Lending',
     blurb: 'Deposits and loans on lending protocols, savings interest.',
-    accent: 'bg-amber-400',
+    accent: 'bg-part-3',
   },
   {
     mechanism: 'liquidity',
     label: 'Liquidity & farming',
     blurb: 'Liquidity pools and farms, with their rewards.',
-    accent: 'bg-pink-400',
+    accent: 'bg-part-2',
   },
 ];
 

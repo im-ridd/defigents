@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import './theme.css';
+@import './swap-colors.css';
 
 :root {
   color-scheme: dark;
@@ -8,7 +10,14 @@
 }
 
 body {
-  @apply bg-zinc-950 text-zinc-100 antialiased;
+  @apply bg-page text-ink tabular-nums antialiased;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* A sheet rising into view (Smart Money's coin and info panels). */

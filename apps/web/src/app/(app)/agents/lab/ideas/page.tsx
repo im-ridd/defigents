@@ -15,7 +15,7 @@ function Shown(): JSX.Element {
 export default function TradeIdeasRoute(): JSX.Element {
   return (
     <OperatorOnly>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
         <Shown />
       </Suspense>
     </OperatorOnly>

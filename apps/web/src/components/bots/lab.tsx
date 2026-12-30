@@ -131,7 +131,7 @@ function ForYou({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element
   return (
     <>
       {trials.map((t) => (
-        <Link key={t.key} href={t.href} className="block text-amber-300 hover:underline">
+        <Link key={t.key} href={t.href} className="block text-warn hover:underline">
           {t.name}: {t.needsYou}
         </Link>
       ))}
@@ -192,11 +192,11 @@ function Group({
   return (
     <section>
       <SectionTitle title={title} hint={hint} />
-      {note === null ? null : <p className="-mt-1 mb-3 text-sm text-zinc-300">{note}</p>}
+      {note === null ? null : <p className="-mt-1 mb-3 text-sm text-sub">{note}</p>}
       {trials.length > 0 ? (
         <TrialCards trials={trials} />
       ) : (
-        <p className="text-sm text-zinc-500">{loading ? 'Loading…' : 'None now.'}</p>
+        <p className="text-sm text-mute">{loading ? 'Loading…' : 'None now.'}</p>
       )}
     </section>
   );
@@ -216,7 +216,7 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-sub">
           Ideas on trial before using real money, and when each one gives an answer. Only you see them.
         </p>
         <Button

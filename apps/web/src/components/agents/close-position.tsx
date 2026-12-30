@@ -27,7 +27,7 @@ const TYPES = [
 function Outcome({ pnl }: Readonly<{ pnl: number | null }>): JSX.Element | null {
   if (pnl === null) return null;
   return (
-    <p className="flex justify-between gap-3 text-xs text-zinc-400 tabular-nums">
+    <p className="flex justify-between gap-3 text-xs text-sub tabular-nums">
       <span>From the entry, before fees</span>
       <span className={pnlTone(pnl)}>≈ {signedUsd(pnl)}</span>
     </p>
@@ -76,7 +76,7 @@ export function ClosePosition({
       });
   };
   return (
-    <div className="space-y-3 border-t border-zinc-800 pt-3">
+    <div className="space-y-3 border-t border-line pt-3">
       {limits ? (
         <Toggle
           label="Close at"
@@ -119,7 +119,7 @@ export function ClosePosition({
       />
       <Outcome pnl={priced && part !== null ? pnlAt(position.side, position.entryPrice, price, part) : null} />
       {percent !== null && percent < 100 ? (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-mute">
           Its take profits and stops keep their size and never close more than what is left: the first take profit may
           then close it all. TP / SL changes them.
         </p>

@@ -172,9 +172,9 @@ export function groupMoves(moves: readonly TraderMove[]): MoveGroup[] {
 
 /** Text colour of a move or story by its tone. */
 export const TONE_CLASSES = {
-  up: 'text-emerald-300',
-  down: 'text-red-300',
-  neutral: 'text-zinc-200',
+  up: 'text-gain',
+  down: 'text-loss',
+  neutral: 'text-ink',
 } as const;
 
 /** Where a move or a story can be seen: the chain's explorer, or Hyperliquid's. */

@@ -100,7 +100,7 @@ function SectionTabs<T extends string>({
       ref={row}
       role="tablist"
       aria-label={label}
-      className="relative flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-zinc-800)] [scrollbar-width:none]"
+      className="relative flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-line)] [scrollbar-width:none]"
     >
       {options.map((o) => {
         const active = value === o.value;
@@ -115,14 +115,14 @@ function SectionTabs<T extends string>({
             }}
             className={cn(
               'shrink-0 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors',
-              active ? 'text-zinc-50' : 'text-zinc-400 hover:text-zinc-100',
+              active ? 'text-ink' : 'text-sub hover:text-ink',
             )}
           >
             {o.label}
           </button>
         );
       })}
-      <span ref={line} aria-hidden className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-emerald-400" />
+      <span ref={line} aria-hidden className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-accent" />
     </div>
   );
 }
@@ -156,7 +156,7 @@ export function SwipeSections<T extends string>({
   return (
     <>
       <div ref={anchor} aria-hidden className="scroll-mt-[var(--app-header-h,0px)]" />
-      <div className="sticky top-[var(--app-header-h,0px)] z-[5] -mx-4 bg-zinc-950/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
+      <div className="sticky top-[var(--app-header-h,0px)] z-[5] -mx-4 bg-page/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
         <SectionTabs label={label} options={options} value={value} onChange={onChange} dragRef={dragTabs} />
       </div>
       <div className="overflow-x-clip">

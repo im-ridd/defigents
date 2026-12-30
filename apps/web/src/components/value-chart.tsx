@@ -21,13 +21,14 @@ import {
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
 import { formatDay, formatUsd, type MoneyStyle } from '@/lib/format.ts';
+import { color } from '@/lib/theme.ts';
 
 /**
  * Value over time: one series, so no legend (the card names it). Edge to edge, as consumer apps
  * draw it: a 2px line over a soft area, three hairline levels labelled inside the plot, the end
  * dot ringed with the surface, crosshair and value on pointer, touch and keyboard. The exact values
  * stay readable without hover: the header shows the hovered point, and a table is there for
- * screen readers. The series color (#10b981) was validated on the dark surface.
+ * screen readers.
  */
 export interface ChartPoint {
   ts: string;
@@ -39,7 +40,7 @@ export interface ChartPoint {
 export type ChartFormat = (value: number, style: MoneyStyle) => string;
 export const inDollars: ChartFormat = (value, style) => formatUsd(String(value), style === 'compact');
 
-const SERIES = '#10b981';
+const SERIES = color('accent');
 
 interface Scale {
   x: (index: number) => number;
@@ -89,7 +90,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
   const pointer = usePointer(points.length, (index) => onActive?.(index === null ? null : (points[index] ?? null)));
   if (points.length === 0) {
     if (busy) return <ChartSkeleton />;
-    return <p className="py-12 text-center text-sm text-zinc-500">No snapshots in this period yet.</p>;
+    return <p className="py-12 text-center text-sm text-mute">No snapshots in this period yet.</p>;
   }
   if (width === 0) return <div ref={ref} className={MEASURING} />;
   const { height, narrow } = chartHeight(width);
@@ -115,7 +116,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
           role="img"
           aria-label={`Value over time: from ${format(values[0] ?? 0, 'full')} to ${format(values[lastIndex] ?? 0, 'full')}`}
           tabIndex={0}
-          className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+          className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
           onPointerMove={pointer.pick}
           onPointerDown={pointer.pick}
           onPointerLeave={() => {
@@ -147,7 +148,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
                 x={width - EDGE}
                 y={scale.y(level) - 4}
                 textAnchor="end"
-                className="fill-zinc-500 text-[10px] tabular-nums"
+                className="fill-mute text-tiny tabular-nums"
               >
                 {labels[index]}
               </text>
@@ -168,7 +169,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
               x={Math.min(Math.max(scale.x(index), EDGE), width - EDGE)}
               y={height - 6}
               textAnchor={anchorFor(index, lastIndex)}
-              className="fill-zinc-500 text-[11px]"
+              className="fill-mute text-tiny"
             >
               {axisDate(points[index]?.ts ?? '')}
             </text>
@@ -194,7 +195,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
         </svg>
         {shown && active !== null ? (
           <div
-            className="pointer-events-none absolute top-0 rounded-md bg-zinc-900/90 px-2 py-1 text-[11px] whitespace-nowrap text-zinc-300"
+            className="pointer-events-none absolute top-0 rounded-md bg-panel/90 px-2 py-1 text-tiny whitespace-nowrap text-sub"
             style={{ left: Math.min(Math.max(scale.x(active) - 70, 0), width - 140) }}
           >
             {momentFormatter(points.map((p) => p.ts))(shown.ts)}

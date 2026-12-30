@@ -25,7 +25,7 @@ function Finished({ deck }: Readonly<{ deck: EyeTestDeckView }>): JSX.Element {
       <p className="text-lg font-semibold">All {deck.questions} questions answered</p>
       <Link
         href={resultsHref(deck.id)}
-        className="rounded-lg bg-emerald-500 px-4 py-3 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+        className="rounded-lg bg-ink px-4 py-3 text-sm font-medium text-page hover:bg-white"
       >
         See the results
       </Link>
@@ -43,7 +43,7 @@ export function EyeTestScreen({ deckId }: Readonly<{ deckId: string }>): JSX.Ele
 
   let content: ReactNode;
   if (shown === undefined) {
-    content = error === undefined ? <p className="p-4 text-sm text-zinc-500">Loading…</p> : null;
+    content = error === undefined ? <p className="p-4 text-sm text-mute">Loading…</p> : null;
   } else if (shown.question === null) {
     content = <Finished deck={shown.deck} />;
   } else {
@@ -62,18 +62,15 @@ export function EyeTestScreen({ deckId }: Readonly<{ deckId: string }>): JSX.Ele
     );
   }
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-zinc-950 pt-[env(safe-area-inset-top)]">
-      <header className="flex shrink-0 items-center gap-2 border-b border-zinc-800 px-1 text-sm">
-        <Link
-          href={EYE_TEST_HREF}
-          className="grid min-h-11 min-w-11 place-items-center text-zinc-400 hover:text-zinc-100"
-        >
+    <div className="fixed inset-0 z-30 flex flex-col bg-page pt-[env(safe-area-inset-top)]">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line px-1 text-sm">
+        <Link href={EYE_TEST_HREF} className="grid min-h-11 min-w-11 place-items-center text-sub hover:text-ink">
           <span aria-hidden>✕</span>
           <span className="sr-only">Close the test</span>
         </Link>
         <h1 className="min-w-0 flex-1 truncate font-medium">{shown?.deck.title ?? 'Eye test'}</h1>
         {shown === undefined ? null : (
-          <span className="px-3 text-zinc-400 tabular-nums">
+          <span className="px-3 text-sub tabular-nums">
             {Math.min((shown.question?.number ?? shown.deck.questions) + 1, shown.deck.questions)} /{' '}
             {shown.deck.questions}
           </span>

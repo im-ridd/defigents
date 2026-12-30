@@ -48,7 +48,7 @@ export function TaskList({
       title="Tasks"
       description={card.tasks > 0 ? `${String(card.tasksDone)} of ${String(card.tasks)} done` : undefined}
     >
-      {card.taskList.length === 0 ? <p className="text-sm text-zinc-500">No tasks listed.</p> : null}
+      {card.taskList.length === 0 ? <p className="text-sm text-mute">No tasks listed.</p> : null}
       <ul className="space-y-1">
         {card.taskList.map((task) => (
           <li key={task.id} className="flex items-start gap-3 rounded-lg px-1 py-1.5">
@@ -60,10 +60,10 @@ export function TaskList({
               onChange={(event) => {
                 toggle(task.id, event.target.checked);
               }}
-              className="mt-0.5 size-4 shrink-0 accent-emerald-500"
+              className="mt-0.5 size-4 shrink-0 accent-accent"
             />
             <div className="min-w-0 flex-1 text-sm">
-              <span className={cn('break-words', task.done ? 'text-zinc-500 line-through' : 'text-zinc-100')}>
+              <span className={cn('break-words', task.done ? 'text-mute line-through' : 'text-ink')}>
                 {task.url ? (
                   <a href={task.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
                     {task.title}

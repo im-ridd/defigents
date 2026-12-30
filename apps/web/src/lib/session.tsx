@@ -47,7 +47,7 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
       </div>
     );
   }
-  if (!value) return <p className="p-8 text-sm text-zinc-500">Loading…</p>;
+  if (!value) return <p className="p-8 text-sm text-mute">Loading…</p>;
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

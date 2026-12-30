@@ -78,7 +78,7 @@ export function PointsForm({
             setText(event.target.value);
           }}
           className={cn(
-            'min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none',
+            'min-w-0 flex-1 rounded-lg border border-edge bg-page px-3 text-ink placeholder:text-mute focus:border-accent focus:outline-none',
             compact ? 'py-1.5 text-sm' : 'py-2 text-sm',
           )}
         />
@@ -111,12 +111,12 @@ function Headline({ card, now }: Readonly<{ card: AirdropCardResponse; now: Date
   const stale = stalePoints(card, now);
   return (
     <div>
-      <p className="text-xs font-medium tracking-wide text-zinc-400 uppercase">Points</p>
-      <p className="mt-1 text-3xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+      <p className="text-xs font-medium tracking-wide text-sub uppercase">Points</p>
+      <p className="mt-1 text-3xl font-semibold tracking-tight text-ink tabular-nums">
         {card.points === null ? '—' : formatAmount(card.points)}
-        {change === null ? null : <span className="ml-2 text-sm font-medium text-emerald-300">{change} this week</span>}
+        {change === null ? null : <span className="ml-2 text-sm font-medium text-gain">{change} this week</span>}
       </p>
-      <p className="mt-1 text-xs text-zinc-500">{pointsCaption(card)}</p>
+      <p className="mt-1 text-xs text-mute">{pointsCaption(card)}</p>
       {stale === null ? null : (
         <div className="mt-3">
           <Alert tone="warning">Points not noted for {stale} days: check the dashboard and note them.</Alert>
@@ -130,7 +130,7 @@ function Figures({ card, now }: Readonly<{ card: AirdropCardResponse; now: Date 
   const last = lastFarmedAt(card);
   const costs = card.costs;
   return (
-    <dl className="divide-y divide-zinc-800 text-sm">
+    <dl className="divide-y divide-line text-sm">
       <Row label="Last activity">{last === null ? 'none yet' : agoLabel(last, now)}</Row>
       <Row label="Farmed">
         {card.farming.days === 0 ? '—' : `${count(card.farming.days, 'day')} in ${count(card.farming.weeks, 'week')}`}
@@ -174,7 +174,7 @@ export function MyFarming({
       </div>
       {points.length > 1 ? (
         <div className="mt-4">
-          <p className="mb-1 text-xs text-zinc-500 tabular-nums">
+          <p className="mb-1 text-xs text-mute tabular-nums">
             {hovered === null
               ? 'Points over time'
               : `${formatDate(hovered.ts)} · ${formatAmount(hovered.value)} points`}
@@ -196,19 +196,19 @@ export function FarmLog({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.
   const shown = open ? card.farmLog : card.farmLog.slice(0, LOG_SHOWN);
   return (
     <Card title="History" description="What you did, day by day.">
-      <ul className="divide-y divide-zinc-800 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {shown.map((entry) => (
           <li key={entry.day} className="flex justify-between gap-3 py-2">
             <span className="min-w-0">
-              <span className="block text-zinc-100">{day(entry.day)}</span>
+              <span className="block text-ink">{day(entry.day)}</span>
               {entry.tasks.length > 0 ? (
-                <span className="block text-xs break-words text-zinc-400">{entry.tasks.join(' · ')}</span>
+                <span className="block text-xs break-words text-sub">{entry.tasks.join(' · ')}</span>
               ) : null}
             </span>
             {entry.points === null ? null : (
-              <span className="shrink-0 text-right text-zinc-200 tabular-nums">
+              <span className="shrink-0 text-right text-ink tabular-nums">
                 {formatAmount(entry.points)}
-                <span className="block text-xs text-zinc-500">points</span>
+                <span className="block text-xs text-mute">points</span>
               </span>
             )}
           </li>
@@ -220,7 +220,7 @@ export function FarmLog({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.
           onClick={() => {
             setOpen(!open);
           }}
-          className="mt-2 text-sm text-emerald-300 hover:underline"
+          className="mt-2 text-sm text-accent hover:underline"
         >
           {open ? 'Show less' : `Show all ${String(card.farmLog.length)} days`}
         </button>

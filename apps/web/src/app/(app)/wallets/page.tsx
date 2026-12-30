@@ -121,7 +121,7 @@ function AddWallet({
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-sub">
         Paste a public address, an xpub/zpub (Bitcoin), Ltub (Litecoin) or kpub (Kaspa), an ENS, SNS or TON name, or a
         Steem/Hive account name. Never private keys or seed phrases.
       </p>
@@ -140,7 +140,7 @@ function AddWallet({
       />
       {candidates && candidates.length > 1 ? (
         <fieldset className="space-y-2 text-sm">
-          <legend className="font-medium text-zinc-200">Which one?</legend>
+          <legend className="font-medium text-ink">Which one?</legend>
           {candidates.map((c) => (
             <label key={c.family} className="flex items-center gap-2">
               <input
@@ -150,26 +150,26 @@ function AddWallet({
                 onChange={() => {
                   setFamily(c.family);
                 }}
-                className="accent-emerald-500"
+                className="accent-accent"
               />
               <span>
                 {familyLabel(c.family, c.address)}
-                <span className="ml-2 text-xs text-zinc-500">{candidateDetail(c)}</span>
-                {existingWallet(c, wallets) ? <span className="ml-2 text-xs text-amber-300">already added</span> : null}
+                <span className="ml-2 text-xs text-mute">{candidateDetail(c)}</span>
+                {existingWallet(c, wallets) ? <span className="ml-2 text-xs text-warn">already added</span> : null}
               </span>
             </label>
           ))}
         </fieldset>
       ) : null}
       {candidates?.length === 1 && family ? (
-        <div className="space-y-1 text-sm text-zinc-400">
+        <div className="space-y-1 text-sm text-sub">
           <p>
             Recognized: <Badge tone="good">{familyLabel(family, candidates[0]?.address)}</Badge>
           </p>
           {candidates[0]?.name ? (
             <p>
               {candidates[0].name} points to{' '}
-              <code className="break-all font-mono text-xs text-zinc-300">{candidates[0].address}</code>
+              <code className="break-all font-mono text-xs text-sub">{candidates[0].address}</code>
             </p>
           ) : null}
         </div>
@@ -276,7 +276,7 @@ function WalletRow({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Link
               href={walletHref(wallet.id)}
-              className="truncate font-medium text-zinc-100 hover:text-emerald-300 hover:underline"
+              className="truncate font-medium text-ink hover:text-accent hover:underline"
             >
               {wallet.label}
             </Link>
@@ -287,8 +287,8 @@ function WalletRow({
             ))}
           </div>
           {/* Wraps on phones instead of cutting the date and the networks off. */}
-          <p className="flex flex-wrap gap-x-1.5 text-xs text-zinc-500">
-            <span className="font-mono text-zinc-400" title={wallet.address}>
+          <p className="flex flex-wrap gap-x-1.5 text-xs text-mute">
+            <span className="font-mono text-sub" title={wallet.address}>
               {shortAddress(wallet.address)}
             </span>
             {status.map((part) => (
@@ -297,11 +297,11 @@ function WalletRow({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <span className="text-sm tabular-nums text-zinc-300">{valueUsd === undefined ? '' : format(valueUsd)}</span>
+          <span className="text-sm tabular-nums text-sub">{valueUsd === undefined ? '' : format(valueUsd)}</span>
           {canEdit ? (
             <button
               type="button"
-              className="text-xs text-zinc-500 hover:text-zinc-200"
+              className="text-xs text-mute hover:text-ink"
               aria-expanded={editing}
               onClick={() => {
                 setEditing((value) => !value);
@@ -313,7 +313,7 @@ function WalletRow({
         </div>
       </div>
       {editing ? (
-        <div className="mt-3 grid grid-cols-1 gap-3 rounded-lg bg-zinc-950/40 p-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+        <div className="mt-3 grid grid-cols-1 gap-3 rounded-lg bg-page/40 p-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
           <Field
             label="Name"
             value={label}
@@ -359,7 +359,7 @@ function Group({
 }: Readonly<{ title: string; count: number; total: string | null; children: ReactNode }>): JSX.Element {
   return (
     <details open className="group">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-xs font-medium uppercase tracking-wide text-zinc-500 hover:text-zinc-300">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-xs font-medium uppercase tracking-wide text-mute hover:text-sub">
         <span>
           <span className="mr-1 inline-block transition group-open:rotate-90">›</span>
           {title} · {count}
@@ -398,7 +398,7 @@ function AddCard({
       {kind === 'wallet' ? <AddWallet tenantId={tenantId} wallets={wallets} onAdded={() => onAdded('wallet')} /> : null}
       {kind === 'exchange' && exchangesEnabled ? (
         <div className="space-y-3">
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-sub">
             Balances and Earn of HTX, Binance, Bybit and OKX through a read-only API key. The key is encrypted for the
             background worker as soon as it arrives and is never shown again.
           </p>
@@ -410,7 +410,7 @@ function AddCard({
       ) : null}
       {kind === 'manual' ? (
         <div className="space-y-3">
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-sub">
             Coins no network can show, such as Monero (its addresses are private): enter the amount and the day you got
             it, and the value is followed from then on.
           </p>
@@ -456,12 +456,12 @@ function ManagedCard({
       title="Managed wallets"
       description={`The platform holds their keys and can move their funds. Not in the total above${sum}.`}
       actions={
-        <Link href="/agents?tab=wallets" className="text-sm text-emerald-400 hover:underline">
+        <Link href="/agents?tab=wallets" className="text-sm text-accent hover:underline">
           Open Agents
         </Link>
       }
     >
-      <ul className="divide-y divide-zinc-800/60">
+      <ul className="divide-y divide-line">
         {wallets.map((wallet) => (
           <WalletRow
             key={wallet.id}
@@ -565,8 +565,8 @@ export default function WalletsPage(): JSX.Element {
             />
           </div>
         ) : null}
-        {data && all.length === 0 ? <p className="text-sm text-zinc-500">No wallets yet.</p> : null}
-        <div className={cn('divide-y divide-zinc-800', data ? '' : 'opacity-60')}>
+        {data && all.length === 0 ? <p className="text-sm text-mute">No wallets yet.</p> : null}
+        <div className={cn('divide-y divide-line', data ? '' : 'opacity-60')}>
           {groups.map(([family, wallets]) => (
             <Group
               key={family}
@@ -574,7 +574,7 @@ export default function WalletsPage(): JSX.Element {
               count={wallets.length}
               total={formatTotal(sumUsd(wallets.map((w) => values.get(w.id))))}
             >
-              <ul className="divide-y divide-zinc-800/60">
+              <ul className="divide-y divide-line">
                 {wallets.map((wallet) =>
                   tenantId ? (
                     <WalletRow

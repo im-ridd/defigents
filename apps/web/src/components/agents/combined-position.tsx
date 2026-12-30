@@ -26,7 +26,7 @@ function CoverNote({ shares }: Readonly<{ shares: ClosedShares }>): JSX.Element 
   if (target > 0 && target < 100) lines.push(`${String(100 - target)}% would have no take profit.`);
   if (lines.length === 0) return null;
   return (
-    <p className="mt-2 text-xs text-amber-300">
+    <p className="mt-2 text-xs text-warn">
       {lines.join(' ')} Exits keep the size they were set for: add what is missing here, for this order, or from the
       position afterwards.
     </p>
@@ -42,9 +42,9 @@ function grownExits({ target, stop }: Readonly<{ target: boolean; stop: boolean 
 function Row({ label, value, now }: Readonly<{ label: string; value: string; now: string }>): JSX.Element {
   return (
     <div className="contents">
-      <dt className="text-zinc-400">{label}</dt>
-      <dd className="text-right text-zinc-500 tabular-nums">{now}</dd>
-      <dd className="text-right text-zinc-100 tabular-nums">{value}</dd>
+      <dt className="text-sub">{label}</dt>
+      <dd className="text-right text-mute tabular-nums">{now}</dd>
+      <dd className="text-right text-ink tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -78,8 +78,8 @@ export function CombinedBlock({
       )
     : null;
   return (
-    <div className="rounded-lg bg-zinc-950/60 px-3 py-2 text-sm">
-      <p className="text-xs text-zinc-400">{CHANGE[combined.change]}</p>
+    <div className="rounded-lg bg-page/60 px-3 py-2 text-sm">
+      <p className="text-xs text-sub">{CHANGE[combined.change]}</p>
       {combined.change === 'closed' ? null : (
         <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1">
           <Row label={coin} now="Now" value={draft.type === 'limit' ? 'Once filled' : 'After'} />
@@ -97,7 +97,7 @@ export function CombinedBlock({
         </dl>
       )}
       {added && (grows.target || grows.stop) ? (
-        <p className="mt-2 text-xs text-zinc-400">
+        <p className="mt-2 text-xs text-sub">
           The {grownExits(grows)} you set for all of the position will close this order too.
         </p>
       ) : null}

@@ -27,24 +27,24 @@ function signedFine(value: string): string {
 
 function toneOf(value: string): string {
   const amount = Number(value);
-  if (amount === 0) return 'text-zinc-300';
-  return amount > 0 ? 'text-emerald-300' : 'text-red-300';
+  if (amount === 0) return 'text-sub';
+  return amount > 0 ? 'text-gain' : 'text-loss';
 }
 
 /** The results of every closed position: net, how many, how many won, what fees and funding took. */
 function Totals({ totals }: Readonly<{ totals: TradeHistoryResponse['totals'] }>): JSX.Element {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+    <div className="rounded-xl border border-line bg-raised p-3">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-zinc-400">Realized, after fees and funding</p>
+          <p className="text-xs text-sub">Realized, after fees and funding</p>
           <p className={cn('text-lg font-semibold tabular-nums', toneOf(totals.net))}>{signedUsd(totals.net)}</p>
         </div>
-        <p className="text-right text-xs text-zinc-400">
+        <p className="text-right text-xs text-sub">
           {totals.count} closed · {totals.wins} in profit
         </p>
       </div>
-      <p className="mt-1 text-xs text-zinc-500 tabular-nums">
+      <p className="mt-1 text-xs text-mute tabular-nums">
         PnL {signedFine(totals.pnl)} · fees {formatUsdFine(totals.fees)} · funding {signedFine(totals.funding)}
       </p>
     </div>
@@ -57,10 +57,10 @@ function ClosedCard({ position }: Readonly<{ position: ClosedPositionView }>): J
   const coin = coinOf(position.market);
   const long = position.side === 'long';
   return (
-    <li className="space-y-2 rounded-xl border border-white/10 bg-zinc-950/40 p-3 text-sm">
+    <li className="space-y-2 rounded-xl border border-line bg-page/40 p-3 text-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-semibold text-zinc-50">{coin}-USD</span>
+          <span className="font-semibold text-ink">{coin}-USD</span>
           <Badge tone={long ? 'good' : 'bad'}>
             {long ? 'Long' : 'Short'}
             {position.leverage === null ? '' : ` ${String(position.leverage)}x`}
@@ -76,13 +76,13 @@ function ClosedCard({ position }: Readonly<{ position: ClosedPositionView }>): J
           )}
         </div>
       </div>
-      <p className="text-zinc-300 tabular-nums">
+      <p className="text-sub tabular-nums">
         {formatAmount(position.size)} {coin} · {formatPrice(position.entryPrice)} → {formatPrice(position.exitPrice)}
       </p>
-      <p className="text-xs text-zinc-400 tabular-nums">
+      <p className="text-xs text-sub tabular-nums">
         PnL {signedFine(position.pnl)} · fees {formatUsdFine(position.fees)} · funding {signedFine(position.funding)}
       </p>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         {CAUSE_LABELS[position.cause]} · {formatDateTime(position.closedAt)} · held{' '}
         {heldFor(position.openedAt, position.closedAt)}
       </p>
@@ -102,9 +102,9 @@ export function PerpHistory({
   const [all, setAll] = useState(false);
   useReloadOnChange(openPositions, history.reload);
   if (history.error !== undefined && !history.data) return <Alert tone="error">{errorMessage(history.error)}</Alert>;
-  if (!history.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!history.data) return <p className="text-sm text-mute">Loading…</p>;
   const { positions, totals } = history.data;
-  if (positions.length === 0) return <p className="text-sm text-zinc-500">No closed positions yet.</p>;
+  if (positions.length === 0) return <p className="text-sm text-mute">No closed positions yet.</p>;
   const shown = all ? positions : positions.slice(0, FIRST_SHOWN);
   return (
     <div className="space-y-3">

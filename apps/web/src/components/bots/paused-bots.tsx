@@ -53,7 +53,7 @@ export function PausedBots({
           </Button>
         ) : null}
       </div>
-      {failure === null ? null : <p className="mt-2 text-red-200">{failure}</p>}
+      {failure === null ? null : <p className="mt-2 text-loss">{failure}</p>}
     </Alert>
   );
 }

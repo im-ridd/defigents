@@ -45,7 +45,7 @@ export function TokenList({
 }>): JSX.Element {
   return (
     <div className="space-y-3">
-      <button type="button" onClick={onBack} className="text-sm text-zinc-400 hover:text-zinc-100">
+      <button type="button" onClick={onBack} className="text-sm text-sub hover:text-ink">
         ← {title}
       </button>
       <ul className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">
@@ -59,21 +59,19 @@ export function TokenList({
               }}
               className={cn(
                 'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition',
-                row.asset === chosen
-                  ? 'border-emerald-400/60 bg-emerald-400/10'
-                  : 'border-white/10 bg-white/5 hover:border-white/20',
+                row.asset === chosen ? 'border-accent/60 bg-accent/10' : 'border-line bg-raised hover:border-edge',
               )}
             >
               <TokenMark row={row} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-zinc-100">{row.symbol}</span>
-                <span className="block truncate text-xs text-zinc-400">{row.chainName}</span>
+                <span className="block truncate font-medium text-ink">{row.symbol}</span>
+                <span className="block truncate text-xs text-sub">{row.chainName}</span>
               </span>
               <span className="shrink-0 text-right">
-                <span className="block text-sm text-zinc-100 tabular-nums">
+                <span className="block text-sm text-ink tabular-nums">
                   {row.held === null ? '' : formatAmount(row.held)}
                 </span>
-                <span className="block text-xs text-zinc-400 tabular-nums">
+                <span className="block text-xs text-sub tabular-nums">
                   {row.valueUsd === null ? '' : money.format(row.valueUsd)}
                 </span>
               </span>
@@ -110,18 +108,18 @@ export function TokenButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-zinc-900/80 py-1 pr-3 pl-1 text-sm font-medium text-zinc-100 hover:border-white/25"
+      className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-raised py-1 pr-3 pl-1 text-sm font-medium text-ink hover:border-edge"
     >
       {row ? <TokenMark row={row} /> : null}
       <span>{row?.symbol ?? 'Choose'}</span>
-      <span aria-hidden className="text-zinc-400">
+      <span aria-hidden className="text-sub">
         ▾
       </span>
     </button>
   );
 }
 
-export const BOX = 'rounded-xl border border-white/10 bg-white/5 p-3';
+export const BOX = 'rounded-xl border border-line bg-raised p-3';
 
 export function PayBox({
   sell,
@@ -142,10 +140,10 @@ export function PayBox({
   return (
     <div className={BOX}>
       <div className="flex items-center justify-between text-sm">
-        <label htmlFor="swap-amount" className="font-medium text-zinc-200">
+        <label htmlFor="swap-amount" className="font-medium text-ink">
           You pay
         </label>
-        <span className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
+        <span className="flex items-center gap-2 text-xs text-sub tabular-nums">
           {sell ? `${formatAmount(sell.amount)} held` : ''}
           {sell && !native ? (
             <button
@@ -153,7 +151,7 @@ export function PayBox({
               onClick={() => {
                 onTyped(sell.amount);
               }}
-              className="rounded-full bg-white/10 px-2 py-0.5 font-semibold text-zinc-100 hover:bg-white/15"
+              className="rounded-full bg-strong px-2 py-0.5 font-semibold text-ink hover:bg-edge"
             >
               Max
             </button>
@@ -170,11 +168,11 @@ export function PayBox({
           onChange={(event) => {
             onTyped(event.target.value);
           }}
-          className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-zinc-50 tabular-nums placeholder:text-zinc-600 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-ink tabular-nums placeholder:text-mute focus:outline-none"
         />
         <TokenButton row={sell && { ...sell, held: sell.amount }} label="Choose what to sell" onClick={onPick} />
       </div>
-      <p className="mt-1 min-h-4 text-xs text-zinc-400 tabular-nums">
+      <p className="mt-1 min-h-4 text-xs text-sub tabular-nums">
         {[value === null ? '' : `≈ ${money.format(value)}`, native ? 'Keep some for the network fee' : '']
           .filter((part) => part !== '')
           .join(' · ')}
@@ -206,14 +204,14 @@ export function ReceiveBox({
   return (
     <div className={BOX}>
       <div className="flex items-center justify-between text-sm">
-        <span className="font-medium text-zinc-200">You receive</span>
-        <span className="text-xs text-zinc-400 tabular-nums">{buy?.held ? `${formatAmount(buy.held)} held` : ''}</span>
+        <span className="font-medium text-ink">You receive</span>
+        <span className="text-xs text-sub tabular-nums">{buy?.held ? `${formatAmount(buy.held)} held` : ''}</span>
       </div>
       <div className="mt-1 flex items-center gap-2">
         <span
           className={cn(
             'min-w-0 flex-1 truncate text-2xl font-semibold tabular-nums',
-            amount === null ? 'text-zinc-600' : 'text-zinc-50',
+            amount === null ? 'text-mute' : 'text-ink',
           )}
         >
           {amount === null ? '0.0' : formatAmount(amount)}
@@ -224,7 +222,7 @@ export function ReceiveBox({
           onClick={onPick}
         />
       </div>
-      <p className="mt-1 min-h-4 text-xs text-zinc-400 tabular-nums">
+      <p className="mt-1 min-h-4 text-xs text-sub tabular-nums">
         {[amount === null ? '' : (caption ?? ''), value === null ? '' : `≈ ${money.format(value)}`]
           .filter((part) => part !== '')
           .join(' · ')}
@@ -249,7 +247,7 @@ export function Chips({
 }>): JSX.Element {
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="text-zinc-400">{label}</span>
+      <span className="text-sub">{label}</span>
       <div className="flex gap-1.5" role="group" aria-label={label}>
         {choices.map((choice) => (
           <button
@@ -261,7 +259,7 @@ export function Chips({
             }}
             className={cn(
               'rounded-full px-3 py-1 text-xs font-semibold tabular-nums transition',
-              choice === value ? 'bg-emerald-400 text-zinc-950' : 'bg-white/10 text-zinc-100 hover:bg-white/15',
+              choice === value ? 'bg-ink text-page' : 'bg-strong text-ink hover:bg-edge',
             )}
           >
             {format(choice)}

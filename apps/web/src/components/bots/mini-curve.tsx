@@ -1,13 +1,14 @@
 import type { ReturnCurve } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { signedPercent } from '@/lib/pnl.ts';
+import { color } from '@/lib/theme.ts';
 
 const WIDTH = 320;
 const HEIGHT = 64;
 const PAD = 4;
 /** The same line as the full charts, over the start's level. */
-const SERIES = '#10b981';
-const BASE = '#3f3f46';
+const SERIES = color('accent');
+const BASE = color('edge');
 
 /** The shape of a curve of returns, for a card: no axes, the start's level as a dashed line. */
 export function MiniCurve({ curve }: Readonly<{ curve: ReturnCurve }>): JSX.Element | null {

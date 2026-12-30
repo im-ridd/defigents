@@ -60,17 +60,17 @@ function HeldCoin({ position, exit }: Readonly<{ position: HeldPositionView; exi
   const { coin, value, net, mark, entry, stop, price, funding, fees } = position;
   const stopText = Number(stop) === 0 ? 'no stop' : `stop at ${formatPrice(stop)}`;
   return (
-    <li className="py-2 text-xs text-zinc-500 tabular-nums">
+    <li className="py-2 text-xs text-mute tabular-nums">
       <p className="flex items-baseline justify-between gap-3">
         <span className="min-w-0">
-          <span className="text-sm font-semibold text-zinc-100">{coin}</span> {formatUsd(value)}
+          <span className="text-sm font-semibold text-ink">{coin}</span> {formatUsd(value)}
         </span>
         <Result value={net} className="shrink-0 text-sm font-semibold" />
       </p>
-      <p className="mt-0.5 text-zinc-400">
+      <p className="mt-0.5 text-sub">
         {formatPrice(mark)} now, {formatPrice(entry)} when taken, {stopText}
       </p>
-      {exit === undefined ? null : <p className="text-zinc-400">{exit}</p>}
+      {exit === undefined ? null : <p className="text-sub">{exit}</p>}
       <p>
         Prices {signedUsd(Number(price))} · funding {signedUsd(Number(funding))} · fees {formatUsd(fees)}
       </p>
@@ -78,7 +78,7 @@ function HeldCoin({ position, exit }: Readonly<{ position: HeldPositionView; exi
   );
 }
 
-const COLORS: Readonly<Record<HeldSide, string>> = { long: 'text-emerald-300', short: 'text-rose-300' };
+const COLORS: Readonly<Record<HeldSide, string>> = { long: 'text-gain', short: 'text-loss' };
 
 interface HeldListProps<P extends HeldPositionView> {
   readonly positions: readonly P[];
@@ -99,9 +99,9 @@ function Side<P extends HeldPositionView>({
     <section className="min-w-0">
       <h3 className="flex items-baseline justify-between gap-3 text-sm font-medium">
         <span className={COLORS[side]}>{titles[side]}</span>
-        <span className="shrink-0 text-xs text-zinc-400 tabular-nums">{formatUsd(String(total))}</span>
+        <span className="shrink-0 text-xs text-sub tabular-nums">{formatUsd(String(total))}</span>
       </h3>
-      <ul className="mt-1 divide-y divide-zinc-800">
+      <ul className="mt-1 divide-y divide-line">
         {held.map((p) => (
           <HeldCoin key={p.coin} position={p} exit={exitOf?.(p)} />
         ))}
@@ -120,7 +120,7 @@ export function HeldNow<P extends HeldPositionView>({
   return (
     <Card title={`Held now (${String(positions.length)})`} description={description}>
       {positions.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nothing.</p>
+        <p className="text-sm text-mute">Nothing.</p>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2">
           <Side side="long" {...list} />
@@ -128,7 +128,7 @@ export function HeldNow<P extends HeldPositionView>({
         </div>
       )}
       {estimatedHours === 0 ? null : (
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="mt-3 text-xs text-mute">
           {count(estimatedHours, 'hour')} of funding could not be read: they were counted at the rate of the moment.
         </p>
       )}

@@ -42,10 +42,10 @@ function Run({
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 text-sm">
       <div className="min-w-0">
-        <p className="font-medium text-zinc-100">
+        <p className="font-medium text-ink">
           {formatDateTime(run.takenAt)} {run.complete ? null : <Badge tone="warn">incomplete</Badge>}
         </p>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-mute">
           {formatAgo(run.takenAt)}
           {db ? ` · ${size(db.bytes)}` : ''}
         </p>
@@ -79,7 +79,7 @@ export function BackupsPanel(): JSX.Element {
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   const download = (name: string): void => {
     setBusy(name);
     setFailure(null);
@@ -103,10 +103,10 @@ export function BackupsPanel(): JSX.Element {
       description="Taken every night and kept 14 days on the server, encrypted with your age key: the server cannot read them. Download one now and then to keep a copy elsewhere; restoring needs the private key."
       actions={<Badge tone={status.tone}>{status.label}</Badge>}
     >
-      {note ? <p className="text-sm text-zinc-400">{note}</p> : null}
+      {note ? <p className="text-sm text-sub">{note}</p> : null}
       {failure ? <Alert tone="error">{failure}</Alert> : null}
       {data.backups.length > 0 ? (
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {data.backups.map((run) => (
             <Run key={run.takenAt} run={run} busy={busy} onDownload={download} />
           ))}

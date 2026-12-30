@@ -72,7 +72,7 @@ function Figures({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element 
 function CostLine({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <dt className="text-zinc-400">{label}</dt>
+      <dt className="text-sub">{label}</dt>
       <dd className="shrink-0 tabular-nums">{children}</dd>
     </div>
   );
@@ -84,7 +84,7 @@ function CostCard({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element
   const paid = (amount: string): JSX.Element => <Result value={String(-Number(amount))} />;
   return (
     <Card title="What makes the cost" description="Closing the open pairs now is already counted.">
-      <dl className="divide-y divide-zinc-800 text-sm">
+      <dl className="divide-y divide-line text-sm">
         <CostLine label="Fees paid">{paid(fees)}</CostLine>
         {Number(transfers) === 0 ? null : (
           <CostLine label="Moving margin between exchanges">{paid(transfers)}</CostLine>
@@ -105,24 +105,24 @@ function CostCard({ plan }: Readonly<{ plan: PointsPlanResponse }>): JSX.Element
 }
 
 function LastLook({ look, shared }: Readonly<{ look: PointsPlanLook | null; shared: boolean }>): JSX.Element {
-  if (look === null) return <p className="text-sm text-zinc-500">It has not looked for pairs yet.</p>;
+  if (look === null) return <p className="text-sm text-mute">It has not looked for pairs yet.</p>;
   const most = `${formatUsd(look.allowed)} allowed for each pair until the next round`;
   const about = `${formatDateTime(look.at)}, with up to ${most}${shared ? ', twice as much between two campaigns' : ''}.`;
   return (
     <>
-      <p className="text-xs text-zinc-500">{about}</p>
-      {look.pairs.length === 0 ? <p className="text-sm text-zinc-500">No pair to choose from.</p> : null}
-      <ul className="divide-y divide-zinc-800 text-xs tabular-nums">
+      <p className="text-xs text-mute">{about}</p>
+      {look.pairs.length === 0 ? <p className="text-sm text-mute">No pair to choose from.</p> : null}
+      <ul className="divide-y divide-line text-xs tabular-nums">
         {look.pairs.map((pair) => (
           <li
             key={`${pair.coin} ${pair.short} ${pair.long}`}
             className="flex items-baseline justify-between gap-3 py-1.5"
           >
-            <span className="min-w-0 text-zinc-400">
-              <span className="font-semibold text-zinc-100">{pair.coin}</span> short {venueName(pair.short)}, long{' '}
-              {venueName(pair.long)} <span className="text-zinc-500">for {percent(pair.spread)} a year</span>
+            <span className="min-w-0 text-sub">
+              <span className="font-semibold text-ink">{pair.coin}</span> short {venueName(pair.short)}, long{' '}
+              {venueName(pair.long)} <span className="text-mute">for {percent(pair.spread)} a year</span>
             </span>
-            <span className={cn('shrink-0', pair.fits ? 'text-emerald-300' : 'text-zinc-500')}>
+            <span className={cn('shrink-0', pair.fits ? 'text-gain' : 'text-mute')}>
               {pair.chosen ? 'Chosen · ' : ''}
               {pairCost(pair)}
             </span>

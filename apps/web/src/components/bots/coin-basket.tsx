@@ -24,13 +24,13 @@ function RankedCoin({ ranked }: Readonly<{ ranked: BasketCoinView }>): JSX.Eleme
   const { coin, side, weight } = ranked;
   return (
     <li className="flex items-baseline justify-between gap-3 py-1.5">
-      <span className="min-w-0 text-zinc-500">
-        <span className="font-semibold text-zinc-100">{coin}</span> {percent(yearlyFunding(ranked))} a year
+      <span className="min-w-0 text-mute">
+        <span className="font-semibold text-ink">{coin}</span> {percent(yearlyFunding(ranked))} a year
       </span>
       {side === null ? (
-        <span className="shrink-0 text-zinc-500">not held</span>
+        <span className="shrink-0 text-mute">not held</span>
       ) : (
-        <span className="shrink-0 text-zinc-400">
+        <span className="shrink-0 text-sub">
           {percent(weight)} <SideBadge side={side} />
         </span>
       )}
@@ -41,11 +41,11 @@ function RankedCoin({ ranked }: Readonly<{ ranked: BasketCoinView }>): JSX.Eleme
 function Ranking({ basket }: Readonly<{ basket: CoinBasketResponse }>): JSX.Element {
   return (
     <>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         Of {formatDateTime(basket.rankedOn)}. The funding is the one of the week before on Binance; the share of the
         money is smaller for the coins whose price moves more.
       </p>
-      <ol className="divide-y divide-zinc-800 text-xs tabular-nums">
+      <ol className="divide-y divide-line text-xs tabular-nums">
         {basket.ranking.map((ranked) => (
           <RankedCoin key={ranked.coin} ranked={ranked} />
         ))}

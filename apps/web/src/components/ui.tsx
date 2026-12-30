@@ -9,10 +9,13 @@ export function cn(...classes: (string | false | null | undefined)[]): string {
 }
 
 const BUTTON_VARIANTS = {
-  primary: 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 focus-visible:outline-emerald-300',
-  secondary: 'bg-zinc-800 text-zinc-100 hover:bg-zinc-700 focus-visible:outline-zinc-500',
-  danger: 'bg-transparent text-red-400 ring-1 ring-red-500/40 hover:bg-red-500/10 focus-visible:outline-red-400',
-  ghost: 'bg-transparent text-zinc-300 hover:bg-zinc-800 focus-visible:outline-zinc-500',
+  primary: 'bg-ink text-page hover:bg-white',
+  secondary: 'bg-strong text-ink hover:bg-edge',
+  /** An order that buys or sells: the only buttons with a colour of their own. */
+  long: 'bg-gain text-page hover:bg-gain/85',
+  short: 'bg-loss text-page hover:bg-loss/85',
+  danger: 'bg-transparent text-loss ring-1 ring-loss/40 hover:bg-loss/10',
+  ghost: 'bg-transparent text-sub hover:bg-strong',
 } as const;
 
 export type ButtonProps = Readonly<
@@ -37,7 +40,7 @@ export function Button({
       disabled={disabled === true || busy}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+        'disabled:cursor-not-allowed disabled:opacity-50',
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -58,12 +61,12 @@ export type CardProps = Readonly<{
 
 export function Card({ title, description, actions, children, className }: CardProps): JSX.Element {
   return (
-    <section className={cn('rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-6', className)}>
+    <section className={cn('rounded-2xl border border-line bg-panel p-4 sm:p-6', className)}>
       {title || actions ? (
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            {title ? <h2 className="text-base font-semibold text-zinc-100">{title}</h2> : null}
-            {description ? <p className="mt-1 text-sm text-zinc-400">{description}</p> : null}
+            {title ? <h2 className="text-base font-semibold text-ink">{title}</h2> : null}
+            {description ? <p className="mt-1 text-sm text-sub">{description}</p> : null}
           </div>
           {actions}
         </header>
@@ -89,7 +92,7 @@ export function Page({ title, description, actions, width = 'narrow', children }
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {description ? <p className="text-sm text-zinc-400">{description}</p> : null}
+          {description ? <p className="text-sm text-sub">{description}</p> : null}
         </div>
         {actions}
       </header>
@@ -103,21 +106,21 @@ export type FieldProps = Readonly<InputHTMLAttributes<HTMLInputElement> & { labe
 export function Field({ label, hint, ...input }: FieldProps): JSX.Element {
   return (
     <label className="block text-sm">
-      <span className="font-medium text-zinc-200">{label}</span>
+      <span className="font-medium text-ink">{label}</span>
       <input
         {...input}
-        className="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+        className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink placeholder:text-mute focus:border-accent focus:outline-none"
       />
-      {hint ? <span className="mt-1 block text-xs text-zinc-500">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-xs text-mute">{hint}</span> : null}
     </label>
   );
 }
 
 const ALERT_TONES = {
-  error: 'border-red-500/40 bg-red-500/10 text-red-200',
-  warning: 'border-amber-500/40 bg-amber-500/10 text-amber-100',
-  info: 'border-sky-500/40 bg-sky-500/10 text-sky-100',
-  success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100',
+  error: 'border-loss/40 bg-loss/10 text-ink',
+  warning: 'border-warn/40 bg-warn/10 text-ink',
+  info: 'border-accent/40 bg-accent/10 text-ink',
+  success: 'border-gain/40 bg-gain/10 text-ink',
 } as const;
 
 export type AlertProps = Readonly<{ tone?: keyof typeof ALERT_TONES; children: ReactNode }>;
@@ -134,10 +137,10 @@ export function Alert({ tone = 'info', children }: AlertProps): JSX.Element {
 }
 
 const BADGE_TONES = {
-  neutral: 'bg-zinc-800 text-zinc-300',
-  good: 'bg-emerald-500/15 text-emerald-300',
-  warn: 'bg-amber-500/15 text-amber-300',
-  bad: 'bg-red-500/15 text-red-300',
+  neutral: 'bg-strong text-sub',
+  good: 'bg-gain/15 text-gain',
+  warn: 'bg-warn/15 text-warn',
+  bad: 'bg-loss/15 text-loss',
 } as const;
 
 export type BadgeProps = Readonly<{ children: ReactNode; tone?: keyof typeof BADGE_TONES }>;
@@ -165,7 +168,7 @@ export function Toggle<T extends string>({
   className?: string;
 }>): JSX.Element {
   return (
-    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-lg bg-zinc-950/60 p-1', className)}>
+    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-lg bg-page/60 p-1', className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -176,7 +179,7 @@ export function Toggle<T extends string>({
           }}
           className={cn(
             'shrink-0 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap',
-            value === o.value ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
+            value === o.value ? 'bg-strong text-ink' : 'text-sub hover:text-ink',
           )}
         >
           {o.label}
@@ -197,25 +200,25 @@ export function Stat({
   label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
-  /** A colour class for the dot before the label (`bg-violet-400`). */
+  /** A colour class for the dot before the label (`bg-part-1`). */
   accent?: string | undefined;
   /** Makes the whole tile a button. */
   onClick?: (() => void) | undefined;
 }>): JSX.Element {
   const body = (
     <>
-      <p className="flex items-center gap-2 text-xs font-medium tracking-wide text-zinc-400 uppercase">
+      <p className="flex items-center gap-2 text-xs font-medium tracking-wide text-sub uppercase">
         {accent ? <span aria-hidden className={cn('size-2 rounded-full', accent)} /> : null}
         {label}
       </p>
-      <p className="mt-2 text-xl font-semibold tracking-tight text-zinc-50 tabular-nums sm:text-2xl">{value}</p>
-      {hint ? <div className="mt-1 text-xs text-zinc-400">{hint}</div> : null}
+      <p className="mt-2 text-xl font-semibold tracking-tight text-ink tabular-nums sm:text-2xl">{value}</p>
+      {hint ? <div className="mt-1 text-xs text-sub">{hint}</div> : null}
     </>
   );
-  const frame = 'min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3 text-left sm:p-4';
+  const frame = 'min-w-0 rounded-2xl border border-line bg-panel p-3 text-left sm:p-4';
   if (!onClick) return <div className={frame}>{body}</div>;
   return (
-    <button type="button" onClick={onClick} className={cn(frame, 'transition hover:border-zinc-700 hover:bg-zinc-900')}>
+    <button type="button" onClick={onClick} className={cn(frame, 'transition hover:border-edge hover:bg-raised')}>
       {body}
     </button>
   );
@@ -224,9 +227,7 @@ export function Stat({
 /** How many there are, next to a title; nothing while it is not known. */
 function Count({ value }: Readonly<{ value: number | undefined }>): JSX.Element | null {
   if (value === undefined) return null;
-  return (
-    <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium tabular-nums text-zinc-400">{value}</span>
-  );
+  return <span className="rounded-full bg-strong px-2 py-0.5 text-xs font-medium tabular-nums text-sub">{value}</span>;
 }
 
 /** Title of a section inside a page, with a count and actions on the right. */
@@ -239,11 +240,11 @@ export function SectionTitle({
   return (
     <header className="mb-3 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
           {title}
           <Count value={count} />
         </h2>
-        {hint ? <p className="mt-0.5 text-sm text-zinc-400">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-sm text-sub">{hint}</p> : null}
       </div>
       {actions}
     </header>
@@ -260,20 +261,20 @@ export function Fold({
   const [opened, setOpened] = useState(false);
   return (
     <details
-      className="group rounded-2xl border border-zinc-800 bg-zinc-900/60"
+      className="group rounded-2xl border border-line bg-panel"
       onToggle={(event) => {
         if (event.currentTarget.open) setOpened(true);
       }}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
-          <span className="flex items-center gap-2 text-base font-semibold text-zinc-100">
+          <span className="flex items-center gap-2 text-base font-semibold text-ink">
             {title}
             <Count value={count} />
           </span>
-          {hint ? <span className="mt-0.5 block text-sm text-zinc-400">{hint}</span> : null}
+          {hint ? <span className="mt-0.5 block text-sm text-sub">{hint}</span> : null}
         </span>
-        <span aria-hidden className="shrink-0 text-zinc-500 transition group-open:rotate-90">
+        <span aria-hidden className="shrink-0 text-mute transition group-open:rotate-90">
           ›
         </span>
       </summary>
@@ -294,7 +295,7 @@ export function ShowMore({
     <button
       type="button"
       onClick={onToggle}
-      className="mt-3 rounded-lg px-2 py-1 text-xs font-medium text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+      className="mt-3 rounded-lg px-2 py-1 text-xs font-medium text-sub hover:bg-strong hover:text-ink"
     >
       {open ? 'Show fewer' : ['Show', String(hidden), 'more', what].filter(Boolean).join(' ')}
     </button>

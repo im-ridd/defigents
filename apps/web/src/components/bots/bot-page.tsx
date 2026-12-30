@@ -69,18 +69,16 @@ function Header({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-zinc-50">
+        <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-ink">
           {bot.strategyName} · {params.market} <BotBadges bot={bot} />
         </h1>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-sub">
           {bot.walletName} · {PERP_VENUES[bot.venue].name} · budget {formatAmount(params.budget)} USDC · {params.risk}{' '}
           risk · {params.sides === 'both' ? 'long and short' : `${params.sides} only`} · started{' '}
           {formatAgo(bot.createdAt)}
         </p>
         {/* A flat bot says it below, where it would wait for its entries. */}
-        {bot.reason === null || bot.position === null ? null : (
-          <p className="mt-1 text-sm text-zinc-400">{bot.reason}</p>
-        )}
+        {bot.reason === null || bot.position === null ? null : <p className="mt-1 text-sm text-sub">{bot.reason}</p>}
       </div>
     </header>
   );
@@ -125,14 +123,14 @@ function Detail({
         <div className="space-y-4">
           {bot.position === null ? <WaitingFor bot={bot} /> : <PositionTiles bot={bot} />}
           <BotChart tenantId={tenantId} bot={bot} trades={data.trades} />
-          {mandate === null ? null : <p className="text-xs text-zinc-500">{mandate}</p>}
+          {mandate === null ? null : <p className="text-xs text-mute">{mandate}</p>}
         </div>
       </Card>
       <Card title="Capital" description={capitalNote(bot)}>
         {points.length > 1 ? (
           <ValueChart points={points} busy={false} />
         ) : (
-          <p className="text-sm text-zinc-500">The curve starts with the first hours.</p>
+          <p className="text-sm text-mute">The curve starts with the first hours.</p>
         )}
       </Card>
       {bot.mode === 'live' ? (
@@ -200,7 +198,7 @@ export function BotPage({
     <div className="mx-auto max-w-4xl space-y-5">
       <Link
         href={lab ? labHref(data?.bot) : '/agents?tab=bots'}
-        className="inline-flex text-sm text-zinc-400 hover:text-zinc-100"
+        className="inline-flex text-sm text-sub hover:text-ink"
       >
         {lab ? `← ${data?.bot.strategyName ?? 'Lab'}` : '← Bots'}
       </Link>
@@ -214,7 +212,7 @@ export function BotPage({
           onChanged={changed}
         />
       ) : null}
-      {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {data === undefined && error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
     </div>
   );
 }

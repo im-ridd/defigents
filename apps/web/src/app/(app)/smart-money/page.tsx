@@ -74,10 +74,10 @@ function SmartMoney(): JSX.Element {
   const toDiscover = useCallback(() => {
     setTab('discover');
   }, [setTab]);
-  if (!tenant) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!tenant) return <p className="text-sm text-mute">Loading…</p>;
   if (followed.error !== undefined) return <Alert tone="error">{errorMessage(followed.error)}</Alert>;
   const count = followed.data?.wallets.length;
-  if (count === undefined) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (count === undefined) return <p className="text-sm text-mute">Loading…</p>;
   const canEdit = tenant.role === 'owner' || tenant.role === 'admin';
   return (
     <Page
@@ -126,7 +126,7 @@ function SmartMoney(): JSX.Element {
  */
 export default function SmartMoneyPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <SmartMoney />
     </Suspense>
   );

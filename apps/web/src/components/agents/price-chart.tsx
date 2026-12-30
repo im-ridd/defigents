@@ -7,9 +7,10 @@ import { ChartLevels } from '@/components/chart-levels.tsx';
 import { Toggle } from '@/components/ui.tsx';
 import { formatPrice } from '@/lib/format.ts';
 import { chartScale, type ChartLevel } from '@/lib/price-chart.ts';
+import { color } from '@/lib/theme.ts';
 
 const HEIGHT = 170;
-const SERIES = '#a1a1aa';
+const SERIES = color('sub');
 export const RANGES: readonly { value: VenueCandlesRange; label: string }[] = [
   { value: '1d', label: '1D' },
   { value: '1w', label: '1W' },
@@ -39,8 +40,8 @@ export function PriceChart({
   const closes = (candles ?? []).map((c) => Number(c.close));
   const scale = chartScale(closes, levels);
   let body: JSX.Element;
-  if (failed) body = <p className="py-12 text-center text-xs text-zinc-500">No chart right now.</p>;
-  else if (!scale || width === 0) body = <div className="h-[170px] animate-pulse rounded-lg bg-zinc-900/60" />;
+  if (failed) body = <p className="py-12 text-center text-xs text-mute">No chart right now.</p>;
+  else if (!scale || width === 0) body = <div className="h-[170px] animate-pulse rounded-lg bg-panel" />;
   else {
     const span = scale.max - scale.min || scale.max * 0.01;
     const low = scale.min - span * 0.06;
@@ -62,14 +63,14 @@ export function PriceChart({
         <path d={line} fill="none" stroke={SERIES} strokeWidth={1.5} strokeLinejoin="round" />
         <circle cx={x(closes.length - 1)} cy={y(last)} r={3.5} fill={SERIES} />
         <ChartLevels levels={scale.levels} y={y} width={width} height={HEIGHT} />
-        <text x={width - EDGE} y={HEIGHT - 6} textAnchor="end" className="fill-zinc-500 text-[10px] tabular-nums">
+        <text x={width - EDGE} y={HEIGHT - 6} textAnchor="end" className="fill-mute text-tiny tabular-nums">
           {formatPrice(String(last))}
         </text>
       </svg>
     );
   }
   return (
-    <div className="space-y-2 rounded-lg bg-zinc-950/60 p-2">
+    <div className="space-y-2 rounded-lg bg-page/60 p-2">
       <div className="flex justify-end">
         <Toggle label="Chart range" options={RANGES} value={range} onChange={onRange} />
       </div>

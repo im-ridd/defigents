@@ -21,7 +21,7 @@ function LinkedStrategy(): JSX.Element | null {
 export default function StrategyTrialRoute(): JSX.Element {
   return (
     <OperatorOnly>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
         <LinkedStrategy />
       </Suspense>
     </OperatorOnly>

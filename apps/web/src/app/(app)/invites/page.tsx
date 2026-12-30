@@ -33,7 +33,7 @@ function NewInviteLink({ created, onDone }: Readonly<{ created: CreateInviteResp
         Send this link to {created.invite.note ?? 'the person you are inviting'}. It works once, until{' '}
         {formatDateTime(created.invite.expiresAt)}. <strong>It will not be shown again.</strong>
       </Alert>
-      <p className="rounded-md bg-zinc-950 px-3 py-2 font-mono text-xs break-all text-zinc-100">{created.url}</p>
+      <p className="rounded-md bg-page px-3 py-2 font-mono text-xs break-all text-ink">{created.url}</p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={copy}>{copied ? 'Copied' : 'Copy link'}</Button>
         <Button variant="secondary" onClick={onDone}>
@@ -57,11 +57,11 @@ function InviteRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div>
-        <p className="flex items-center gap-2 font-medium text-zinc-100">
+        <p className="flex items-center gap-2 font-medium text-ink">
           {invite.note ?? 'Invite'}
           <Badge tone={status.tone}>{status.label}</Badge>
         </p>
-        <p className="text-xs text-zinc-500">{when}</p>
+        <p className="text-xs text-mute">{when}</p>
       </div>
       {invite.status === 'pending' ? (
         <Button
@@ -115,7 +115,7 @@ export default function InvitesPage(): JSX.Element {
 
   if (!data) {
     return loadError === undefined ? (
-      <p className="text-sm text-zinc-500">Loading…</p>
+      <p className="text-sm text-mute">Loading…</p>
     ) : (
       <Alert tone="error">{errorMessage(loadError)}</Alert>
     );
@@ -160,7 +160,7 @@ export default function InvitesPage(): JSX.Element {
             </form>
           )}
           {pending >= data.maxPending && !created ? (
-            <p className="mt-3 text-xs text-zinc-500">
+            <p className="mt-3 text-xs text-mute">
               {String(data.maxPending)} invites are waiting: revoke one to create another.
             </p>
           ) : null}
@@ -170,7 +170,7 @@ export default function InvitesPage(): JSX.Element {
       )}
       {data.invites.length > 0 ? (
         <Card title="Your invites">
-          <ul className="divide-y divide-zinc-800">
+          <ul className="divide-y divide-line">
             {data.invites.map((invite) => (
               <InviteRow key={invite.id} invite={invite} busy={busy === `revoke:${invite.id}`} onRevoke={revoke} />
             ))}

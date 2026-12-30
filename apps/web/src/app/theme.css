@@ -1,0 +1,54 @@
+/*
+ * The look of the whole app in one place (ADR 0067): every colour has a name that says what it is
+ * for, and components only use the names (`text-mute`, `bg-panel`, `border-line`). ESLint refuses a
+ * colour written by hand anywhere else; charts and canvases read the same names through `lib/theme.ts`.
+ */
+@theme static {
+  /* Tailwind's own palette is off: a class with one of its colours paints nothing. */
+  --color-*: initial;
+
+  /* Surfaces, from the back to the front. */
+  --color-side: #0d0f11;
+  --color-page: #121517;
+  --color-panel: #171b1e;
+  --color-raised: #1b1f22;
+  --color-strong: #272d31;
+
+  /* Lines: between things, and around what can be typed in or pressed. */
+  --color-line: #272c30;
+  --color-edge: #3d454b;
+
+  /* Text: what is read first, what explains it, what stays in the background. */
+  --color-ink: #f2f4f5;
+  --color-sub: #b3bcc2;
+  --color-mute: #8f9aa2;
+
+  /* Meaning. Green only for gains, long, what comes in and what is on or went well; never for a
+     button, a link or a selected item. Amber only for what asks for attention. */
+  --color-gain: #5bd69b;
+  --color-loss: #ff8f80;
+  --color-warn: #f2bd5a;
+  /* Links, the selected item, focus, the one line of a chart. */
+  --color-accent: #86c5dc;
+
+  /* The parts of one whole, always in this order; told apart by colour-blind readers too, and far
+     from the green and the red above. */
+  --color-part-1: #45a5cb;
+  --color-part-2: #c9628f;
+  --color-part-3: #a87a1f;
+  --color-part-4: #8f6ce6;
+
+  /* Real white and black: the hover of a main button, text and shades over a picture, QR codes. */
+  --color-white: #fff;
+  --color-black: #000;
+
+  /* 12 px only for chart axes, chart labels and the phone's bottom menu; text starts at 13 px. */
+  --text-tiny: 0.75rem;
+  --text-tiny--line-height: 1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), 'Segoe UI', system-ui, sans-serif;
+}

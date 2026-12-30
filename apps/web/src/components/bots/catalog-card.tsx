@@ -23,7 +23,7 @@ function BacktestLine({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JS
   const result = shownResult(strategy, 'backtest');
   if (result === null) {
     return (
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-mute">
         {strategy.stage === 'published'
           ? 'Its results are not available yet.'
           : 'Results not saved for the catalog yet: use “Update results” on its page in the Lab.'}
@@ -34,15 +34,15 @@ function BacktestLine({ strategy }: Readonly<{ strategy: CatalogStrategy }>): JS
     <div className="space-y-1.5">
       <MiniCurve curve={result.curve} />
       <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm tabular-nums">
-        <span className="text-zinc-300">
+        <span className="text-sub">
           <span className={cn('font-semibold', tone(result.totalReturn))}>
             {signedPercent(result.totalReturn * 100)}
           </span>{' '}
           in the {testedMarkets(strategy)[0]} backtest
         </span>
-        <span className="text-xs text-zinc-500">Largest drop {percent(result.maxDrawdown)}</span>
+        <span className="text-xs text-mute">Largest drop {percent(result.maxDrawdown)}</span>
       </p>
-      <p className="text-xs text-zinc-500">{PAST_RESULTS}</p>
+      <p className="text-xs text-mute">{PAST_RESULTS}</p>
     </div>
   );
 }
@@ -57,20 +57,20 @@ export function CatalogCard({
   onStart: (() => void) | null;
 }>): JSX.Element {
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-semibold text-zinc-100">{strategy.name}</h3>
-          <p className="text-xs text-zinc-500">{strategy.markets.join(', ')}</p>
+          <h3 className="font-semibold text-ink">{strategy.name}</h3>
+          <p className="text-xs text-mute">{strategy.markets.join(', ')}</p>
         </div>
         <CatalogBadges strategy={strategy} />
       </header>
-      <p className="line-clamp-3 text-sm text-zinc-400">{strategy.summary}</p>
+      <p className="line-clamp-3 text-sm text-sub">{strategy.summary}</p>
       <BacktestLine strategy={strategy} />
       <div className="mt-auto flex gap-2 pt-1">
         <Link
           href={strategyHref(strategy)}
-          className="inline-flex flex-1 items-center justify-center rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 transition hover:bg-zinc-700"
+          className="inline-flex flex-1 items-center justify-center rounded-lg bg-strong px-4 py-2 text-sm font-medium text-ink transition hover:bg-edge"
         >
           See results
         </Link>

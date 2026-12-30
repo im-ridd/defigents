@@ -32,10 +32,10 @@ export function DayChange({
   const pct = Math.round(change.pct * 100) / 100;
   const up = pct >= 0;
   return (
-    <span className={cn('tabular-nums', up ? 'text-emerald-300' : 'text-red-300')}>
+    <span className={cn('tabular-nums', up ? 'text-gain' : 'text-loss')}>
       {up ? '▲' : '▼'} {money.formatAmount(Math.abs(change.amount), 'fine')} (
       {Math.abs(pct).toLocaleString('en-US', { maximumFractionDigits: 2 })}%)
-      <span className="ml-1 text-zinc-500">24h</span>
+      <span className="ml-1 text-mute">24h</span>
     </span>
   );
 }

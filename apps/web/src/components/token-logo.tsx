@@ -22,7 +22,7 @@ export function TokenLogo({
         height={32}
         loading="lazy"
         referrerPolicy="no-referrer"
-        className="size-8 shrink-0 rounded-full bg-zinc-800 object-cover"
+        className="size-8 shrink-0 rounded-full bg-strong object-cover"
         onError={() => {
           setFailed(true);
         }}
@@ -33,7 +33,7 @@ export function TokenLogo({
   return (
     <span
       aria-hidden
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[11px] font-semibold uppercase text-zinc-300"
+      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-strong text-tiny font-semibold uppercase text-sub"
     >
       {initials}
     </span>

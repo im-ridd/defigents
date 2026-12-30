@@ -44,16 +44,16 @@ import { useAction } from './use-action.ts';
 const POLL_MS = 30_000;
 
 const TRACK_BAR: Readonly<Record<TrackStep['state'], string>> = {
-  done: 'bg-emerald-500/50',
-  current: 'bg-emerald-400',
-  ahead: 'bg-zinc-800',
-  closed: 'bg-zinc-800/40',
+  done: 'bg-accent/50',
+  current: 'bg-accent',
+  ahead: 'bg-strong',
+  closed: 'bg-raised',
 };
 const TRACK_TEXT: Readonly<Record<TrackStep['state'], string>> = {
-  done: 'text-zinc-400',
-  current: 'font-semibold text-emerald-300',
-  ahead: 'text-zinc-500',
-  closed: 'text-zinc-600 line-through',
+  done: 'text-sub',
+  current: 'font-semibold text-accent',
+  ahead: 'text-mute',
+  closed: 'text-mute line-through',
 };
 
 /** Where the version is on its way to being published. */
@@ -65,7 +65,7 @@ function StageTrack({ strategy }: Readonly<{ strategy: OperatorStrategy }>): JSX
       {steps.map(({ stage, state }) => (
         <li key={stage} aria-current={state === 'current' ? 'step' : undefined} className="min-w-0">
           <span aria-hidden className={cn('block h-1 rounded-full', TRACK_BAR[state])} />
-          <span className={cn('mt-1.5 block text-[11px] sm:text-xs', TRACK_TEXT[state])}>{STAGE_LABEL[stage]}</span>
+          <span className={cn('mt-1.5 block text-tiny sm:text-xs', TRACK_TEXT[state])}>{STAGE_LABEL[stage]}</span>
         </li>
       ))}
     </ol>
@@ -76,23 +76,23 @@ function BacktestRow({ run }: Readonly<{ run: StrategyBacktestResult }>): JSX.El
   return (
     <li className="tabular-nums">
       <span className="flex items-baseline justify-between gap-3 font-medium">
-        <span className="text-zinc-100">{run.market}</span>
+        <span className="text-ink">{run.market}</span>
         <span className={tone(run.totalReturn)}>{signedPercent(run.totalReturn * 100)}</span>
       </span>
-      <span className="block text-xs text-zinc-500">
+      <span className="block text-xs text-mute">
         Drawdown {percent(run.maxDrawdown)} · Sharpe {ratio(run.sharpe)} · {run.trades} trades
       </span>
-      <span className="block text-xs text-zinc-500">Since {formatDate(run.verifyFrom)}</span>
+      <span className="block text-xs text-mute">Since {formatDate(run.verifyFrom)}</span>
     </li>
   );
 }
 
 function Backtests({ runs }: Readonly<{ runs: readonly StrategyBacktestResult[] }>): JSX.Element {
   return (
-    <div className="min-w-0 rounded-xl bg-zinc-950/60 p-3">
-      <p className="text-xs font-medium tracking-wide text-zinc-400 uppercase">Newest on each market</p>
+    <div className="min-w-0 rounded-xl bg-page/60 p-3">
+      <p className="text-xs font-medium tracking-wide text-sub uppercase">Newest on each market</p>
       {runs.length === 0 ? (
-        <p className="mt-2 text-sm text-zinc-500">No backtest completed yet.</p>
+        <p className="mt-2 text-sm text-mute">No backtest completed yet.</p>
       ) : (
         <ul className="mt-2 space-y-2 text-sm">
           {runs.map((run) => (
@@ -106,13 +106,13 @@ function Backtests({ runs }: Readonly<{ runs: readonly StrategyBacktestResult[] 
 
 function Runs({ label, run }: Readonly<{ label: string; run: StrategyRunResult }>): JSX.Element {
   return (
-    <div className="min-w-0 rounded-xl bg-zinc-950/60 p-3">
-      <p className="text-xs font-medium tracking-wide text-zinc-400 uppercase">{label}</p>
+    <div className="min-w-0 rounded-xl bg-page/60 p-3">
+      <p className="text-xs font-medium tracking-wide text-sub uppercase">{label}</p>
       <p className="mt-2 text-lg font-semibold">
         <Result value={run.bots === 0 ? null : run.result} />{' '}
-        <span className="text-xs font-normal text-zinc-500 tabular-nums">{signedPercent(runPercent(run))}</span>
+        <span className="text-xs font-normal text-mute tabular-nums">{signedPercent(runPercent(run))}</span>
       </p>
-      <p className="mt-0.5 text-xs text-zinc-500">{runLine(run)}</p>
+      <p className="mt-0.5 text-xs text-mute">{runLine(run)}</p>
     </div>
   );
 }
@@ -123,12 +123,12 @@ function NextStep({ next }: Readonly<{ next: NonNullable<OperatorStrategy['next'
   const notes = open ? next.warnings : next.missing;
   return (
     <div className="text-sm">
-      <p className="text-zinc-300">
-        Next: <span className="font-medium text-zinc-100">{STAGE_LABEL[next.to]}</span>
-        {open ? <span className="text-emerald-300"> · ready</span> : null}
+      <p className="text-sub">
+        Next: <span className="font-medium text-ink">{STAGE_LABEL[next.to]}</span>
+        {open ? <span className="text-gain"> · ready</span> : null}
       </p>
       {notes.length === 0 ? null : (
-        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-zinc-400">
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-sub">
           {notes.map((note) => (
             <li key={note}>{note}</li>
           ))}
@@ -187,7 +187,7 @@ function StrategyActions({
         )}
       </div>
       {failure ? <Alert tone="error">{failure}</Alert> : null}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         {strategy.savedAt === null
           ? 'Results not saved for the catalog yet.'
           : `Results saved for the catalog ${formatAgo(strategy.savedAt)}.`}
@@ -223,7 +223,7 @@ function Bots({ bots, onStart }: Readonly<{ bots: readonly BotView[]; onStart: (
           )
         }
       >
-        {active.length === 0 ? <p className="text-sm text-zinc-500">None now.</p> : <BotCards bots={active} />}
+        {active.length === 0 ? <p className="text-sm text-mute">None now.</p> : <BotCards bots={active} />}
       </Card>
       {stopped.length === 0 ? null : (
         <Fold title={`Stopped bots (${String(stopped.length)})`} hint="They do not count in the result above.">
@@ -253,7 +253,7 @@ function Details({
         </div>
         {next === null ? null : <NextStep next={next} />}
         {strategy.stage === 'retired' ? null : (
-          <Link href={strategyHref(strategy)} className="inline-flex text-sm text-emerald-400 hover:underline">
+          <Link href={strategyHref(strategy)} className="inline-flex text-sm text-accent hover:underline">
             See its page as users would
           </Link>
         )}
@@ -312,7 +312,7 @@ export function StrategyTrialPage({
               Its definition changed since it was put on trial: these results are of another one.
             </Alert>
           ) : null}
-          {needsCalm(strategy) && btc !== null ? <p className="text-sm text-zinc-300">{btcSwingsLine(btc)}</p> : null}
+          {needsCalm(strategy) && btc !== null ? <p className="text-sm text-sub">{btcSwingsLine(btc)}</p> : null}
           <Bots
             bots={own}
             onStart={

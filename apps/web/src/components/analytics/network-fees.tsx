@@ -55,10 +55,10 @@ export function NetworkFees({
   );
   const { data, error } = useApiData(load, cacheKey('fees', tenantId, walletId));
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   if (data.transactions === 0) {
     return (
-      <p className="text-sm text-zinc-500">No network fees yet: they show once the history of your wallets is read.</p>
+      <p className="text-sm text-mute">No network fees yet: they show once the history of your wallets is read.</p>
     );
   }
   return (
@@ -78,7 +78,7 @@ export function NetworkFees({
           />
         </Card>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         Fees your wallets paid on chain to send transactions. Exchange trading fees are not included.
         {data.unpriced > 0
           ? ` Fees without a price on their day are left out: ${count(data.unpriced, 'transaction', 'transactions')}.`

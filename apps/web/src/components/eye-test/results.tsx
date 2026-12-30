@@ -31,10 +31,10 @@ function Row({
 }: Readonly<{ name: string; note?: string | undefined; summary: EyeTestSummary }>): JSX.Element {
   const { count, mean, total } = summary;
   return (
-    <tr className="border-t border-zinc-800/70">
+    <tr className="border-t border-line">
       <td className="py-2">
         {name}
-        {note === undefined ? null : <span className="block text-xs text-zinc-500">{note}</span>}
+        {note === undefined ? null : <span className="block text-xs text-mute">{note}</span>}
       </td>
       <td className={CELL}>{count}</td>
       <td className={CELL}>{wonShare(summary)}</td>
@@ -49,7 +49,7 @@ function Row({
 function Table({ first = '', children }: Readonly<{ first?: string; children: ReactNode }>): JSX.Element {
   return (
     <table className="w-full text-sm">
-      <thead className="text-xs text-zinc-400">
+      <thead className="text-xs text-sub">
         <tr>
           <th className="pb-2 text-left font-medium">{first}</th>
           <th className="pb-2 pl-3 text-right font-medium">Trades</th>
@@ -72,7 +72,7 @@ function Conditions({ results }: Readonly<{ results: EyeTestResultsResponse }>):
       <ul className="space-y-2 text-sm">
         {results.checks.map(({ label, passed }) => (
           <li key={label} className="flex gap-2">
-            <span className={passed ? 'text-emerald-400' : 'text-zinc-500'}>{passed ? '✓' : '○'}</span>
+            <span className={passed ? 'text-gain' : 'text-mute'}>{passed ? '✓' : '○'}</span>
             <span>
               {label}
               <span className="sr-only">{passed ? ': met' : ': not met'}</span>
@@ -113,10 +113,10 @@ function Reveal({ reveal }: Readonly<Pick<EyeTestResultsResponse, 'reveal'>>): J
       <table className="w-full text-sm">
         <tbody>
           {reveal.map(({ number, coin, at, side, risks }) => (
-            <tr key={number} className="border-t border-zinc-800/70">
-              <td className="py-2 text-zinc-500 tabular-nums">{number + 1}</td>
+            <tr key={number} className="border-t border-line">
+              <td className="py-2 text-mute tabular-nums">{number + 1}</td>
               <td className="py-2 pl-3">{coin}</td>
-              <td className="py-2 pl-3 text-zinc-400">
+              <td className="py-2 pl-3 text-sub">
                 {formatDay(at)} {at.slice(0, 4)}
               </td>
               <td className="py-2 pl-3">{side ?? 'pass'}</td>
@@ -151,7 +151,7 @@ function Figures({ results }: Readonly<{ results: EyeTestResultsResponse }>): JS
           <Row name="You" note="No costs" summary={results.free} />
           <Row name={rule} note="On every question, with your usual stop and target" summary={robot.summary} />
         </Table>
-        <p className="mt-3 text-xs text-zinc-500">1 R is what you were ready to lose: +2 R means you won twice that.</p>
+        <p className="mt-3 text-xs text-mute">1 R is what you were ready to lose: +2 R means you won twice that.</p>
       </Card>
       {deck.practice ? null : <Conditions results={results} />}
       {results.groups.length === 0 ? null : <Groups groups={results.groups} />}
@@ -169,13 +169,13 @@ export function EyeTestResults({ deckId }: Readonly<{ deckId: string }>): JSX.El
     <Page
       title={data?.deck.title ?? 'Results'}
       actions={
-        <Link href={open ? deckHref(deckId) : EYE_TEST_HREF} className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href={open ? deckHref(deckId) : EYE_TEST_HREF} className="text-sm text-sub hover:text-ink">
           {open ? '← Questions' : '← Eye test'}
         </Link>
       }
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Working it out…</p> : null}
+      {data === undefined && error === undefined ? <p className="text-sm text-mute">Working it out…</p> : null}
       {data === undefined ? null : <Figures results={data} />}
     </Page>
   );

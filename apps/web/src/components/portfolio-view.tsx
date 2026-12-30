@@ -76,7 +76,7 @@ function ChartFooter({
   const updated = updatedText(data);
   const caveat = (rebuilt?.approximate.length ?? 0) > 0 || (rebuilt?.loading.length ?? 0) > 0;
   return (
-    <div className="mt-3 text-xs text-zinc-500">
+    <div className="mt-3 text-xs text-mute">
       <div className="flex min-h-5 flex-wrap items-center justify-center gap-x-3 gap-y-1">
         {updated === null ? null : <span>{updated}</span>}
         {lines.length > 0 ? (
@@ -86,15 +86,15 @@ function ChartFooter({
             onClick={() => {
               setOpen(!open);
             }}
-            className="flex items-center gap-1.5 rounded hover:text-zinc-300"
+            className="flex items-center gap-1.5 rounded hover:text-sub"
           >
-            {caveat ? <span aria-hidden className="size-1.5 rounded-full bg-amber-400" /> : null}
+            {caveat ? <span aria-hidden className="size-1.5 rounded-full bg-warn" /> : null}
             About this chart
           </button>
         ) : null}
       </div>
       {data?.late.map((chain) => (
-        <p key={chain.chainId} className="mt-1 text-center text-amber-300">
+        <p key={chain.chainId} className="mt-1 text-center text-warn">
           {chain.name} not read since {formatDateTime(chain.since)}: its last known amounts are shown.
         </p>
       ))}
@@ -120,7 +120,7 @@ function TotalValue({ value, money }: Readonly<{ value: string; money: Money }>)
       type="button"
       onClick={money.cycle}
       title={`Show in ${CURRENCY_NAMES[money.next]}`}
-      className="mt-1 block rounded-lg text-left text-4xl font-semibold tracking-tight text-zinc-50 tabular-nums transition hover:text-emerald-200 sm:text-5xl"
+      className="mt-1 block rounded-lg text-left text-4xl font-semibold tracking-tight text-ink tabular-nums transition hover:text-accent sm:text-5xl"
     >
       {value}
     </button>
@@ -134,7 +134,7 @@ function AnalyticsButton({ href }: Readonly<{ href: string }>): JSX.Element {
       href={href}
       aria-label="Analytics"
       title="Analytics"
-      className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-700 hover:text-emerald-300"
+      className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-sub transition hover:border-edge hover:text-accent"
     >
       <svg
         aria-hidden
@@ -210,7 +210,7 @@ function SummaryCard({
   return (
     <Card className="overflow-hidden">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-zinc-400">{label}</p>
+        <p className="text-sm text-sub">{label}</p>
         <AnalyticsButton href={analyticsHref} />
       </div>
       <TotalValue value={value} money={money} />
@@ -221,7 +221,7 @@ function SummaryCard({
           format={(amount) => money.formatAmount(amount, 'fine')}
           unit={CURRENCY_NAMES[money.currency]}
         />
-        {when ? <span className="text-xs text-zinc-500">{when}</span> : null}
+        {when ? <span className="text-xs text-mute">{when}</span> : null}
       </div>
       <div className="-mx-4 mt-4 sm:-mx-6">
         <HistoryChart history={history} points={points} range={range} money={money} onActive={setHovered} />
@@ -244,24 +244,24 @@ interface BarRow {
 /** Horizontal bars of one magnitude: label and value as text, a thin bar for the proportion. */
 function BarList({ rows, money }: Readonly<{ rows: BarRow[]; money: Money }>): JSX.Element {
   const max = Math.max(...rows.map((r) => Number(r.valueUsd)), 0);
-  if (rows.length === 0) return <p className="text-sm text-zinc-500">Nothing valued yet.</p>;
+  if (rows.length === 0) return <p className="text-sm text-mute">Nothing valued yet.</p>;
   return (
     <ul className="space-y-3">
       {rows.map((row) => (
         <li key={row.key}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
             {row.href ? (
-              <Link href={row.href} className="truncate text-zinc-200 hover:text-emerald-300 hover:underline">
+              <Link href={row.href} className="truncate text-ink hover:text-accent hover:underline">
                 {row.label}
               </Link>
             ) : (
-              <span className="truncate text-zinc-200">{row.label}</span>
+              <span className="truncate text-ink">{row.label}</span>
             )}
-            <span className="tabular-nums text-zinc-300">{money.format(row.valueUsd)}</span>
+            <span className="tabular-nums text-sub">{money.format(row.valueUsd)}</span>
           </div>
-          <div className="mt-1 h-1.5 rounded-full bg-zinc-800">
+          <div className="mt-1 h-1.5 rounded-full bg-strong">
             <div
-              className="h-1.5 rounded-full bg-[#10b981]"
+              className="h-1.5 rounded-full bg-accent"
               style={{ width: `${max > 0 ? Math.max(1, (Number(row.valueUsd) / max) * 100) : 0}%` }}
             />
           </div>
@@ -285,7 +285,7 @@ function NetworksCard({ portfolio, money }: Readonly<{ portfolio: PortfolioRespo
           onClick={() => {
             setAll(!all);
           }}
-          className="mt-4 text-sm text-zinc-500 hover:text-zinc-200"
+          className="mt-4 text-sm text-mute hover:text-ink"
         >
           {all ? 'Show fewer' : `Show all ${String(rows.length)} networks`}
         </button>
@@ -310,7 +310,7 @@ function WalletsCard({ portfolio, money }: Readonly<{ portfolio: PortfolioRespon
     <Card
       title="Wallets"
       actions={
-        <Link href="/wallets" className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href="/wallets" className="text-sm text-sub hover:text-ink">
           Manage
         </Link>
       }
@@ -322,7 +322,7 @@ function WalletsCard({ portfolio, money }: Readonly<{ portfolio: PortfolioRespon
           onClick={() => {
             setAll(!all);
           }}
-          className="mt-4 text-sm text-zinc-500 hover:text-zinc-200"
+          className="mt-4 text-sm text-mute hover:text-ink"
         >
           {all ? 'Show fewer' : `Show all ${String(rows.length)} wallets`}
         </button>
@@ -344,15 +344,15 @@ function RecentActivityCard({ tenantId, walletId }: Readonly<{ tenantId: string;
     <Card
       title="Recent activity"
       actions={
-        <Link href={href} className="text-sm text-zinc-400 hover:text-zinc-100">
+        <Link href={href} className="text-sm text-sub hover:text-ink">
           See all
         </Link>
       }
     >
       <RefreshError requests={[recent]} className={data ? 'mb-3' : ''} />
       {data ? <ActivityList items={data.items} showWallet={walletId === undefined} /> : null}
-      {data?.syncing ? <p className="mt-3 text-xs text-zinc-500">Older transactions are still being read.</p> : null}
-      {data === undefined && error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {data?.syncing ? <p className="mt-3 text-xs text-mute">Older transactions are still being read.</p> : null}
+      {data === undefined && error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
     </Card>
   );
 }
@@ -371,11 +371,11 @@ function CoinName({ coin, where }: Readonly<{ coin: CoinHolding; where: string }
       <TokenLogo url={coin.logoUrl} symbol={coin.symbol} load={!coin.spam} />
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="truncate font-medium text-zinc-100">{coin.name}</span>
+          <span className="truncate font-medium text-ink">{coin.name}</span>
           {coin.spam ? <Badge tone="bad">spam</Badge> : null}
           {!coin.spam && coin.valueUsd === null ? <Badge>no price</Badge> : null}
         </div>
-        <div className="truncate text-xs text-zinc-500">
+        <div className="truncate text-xs text-mute">
           {coin.symbol ?? '?'} · {where}
         </div>
       </div>
@@ -417,9 +417,9 @@ function CoinFigure({
   // As shown (two decimals): a change that rounds to 0% is neither up nor down.
   const pct = change.pct === null ? null : Math.round(change.pct * 100) / 100;
   const direction = pct ?? change.amount;
-  let tone = 'text-zinc-500 hover:bg-zinc-800';
-  if (direction > 0) tone = 'text-emerald-400 hover:bg-emerald-500/10';
-  else if (direction < 0) tone = 'text-red-400 hover:bg-red-500/10';
+  let tone = 'text-mute hover:bg-strong';
+  if (direction > 0) tone = 'text-gain hover:bg-gain/10';
+  else if (direction < 0) tone = 'text-loss hover:bg-loss/10';
   let sign = '';
   if (direction > 0) sign = '+';
   else if (direction < 0) sign = '−';
@@ -471,28 +471,28 @@ function CoinList({
   pnl: ReadonlyMap<string, PnlCoin>;
 }>) {
   const [asAmount, setAsAmount] = useFlagPreference('day-change-in-usd', false);
-  if (coins.length === 0) return <p className="text-sm text-zinc-500">No assets.</p>;
+  if (coins.length === 0) return <p className="text-sm text-mute">No assets.</p>;
   const toggle = (): void => {
     setAsAmount(!asAmount);
   };
   return (
     <div>
-      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_6rem_8rem] gap-4 pb-2 text-xs uppercase text-zinc-500 sm:grid">
+      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_6rem_9rem] gap-4 pb-2 text-xs uppercase text-mute sm:grid">
         <span>Asset</span>
         <span className="text-right">Price</span>
         <span className="text-right">{figure === 'pnl' ? 'P&L' : '24h'}</span>
         <span className="text-right">Value</span>
       </div>
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {coins.map((coin) => (
           <li
             key={coin.key}
             // `isolate`: the change button's z-index stays inside the row, under menus and sticky bars.
-            className="relative isolate -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1fr)_7rem_6rem_8rem]"
+            className="relative isolate -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 hover:bg-raised sm:grid-cols-[minmax(0,1fr)_7rem_6rem_9rem]"
           >
             <Link href={coinHref(coin.key, walletId)} aria-label={coin.name} className="absolute inset-0 rounded-lg" />
             <CoinName coin={coin} where={whereLabel(coin, chains)} />
-            <span className="hidden text-right text-sm tabular-nums text-zinc-400 sm:block">
+            <span className="hidden text-right text-sm tabular-nums text-sub sm:block">
               {money.format(coin.priceUsd, 'fine')}
             </span>
             <span className="hidden text-right text-sm sm:block">
@@ -506,7 +506,7 @@ function CoinList({
               />
             </span>
             <div className="text-right">
-              <div className="text-sm font-medium tabular-nums text-zinc-100">
+              <div className="text-sm font-medium tabular-nums text-ink">
                 {/* On phones the column is not there: the figure sits next to the value. */}
                 <CoinFigure
                   coin={coin}
@@ -519,7 +519,7 @@ function CoinList({
                 />
                 {money.format(coin.valueUsd)}
               </div>
-              <div className="text-xs tabular-nums text-zinc-500">
+              <div className="text-xs tabular-nums text-mute">
                 {formatAmount(coin.amount)} {coin.symbol ?? ''}
               </div>
             </div>
@@ -556,7 +556,7 @@ function HiddenTokensToggle({
       onClick={() => {
         onToggle(!includeHidden);
       }}
-      className="mt-3 text-left text-sm text-zinc-500 hover:text-zinc-200"
+      className="mt-3 text-left text-sm text-mute hover:text-ink"
     >
       {includeHidden
         ? 'Hide spam and tokens without a price'
@@ -577,7 +577,7 @@ function CoinSearch({ value, onChange }: Readonly<{ value: string; onChange: (va
         }}
         placeholder="Search coins"
         aria-label="Search coins"
-        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 py-1.5 pr-8 pl-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        className="w-full rounded-lg border border-edge bg-page py-1.5 pr-8 pl-3 text-sm text-ink placeholder:text-mute focus:border-accent focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {value === '' ? null : (
         <button
@@ -586,7 +586,7 @@ function CoinSearch({ value, onChange }: Readonly<{ value: string; onChange: (va
             onChange('');
           }}
           aria-label="Clear the search"
-          className="absolute inset-y-0 right-0 px-2.5 text-zinc-500 hover:text-zinc-200"
+          className="absolute inset-y-0 right-0 px-2.5 text-mute hover:text-ink"
         >
           ×
         </button>
@@ -612,14 +612,14 @@ function AssetFilters({
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
       <Toggle label="Figure" options={LIST_FIGURES} value={figure} onChange={onFigure} />
-      <label className="flex items-center gap-2 text-sm text-zinc-400">
+      <label className="flex items-center gap-2 text-sm text-sub">
         <input
           type="checkbox"
           checked={hideSmall}
           onChange={(event) => {
             onHideSmall(event.target.checked);
           }}
-          className="size-4 accent-emerald-500"
+          className="size-4 accent-accent"
         />
         Hide under ${SMALL_BALANCE_USD.toFixed(2)}
         {hideSmall && small > 0 ? ` (${String(small)})` : ''}
@@ -666,7 +666,7 @@ function CoinResults({
 }: Readonly<{ search: string; shown: number; all: boolean; onAll: (all: boolean) => void; children: ReactNode }>) {
   const searched = search.trim();
   if (searched !== '') {
-    return <>{shown === 0 ? <p className="text-sm text-zinc-500">No coin matches “{searched}”.</p> : children}</>;
+    return <>{shown === 0 ? <p className="text-sm text-mute">No coin matches “{searched}”.</p> : children}</>;
   }
   return (
     <>
@@ -677,7 +677,7 @@ function CoinResults({
           onClick={() => {
             onAll(!all);
           }}
-          className="mt-3 block text-sm font-medium text-emerald-400 hover:text-emerald-300"
+          className="mt-3 block text-sm font-medium text-accent hover:text-ink"
         >
           {all ? 'Show top assets only' : `Show all ${String(shown)} assets`}
         </button>
@@ -717,13 +717,11 @@ function AssetsCard({
       {/* The search sits on the title's line, centred on it (a card header aligns to the top). */}
       <header className="mb-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-zinc-100">Assets</h2>
+          <h2 className="text-base font-semibold text-ink">Assets</h2>
           <CoinSearch value={search} onChange={setSearch} />
         </div>
         {data && data.unpriced > 0 ? (
-          <p className="mt-1 text-sm text-zinc-400">
-            {data.unpriced} coin(s) not priced yet are not counted in the total.
-          </p>
+          <p className="mt-1 text-sm text-sub">{data.unpriced} coin(s) not priced yet are not counted in the total.</p>
         ) : null}
       </header>
       <AssetFilters
@@ -753,7 +751,7 @@ function AssetsCard({
           <HiddenTokensToggle hidden={data.hidden} includeHidden={includeHidden} onToggle={setIncludeHidden} />
         </>
       ) : null}
-      {data === undefined && portfolio.error === undefined ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+      {data === undefined && portfolio.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
     </Card>
   );
 }

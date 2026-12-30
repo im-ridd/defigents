@@ -37,14 +37,14 @@ export function AddressPanel({
 }: Readonly<{ entry: Omit<ReceiveAddress, 'family'>; name: string }>): JSX.Element {
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="rounded-2xl bg-linear-to-br from-emerald-400/40 via-teal-400/20 to-violet-500/40 p-1.5">
+      <div className="rounded-2xl bg-strong p-1.5">
         <QrCode value={entry.address} label={`${entry.label} address of ${name}`} />
       </div>
-      <p className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-center font-mono text-sm break-all text-zinc-100">
+      <p className="w-full rounded-xl border border-line bg-raised px-3 py-2 text-center font-mono text-sm break-all text-ink">
         {entry.address}
       </p>
       <CopyAddress address={entry.address} />
-      <p className="text-center text-xs text-zinc-400">Works on {entry.networks}.</p>
+      <p className="text-center text-xs text-sub">Works on {entry.networks}.</p>
     </div>
   );
 }
@@ -92,7 +92,7 @@ export function ReceiveSheet({
           </Alert>
         </div>
       ) : (
-        <p className="text-sm text-zinc-400">The addresses appear once the wallet is confirmed.</p>
+        <p className="text-sm text-sub">The addresses appear once the wallet is confirmed.</p>
       )}
     </Sheet>
   );

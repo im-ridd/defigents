@@ -1,0 +1,47 @@
+# 0067 — Regole grafiche: colori con un nome e un solo significato
+
+- **Stato:** Accettato (stile, piano e ordine confermati dall'utente il 2026-12-29).
+- **Data:** 2026-12-30
+- **Base:** piano [Ristrutturazione grafica](../piani/ristrutturazione-grafica.md), passo 1
+
+## Contesto
+I colori erano scritti a mano in circa 2.100 punti di 200 file. Il verde voleva dire guadagno, ma anche pulsante, link, voce scelta e barra di avanzamento: una cifra verde
+non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore significava cercarlo in tutta l'app.
+
+## Decisione
+- **Un file solo, `apps/web/src/app/theme.css`.** Ogni colore ha un nome che dice a che cosa serve, e i componenti usano solo i nomi. La tavolozza di Tailwind è spenta.
+
+| Nomi | A che cosa servono |
+|---|---|
+| `side`, `page`, `panel`, `raised`, `strong` | Fondi, dal più lontano al più vicino |
+| `line`, `edge` | Linee fra le cose; bordi di ciò che si scrive o si preme |
+| `ink`, `sub`, `mute` | Testo: quello che si legge per primo, quello che spiega, quello che resta sullo sfondo |
+| `gain` | Guadagno, long, soldi che entrano, uno stato acceso o andato bene |
+| `loss` | Perdita, short, errore, azione che distrugge |
+| `warn` | Solo ciò che chiede attenzione |
+| `accent` | Link, voce scelta, casella spuntata, avanzamento, la linea unica di un grafico |
+| `part-1` … `part-4` | Le parti di un intero, sempre in quest'ordine |
+
+- **Il verde non è mai un pulsante, un link o una voce scelta.** Il pulsante principale è quasi bianco. Hanno un colore solo i due pulsanti che comprano o vendono (`long`, `short`).
+- **Il colore non è mai l'unico segnale:** accanto c'è sempre un segno, una parola o una cifra.
+- **Contrasto di almeno 4,5** per ogni testo su ogni fondo: lo controlla un test (`lib/theme.test.ts`). I colori `part` si distinguono a coppie anche per chi confonde i colori.
+- **Carattere Geist** (licenza SIL OFL, file nostro, nessuna chiamata ad altri), con le cifre larghe tutte uguali. Gli indirizzi restano in un carattere a spaziatura fissa.
+- **Testo da 13 px in su.** I 12 px (`text-tiny`) sono solo per assi ed etichette dei grafici, menu in basso del telefono ed etichette minime.
+- **Grafici e canvas leggono gli stessi nomi** da `lib/theme.ts`, mai un valore. L'unico valore ripetuto è il fondo della pagina, che il browser vuole prima degli stili: un test
+  controlla che sia uguale.
+- **ESLint rifiuta** un colore o una misura di testo scritti a mano.
+- **Swap, per ora, tiene i nomi vecchi**, dipinti con i colori nuovi da `app/swap-colors.css`: su quella pagina è in corso un altro lavoro. Quando si converte, il file e la sua
+  eccezione in ESLint si tolgono.
+
+## Alternative scartate
+- **Cambiare solo i valori della tavolozza di Tailwind:** poche righe, ma il verde resterebbe insieme guadagno e pulsante.
+- **Una libreria di componenti già pronta:** porta un suo stile e molte dipendenze per componenti che abbiamo già.
+- **Un tema chiaro:** non richiesto. Con i nomi si può aggiungere cambiando un solo file.
+- **Il pacchetto npm `geist`:** una dipendenza in più per un solo file.
+
+## Conseguenze
+- Una pagina nuova parte già con lo stile giusto; un colore nuovo si aggiunge solo dando un nome a un significato nuovo.
+- Il testo più grande occupa più spazio: righe e tabelle fitte vanno guardate a 390 px a ogni modifica.
+
+## Quando rivederla
+Se serve un tema chiaro, o se due significati diversi finiscono con lo stesso nome.

@@ -66,8 +66,8 @@ function LiveTermsNote({
         </p>
       </Alert>
       <div className="text-sm">
-        <p className="font-semibold text-zinc-100">What your passkey allows</p>
-        <p className="mt-1 text-zinc-400">
+        <p className="font-semibold text-ink">What your passkey allows</p>
+        <p className="mt-1 text-sub">
           {draft.market} orders up to {terms.largestOrder} each, within 50% of the price now, for 30 days. Closing a
           position is always allowed. While the bot runs, the wallet takes no manual orders; Close, TP / SL and Flatten
           pause it.
@@ -203,7 +203,7 @@ function StartForm({ tenantId, data, choice, lab, onWallets, onChanged, onStarte
   const strategy = strategyOf(strategies, draft?.strategy);
   if (draft === null || strategy === undefined) {
     return (
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-mute">
         {lab
           ? 'Strategies not published yet run only in your own workspace: switch to it to start a bot.'
           : 'This strategy cannot be started in this workspace.'}
@@ -263,7 +263,7 @@ function StartForm({ tenantId, data, choice, lab, onWallets, onChanged, onStarte
             set({ venue: next });
           }}
         />
-        <p className="text-xs text-zinc-500">{modeNote(mode, venue)}</p>
+        <p className="text-xs text-mute">{modeNote(mode, venue)}</p>
       </div>
       <WalletChoice
         tenantId={tenantId}
@@ -314,7 +314,7 @@ function StartForm({ tenantId, data, choice, lab, onWallets, onChanged, onStarte
           set({ sides });
         }}
       />
-      {note === null ? null : <p className="text-xs text-zinc-500">{note}</p>}
+      {note === null ? null : <p className="text-xs text-mute">{note}</p>}
       {mode === 'live' ? <LiveTermsNote strategy={strategy} draft={draft} maxOrder={maxOrder} /> : null}
       {failure === null ? null : <Alert tone="error">{failure}</Alert>}
       <Button type="submit" className="w-full" busy={busy} disabled={free.length === 0}>

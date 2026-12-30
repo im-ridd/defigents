@@ -110,7 +110,7 @@ function MarketSelect({
 }>): JSX.Element {
   return (
     <label className="block text-sm">
-      <span className="font-medium text-zinc-200">Market</span>
+      <span className="font-medium text-ink">Market</span>
       <select
         value={value}
         onChange={(event) => {
@@ -125,7 +125,7 @@ function MarketSelect({
         ))}
       </select>
       {closeOnly > 0 ? (
-        <span className="mt-1 block text-xs text-zinc-500">
+        <span className="mt-1 block text-xs text-mute">
           Coins with enough trades only: on the other {closeOnly} markets you can close, not open.
         </span>
       ) : null}
@@ -142,15 +142,15 @@ function LeverageHint({
 }: Readonly<{ value: number; held: number; coin: string; perOrder: boolean }>): JSX.Element {
   if (perOrder && value !== held) {
     return (
-      <span className="mt-1 block text-xs text-zinc-500">
+      <span className="mt-1 block text-xs text-mute">
         For this order alone: its margin is added to that of your {coin} position, now at about {held}x.
       </span>
     );
   }
   return value === held ? (
-    <span className="mt-1 block text-xs text-zinc-500">The same as your open {coin} position.</span>
+    <span className="mt-1 block text-xs text-mute">The same as your open {coin} position.</span>
   ) : (
-    <span className="mt-1 block text-xs text-amber-300">
+    <span className="mt-1 block text-xs text-warn">
       The leverage is one per market: this changes it for your whole {coin} position, now at {held}x.
     </span>
   );
@@ -177,9 +177,9 @@ function LeverageField({
 }>): JSX.Element {
   return (
     <label className="block text-sm">
-      <span className="flex justify-between font-medium text-zinc-200">
+      <span className="flex justify-between font-medium text-ink">
         <span>Leverage</span>
-        <span className="text-zinc-100 tabular-nums">{value}x</span>
+        <span className="text-ink tabular-nums">{value}x</span>
       </span>
       <input
         type="range"
@@ -190,9 +190,9 @@ function LeverageField({
         onChange={(event) => {
           onChange(Number(event.target.value));
         }}
-        className="mt-2 block w-full accent-emerald-400"
+        className="mt-2 block w-full accent-accent"
       />
-      <span className="mt-1 block text-xs text-zinc-500">
+      <span className="mt-1 block text-xs text-mute">
         Isolated margin, {min > 1 ? `from ${String(min)}x ` : ''}up to {max}x on this market.
       </span>
       {held === null ? null : <LeverageHint value={value} held={held} coin={coin} perOrder={perOrder} />}
@@ -235,17 +235,17 @@ function Summary({
       : []),
   ];
   return (
-    <div className="rounded-lg bg-zinc-950/60 px-3 py-2 text-sm">
+    <div className="rounded-lg bg-page/60 px-3 py-2 text-sm">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
-            <dt className="text-zinc-400">{label}</dt>
-            <dd className="text-right text-zinc-100 tabular-nums">{value}</dd>
+            <dt className="text-sub">{label}</dt>
+            <dd className="text-right text-ink tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
       {outcome?.riskReward ? <RiskRewardBlock figures={outcome.riskReward} className="mt-2" /> : null}
-      <p className="mt-2 text-xs text-zinc-500">Before fees and funding. At most {maxValue} USDC per order for now.</p>
+      <p className="mt-2 text-xs text-mute">Before fees and funding. At most {maxValue} USDC per order for now.</p>
     </div>
   );
 }
@@ -329,14 +329,14 @@ function PriceFields({
         }}
       />
       {postOnly ? (
-        <label className="flex items-center gap-2 text-sm text-zinc-300">
+        <label className="flex items-center gap-2 text-sm text-sub">
           <input
             type="checkbox"
             checked={form.postOnly}
             onChange={(event) => {
               onChange({ postOnly: event.target.checked });
             }}
-            className="accent-emerald-400"
+            className="accent-accent"
           />
           Post only: cancel it rather than take liquidity
         </label>
@@ -405,11 +405,11 @@ function TicketChart({
 function LivePrice({ mark }: Readonly<{ mark: string | null }>): JSX.Element {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="flex items-center gap-1.5 text-xs text-zinc-400">
-        <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
+      <span className="flex items-center gap-1.5 text-xs text-sub">
+        <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-gain" />
         Mark price, live
       </span>
-      <span className="text-xl font-semibold text-zinc-50 tabular-nums">{mark === null ? '—' : formatPrice(mark)}</span>
+      <span className="text-xl font-semibold text-ink tabular-nums">{mark === null ? '—' : formatPrice(mark)}</span>
     </div>
   );
 }
@@ -639,14 +639,14 @@ export function TradeSheet({
         {error ? <Alert tone="error">{error}</Alert> : null}
         <Button
           className="w-full"
-          variant={form.side === 'buy' ? 'primary' : 'danger'}
+          variant={form.side === 'buy' ? 'long' : 'short'}
           busy={busy}
           disabled={problem !== undefined}
           onClick={submit}
         >
           {form.side === 'buy' ? `Long ${coin}` : `Short ${coin}`}
         </Button>
-        <p className="text-center text-xs text-zinc-500">
+        <p className="text-center text-xs text-mute">
           You confirm with your passkey. A market order {venue.marketOrders}; it is cancelled rather than filled more
           than {markets.slippageBps / 100}% away.
         </p>

@@ -40,25 +40,25 @@ function CoinRow({ item, onOpen }: Readonly<{ item: CoinItem; onOpen: () => void
       >
         <TokenLogo url={item.logoUrl} symbol={item.coin} />
         <div className="min-w-0 space-y-1">
-          <p className="flex items-center gap-2 text-sm font-medium text-zinc-100">
+          <p className="flex items-center gap-2 text-sm font-medium text-ink">
             <span className="truncate">{item.coin}</span>
             <SignalMark signals={item.signals} />
           </p>
           {bet && top ? (
             <>
-              <p className={cn('text-xs', bet.side === 'long' ? 'text-emerald-300' : 'text-red-300')}>{bet.text}</p>
+              <p className={cn('text-xs', bet.side === 'long' ? 'text-gain' : 'text-loss')}>{bet.text}</p>
               <SideBar side={top} />
             </>
           ) : (
-            <p className="text-xs text-zinc-500">No best trader holds it</p>
+            <p className="text-xs text-mute">No best trader holds it</p>
           )}
         </div>
         <div className="text-right tabular-nums">
-          <p className="text-sm text-zinc-100">
+          <p className="text-sm text-ink">
             {item.market ? money.format(item.market.price, 'fine') : '—'}{' '}
             <Change value={item.market?.change24h ?? null} />
           </p>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-sub">
             <NetBet item={item} />
           </p>
         </div>
@@ -92,7 +92,7 @@ export function Coins({
 
   const failure = market.error ?? positioning.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
-  if (!market.data || !positioning.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!market.data || !positioning.data) return <p className="text-sm text-mute">Loading…</p>;
   const items = byBets(coinItems(market.data.coins, positioning.data.coins, market.data.signals));
   const shown = all ? items : items.slice(0, FIRST_COINS);
   const updated = market.data.updatedAt ?? positioning.data.updatedAt;
@@ -109,12 +109,12 @@ export function Coins({
           </p>
           <p>
             &quot;80% short · 12 traders&quot;: of the money the 12 best traders holding the coin have on it, 80% is
-            short. The bar says the same: <span className="text-emerald-300">green long</span>,{' '}
-            <span className="text-red-300">red short</span>.
+            short. The bar says the same: <span className="text-gain">green long</span>,{' '}
+            <span className="text-loss">red short</span>.
           </p>
           <p>
-            The chip counts the signals firing on the coin: <span className="text-emerald-300">▲ up</span>,{' '}
-            <span className="text-red-300">▼ down</span>, ◆ both ways.
+            The chip counts the signals firing on the coin: <span className="text-gain">▲ up</span>,{' '}
+            <span className="text-loss">▼ down</span>, ◆ both ways.
           </p>
           <p>
             The biggest bets come first: where they have the most money on one side (Net, long minus short, under the
@@ -124,11 +124,11 @@ export function Coins({
       }
     >
       {items.length === 0 ? (
-        <p className="py-3 text-sm text-zinc-400">
+        <p className="py-3 text-sm text-sub">
           The market is read every hour: the coins show up after the first reading.
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {shown.map((item) => (
             <CoinRow
               key={item.asset}

@@ -16,22 +16,22 @@ import { useAction } from './use-action.ts';
 function PairCard({ position }: Readonly<{ position: FundingPositionView }>): JSX.Element {
   const { short, long } = position;
   return (
-    <li className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
+    <li className="min-w-0 rounded-xl border border-line bg-page/60 p-3">
       <p className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-semibold text-zinc-100">
-          {position.coin} <span className="font-normal text-zinc-500">{formatUsd(position.value)} a side</span>
+        <span className="font-semibold text-ink">
+          {position.coin} <span className="font-normal text-mute">{formatUsd(position.value)} a side</span>
         </span>
         <Result value={position.net} className="font-semibold" />
       </p>
-      <p className="mt-1 text-xs text-zinc-300 tabular-nums">
-        <span className="text-rose-300">Short</span> {venueName(short.venue)} {formatPrice(short.mark)} ·{' '}
-        <span className="text-emerald-300">Long</span> {venueName(long.venue)} {formatPrice(long.mark)}
+      <p className="mt-1 text-xs text-sub tabular-nums">
+        <span className="text-loss">Short</span> {venueName(short.venue)} {formatPrice(short.mark)} ·{' '}
+        <span className="text-gain">Long</span> {venueName(long.venue)} {formatPrice(long.mark)}
       </p>
-      <p className="mt-1 text-xs text-zinc-500 tabular-nums">
+      <p className="mt-1 text-xs text-mute tabular-nums">
         Funding {signedUsd(Number(position.funding))} · prices {signedUsd(Number(position.price))} · fees{' '}
         {formatUsd(position.fees)}
       </p>
-      <p className="text-xs text-zinc-500 tabular-nums">
+      <p className="text-xs text-mute tabular-nums">
         Opened {formatAgo(position.openedAt)} for {percent(position.spread)} a year · prices {percent(position.gap)}{' '}
         apart
       </p>
@@ -47,7 +47,7 @@ export function OpenPairs({
   return (
     <Card title={`Open pairs (${String(positions.length)})`} description={description}>
       {positions.length === 0 ? (
-        <p className="text-sm text-zinc-500">None now.</p>
+        <p className="text-sm text-mute">None now.</p>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {positions.map((p) => (
@@ -78,7 +78,7 @@ export function VenueTable({ accounts }: Readonly<{ accounts: readonly FundingAc
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs whitespace-nowrap tabular-nums">
-        <thead className="text-zinc-500">
+        <thead className="text-mute">
           <tr>
             {['Venue', 'Money', 'Margin', 'Funding', 'Fees', 'Traded', 'Position-hours'].map((name) => (
               <th key={name} className={cn(CELL, 'font-medium')}>
@@ -87,9 +87,9 @@ export function VenueTable({ accounts }: Readonly<{ accounts: readonly FundingAc
             ))}
           </tr>
         </thead>
-        <tbody className="text-zinc-200">
+        <tbody className="text-ink">
           {accounts.map((a) => (
-            <tr key={a.venue} className="border-t border-zinc-800">
+            <tr key={a.venue} className="border-t border-line">
               <td className={CELL}>
                 {venueName(a.venue)} {a.points ? <Badge>Points</Badge> : null}
               </td>
@@ -138,7 +138,7 @@ export function StopPaper({
         }}
       >
         <div className="space-y-4">
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-sub">
             It stops for good. Its open positions close at the prices of the venues’ order books, in simulation.
           </p>
           {failure === null ? null : <Alert tone="error">{failure}</Alert>}

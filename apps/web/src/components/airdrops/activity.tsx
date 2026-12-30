@@ -23,22 +23,22 @@ export function ActivityCard({ card, now }: Readonly<{ card: AirdropCardResponse
         </div>
       )}
       {activity.transactions === 0 || activity.lastAt === null || activity.firstAt === null ? (
-        <p className="text-sm text-zinc-400">None yet.</p>
+        <p className="text-sm text-sub">None yet.</p>
       ) : (
-        <dl className="divide-y divide-zinc-800 text-sm">
+        <dl className="divide-y divide-line text-sm">
           <Row label="Last used">
             {agoLabel(activity.lastAt, now)}
-            <span className="block text-xs text-zinc-500">{formatDate(activity.lastAt)}</span>
+            <span className="block text-xs text-mute">{formatDate(activity.lastAt)}</span>
           </Row>
           <Row label="Transactions">
             {activity.transactions}
             {activity.wallets > 1 ? ` from ${String(activity.wallets)} wallets` : ''}
-            <span className="block text-xs text-zinc-500">since {formatDate(activity.firstAt)}</span>
+            <span className="block text-xs text-mute">since {formatDate(activity.firstAt)}</span>
           </Row>
           <Row label="Fees paid">
             {formatUsd(activity.feesUsd)}
             {activity.unpricedFees > 0 ? (
-              <span className="block text-xs text-zinc-500">{activity.unpricedFees} without a price</span>
+              <span className="block text-xs text-mute">{activity.unpricedFees} without a price</span>
             ) : null}
           </Row>
         </dl>
@@ -51,7 +51,7 @@ export function ActivityCard({ card, now }: Readonly<{ card: AirdropCardResponse
 export function ActivityMissing(): JSX.Element {
   return (
     <Card title="My activity">
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-sub">
         Add the project's contracts or programs in Edit card to see what the wallets did with it.
       </p>
     </Card>

@@ -71,7 +71,7 @@ function Editor({ id }: Readonly<{ id: string | undefined }>): JSX.Element {
   const { data, error: loadError, reload } = useApiData(load);
   const { busy, error, save, remove } = useSave(id);
   if (loadError !== undefined) return <Alert tone="error">{errorMessage(loadError)}</Alert>;
-  if (id !== undefined && !data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (id !== undefined && !data) return <p className="text-sm text-mute">Loading…</p>;
   return (
     <Page
       title={data ? `Edit ${data.name}` : 'New card'}
@@ -111,7 +111,7 @@ function EditorFromAddress(): JSX.Element {
 /** The curator writes a card by hand (ADR 0037, A8 layout): the platform's own account only. */
 export default function AirdropEditPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <EditorFromAddress />
     </Suspense>
   );

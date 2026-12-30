@@ -58,8 +58,8 @@ function WalletScan({ wallet }: Readonly<{ wallet: OperatorWallet }>): JSX.Eleme
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0 font-medium text-zinc-100">
-          {wallet.label} <span className="text-xs font-normal text-zinc-500">· {familyLabel(wallet.family)}</span>
+        <p className="min-w-0 font-medium text-ink">
+          {wallet.label} <span className="text-xs font-normal text-mute">· {familyLabel(wallet.family)}</span>
           {wallet.managed ? (
             <>
               {' '}
@@ -67,28 +67,28 @@ function WalletScan({ wallet }: Readonly<{ wallet: OperatorWallet }>): JSX.Eleme
             </>
           ) : null}
         </p>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-mute">
           {wallet.lastSnapshotAt === null
             ? 'first check pending'
             : `balances ${formatAgo(wallet.lastSnapshotAt)} · networks ${formatAgo(wallet.chainsCheckedAt)}`}
         </p>
       </div>
       {wallet.chains.length === 0 ? (
-        <p className="mt-1 text-xs text-zinc-500">No active network found yet.</p>
+        <p className="mt-1 text-xs text-mute">No active network found yet.</p>
       ) : (
         <ul className="mt-2 space-y-1.5">
           {wallet.chains.map((c) => (
             <li key={c.chainId} className="text-sm">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-zinc-200">{c.name}</span>
+                <span className="text-ink">{c.name}</span>
                 <Badge tone={STATE_TONE[c.state]}>{STATE_LABEL[c.state]}</Badge>
-                <span className="text-xs text-zinc-500">
+                <span className="text-xs text-mute">
                   {c.transactions} transactions
                   {c.updatedAt ? ` · step ${formatAgo(c.updatedAt)}` : ''}
                   {c.syncedAt ? ` · read whole up to ${formatDateTime(c.syncedAt)}` : ''}
                 </span>
               </div>
-              {c.error ? <p className="mt-0.5 break-words text-xs text-red-300">{c.error}</p> : null}
+              {c.error ? <p className="mt-0.5 break-words text-xs text-loss">{c.error}</p> : null}
             </li>
           ))}
         </ul>
@@ -114,14 +114,14 @@ function Scans(): JSX.Element {
     };
   }, [reload]);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   const byWorkspace = Map.groupBy(data.wallets, (w) => w.workspaceId);
   return (
     <>
       <Summary wallets={data.wallets} />
       {[...byWorkspace].map(([id, wallets]) => (
         <Card key={id} title={workspaceTitle(wallets[0])} description={`${String(wallets.length)} wallets`}>
-          <ul className="divide-y divide-zinc-800">
+          <ul className="divide-y divide-line">
             {wallets.map((w) => (
               <WalletScan key={w.id} wallet={w} />
             ))}

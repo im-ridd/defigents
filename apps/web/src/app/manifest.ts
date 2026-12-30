@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { PAGE_COLOR } from '@/lib/theme.ts';
 
 /**
  * Web app manifest: makes DeFiGents installable on phone and desktop (block 1c). No service worker
@@ -12,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#09090b',
-    theme_color: '#09090b',
+    background_color: PAGE_COLOR,
+    theme_color: PAGE_COLOR,
     lang: 'en',
     // Made from apps/web/brand/logo-source.jpg. A new logo or crop goes in a new folder (v4…): installed
     // apps notice the changed addresses and fetch the icon again.

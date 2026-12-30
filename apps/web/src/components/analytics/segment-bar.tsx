@@ -4,12 +4,6 @@ import type { JSX } from 'react';
 import { formatPercent } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 
-/**
- * Categorical hues for the parts of one whole, in a fixed order (never cycled), validated for the
- * dark surface: lightness band, chroma, colour-blind separation of neighbours, contrast.
- */
-export const PART_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05'] as const;
-
 export interface Segment {
   readonly key: string;
   readonly label: string;
@@ -33,7 +27,7 @@ export function SegmentBar({
 }: Readonly<{ segments: readonly Segment[]; label: string }>): JSX.Element {
   const money = useMoney();
   const parts = segments.filter((s) => Number(s.share) > 0);
-  if (parts.length === 0) return <p className="text-sm text-zinc-500">Nothing valued yet.</p>;
+  if (parts.length === 0) return <p className="text-sm text-mute">Nothing valued yet.</p>;
   return (
     <div>
       <div
@@ -45,7 +39,7 @@ export function SegmentBar({
           <div
             key={part.key}
             title={`${part.label}: ${formatPercent(part.share)} · ${money.format(part.valueUsd)}`}
-            className="flex min-w-0 items-center rounded px-2 text-xs font-semibold text-white"
+            className="flex min-w-0 items-center rounded px-2 text-xs font-semibold text-page"
             style={{ flexBasis: `${part.share}%`, flexGrow: 0, flexShrink: 1, background: part.color }}
           >
             {Number(part.share) >= LABEL_MIN_SHARE ? (
@@ -59,11 +53,11 @@ export function SegmentBar({
           <li key={part.key} className="flex min-w-0 items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2">
               <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: part.color }} />
-              <span className="truncate text-zinc-300">{part.label}</span>
+              <span className="truncate text-sub">{part.label}</span>
             </span>
             <span className="shrink-0 tabular-nums">
-              <span className="text-zinc-100">{formatPercent(part.share)}</span>
-              <span className="ml-2 text-xs text-zinc-500">{money.format(part.valueUsd)}</span>
+              <span className="text-ink">{formatPercent(part.share)}</span>
+              <span className="ml-2 text-xs text-mute">{money.format(part.valueUsd)}</span>
             </span>
           </li>
         ))}

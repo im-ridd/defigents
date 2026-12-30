@@ -51,11 +51,11 @@ function KindChoice({
       type="button"
       disabled={blocked !== null}
       onClick={onPick}
-      className="block w-full rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-left transition enabled:hover:border-zinc-600 disabled:cursor-not-allowed disabled:opacity-60"
+      className="block w-full rounded-xl border border-line bg-panel p-4 text-left transition enabled:hover:border-mute disabled:cursor-not-allowed disabled:opacity-60"
     >
-      <span className="block font-semibold text-zinc-100">{name}</span>
-      <span className="mt-1 block text-sm text-zinc-400">{what}</span>
-      {blocked === null ? null : <span className="mt-1 block text-xs text-amber-300">{blocked}</span>}
+      <span className="block font-semibold text-ink">{name}</span>
+      <span className="mt-1 block text-sm text-sub">{what}</span>
+      {blocked === null ? null : <span className="mt-1 block text-xs text-warn">{blocked}</span>}
     </button>
   );
 }
@@ -112,7 +112,7 @@ export function NewTrial({ forms, onClose }: Readonly<{ forms: TrialForms; onClo
     <Sheet open title={kind === null ? 'New trial' : ABOUT[kind].name} onClose={onClose}>
       {kind === null ? (
         <>
-          <p className="text-sm text-zinc-400">All of them use simulated money, on the real prices.</p>
+          <p className="text-sm text-sub">All of them use simulated money, on the real prices.</p>
           <div className="space-y-2">
             {KINDS.map((k) => (
               <KindChoice
@@ -125,7 +125,7 @@ export function NewTrial({ forms, onClose }: Readonly<{ forms: TrialForms; onClo
               />
             ))}
           </div>
-          <p className="text-xs text-zinc-500">For a trading strategy, open it in the list and start a bot there.</p>
+          <p className="text-xs text-mute">For a trading strategy, open it in the list and start a bot there.</p>
         </>
       ) : (
         <>
@@ -138,7 +138,7 @@ export function NewTrial({ forms, onClose }: Readonly<{ forms: TrialForms; onClo
           >
             ← All kinds
           </Button>
-          <p className="text-sm text-zinc-400">{ABOUT[kind].what}</p>
+          <p className="text-sm text-sub">{ABOUT[kind].what}</p>
           <StartForm kind={kind} forms={forms} />
         </>
       )}

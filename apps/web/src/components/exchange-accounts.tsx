@@ -76,13 +76,13 @@ export function AddExchangeAccount({
       }}
     >
       <label className="block text-sm">
-        <span className="font-medium text-zinc-200">Exchange</span>
+        <span className="font-medium text-ink">Exchange</span>
         <select
           value={exchange}
           onChange={(event) => {
             setExchange(event.target.value as ExchangeId);
           }}
-          className="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100"
+          className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink"
         >
           {EXCHANGES.map((id) => (
             <option key={id} value={id}>
@@ -129,8 +129,8 @@ export function AddExchangeAccount({
         />
       ) : null}
       <div className="sm:col-span-2 flex items-center justify-between gap-3">
-        <p className="text-xs text-zinc-500">
-          Create a <strong className="text-zinc-300">read-only</strong> key: keys that can withdraw are refused.
+        <p className="text-xs text-mute">
+          Create a <strong className="text-sub">read-only</strong> key: keys that can withdraw are refused.
         </p>
         <Button type="submit" busy={busy} disabled={!ready}>
           Add
@@ -161,12 +161,9 @@ function AccountRow({
   const status = STATUS[account.status];
   const name =
     account.walletId === null ? (
-      <span className="font-medium text-zinc-100">{account.label}</span>
+      <span className="font-medium text-ink">{account.label}</span>
     ) : (
-      <Link
-        href={walletHref(account.walletId)}
-        className="font-medium text-zinc-100 hover:text-emerald-300 hover:underline"
-      >
+      <Link href={walletHref(account.walletId)} className="font-medium text-ink hover:text-accent hover:underline">
         {account.label}
       </Link>
     );
@@ -177,17 +174,17 @@ function AccountRow({
           {name}
           <Badge tone={status.tone}>{status.label}</Badge>
         </span>
-        <span className="block text-xs text-zinc-500">
+        <span className="block text-xs text-mute">
           {EXCHANGE_NAMES[account.exchange]} · key …{account.keyHint} · added {formatDate(account.createdAt)}
         </span>
-        {account.statusDetail ? <span className="block text-xs text-zinc-400">{account.statusDetail}</span> : null}
+        {account.statusDetail ? <span className="block text-xs text-sub">{account.statusDetail}</span> : null}
       </span>
       <span className="flex shrink-0 items-center gap-3">
-        {valueUsd === undefined ? null : <span className="tabular-nums text-zinc-300">{format(valueUsd)}</span>}
+        {valueUsd === undefined ? null : <span className="tabular-nums text-sub">{format(valueUsd)}</span>}
         {canEdit ? (
           <button
             type="button"
-            className="text-xs text-zinc-500 hover:text-red-300"
+            className="text-xs text-mute hover:text-loss"
             onClick={() => {
               onRemove(account.id);
             }}
@@ -235,7 +232,7 @@ export function ExchangeAccountsList({
   return (
     <>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {accounts.map((a) => (
           <AccountRow
             key={a.id}

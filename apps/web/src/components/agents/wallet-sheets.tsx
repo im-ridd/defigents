@@ -60,7 +60,7 @@ export function ImportWallet({ tenantId, open, onClose, onChanged }: SheetProps 
         />
         <GoalSelect value={goal} onChange={setGoal} />
         <label className="block text-sm">
-          <span className="font-medium text-zinc-200">Recovery phrase or private key</span>
+          <span className="font-medium text-ink">Recovery phrase or private key</span>
           <textarea
             rows={3}
             value={secret}
@@ -70,9 +70,9 @@ export function ImportWallet({ tenantId, open, onClose, onChanged }: SheetProps 
             onChange={(event) => {
               setSecret(event.target.value);
             }}
-            className="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 [-webkit-text-security:disc] focus:border-emerald-400 focus:outline-none"
+            className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 font-mono text-sm text-ink [-webkit-text-security:disc] focus:border-accent focus:outline-none"
           />
-          <span className="mt-1 block text-xs text-zinc-500">
+          <span className="mt-1 block text-xs text-mute">
             12 or 24 words, an EVM private key (0x…), or a Solana key as Phantom exports it. A single key gives one
             network only.
           </span>
@@ -128,7 +128,7 @@ export function ExportWallet({
     >
       {secret === null ? (
         <div className="space-y-4">
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-sub">
             Opens this wallet in MetaMask, Phantom or any other wallet app. Make sure nobody can see your screen.
           </p>
           <Alert tone="warning">Anyone with these words or this key controls the funds. Never share them.</Alert>
@@ -247,7 +247,7 @@ export function DeleteWallet({
           {wallet.origin === 'imported' ? ' phrase or key' : ' recovery phrase'} can reach them: move them out or make
           sure you have it saved first.
         </Alert>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-mute">
           {wallet.lastExportedAt === null
             ? 'Not exported yet: export it first if you are not sure you have the backup.'
             : `Last exported ${formatDate(wallet.lastExportedAt)}.`}

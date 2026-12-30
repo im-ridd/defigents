@@ -33,7 +33,7 @@ import {
 } from '@/lib/airdrops.ts';
 
 const INPUT =
-  'block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none';
+  'block w-full rounded-lg border border-edge bg-page px-3 py-2 text-sm text-ink placeholder:text-mute focus:border-accent focus:outline-none';
 
 interface Option<T extends string> {
   value: T;
@@ -53,7 +53,7 @@ function Select<T extends string>({
 }>) {
   return (
     <label className="block text-sm">
-      <span className="font-medium text-zinc-200">{label}</span>
+      <span className="font-medium text-ink">{label}</span>
       <select
         value={value}
         onChange={(event) => {
@@ -139,7 +139,7 @@ function Rows<T>({
   const [keys, setKeys] = useState(() => rows.map(() => crypto.randomUUID()));
   return (
     <Card title={title}>
-      {hint ? <p className="mb-3 text-xs text-zinc-500">{hint}</p> : null}
+      {hint ? <p className="mb-3 text-xs text-mute">{hint}</p> : null}
       <ul className="space-y-3">
         {rows.map((row, index) => (
           <li key={keys[index]} className="flex items-start gap-2">
@@ -151,7 +151,7 @@ function Rows<T>({
             <button
               type="button"
               aria-label="Remove"
-              className="mt-2 px-1 text-zinc-500 hover:text-red-300"
+              className="mt-2 px-1 text-mute hover:text-loss"
               onClick={() => {
                 setKeys(keys.filter((_, i) => i !== index));
                 onChange(rows.filter((_, i) => i !== index));
@@ -198,7 +198,7 @@ function TextArea({
 }: Readonly<{ label: string; value: string; rows: number; placeholder?: string; onChange: (value: string) => void }>) {
   return (
     <label className="block text-sm">
-      <span className="font-medium text-zinc-200">{label}</span>
+      <span className="font-medium text-ink">{label}</span>
       <textarea
         rows={rows}
         maxLength={4000}
@@ -266,7 +266,7 @@ function Basics(section: Section): JSX.Element {
       <div className="mt-4">
         <Field label="Chains" placeholder="Solana, Arbitrum (none if off chain)" {...bind(section, 'chains')} />
       </div>
-      <label className="mt-4 flex items-center gap-2 text-sm text-zinc-200">
+      <label className="mt-4 flex items-center gap-2 text-sm text-ink">
         <input
           type="checkbox"
           checked={draft.published}
@@ -325,10 +325,10 @@ function Requirements({ draft, set }: Section): JSX.Element {
   };
   return (
     <fieldset className="text-sm">
-      <legend className="font-medium text-zinc-200">What it asks for</legend>
+      <legend className="font-medium text-ink">What it asks for</legend>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
         {REQUIREMENTS.map((r) => (
-          <label key={r.value} className="flex items-center gap-1.5 text-zinc-300">
+          <label key={r.value} className="flex items-center gap-1.5 text-sub">
             <input
               type="checkbox"
               checked={draft.requirements.includes(r.value)}
@@ -416,7 +416,7 @@ function AutomaticReading({ draft, set }: Section): JSX.Element {
   return (
     <Card title="Read automatically (optional)">
       <label className="block text-sm">
-        <span className="font-medium text-zinc-200">Contracts and programs</span>
+        <span className="font-medium text-ink">Contracts and programs</span>
         <textarea
           rows={3}
           value={draft.contracts}
@@ -426,7 +426,7 @@ function AutomaticReading({ draft, set }: Section): JSX.Element {
           }}
           className={`mt-1.5 font-mono text-xs ${INPUT}`}
         />
-        <span className="mt-1 block text-xs text-zinc-500">
+        <span className="mt-1 block text-xs text-mute">
           The project's contracts (EVM) or programs (Solana), or their explorer pages: each workspace sees when its
           wallets used them and the fees paid.
         </span>
@@ -440,7 +440,7 @@ function AutomaticReading({ draft, set }: Section): JSX.Element {
             set({ venue });
           }}
         />
-        <p className="text-xs text-zinc-500 sm:pt-7">
+        <p className="text-xs text-mute sm:pt-7">
           Each workspace sees the volume, fees and PnL of its wallets there, read by their addresses.
         </p>
         <Select
@@ -451,7 +451,7 @@ function AutomaticReading({ draft, set }: Section): JSX.Element {
             set({ pointsSource });
           }}
         />
-        <p className="text-xs text-zinc-500 sm:pt-7">
+        <p className="text-xs text-mute sm:pt-7">
           Each workspace's points are read from the program by its wallets' addresses, every 6 hours: no need to note
           them.
         </p>
@@ -550,7 +550,7 @@ function GoalFields({ goal, set }: Readonly<{ goal: GoalDraft; set: (goal: GoalD
     },
   });
   return (
-    <div className="grid gap-2 rounded-lg bg-zinc-950/40 p-2 sm:col-span-full sm:grid-cols-3">
+    <div className="grid gap-2 rounded-lg bg-page/40 p-2 sm:col-span-full sm:grid-cols-3">
       <Field label="Volume (USD)" placeholder="None" inputMode="decimal" {...typed('volume')} />
       <Field label="Every (days)" inputMode="numeric" {...typed('everyDays')} />
       <Field label="Last day" type="date" {...typed('until')} />

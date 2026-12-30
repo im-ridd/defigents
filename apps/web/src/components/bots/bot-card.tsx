@@ -11,17 +11,17 @@ function Holding({ bot }: Readonly<{ bot: BotView }>): JSX.Element | null {
   if (position === null) return null;
   const exit = exitPrice(bot);
   return (
-    <div className="rounded-lg bg-zinc-950/60 p-2.5">
+    <div className="rounded-lg bg-page/60 p-2.5">
       <p className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="min-w-0 font-semibold text-zinc-100 tabular-nums">
-          <span className={position.side === 'long' ? 'text-emerald-300' : 'text-rose-300'}>
+        <span className="min-w-0 font-semibold text-ink tabular-nums">
+          <span className={position.side === 'long' ? 'text-gain' : 'text-loss'}>
             {position.side === 'long' ? 'Long' : 'Short'}
           </span>{' '}
           from {formatPrice(position.entryPrice)}
         </span>
         <Result value={position.unrealized} className="font-semibold" />
       </p>
-      <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
+      <p className="mt-0.5 text-xs text-mute tabular-nums">
         {position.size} {bot.params.market} · {position.leverage}x
         {position.stop === null ? '' : ` · stop ${formatPrice(position.stop)}`}
         {exit === null ? '' : ` · exit at ${formatPrice(exit)}`}
@@ -41,7 +41,7 @@ function Footer({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
     ...(params.sides === 'both' ? [] : [`${params.sides} only`]),
   ];
   return (
-    <p className="mt-auto text-xs text-zinc-500 tabular-nums">
+    <p className="mt-auto text-xs text-mute tabular-nums">
       Since {formatDay(bot.createdAt)}{' '}
       {bot.result === null ? null : (
         <>
@@ -61,21 +61,21 @@ export function BotCard({ bot, lab }: Readonly<{ bot: BotView; lab: boolean }>):
   return (
     <Link
       href={botHref(bot.id, lab)}
-      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700 hover:bg-zinc-900"
+      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-edge hover:bg-raised"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold text-zinc-100">
+          <p className="font-semibold text-ink">
             {bot.strategyName} · {bot.params.market}
           </p>
-          <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
+          <p className="mt-0.5 text-xs text-mute tabular-nums">
             {PERP_VENUES[bot.venue].name} · {bot.price === null ? '' : `${formatPrice(bot.price)} now · `}
             {bot.timeframe} candles
           </p>
         </div>
         <p className="shrink-0 text-right">
           <Result value={bot.today} className="block text-lg font-semibold" />
-          <span className="text-xs text-zinc-500">today</span>
+          <span className="text-xs text-mute">today</span>
         </p>
       </div>
       <div className="flex flex-wrap gap-1.5">

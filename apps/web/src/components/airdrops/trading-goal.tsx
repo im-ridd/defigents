@@ -29,7 +29,7 @@ function CampaignPlan({ goal, campaign }: Readonly<{ goal: TradingGoal; campaign
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge>Paper</Badge>
         <span>{planProgress(plan, campaign)}.</span>
-        <Link href={pointsPlanHref(plan.id)} className="text-emerald-300 hover:underline">
+        <Link href={pointsPlanHref(plan.id)} className="text-accent hover:underline">
           See the plan
         </Link>
       </p>
@@ -65,9 +65,9 @@ function CampaignPlan({ goal, campaign }: Readonly<{ goal: TradingGoal; campaign
  */
 export function Goal({ goal, operator }: Readonly<{ goal: TradingGoal; operator: boolean }>): JSX.Element {
   return (
-    <div className="mt-1 space-y-1.5 text-xs text-zinc-400">
+    <div className="mt-1 space-y-1.5 text-xs text-sub">
       <p>
-        <span className="text-zinc-300">{goalText(goal)}.</span> {askedByText(goal)}
+        <span className="text-sub">{goalText(goal)}.</span> {askedByText(goal)}
       </p>
       {goal.noPlan === null ? null : <p>By hand: {goal.noPlan}</p>}
       {goal.campaign !== null && operator ? <CampaignPlan goal={goal} campaign={goal.campaign} /> : null}

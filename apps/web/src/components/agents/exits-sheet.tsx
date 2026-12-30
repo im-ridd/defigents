@@ -21,7 +21,7 @@ export interface ExitActions {
   remove: (orderId: string) => Promise<void>;
 }
 
-const LINK = 'text-xs text-zinc-400 hover:text-zinc-100 disabled:opacity-50';
+const LINK = 'text-xs text-sub hover:text-ink disabled:opacity-50';
 
 /** An exit set now, with its price to change and its cross. */
 function ActiveExit({
@@ -48,7 +48,7 @@ function ActiveExit({
     <li className="space-y-1 py-2 text-sm">
       <ExitLine exit={exit} />
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-zinc-500 tabular-nums">
+        <span className="text-xs text-mute tabular-nums">
           {exit.idle ? 'The ones before it already close everything' : `Closes ${formatAmount(exit.size)} ${coin}`}
         </span>
         <span className="flex gap-4">
@@ -86,7 +86,7 @@ function ActiveExit({
 function StopWarning({ stop }: Readonly<{ stop: number }>): JSX.Element | null {
   if (stop >= 100) return null;
   return (
-    <p className="text-xs text-amber-300">
+    <p className="text-xs text-warn">
       {stop === 0 ? 'This position has no stop.' : `${String(100 - stop)}% of this position has no stop.`}
     </p>
   );
@@ -101,7 +101,7 @@ function PositionLine({
   now,
 }: Readonly<{ position: VenuePositionView; now: number | undefined }>): JSX.Element {
   return (
-    <p className="text-sm text-zinc-400 tabular-nums">
+    <p className="text-sm text-sub tabular-nums">
       {formatAmount(position.size)} {coinOf(position.market)}
       {position.entryPrice === null ? '' : ` from ${formatPrice(position.entryPrice)}`}
       {now === undefined ? '' : ` · now ${formatPrice(String(now))}`}
@@ -162,9 +162,9 @@ export function ExitsSheet({
       <div className="space-y-4">
         <PositionLine position={position} now={frame?.now} />
         <section className="space-y-1">
-          <h3 className="text-xs font-medium tracking-wide text-zinc-500 uppercase">Set now</h3>
+          <h3 className="text-xs font-medium tracking-wide text-mute uppercase">Set now</h3>
           {exits.length === 0 ? null : (
-            <ul className="divide-y divide-zinc-800">
+            <ul className="divide-y divide-line">
               {exits.map((exit) => (
                 <ActiveExit key={exit.id} exit={exit} coin={coin} actions={actions} />
               ))}
@@ -172,8 +172,8 @@ export function ExitsSheet({
           )}
           <StopWarning stop={closed.stop} />
         </section>
-        <section className="space-y-3 border-t border-zinc-800 pt-4">
-          <h3 className="text-xs font-medium tracking-wide text-zinc-500 uppercase">Add</h3>
+        <section className="space-y-3 border-t border-line pt-4">
+          <h3 className="text-xs font-medium tracking-wide text-mute uppercase">Add</h3>
           <ExitFields
             venueName={venue.name}
             coin={coin}
@@ -189,7 +189,7 @@ export function ExitsSheet({
           <Button className="w-full" busy={busy} disabled={body === null || !hasExits(body)} onClick={submit}>
             Add to the position
           </Button>
-          <p className="text-center text-xs text-zinc-500">
+          <p className="text-center text-xs text-mute">
             No passkey needed: these only close the position. They also work while the wallet is paused.
           </p>
         </section>

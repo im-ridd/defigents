@@ -48,7 +48,7 @@ function AccountMenu(): JSX.Element {
         <>
           <span
             aria-hidden
-            className="flex size-6 items-center justify-center rounded-full bg-zinc-800 text-[11px] font-semibold text-zinc-300 sm:hidden"
+            className="flex size-6 items-center justify-center rounded-full bg-strong text-tiny font-semibold text-sub sm:hidden"
           >
             {me.user.displayName.slice(0, 1).toUpperCase()}
           </span>
@@ -58,7 +58,7 @@ function AccountMenu(): JSX.Element {
     >
       {(close) => (
         <div className="text-sm">
-          <p className="px-3 py-2 text-xs text-zinc-500">
+          <p className="px-3 py-2 text-xs text-mute">
             {me.user.displayName}
             {tenant ? ` · ${tenant.name}` : ''}
           </p>
@@ -67,16 +67,16 @@ function AccountMenu(): JSX.Element {
               key={link.href}
               href={link.href}
               onClick={close}
-              className="block rounded-lg px-3 py-2 text-zinc-200 hover:bg-zinc-900"
+              className="block rounded-lg px-3 py-2 text-ink hover:bg-raised"
             >
               {link.label}
             </Link>
           ))}
-          <div className="my-1 border-t border-zinc-800" />
+          <div className="my-1 border-t border-line" />
           <button
             type="button"
             onClick={logout}
-            className="block w-full rounded-lg px-3 py-2 text-left text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+            className="block w-full rounded-lg px-3 py-2 text-left text-sub hover:bg-raised hover:text-ink"
           >
             Sign out
           </button>
@@ -109,11 +109,11 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
         <div className="min-h-screen">
           <header
             ref={headerHeight}
-            className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/80 pt-[env(safe-area-inset-top)] backdrop-blur"
+            className="sticky top-0 z-10 border-b border-line bg-page/80 pt-[env(safe-area-inset-top)] backdrop-blur"
           >
             <div className="mx-auto flex max-w-6xl items-center gap-x-3 px-4 py-3 sm:gap-x-4">
-              <Link href="/" className="shrink-0 font-semibold tracking-tight text-zinc-100">
-                DeFi<span className="text-emerald-400">Gents</span>
+              <Link href="/" className="shrink-0 font-semibold tracking-tight text-ink">
+                DeFi<span className="text-accent">Gents</span>
               </Link>
               <Suspense fallback={null}>
                 <HeaderNav />
@@ -130,7 +130,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
             </div>
             <ScanNotice />
           </header>
-          <main className="mx-auto max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:py-8">
+          <main className="mx-auto max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pt-8 md:pb-8">
             {children}
           </main>
           <Suspense fallback={null}>

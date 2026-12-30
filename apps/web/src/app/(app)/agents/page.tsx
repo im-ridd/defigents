@@ -104,7 +104,7 @@ function Agents(): JSX.Element {
 
   const failure = status.error ?? wallets.error;
   if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
-  if (!tenantId || !status.data || !wallets.data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!tenantId || !status.data || !wallets.data) return <p className="text-sm text-mute">Loading…</p>;
   if (!current) {
     return (
       <Page title={TITLE} width="wide" description={DESCRIPTION}>
@@ -205,7 +205,7 @@ function Agents(): JSX.Element {
  */
 export default function AgentsPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <Agents />
     </Suspense>
   );

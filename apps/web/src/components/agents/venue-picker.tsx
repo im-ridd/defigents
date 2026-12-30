@@ -28,15 +28,15 @@ function VenueLine({ venue, money }: Readonly<{ venue: PickableVenue; money: Mon
     <>
       <VenueLogo slug={venue.slug} />
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-sm font-semibold text-zinc-50">{venue.name}</span>
-        <span className="block truncate text-xs text-zinc-400">
+        <span className="block truncate text-sm font-semibold text-ink">{venue.name}</span>
+        <span className="block truncate text-xs text-sub">
           {text}
           {pnl === null ? null : (
-            <span className={cn('tabular-nums', pnl < 0 ? 'text-red-400' : 'text-emerald-400')}> {signedUsd(pnl)}</span>
+            <span className={cn('tabular-nums', pnl < 0 ? 'text-loss' : 'text-gain')}> {signedUsd(pnl)}</span>
           )}
         </span>
       </span>
-      <span className="shrink-0 text-sm font-medium text-zinc-100 tabular-nums">{valueText(venue.summary, money)}</span>
+      <span className="shrink-0 text-sm font-medium text-ink tabular-nums">{valueText(venue.summary, money)}</span>
     </>
   );
 }
@@ -71,11 +71,11 @@ export function VenuePicker({
         }}
         className={cn(
           GLASS,
-          'flex w-full items-center gap-3 px-4 py-3 hover:border-white/20 focus-visible:outline-2 focus-visible:outline-emerald-400',
+          'flex w-full items-center gap-3 px-4 py-3 hover:border-edge focus-visible:outline-2 focus-visible:outline-accent',
         )}
       >
         <VenueLine venue={current} money={money} />
-        <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-zinc-400" aria-hidden="true">
+        <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-sub" aria-hidden="true">
           <path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       </button>
@@ -97,12 +97,12 @@ export function VenuePicker({
                   setOpen(false);
                 }}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-emerald-400',
-                  venue.slug === value ? 'bg-zinc-900' : '',
+                  'flex w-full items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent',
+                  venue.slug === value ? 'bg-raised' : '',
                 )}
               >
                 <VenueLine venue={venue} money={money} />
-                <span aria-hidden className={cn('w-4 text-emerald-400', venue.slug === value ? '' : 'invisible')}>
+                <span aria-hidden className={cn('w-4 text-accent', venue.slug === value ? '' : 'invisible')}>
                   ✓
                 </span>
               </button>

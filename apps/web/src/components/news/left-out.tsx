@@ -11,16 +11,16 @@ export function LeftOut({ posts }: Readonly<{ posts: readonly NewsLeftOutView[] 
   if (posts.length === 0) return null;
   return (
     <Fold title="Left out" count={posts.length} hint="Posts of the last 24 hours that are not in the news, and why">
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {posts.map(({ source, text, reason }) => (
           <li key={source.url}>
             <a href={source.url} target="_blank" rel="noopener noreferrer" className="group block space-y-1.5 py-3">
-              <span className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+              <span className="flex flex-wrap items-center gap-2 text-xs text-mute">
                 <Badge>{LEFT_OUT_LABELS[reason]}</Badge>
                 {source.title} · {formatAgo(source.postedAt)}
               </span>
               {text === '' ? null : (
-                <span className="line-clamp-2 text-sm break-words text-zinc-300 group-hover:underline">{text}</span>
+                <span className="line-clamp-2 text-sm break-words text-sub group-hover:underline">{text}</span>
               )}
             </a>
           </li>

@@ -47,7 +47,7 @@ export function FollowButton({
       <Button variant="secondary" className="px-3 py-1 text-xs" busy={busy} onClick={follow}>
         Follow
       </Button>
-      {error ? <p className="max-w-56 text-right text-xs text-red-300">{error}</p> : null}
+      {error ? <p className="max-w-56 text-right text-xs text-loss">{error}</p> : null}
     </div>
   );
 }

@@ -70,14 +70,12 @@ function WalletRow({
         <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
-            <span className="truncate font-medium text-zinc-100">{wallet.name}</span>
+            <span className="truncate font-medium text-ink">{wallet.name}</span>
             {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : null}
           </span>
-          <span className="block text-xs text-zinc-500">
-            {[goalLabel(wallet.goal), bots].filter(Boolean).join(' · ')}
-          </span>
+          <span className="block text-xs text-mute">{[goalLabel(wallet.goal), bots].filter(Boolean).join(' · ')}</span>
         </span>
-        <span className="shrink-0 font-semibold text-zinc-100 tabular-nums">{value}</span>
+        <span className="shrink-0 font-semibold text-ink tabular-nums">{value}</span>
       </Link>
     </li>
   );
@@ -113,11 +111,11 @@ function Wallets({
       }
     >
       {active.length === 0 ? (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-sub">
           {canManage ? 'No active wallet yet: create one or import one.' : 'No active wallet yet.'}
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-800">
+        <ul className="divide-y divide-line">
           {active.map((wallet) => (
             <WalletRow
               key={wallet.id}

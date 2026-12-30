@@ -83,10 +83,10 @@ function Available({
   onMax,
 }: Readonly<{ amount: string | null; where: string; onMax: (amount: string) => void }>): JSX.Element {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-raised px-3 py-2">
       <span className="min-w-0 text-sm">
-        <span className="block text-xs text-zinc-400">Available {where}</span>
-        <span className="block font-semibold text-zinc-50 tabular-nums">
+        <span className="block text-xs text-sub">Available {where}</span>
+        <span className="block font-semibold text-ink tabular-nums">
           {amount === null ? '…' : `${formatAmount(amount)} USDC`}
         </span>
       </span>
@@ -96,7 +96,7 @@ function Available({
         onClick={() => {
           if (amount !== null) onMax(amount);
         }}
-        className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition hover:bg-white/15 disabled:opacity-40"
+        className="shrink-0 rounded-full bg-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-edge disabled:opacity-40"
       >
         Max
       </button>
@@ -174,7 +174,7 @@ export function MoveSheet({
         <Button className="w-full" busy={busy} disabled={units === null || tooSmall || short !== null} onClick={submit}>
           {deposit ? 'Deposit' : 'Withdraw'}
         </Button>
-        <p className="text-center text-xs text-zinc-500">You confirm with your passkey.</p>
+        <p className="text-center text-xs text-mute">You confirm with your passkey.</p>
       </div>
     </Sheet>
   );

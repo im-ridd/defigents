@@ -30,8 +30,8 @@ function Estimate({
   const each = draft.campaigns.length > 1 ? ' on each campaign' : '';
   return (
     <div className="space-y-2">
-      <p className="rounded-xl bg-zinc-900/60 p-3 text-xs text-zinc-400">
-        <span className="font-medium text-zinc-200">
+      <p className="rounded-xl bg-panel p-3 text-xs text-sub">
+        <span className="font-medium text-ink">
           {count(rounds, 'round')}, {formatPrice(String(volume))} of volume{each}.
         </span>{' '}
         It works with up to {formatPrice(String(money))} at {String(data.leverage)}x leverage, all simulated. The fees

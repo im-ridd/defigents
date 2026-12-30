@@ -36,15 +36,15 @@ import { cacheKey, clearApiCache, useApiData } from '@/lib/use-api-data.ts';
 function Fact({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
     <div className="flex justify-between gap-3 py-2">
-      <dt className="shrink-0 text-zinc-400">{label}</dt>
-      <dd className="min-w-0 text-right break-words text-zinc-100">{children}</dd>
+      <dt className="shrink-0 text-sub">{label}</dt>
+      <dd className="min-w-0 text-right break-words text-ink">{children}</dd>
     </div>
   );
 }
 
 function External({ href, children }: Readonly<{ href: string; children: ReactNode }>): JSX.Element {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
       {children}
     </a>
   );
@@ -75,12 +75,12 @@ function OurTake({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element
         </div>
       ) : null}
       {card.why ? (
-        <p className={cn('text-sm whitespace-pre-wrap text-zinc-200', open ? null : 'line-clamp-3')}>{card.why}</p>
+        <p className={cn('text-sm whitespace-pre-wrap text-ink', open ? null : 'line-clamp-3')}>{card.why}</p>
       ) : null}
       {risks.length > 0 ? (
         <div className="mt-4">
-          <p className="mb-1.5 text-xs font-medium tracking-wide text-zinc-400 uppercase">Main risks</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-300">
+          <p className="mb-1.5 text-xs font-medium tracking-wide text-sub uppercase">Main risks</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-sub">
             {risks.map((risk) => (
               <li key={risk}>{risk}</li>
             ))}
@@ -93,7 +93,7 @@ function OurTake({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element
           onClick={() => {
             setOpen(!open);
           }}
-          className="mt-3 text-sm text-emerald-300 hover:underline"
+          className="mt-3 text-sm text-accent hover:underline"
         >
           {open ? 'Read less' : 'Read more'}
         </button>
@@ -120,7 +120,7 @@ function WhatItTakes({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Ele
         </div>
       ) : null}
       {rows.length > 0 ? (
-        <dl className="mt-2 divide-y divide-zinc-800 text-sm">
+        <dl className="mt-2 divide-y divide-line text-sm">
           {rows.map(([label, value]) => (
             <Fact key={label} label={label}>
               {value}
@@ -137,12 +137,12 @@ function KeyFacts({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Elemen
   if (card.keyFacts.length === 0) return null;
   return (
     <Card title="Key facts">
-      <dl className="divide-y divide-zinc-800 text-sm">
+      <dl className="divide-y divide-line text-sm">
         {card.keyFacts.map((fact) => (
           <Fact key={`${fact.label}-${fact.value}`} label={fact.label}>
             {fact.value}
             {fact.sourceUrl || fact.asOf ? (
-              <span className="block text-xs text-zinc-500">
+              <span className="block text-xs text-mute">
                 {fact.asOf ? day(fact.asOf) : null}
                 {fact.sourceUrl && fact.asOf ? ' · ' : null}
                 {fact.sourceUrl ? <External href={fact.sourceUrl}>source</External> : null}
@@ -174,7 +174,7 @@ function LinkRows({ links }: Readonly<{ links: readonly AirdropLink[] }>): JSX.E
 function Details({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element {
   return (
     <Card title="Details">
-      <dl className="divide-y divide-zinc-800 text-sm">
+      <dl className="divide-y divide-line text-sm">
         <Fact label="Raised">{card.raisedUsd === null ? '—' : formatUsd(card.raisedUsd, true)}</Fact>
         <Fact label="Backers">{card.backers.length > 0 ? card.backers.join(', ') : '—'}</Fact>
         <Fact label="Chains">{card.chains.length > 0 ? card.chains.join(', ') : '—'}</Fact>
@@ -194,12 +194,12 @@ function Deadlines({ card, now }: Readonly<{ card: AirdropCardResponse; now: Dat
     <Card title="Deadlines">
       <ul className="space-y-2 text-sm">
         {card.deadlines.map((d) => (
-          <li key={`${d.date}-${d.what}`} className={daysUntil(d.date, now) < 0 ? 'text-zinc-500' : 'text-zinc-100'}>
+          <li key={`${d.date}-${d.what}`} className={daysUntil(d.date, now) < 0 ? 'text-mute' : 'text-ink'}>
             <span className="flex justify-between gap-3">
               <span className="min-w-0 break-words">{d.what}</span>
               <span className="shrink-0 text-right text-xs">
                 {formatDeadlineDay(d.date)}
-                <span className="block text-zinc-500">{relativeDay(d.date, now)}</span>
+                <span className="block text-mute">{relativeDay(d.date, now)}</span>
               </span>
             </span>
           </li>
@@ -220,12 +220,12 @@ function MoreAbout({
   onSaved,
 }: Readonly<{ card: AirdropCardResponse; now: Date; curator: boolean; onSaved: () => Promise<void> }>) {
   return (
-    <details className="group rounded-2xl border border-zinc-800 bg-zinc-900/60">
-      <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-zinc-100 sm:px-6">
+    <details className="group rounded-2xl border border-line bg-panel">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink sm:px-6">
         More about the project
-        <span className="ml-2 font-normal text-zinc-500">key facts, links, funding, news</span>
+        <span className="ml-2 font-normal text-mute">key facts, links, funding, news</span>
       </summary>
-      <div className="grid gap-6 border-t border-zinc-800 p-4 sm:p-6 lg:grid-cols-2">
+      <div className="grid gap-6 border-t border-line p-4 sm:p-6 lg:grid-cols-2">
         <div className="space-y-6">
           <KeyFacts card={card} />
           <Timeline projectId={card.id} updates={card.updates} curator={curator} onSaved={onSaved} />
@@ -282,7 +282,7 @@ function Join({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.Element | 
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+      className="inline-flex rounded-lg bg-ink px-4 py-2 text-sm font-medium text-page hover:bg-white"
     >
       {card.referral ? 'Join with our link' : 'Open the app'}
     </a>
@@ -294,7 +294,7 @@ function ReferralTerms({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.E
   const referral = card.referral;
   if (referral === null) return null;
   const terms = ['Our referral link', referral.code ? `code ${referral.code}` : null, referral.benefit];
-  return <p className="text-xs text-zinc-500">{terms.filter((t) => t !== null).join(' · ')}</p>;
+  return <p className="text-xs text-mute">{terms.filter((t) => t !== null).join(' · ')}</p>;
 }
 
 function Header({
@@ -304,7 +304,7 @@ function Header({
 }: Readonly<{ card: AirdropCardResponse; curator: boolean; onSaved: () => void }>): JSX.Element {
   return (
     <header className="space-y-3">
-      <Link href={AIRDROPS_HREF} className="text-sm text-zinc-400 hover:text-zinc-100">
+      <Link href={AIRDROPS_HREF} className="text-sm text-sub hover:text-ink">
         ← Airdrops
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -313,9 +313,9 @@ function Header({
           <div className="min-w-0 space-y-2">
             <h1 className="text-2xl font-semibold tracking-tight break-words">
               {card.name}
-              {card.ticker ? <span className="ml-2 text-base font-normal text-zinc-500">${card.ticker}</span> : null}
+              {card.ticker ? <span className="ml-2 text-base font-normal text-mute">${card.ticker}</span> : null}
             </h1>
-            {card.tagline ? <p className="text-sm text-zinc-300">{card.tagline}</p> : null}
+            {card.tagline ? <p className="text-sm text-sub">{card.tagline}</p> : null}
             <div className="flex flex-wrap gap-1.5">
               {card.published ? null : <Badge tone="warn">Draft</Badge>}
               <Badge tone={STATUS_TONE[card.status]}>{STATUS_LABELS[card.status]}</Badge>
@@ -331,7 +331,7 @@ function Header({
                 <PublishButton card={card} onSaved={onSaved} />
                 <Link
                   href={`/airdrops/edit?id=${card.id}`}
-                  className="rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700"
+                  className="rounded-lg bg-strong px-4 py-2 text-sm font-medium text-ink hover:bg-edge"
                 >
                   Edit card
                 </Link>
@@ -357,7 +357,7 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
   const wallets = useApiData(loadWallets, cacheKey('wallets', tenantId));
   const [now] = useState(() => new Date());
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!card || !tenant) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!card || !tenant) return <p className="text-sm text-mute">Loading…</p>;
   const canEdit = tenant.role === 'owner' || tenant.role === 'admin';
   const deadlines = card.deadlines.length > 0;
   return (
@@ -413,7 +413,7 @@ function ProjectFromAddress(): JSX.Element {
  */
 export default function AirdropPage(): JSX.Element {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
       <ProjectFromAddress />
     </Suspense>
   );

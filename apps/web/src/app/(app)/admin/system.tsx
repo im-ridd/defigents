@@ -76,17 +76,17 @@ function JobRow({ job }: Readonly<{ job: Job }>): JSX.Element {
   return (
     <li className="py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-medium text-zinc-100">{JOB_LABEL[job.job] ?? job.job}</span>
+        <span className="font-medium text-ink">{JOB_LABEL[job.job] ?? job.job}</span>
         <Badge tone={tone}>{outcome}</Badge>
-        <span className="text-xs text-zinc-500">{every(job.everyMs)}</span>
+        <span className="text-xs text-mute">{every(job.everyMs)}</span>
       </div>
-      <p className="mt-0.5 text-xs text-zinc-500">
+      <p className="mt-0.5 text-xs text-mute">
         last {formatAgo(job.lastFinishedAt)} · took {duration(job.durationMs)}
         {job.lastResult === null ? '' : ` · result ${String(job.lastResult)}`}
         {job.nextAt ? ` · next ${new Date(job.nextAt).toLocaleTimeString('en-US')}` : ''} · {job.runs} runs,{' '}
         {job.failures} failed
       </p>
-      {job.lastError ? <p className="mt-0.5 break-words text-xs text-red-300">{job.lastError}</p> : null}
+      {job.lastError ? <p className="mt-0.5 break-words text-xs text-loss">{job.lastError}</p> : null}
     </li>
   );
 }
@@ -98,15 +98,15 @@ function ProviderRow({ provider }: Readonly<{ provider: Provider }>): JSX.Elemen
   return (
     <li className="py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-medium text-zinc-100">{provider.service}</span>
+        <span className="font-medium text-ink">{provider.service}</span>
         <Badge tone={tone}>{provider.breaker === 'closed' ? 'working' : 'paused'}</Badge>
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-mute">
           {provider.calls} calls · {provider.failures} failed
           {provider.quota.map((q) => ` · ${String(q.used)}/${String(q.limit)} this ${q.period}`).join('')}
         </span>
       </div>
       {provider.lastFailure ? (
-        <p className="mt-0.5 break-words text-xs text-zinc-500">
+        <p className="mt-0.5 break-words text-xs text-mute">
           last failure {formatAgo(provider.lastFailure.at)}: {provider.lastFailure.kind} ·{' '}
           {provider.lastFailure.message}
         </p>
@@ -146,17 +146,17 @@ function sortedProviders(providers: readonly Provider[]): { used: Provider[]; id
 }
 
 function Providers({ providers }: Readonly<{ providers: readonly Provider[] }>): JSX.Element {
-  if (providers.length === 0) return <p className="text-sm text-zinc-500">No report from the worker.</p>;
+  if (providers.length === 0) return <p className="text-sm text-mute">No report from the worker.</p>;
   const { used, idle } = sortedProviders(providers);
   return (
     <>
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {used.map((p) => (
           <ProviderRow key={p.service} provider={p} />
         ))}
       </ul>
       {idle.length > 0 ? (
-        <p className="mt-2 text-xs text-zinc-500">Not called yet: {idle.map((p) => p.service).join(', ')}.</p>
+        <p className="mt-2 text-xs text-mute">Not called yet: {idle.map((p) => p.service).join(', ')}.</p>
       ) : null}
     </>
   );
@@ -174,7 +174,7 @@ export function SystemStatus(): JSX.Element {
     };
   }, [reload]);
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   return (
     <>
       <SystemFigures data={data} />
@@ -183,7 +183,7 @@ export function SystemStatus(): JSX.Element {
           title="Background jobs"
           description="The last run of each kind of job, and when the recurring ones run again."
         >
-          <ul className="divide-y divide-zinc-800">
+          <ul className="divide-y divide-line">
             {data.jobs.map((j) => (
               <JobRow key={`${j.queue}|${j.job}`} job={j} />
             ))}
@@ -191,12 +191,12 @@ export function SystemStatus(): JSX.Element {
         </Card>
         <div className="flex min-w-0 flex-col gap-6">
           <Card title="Queues">
-            <ul className="divide-y divide-zinc-800 text-sm">
-              {data.queues.length === 0 ? <li className="py-2 text-zinc-500">No queue to read.</li> : null}
+            <ul className="divide-y divide-line text-sm">
+              {data.queues.length === 0 ? <li className="py-2 text-mute">No queue to read.</li> : null}
               {data.queues.map((q) => (
                 <li key={q.name} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span className="font-medium text-zinc-100">{q.name}</span>
-                  <span className="text-xs text-zinc-400">
+                  <span className="font-medium text-ink">{q.name}</span>
+                  <span className="text-xs text-sub">
                     {q.waiting} waiting · {q.active} running · {q.delayed} planned · {q.failed} failed
                   </span>
                 </li>

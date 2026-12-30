@@ -71,5 +71,6 @@ Un ADR non si modifica dopo l'accettazione: se la decisione cambia se ne scrive 
 | [0064](0064-avvisi-di-trading.md) | Avvisi di trading: tre segnali con le regole della ricerca, piano scritto una volta e seguito fino alla fine allo stesso modo, preso o saltato; decide l'utente, nessun ordine | Accettato |
 | [0065](0065-elenco-delle-coin-di-swap.md) | Elenco delle coin di Swap letto ogni giorno dai servizi: una coin si riconosce da rete e contratto, i suoi decimali non cambiano mai, una coin tolta resta per gli scambi già fatti; solo reti di cui si controlla l'indirizzo | Accettato |
 | [0066](0066-notizie-dai-canali-telegram.md) | Notizie dai canali Telegram scelti dall'utente: un modello gratuito dice che cos'è ogni post, una regola nostra decide se tenerlo (crypto, o di grandissima importanza per il mondo); una notizia sola con più fonti, ogni scarto con il suo motivo | Accettato |
+| [0067](0067-regole-grafiche.md) | Regole grafiche: ogni colore ha un nome e un solo significato in un unico file, verde solo per guadagni e long, carattere Geist, testo da 13 px; ESLint rifiuta i colori scritti a mano | Accettato |
 
 Stati: *Proposto* → *Accettato* → eventualmente *Sostituito da NNNN*.

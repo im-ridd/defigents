@@ -63,7 +63,7 @@ function MovementLine({ movement }: Readonly<{ movement: ActivityMovement }>): J
   const amount = movement.amount === null ? '?' : formatAmount(movement.amount.replace('-', ''));
   return (
     <div className="flex items-center justify-end gap-2">
-      <span className={cn('text-sm tabular-nums', out ? 'text-zinc-200' : 'text-emerald-300')}>
+      <span className={cn('text-sm tabular-nums', out ? 'text-ink' : 'text-gain')}>
         {out ? '−' : '+'}
         {amount} {symbol}
       </span>
@@ -79,8 +79,8 @@ function MovementLine({ movement }: Readonly<{ movement: ActivityMovement }>): J
 const isSpam = (item: ActivityItem): boolean => item.fee === null && item.movements.every((m) => m.spam);
 
 function iconTone(kind: ActivityKind): string {
-  if (kind === 'failed') return 'bg-red-500/10 text-red-300';
-  return kind === 'reward' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-zinc-800 text-zinc-200';
+  if (kind === 'failed') return 'bg-loss/10 text-loss';
+  return kind === 'reward' ? 'bg-gain/10 text-gain' : 'bg-strong text-ink';
 }
 
 /**
@@ -96,9 +96,9 @@ function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | n
   const kept = Number(swap.keptUsd);
   const pct = kept === 0 ? null : (result / kept) * 100;
   const rounded = pct === null ? 0 : Math.round(pct * 100) / 100;
-  let tone = 'text-zinc-500';
-  if (rounded > 0) tone = 'text-emerald-300';
-  else if (rounded < 0) tone = 'text-red-300';
+  let tone = 'text-mute';
+  if (rounded > 0) tone = 'text-gain';
+  else if (rounded < 0) tone = 'text-loss';
   let sign = '';
   if (rounded > 0) sign = '+';
   else if (rounded < 0) sign = '−';
@@ -114,28 +114,28 @@ function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | n
         onClick={() => {
           setOpen(!open);
         }}
-        className={cn('rounded px-1 transition hover:bg-zinc-800', tone)}
+        className={cn('rounded px-1 transition hover:bg-strong', tone)}
       >
         Today {sign}
         {money.format(swap.resultUsd.replace('-', ''), 'fine')}
         {pct === null ? '' : ` (${sign}${formatPercent(String(Math.abs(rounded)))})`}
-        <span className="text-zinc-500"> vs keeping {given}</span>
+        <span className="text-mute"> vs keeping {given}</span>
       </button>
       {open ? (
-        <dl className="mt-1 space-y-0.5 text-zinc-500">
+        <dl className="mt-1 space-y-0.5 text-mute">
           {swap.thenUsd === null ? null : (
             <div>
               <dt className="inline">Given, worth when swapped: </dt>
-              <dd className="inline text-zinc-300">{money.format(swap.thenUsd)}</dd>
+              <dd className="inline text-sub">{money.format(swap.thenUsd)}</dd>
             </div>
           )}
           <div>
             <dt className="inline">Given, if kept, worth now: </dt>
-            <dd className="inline text-zinc-300">{money.format(swap.keptUsd)}</dd>
+            <dd className="inline text-sub">{money.format(swap.keptUsd)}</dd>
           </div>
           <div>
             <dt className="inline">Received, worth now: </dt>
-            <dd className="inline text-zinc-300">{money.format(swap.receivedUsd)}</dd>
+            <dd className="inline text-sub">{money.format(swap.receivedUsd)}</dd>
           </div>
         </dl>
       ) : null}
@@ -157,19 +157,19 @@ function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWa
       </span>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-zinc-100">{labelOf(item)}</span>
+          <span className="font-medium text-ink">{labelOf(item)}</span>
           {item.reward ? <Badge>day total</Badge> : null}
           {isSpam(item) ? <Badge tone="bad">spam</Badge> : null}
           {item.complete ? null : <Badge>some amounts unverified</Badge>}
         </div>
-        <div className="text-xs [overflow-wrap:anywhere] text-zinc-500 sm:truncate">
+        <div className="text-xs [overflow-wrap:anywhere] text-mute sm:truncate">
           {formatDateTime(item.ts)} · {item.chainName}
           {showWallet ? ` · ${item.walletLabel}` : ''}
           {other}
           {url ? (
             <>
               {' · '}
-              <a href={url} target="_blank" rel="noreferrer" className="hover:text-zinc-200 hover:underline">
+              <a href={url} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
                 view
               </a>
             </>
@@ -182,7 +182,7 @@ function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWa
         ))}
         <SwapResult item={item} />
         {item.fee ? (
-          <div className="text-right text-xs tabular-nums text-zinc-500">
+          <div className="text-right text-xs tabular-nums text-mute">
             fee {formatAmount(item.fee.amount)} {item.fee.symbol ?? ''}
           </div>
         ) : null}
@@ -196,9 +196,9 @@ export function ActivityList({
   items,
   showWallet,
 }: Readonly<{ items: readonly ActivityItem[]; showWallet: boolean }>): JSX.Element {
-  if (items.length === 0) return <p className="text-sm text-zinc-500">No transactions yet.</p>;
+  if (items.length === 0) return <p className="text-sm text-mute">No transactions yet.</p>;
   return (
-    <ul className="divide-y divide-zinc-800">
+    <ul className="divide-y divide-line">
       {items.map((item) => (
         <ActivityRow key={`${item.walletId}-${item.chainId}-${item.hash}`} item={item} showWallet={showWallet} />
       ))}

@@ -4,21 +4,22 @@ import type { JSX } from 'react';
 import { EDGE, PAD, SURFACE } from '@/components/chart-frame.tsx';
 import { formatPrice } from '@/lib/format.ts';
 import type { LevelKind, PlacedLevel } from '@/lib/price-chart.ts';
+import { color } from '@/lib/theme.ts';
 
 /** The lines of an order or of a bot over a price chart, each with its name and price on the left; no name, no text. */
 
 const COLORS: Readonly<Record<LevelKind, string>> = {
-  entry: '#e4e4e7',
-  'entry-long': '#34d399',
-  'entry-short': '#fb7185',
-  'take-profit': '#34d399',
-  stop: '#f87171',
-  exit: '#fbbf24',
-  liquidation: '#fbbf24',
-  range: '#38bdf8',
+  entry: color('ink'),
+  'entry-long': color('gain'),
+  'entry-short': color('loss'),
+  'take-profit': color('gain'),
+  stop: color('loss'),
+  exit: color('warn'),
+  liquidation: color('warn'),
+  range: color('accent'),
 };
 /** Labels closer than this are moved apart, so two lines' prices never overlap. */
-const LABEL_GAP = 13;
+const LABEL_GAP = 15;
 
 /** The labels' heights, top to bottom, each at least LABEL_GAP below the one above; a line without text takes no room. */
 function spread(ys: readonly number[], levels: readonly PlacedLevel[]): number[] {
@@ -53,7 +54,7 @@ function LevelLine({
         <text
           x={EDGE}
           y={labelY - 3}
-          className="text-[10px] tabular-nums"
+          className="text-tiny tabular-nums"
           fill={color}
           // Readable over the candles.
           stroke={SURFACE}

@@ -44,12 +44,12 @@ function PasskeysCard({
       title="Passkey"
       description="The devices you can sign in with. Keep at least two, for example your computer and your phone."
     >
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {data.passkeys.map((passkey) => (
           <li key={passkey.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
-              <p className="font-medium text-zinc-100">{passkey.name}</p>
-              <p className="text-xs text-zinc-500">
+              <p className="font-medium text-ink">{passkey.name}</p>
+              <p className="text-xs text-mute">
                 {passkey.deviceType === 'multiDevice' ? 'Synced' : 'Device-bound'} · created{' '}
                 {formatDateTime(passkey.createdAt)} · last used {formatDateTime(passkey.lastUsedAt)}
               </p>
@@ -124,12 +124,12 @@ function AddDeviceCard({ busy, act }: Readonly<{ busy: string | null; act: Act }
       {link ? (
         <div className="flex flex-wrap items-center gap-6">
           <QrCode value={link.url} label="QR code to add a device" />
-          <div className="min-w-56 flex-1 space-y-3 text-sm text-zinc-300">
+          <div className="min-w-56 flex-1 space-y-3 text-sm text-sub">
             <p>
               Open the camera on your phone and point it at the code, then follow the link. It works once, until{' '}
               {formatDateTime(link.expiresAt)}.
             </p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-mute">
               Adding a computer from your phone? Copy the link and open it on the computer.
             </p>
             <div className="flex flex-wrap gap-2">
@@ -204,15 +204,15 @@ function SessionsCard({
 }: Readonly<{ data: SecurityResponse; busy: string | null; act: Act }>): JSX.Element {
   return (
     <Card title="Active sessions" description="If you do not recognize a session, end it and check your passkeys.">
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {data.sessions.map((session) => (
           <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
-              <p className="flex items-center gap-2 font-medium text-zinc-100">
+              <p className="flex items-center gap-2 font-medium text-ink">
                 {describeDevice(session.userAgent)}
                 {session.current ? <Badge tone="good">this session</Badge> : null}
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-mute">
                 {session.ip ?? 'Unknown IP'} · via {sessionMethodLabel(session.method)} · active{' '}
                 {formatDateTime(session.lastSeenAt)}
               </p>
@@ -243,8 +243,8 @@ function ActivityCard({ events }: Readonly<{ events: SecurityResponse['events'] 
       <ul className="space-y-2 text-sm">
         {shown.map((event, index) => (
           <li key={`${event.createdAt}-${String(index)}`} className="flex flex-wrap justify-between gap-2">
-            <span className="text-zinc-200">{eventLabel(event.type)}</span>
-            <span className="text-zinc-500">
+            <span className="text-ink">{eventLabel(event.type)}</span>
+            <span className="text-mute">
               {formatDateTime(event.createdAt)} · {describeDevice(event.userAgent)} · {event.ip ?? '—'}
             </span>
           </li>
@@ -268,7 +268,7 @@ export default function SecurityPage(): JSX.Element {
 
   if (!data) {
     return loadError === undefined ? (
-      <p className="text-sm text-zinc-500">Loading…</p>
+      <p className="text-sm text-mute">Loading…</p>
     ) : (
       <Alert tone="error">{errorMessage(loadError)}</Alert>
     );

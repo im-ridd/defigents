@@ -23,11 +23,11 @@ export function ShareBar({ label, share }: Readonly<{ label: string; share: stri
   if (share === null) return null;
   return (
     <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-xs sm:grid-cols-[10rem_minmax(0,1fr)_3rem]">
-      <span className="truncate text-zinc-400">{label}</span>
-      <div className="flex h-2 overflow-hidden rounded-full bg-red-400/70" aria-hidden="true">
-        <div className="h-2 bg-emerald-400/70" style={{ width: `${String(sharePercent(share))}%` }} />
+      <span className="truncate text-sub">{label}</span>
+      <div className="flex h-2 overflow-hidden rounded-full bg-loss/70" aria-hidden="true">
+        <div className="h-2 bg-gain/70" style={{ width: `${String(sharePercent(share))}%` }} />
       </div>
-      <span className="text-right text-zinc-300 tabular-nums">{plainPercent(share)}</span>
+      <span className="text-right text-sub tabular-nums">{plainPercent(share)}</span>
     </li>
   );
 }
@@ -43,23 +43,22 @@ export function LiquidationSplit({
   return (
     <li className="space-y-1 text-xs">
       <p className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-zinc-300">{label}</span>
-        <span className="text-zinc-400 tabular-nums">
-          <span className="text-red-300">{format(longUsd)}</span> ·{' '}
-          <span className="text-emerald-300">{format(shortUsd)}</span>
+        <span className="truncate text-sub">{label}</span>
+        <span className="text-sub tabular-nums">
+          <span className="text-loss">{format(longUsd)}</span> · <span className="text-gain">{format(shortUsd)}</span>
         </span>
       </p>
-      <div className="flex h-1.5 overflow-hidden rounded-full bg-emerald-400/70" aria-hidden="true">
-        <div className="h-1.5 bg-red-400/70" style={{ width: `${String(long)}%` }} />
+      <div className="flex h-1.5 overflow-hidden rounded-full bg-gain/70" aria-hidden="true">
+        <div className="h-1.5 bg-loss/70" style={{ width: `${String(long)}%` }} />
       </div>
     </li>
   );
 }
 
 const LEAN_WORDS: Readonly<Record<SignalLean, { label: string; arrow: string; className: string }>> = {
-  up: { label: 'Leans up', arrow: '▲', className: 'bg-emerald-400/10 text-emerald-300' },
-  down: { label: 'Leans down', arrow: '▼', className: 'bg-red-400/10 text-red-300' },
-  mixed: { label: 'Mixed', arrow: '◆', className: 'bg-zinc-800 text-zinc-300' },
+  up: { label: 'Leans up', arrow: '▲', className: 'bg-gain/10 text-gain' },
+  down: { label: 'Leans down', arrow: '▼', className: 'bg-loss/10 text-loss' },
+  mixed: { label: 'Mixed', arrow: '◆', className: 'bg-strong text-sub' },
 };
 
 /** Which way signals point, as a chip: "▼ Leans down", or only the arrow and a count. */
@@ -72,7 +71,7 @@ export function LeanChip({ lean, count }: Readonly<{ lean: SignalLean; count?: n
         words.className,
       )}
     >
-      <span aria-hidden="true" className="text-[0.6rem]">
+      <span aria-hidden="true" className="text-tiny">
         {words.arrow}
       </span>
       {count === undefined ? words.label : <span aria-label={`${String(count)} signals, ${words.label}`}>{count}</span>}
@@ -90,7 +89,7 @@ export function SignalMark({ signals }: Readonly<{ signals: readonly MarketSigna
 export function SignalLine({ signal }: Readonly<{ signal: MarketSignalView }>): JSX.Element {
   return (
     <li className="flex items-start justify-between gap-3 py-2 text-sm">
-      <span className="min-w-0 text-zinc-200">{signalText(signal)}</span>
+      <span className="min-w-0 text-ink">{signalText(signal)}</span>
       <LeanChip lean={signal.direction} />
     </li>
   );

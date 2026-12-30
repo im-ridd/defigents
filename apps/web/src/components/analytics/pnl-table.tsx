@@ -56,7 +56,7 @@ export function PnlTable({
       <div className="mb-3 flex justify-end">
         <Toggle label="Sort by" options={SORTS} value={sort} onChange={setSort} />
       </div>
-      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_7rem_7rem_9rem_7rem] gap-3 pb-2 text-xs text-zinc-500 uppercase md:grid">
+      <div className="hidden grid-cols-[minmax(0,1fr)_7rem_7rem_7rem_9rem_7rem] gap-3 pb-2 text-xs text-mute uppercase md:grid">
         <span>Coin</span>
         <span className="text-right">Avg price</span>
         <span className="text-right">Cost</span>
@@ -64,7 +64,7 @@ export function PnlTable({
         <span className="text-right">P&amp;L</span>
         <span className="text-right">Realized</span>
       </div>
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {shown.map((coin) => {
           const pnl = inCurrency(coin.unrealized, money);
           const cost = inCurrency(coin.cost, money);
@@ -81,31 +81,31 @@ export function PnlTable({
               <Link
                 href={coinHref(coin.key, walletId)}
                 aria-label={coin.name}
-                className="absolute inset-0 -z-10 rounded-lg hover:bg-zinc-800/40"
+                className="absolute inset-0 -z-10 rounded-lg hover:bg-raised"
               />
               <div className="flex min-w-0 items-center gap-3">
                 <TokenLogo url={coin.logoUrl} symbol={coin.symbol} load />
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-zinc-100">{coin.name}</p>
-                  <p className="truncate text-xs text-zinc-500 md:hidden">
+                  <p className="truncate font-medium text-ink">{coin.name}</p>
+                  <p className="truncate text-xs text-mute md:hidden">
                     avg {average === null ? '—' : money.formatAmount(average, 'fine')} · cost{' '}
                     {cost === null ? '—' : money.formatAmount(cost)}
                   </p>
-                  {note ? <p className="truncate text-xs text-amber-300/80">{note}</p> : null}
+                  {note ? <p className="truncate text-xs text-warn/80">{note}</p> : null}
                 </div>
               </div>
-              <span className="hidden text-right tabular-nums text-zinc-300 md:block">
+              <span className="hidden text-right tabular-nums text-sub md:block">
                 {average === null ? '—' : money.formatAmount(average, 'fine')}
               </span>
-              <span className="hidden text-right tabular-nums text-zinc-300 md:block">
+              <span className="hidden text-right tabular-nums text-sub md:block">
                 {cost === null ? '—' : money.formatAmount(cost)}
               </span>
-              <span className="hidden text-right tabular-nums text-zinc-100 md:block">
+              <span className="hidden text-right tabular-nums text-ink md:block">
                 {value === null ? '—' : money.formatAmount(value)}
               </span>
               <span className={cn('text-right tabular-nums', tone(pnl))}>
                 {signed(pnl, money)}
-                <span className="block text-xs text-zinc-500 md:ml-1 md:inline">{signedPercent(pct)}</span>
+                <span className="block text-xs text-mute md:ml-1 md:inline">{signedPercent(pct)}</span>
               </span>
               <span className={cn('hidden text-right tabular-nums md:block', tone(realized))}>
                 {realized === null || Math.abs(realized) < 1e-9 ? '—' : signed(realized, money)}

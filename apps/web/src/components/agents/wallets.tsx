@@ -50,7 +50,7 @@ function CardChange({
   if (change === null) return null;
   const pct = Math.round(change.pct * 100) / 100;
   return (
-    <span className={cn('text-xs tabular-nums', pct >= 0 ? 'text-emerald-300' : 'text-red-300')}>
+    <span className={cn('text-xs tabular-nums', pct >= 0 ? 'text-gain' : 'text-loss')}>
       {pct >= 0 ? '▲' : '▼'} {Math.abs(pct).toLocaleString('en-US', { maximumFractionDigits: 2 })}%
     </span>
   );
@@ -72,7 +72,7 @@ function WalletCard({
         href={agentHref(wallet.id)}
         className={cn(
           GLASS,
-          'group relative flex h-full flex-col gap-4 overflow-hidden p-4 transition hover:border-white/20 hover:bg-zinc-900/70',
+          'group relative flex h-full flex-col gap-4 overflow-hidden p-4 transition hover:border-edge hover:bg-raised',
         )}
       >
         <span
@@ -83,20 +83,20 @@ function WalletCard({
         <span className="relative flex items-center gap-3">
           <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-medium text-zinc-100">{wallet.name}</span>
+            <span className="block truncate font-medium text-ink">{wallet.name}</span>
             <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
               <Badge>{goalLabel(wallet.goal)}</Badge>
               {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : null}
-              {bots === '' ? null : <span className="text-xs text-zinc-400">{bots}</span>}
+              {bots === '' ? null : <span className="text-xs text-sub">{bots}</span>}
             </span>
           </span>
-          <span aria-hidden className="text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-zinc-200">
+          <span aria-hidden className="text-mute transition group-hover:translate-x-0.5 group-hover:text-ink">
             →
           </span>
         </span>
         <span className="relative flex items-end justify-between gap-3">
           <span>
-            <span className="block text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+            <span className="block text-2xl font-semibold tracking-tight text-ink tabular-nums">
               {value === undefined ? '…' : balances.money.format(value)}
             </span>
             {value === undefined ? null : (
@@ -128,17 +128,17 @@ function PendingRow({
     <li className={cn(GLASS, 'space-y-2 border-dashed p-4')}>
       <div className="flex flex-wrap items-center gap-2">
         <AgentAvatar seed={wallet.id} name={wallet.name} />
-        <span className="font-medium text-zinc-100">{wallet.name}</span>
+        <span className="font-medium text-ink">{wallet.name}</span>
         <Badge tone="warn">Waiting for confirmation</Badge>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-mute">
         Addresses appear once two words of the phrase are confirmed. Unconfirmed wallets are discarded after 30 minutes.
       </p>
       {canManage ? (
         <div className="flex gap-4">
           <button
             type="button"
-            className="text-xs font-medium text-emerald-400 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+            className="text-xs font-medium text-accent hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
             disabled={!signerReady}
             onClick={() => {
               onOpen({ kind: 'confirm', wallet, positions: pickPositions(CREATED_PHRASE_WORDS) });
@@ -148,7 +148,7 @@ function PendingRow({
           </button>
           <button
             type="button"
-            className="text-xs text-zinc-500 hover:text-red-300"
+            className="text-xs text-mute hover:text-loss"
             onClick={() => {
               onDiscard(wallet);
             }}
@@ -235,7 +235,7 @@ export function ManagedWallets({
           actions={actions}
         />
         {wallets.length === 0 ? (
-          <p className={cn(GLASS, 'py-8 text-center text-sm text-zinc-500')}>
+          <p className={cn(GLASS, 'py-8 text-center text-sm text-mute')}>
             {status.canManage ? 'No wallet yet: create one or import one.' : 'No wallet yet.'}
           </p>
         ) : (

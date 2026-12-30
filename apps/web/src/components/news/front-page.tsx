@@ -28,7 +28,7 @@ function Headline({
       <button
         type="button"
         onClick={onOpen}
-        className="group relative block h-60 w-full overflow-hidden rounded-2xl border border-zinc-800 text-left lg:h-full"
+        className="group relative block h-60 w-full overflow-hidden rounded-2xl border border-line text-left lg:h-full"
       >
         <StoryPicture
           story={story}
@@ -37,7 +37,7 @@ function Headline({
         />
         <span className="absolute inset-0 bg-linear-to-t from-black/90 via-black/55 to-black/5" />
         <span className="absolute inset-x-0 bottom-0 block space-y-1.5 p-4">
-          <span className="block text-xs font-medium tracking-wide text-zinc-300 uppercase">
+          <span className="block text-xs font-medium tracking-wide text-sub uppercase">
             {TOPIC_LABELS[story.topic]}
           </span>
           <span
@@ -48,8 +48,8 @@ function Headline({
           >
             {story.title}
           </span>
-          {main ? <span className="hidden text-sm text-zinc-200 lg:line-clamp-2">{story.summary}</span> : null}
-          <span className="block text-xs text-zinc-300">
+          {main ? <span className="hidden text-sm text-ink lg:line-clamp-2">{story.summary}</span> : null}
+          <span className="block text-xs text-sub">
             {toldBy(story)} · {formatAgo(story.lastPostedAt)}
           </span>
         </span>
