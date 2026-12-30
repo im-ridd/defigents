@@ -10,6 +10,7 @@ import {
   GRID,
   levelLabels,
   MEASURING,
+  MEASURING_TALL,
   momentFormatter,
   PAD,
   SURFACE,
@@ -103,6 +104,8 @@ export interface CandleChartProps {
   /** Lines over the candles (a bot's entries and exits), and the trades it made. */
   readonly levels?: readonly ChartLevel[] | undefined;
   readonly marks?: readonly ChartMark[] | undefined;
+  /** The chart its page is about: taller. */
+  readonly tall?: boolean | undefined;
 }
 
 export function CandleChart({
@@ -112,15 +115,16 @@ export function CandleChart({
   format = inDollars,
   levels = NO_LEVELS,
   marks = NO_MARKS,
+  tall = false,
 }: CandleChartProps): JSX.Element {
   const [ref, width] = useWidth();
   const pointer = usePointer(candles.length, onActive, true);
   if (candles.length === 0) {
-    if (busy) return <ChartSkeleton />;
+    if (busy) return <ChartSkeleton size={tall ? 'tall' : 'usual'} />;
     return <p className="py-12 text-center text-sm text-mute">No prices in this period yet.</p>;
   }
-  if (width === 0) return <div ref={ref} className={MEASURING} />;
-  const { height, narrow } = chartHeight(width);
+  if (width === 0) return <div ref={ref} className={tall ? MEASURING_TALL : MEASURING} />;
+  const { height, narrow } = chartHeight(width, tall);
   // Display only: the exact prices stay in the tooltip and the table.
   const highs = candles.map((c) => Number(c.high));
   const lows = candles.map((c) => Number(c.low));

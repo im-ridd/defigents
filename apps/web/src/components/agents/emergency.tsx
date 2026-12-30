@@ -1,7 +1,7 @@
 'use client';
 
 import type { FlattenView, LiquidationGuardBody } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Field } from '@/components/ui.tsx';
 import { flattenNotice, guardDraft, guardOf, type GuardDraft } from '@/lib/emergency.ts';
@@ -57,7 +57,29 @@ export function FlattenNotice({ flatten }: Readonly<{ flatten: FlattenView | nul
   return <Alert tone={notice.tone}>{notice.text}</Alert>;
 }
 
-/** Whether the guard is on, with Edit for those who manage the wallet: what it does is told there. */
+/** A setting or a command of the account on one line, under its positions: its name, what it does, its button. */
+export function AccountLine({
+  name,
+  text,
+  children,
+}: Readonly<{ name: string; text: string; children: ReactNode }>): JSX.Element {
+  return (
+    <div className="flex min-h-14 items-center justify-between gap-4 py-2 text-sm">
+      <p className="min-w-0 text-sub">
+        <span className="font-medium text-ink">{name}</span> · {text}
+      </p>
+      <span className="shrink-0">{children}</span>
+    </div>
+  );
+}
+
+function guardText({ enabled, alertBps, reduceBps, reducePercent }: LiquidationGuardBody): string {
+  if (!enabled) return 'Off';
+  const at = (bps: number): string => `${String(bps / 100)}%`;
+  return `On: alert at ${at(alertBps)}, closes ${String(reducePercent)}% at ${at(reduceBps)}`;
+}
+
+/** Whether the guard is on and when it acts, with Edit for those who manage the wallet. */
 export function GuardLine({
   guard,
   onEdit,
@@ -67,16 +89,13 @@ export function GuardLine({
 }>): JSX.Element | null {
   if (!guard) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sub">
-      <p className="min-w-0 flex-1">
-        <span className="font-medium text-sub">Liquidation guard</span> · {guard.enabled ? 'On' : 'Off'}
-      </p>
+    <AccountLine name="Liquidation guard" text={guardText(guard)}>
       {onEdit ? (
         <Button variant="ghost" onClick={onEdit}>
           Edit
         </Button>
       ) : null}
-    </div>
+    </AccountLine>
   );
 }
 

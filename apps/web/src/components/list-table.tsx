@@ -8,6 +8,8 @@ import { cn } from '@/components/ui.tsx';
  * the width that holds them (`@xl:grid-cols-[...]`); a cell for the wide version only says so itself
  * (`hidden @xl:block`), as its title does.
  */
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 text-sm';
+
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const;
 
 export interface ColumnTitle {
@@ -64,7 +66,8 @@ export function ListTableRow({
   return (
     <li
       className={cn(
-        'relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 text-sm',
+        'relative isolate',
+        ROW,
         // A little wider than its text, so that the words do not touch the edge of the shade.
         'before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg hover:before:bg-raised',
         columns,
@@ -74,4 +77,9 @@ export function ListTableRow({
       {children}
     </li>
   );
+}
+
+/** One row that opens nothing: what can be done to it are buttons among its cells. */
+export function ListTableItem({ columns, children }: Readonly<{ columns: string; children: ReactNode }>): JSX.Element {
+  return <li className={cn(ROW, columns)}>{children}</li>;
 }

@@ -27,7 +27,7 @@ const TEXT = {
   stop: { title: 'Stop loss', move: 'Loss %' },
 } as const;
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_1.75rem] gap-2';
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_4.25rem_4rem_1.5rem] gap-2';
 
 let stepCount = 0;
 

@@ -6,13 +6,15 @@ import { color } from '@/lib/theme.ts';
  * What a chart shows while its data loads: a line drawing itself over the chart's grid, at the
  * chart's height, instead of an empty-state message that would be wrong for a moment.
  */
-export function ChartSkeleton({ short = false }: Readonly<{ short?: boolean }>): JSX.Element {
+const HEIGHTS = {
+  short: 'h-40',
+  usual: 'h-[200px] sm:h-[260px]',
+  tall: 'h-[260px] sm:h-[400px]',
+} as const;
+
+export function ChartSkeleton({ size = 'usual' }: Readonly<{ size?: keyof typeof HEIGHTS }>): JSX.Element {
   return (
-    <div
-      role="status"
-      aria-label="Loading chart"
-      className={cn('w-full px-4 sm:px-6', short ? 'h-40' : 'h-[200px] sm:h-[260px]')}
-    >
+    <div role="status" aria-label="Loading chart" className={cn('w-full px-4 sm:px-6', HEIGHTS[size])}>
       <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-full w-full" aria-hidden>
         {[25, 50, 75].map((y) => (
           <line

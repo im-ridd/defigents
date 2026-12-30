@@ -9,13 +9,12 @@ import type {
   PortfolioResponse,
   TradeOrderView,
   VenueAccountResponse,
-  VenueMarketsResponse,
   VenueMarketView,
   VenuePositionView,
 } from '@defigents/api-contract';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import { KeptSection, SwipeTabs, useVisited } from '@/components/swipe-sections.tsx';
-import { Alert, cn, Empty } from '@/components/ui.tsx';
+import { Alert, Empty } from '@/components/ui.tsx';
 import { alertPercent } from '@/lib/emergency.ts';
 import type { TransferDirection } from '@/lib/venue-funds.ts';
 import { errorMessage, withReauth, withReauthIfAsked } from '@/lib/passkeys.ts';
@@ -25,14 +24,13 @@ import { usePoll } from '@/lib/use-poll.ts';
 import { useVenueApi, type VenueApi } from '@/lib/venue-api.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
 import type { CloseChoice } from './close-position.tsx';
-import { GLASS } from './look.tsx';
-import { ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
+import { AccountLine, ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
 import { ExitsSheet, type ExitActions } from './exits-sheet.tsx';
 import { OrdersList, type OrderActions } from './orders-list.tsx';
 import { AccountFigures, blockOf, PerpActions, VenueTitle, type Move, type OwnMoney } from './perp-account.tsx';
 import { PerpHistory } from './perp-history.tsx';
-import { PositionCard, type PositionActions } from './position-card.tsx';
-import { TradeSheet, type LoadCandles } from './trade.tsx';
+import { DESK, PerpDesk, UNDER_DESK } from './perp-desk.tsx';
+import { PositionsTable, type PositionActions } from './position-row.tsx';
 import { FundsGuide, MoveSheet, useAccountMoves, type FundsMove } from './venue-moves.tsx';
 import { TransferSheet } from './venue-transfer.tsx';
 
@@ -41,40 +39,12 @@ const ORDERS_POLL_MS = 4000;
 /** And while the perp section shows, also when none is live: a take profit or a stop may have filled meanwhile. */
 const ORDERS_LIVE_POLL_MS = 15_000;
 
+const NO_ORDERS: readonly TradeOrderView[] = [];
+
 /** The venue's markets by id, with the price of each now. */
 type Markets = ReadonlyMap<string, VenueMarketView>;
 
-function Positions({
-  account,
-  markets,
-  orders,
-  guard,
-  actions,
-}: Readonly<{
-  account: VenueAccountResponse;
-  markets: Markets;
-  orders: readonly TradeOrderView[];
-  guard: LiquidationGuardBody | undefined;
-  actions: PositionActions | undefined;
-}>): JSX.Element {
-  if (account.positions.length === 0) return <Empty>No open positions.</Empty>;
-  return (
-    <ul className="space-y-2">
-      {account.positions.map((p) => (
-        <PositionCard
-          key={p.market}
-          position={p}
-          market={markets.get(p.market)}
-          orders={orders}
-          alertAt={alertPercent(guard, p)}
-          actions={actions}
-        />
-      ))}
-    </ul>
-  );
-}
-
-/** What the card knows of the emergencies: the guard, the flatten, and what Flatten would end. */
+/** What the page knows of the emergencies: the guard, the flatten, and what Flatten would end. */
 interface Emergency {
   guard: LiquidationGuardBody | undefined;
   flatten: FlattenView | null | undefined;
@@ -86,16 +56,20 @@ interface Emergency {
 }
 
 /** Flatten, offered while something is open and no flatten is under way. */
-function FlattenButton({
+function FlattenLine({
+  venue,
   account,
   emergency,
-}: Readonly<{ account: VenueAccountResponse; emergency: Emergency }>): JSX.Element | null {
+}: Readonly<{ venue: PerpVenue; account: VenueAccountResponse; emergency: Emergency }>): JSX.Element | null {
   const busy = emergency.flatten?.status === 'open';
   if (busy || (account.positions.length === 0 && emergency.liveOrders === 0)) return null;
   return (
-    <span title="Cancels every order and closes every position at the market. The wallet stays as it is.">
+    <AccountLine
+      name="Flatten"
+      text={`Cancels every order and closes every position on ${venue.name} at the market. The wallet stays as it is.`}
+    >
       <ConfirmButton label="Flatten" confirm="Close everything?" onConfirm={emergency.onFlatten} />
-    </span>
+    </AccountLine>
   );
 }
 
@@ -123,6 +97,7 @@ function PerpTabs({
   markets,
   orders,
   emergency,
+  commands,
   positionActions,
   orderActions,
 }: Readonly<{
@@ -131,6 +106,8 @@ function PerpTabs({
   markets: Markets;
   orders: readonly TradeOrderView[] | undefined;
   emergency: Emergency;
+  /** The guard and Flatten, right under what is open: positions or orders. */
+  commands: ReactNode;
   positionActions: PositionActions | undefined;
   orderActions: OrderActions | undefined;
 }>): JSX.Element {
@@ -140,20 +117,22 @@ function PerpTabs({
   return (
     <SwipeTabs label="Perp" options={perpTabs(account, liveRows(orders))} value={tab} onChange={setTab}>
       <KeptSection shown={tab === 'positions'} visited={visited.has('positions')}>
-        {account ? (
-          <Positions
-            account={account}
+        {account ? null : loading}
+        {account?.positions.length === 0 ? <Empty>No open positions.</Empty> : null}
+        {account && account.positions.length > 0 ? (
+          <PositionsTable
+            positions={account.positions}
             markets={markets}
             orders={orders ?? []}
-            guard={emergency.guard}
+            alertAt={(position) => alertPercent(emergency.guard, position)}
             actions={positionActions}
           />
-        ) : (
-          loading
-        )}
+        ) : null}
+        {commands}
       </KeptSection>
       <KeptSection shown={tab === 'orders'} visited={visited.has('orders')}>
         {orders ? <OrdersList orders={orders} actions={orderActions} /> : loading}
+        {commands}
       </KeptSection>
       <KeptSection shown={tab === 'history'} visited={visited.has('history')}>
         <PerpHistory calls={calls} openPositions={account?.positions.length} />
@@ -206,13 +185,11 @@ type Open = Move | 'trade' | 'guard' | null;
 interface SheetHandlers {
   move: (kind: FundsMove, units: string) => Promise<void>;
   transfer: (direction: TransferDirection, units: string) => Promise<void>;
-  place: (body: PlaceOrderBody) => Promise<void>;
   saveGuard: (body: LiquidationGuardBody) => Promise<void>;
   exits: ExitActions;
-  candles: LoadCandles;
 }
 
-/** The card's sheets: one open at a time. */
+/** The account's sheets, but for that of a new order: one open at a time. */
 function CardSheets({
   venue,
   open,
@@ -231,7 +208,7 @@ function CardSheets({
   account: VenueAccountResponse | undefined;
   holdings: PortfolioResponse['assets'] | undefined;
   walletName: string;
-  markets: { data?: VenueMarketsResponse | undefined; error?: unknown };
+  markets: Markets;
   guard: LiquidationGuardBody | undefined;
   orders: readonly TradeOrderView[] | undefined;
   /** The position whose take profits and stops are shown. */
@@ -244,7 +221,7 @@ function CardSheets({
       <ExitsSheet
         venue={venue}
         position={position}
-        market={markets.data?.markets.find((m) => m.market === position.market)}
+        market={markets.get(position.market)}
         orders={orders ?? []}
         onClose={onClose}
         actions={handlers.exits}
@@ -270,85 +247,53 @@ function CardSheets({
   if (open === 'guard' && guard) {
     return <GuardSheet venue={venue} guard={guard} onClose={onClose} onSave={handlers.saveGuard} />;
   }
-  if (open !== 'trade') return null;
-  if (markets.data) {
-    return (
-      <TradeSheet
-        venue={venue}
-        markets={markets.data}
-        free={account?.withdrawable ?? null}
-        positions={account?.positions ?? []}
-        orders={orders ?? []}
-        loadCandles={handlers.candles}
-        onClose={onClose}
-        onPlace={handlers.place}
-      />
-    );
-  }
-  return markets.error === undefined ? null : <Alert tone="error">{errorMessage(markets.error)}</Alert>;
+  return null;
 }
 
-/** The card of the perp section: the account's figures, the guard, Flatten, then positions and orders. */
-function PerpCard({
+/** The account on the exchange: its name, whether it trades, its figures and its buttons. */
+function AccountHeader({
   venue,
-  calls,
   account,
-  walletName,
-  own,
-  error,
-  markets,
-  orders,
-  emergency,
-  canReduce,
-  positionActions,
-  orderActions,
-}: Readonly<{
-  venue: PerpVenue;
-  calls: VenueApi;
-  account: ApiData<VenueAccountResponse>;
-  walletName: string;
-  own: OwnMoney | undefined;
-  error: string | null;
-  markets: Markets;
-  orders: readonly TradeOrderView[] | undefined;
-  emergency: Emergency;
-  /** Closing, setting exits, moving and cancelling orders are allowed (also while paused). */
-  canReduce: boolean;
-  positionActions: PositionActions;
-  orderActions: OrderActions;
-}>): JSX.Element {
-  const data = account.data;
-  const trading = data?.trading === 'enabled';
+  children,
+}: Readonly<{ venue: PerpVenue; account: VenueAccountResponse | undefined; children: ReactNode }>): JSX.Element {
   return (
-    <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
-        <VenueTitle venue={venue} account={data} />
-        {data && canReduce && trading ? <FlattenButton account={data} emergency={emergency} /> : null}
+    <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+      <div className="min-w-0 space-y-3 max-sm:w-full">
+        <VenueTitle venue={venue} account={account} />
+        {account ? <AccountFigures venue={venue} account={account} /> : null}
       </div>
+      {children}
+    </div>
+  );
+}
+
+/** What went wrong with the account, a flatten under way, then what it lacks (the children). */
+function AccountNotices({
+  account,
+  error,
+  flatten,
+  children,
+}: Readonly<{
+  account: ApiData<VenueAccountResponse>;
+  error: string | null;
+  flatten: FlattenView | null | undefined;
+  children: ReactNode;
+}>): JSX.Element {
+  return (
+    <div className="space-y-4 empty:hidden">
       {account.error === undefined ? null : <Alert tone="error">{errorMessage(account.error)}</Alert>}
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <FlattenNotice flatten={emergency.flatten} />
-      {data ? <AccountFigures venue={venue} account={data} /> : null}
-      {trading ? <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
-      {data && own === undefined ? <FundsGuide venue={venue} account={data} walletName={walletName} /> : null}
-      {own?.notes}
-      <PerpTabs
-        calls={calls}
-        account={data}
-        markets={markets}
-        orders={orders}
-        emergency={emergency}
-        positionActions={canReduce && trading ? positionActions : undefined}
-        orderActions={canReduce ? orderActions : undefined}
-      />
-    </section>
+      <FlattenNotice flatten={flatten} />
+      {children}
+    </div>
   );
 }
 
 /**
- * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d), for its
- * account on a venue: its round buttons (Trade, Deposit, Withdraw, Spot ↔ Perp; 3-10h), then a card
- * with the account's figures, the guard, Flatten, and its positions and orders in tabs. While it
+ * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d and for the
+ * new look), for its account on a venue: its figures and buttons (Deposit, Withdraw, Spot ↔ Perp;
+ * 3-10h), then the chart of a market with the order ticket beside it (on a phone in a sheet, behind
+ * Trade), its positions and orders in tabs, the guard and Flatten. While it
  * shows, the account and the marks are read again every few seconds (`PerpVenue.pollMs`), so prices,
  * PnL and the positions follow the market (3-10i). Enabling trading, depositing, withdrawing
  * and placing an order ask for the passkey; closing a position, setting its exits, moving or cancelling them,
@@ -454,6 +399,10 @@ export function PerpSection({
     setOpen(null);
     await guard.reload();
   };
+  const close = (): void => {
+    setOpen(null);
+    setExitsMarket(null);
+  };
   const openTrade = (): void => {
     setOpen('trade');
     // Left over when a position closed with its sheet open: it must not come back with a new one.
@@ -462,6 +411,8 @@ export function PerpSection({
   };
   const data = account.data;
   const canReduce = blockOf('reduce', wallet, status) === undefined;
+  const trading = data?.trading === 'enabled';
+  const listed = byId(markets.data?.markets);
   const emergency: Emergency = {
     guard: guard.data,
     flatten: orders.flatten,
@@ -474,44 +425,68 @@ export function PerpSection({
       : undefined,
   };
   return (
-    <div className="space-y-5">
-      <PerpActions
-        venue={venue}
-        account={data}
-        wallet={wallet}
-        status={status}
-        own={own}
-        actions={{ busy: enabling, onEnable: enable, onTrade: openTrade, onOpen: setOpen }}
-      />
-      <PerpCard
-        venue={venue}
-        calls={calls}
-        account={account}
-        walletName={wallet.name}
-        own={own}
-        error={error}
-        markets={byId(markets.data?.markets)}
-        orders={orders.orders}
-        emergency={emergency}
-        canReduce={canReduce}
-        positionActions={{ close: closePosition, exits: openExits, limits: venue.bookLimits }}
-        orderActions={orderActions}
-      />
+    <div className="space-y-6">
+      <AccountHeader venue={venue} account={data}>
+        <PerpActions
+          venue={venue}
+          account={data}
+          wallet={wallet}
+          status={status}
+          own={own}
+          actions={{ busy: enabling, onEnable: enable, onTrade: openTrade, onOpen: setOpen }}
+        />
+      </AccountHeader>
+      <AccountNotices account={account} error={error} flatten={emergency.flatten}>
+        {data && own === undefined ? <FundsGuide venue={venue} account={data} walletName={wallet.name} /> : null}
+        {own?.notes}
+      </AccountNotices>
+      <div className={DESK}>
+        <PerpDesk
+          venue={venue}
+          markets={markets}
+          account={account}
+          orders={orders.orders ?? NO_ORDERS}
+          loadCandles={calls.candles}
+          live={live}
+          enabling={{ blocked: blockOf('trading', wallet, status), busy: enabling, onEnable: enable }}
+          asSheet={open === 'trade'}
+          onCloseSheet={close}
+          onPlace={place}
+        />
+        <div className={UNDER_DESK}>
+          <PerpTabs
+            calls={calls}
+            account={data}
+            markets={listed}
+            orders={orders.orders}
+            emergency={emergency}
+            commands={
+              data && trading ? (
+                <div className="mt-6 divide-y divide-line border-y border-line empty:hidden">
+                  <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} />
+                  {canReduce ? <FlattenLine venue={venue} account={data} emergency={emergency} /> : null}
+                </div>
+              ) : null
+            }
+            positionActions={
+              canReduce && trading ? { close: closePosition, exits: openExits, limits: venue.bookLimits } : undefined
+            }
+            orderActions={canReduce ? orderActions : undefined}
+          />
+        </div>
+      </div>
       <CardSheets
         venue={venue}
         open={open}
         account={data}
         walletName={wallet.name}
         holdings={holdings}
-        markets={markets}
+        markets={listed}
         guard={guard.data}
         orders={orders.orders}
-        exitsOf={data?.positions.find((p) => p.market === exitsMarket)}
-        onClose={() => {
-          setOpen(null);
-          setExitsMarket(null);
-        }}
-        handlers={{ move, transfer, place, saveGuard, exits, candles: calls.candles }}
+        exitsOf={data?.positions.find((position) => position.market === exitsMarket)}
+        onClose={close}
+        handlers={{ move, transfer, saveGuard, exits }}
       />
     </div>
   );

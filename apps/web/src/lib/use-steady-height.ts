@@ -18,13 +18,22 @@ export function steadyMinHeight(tallestPx: number): string {
 
 /**
  * A callback ref for the element holding the tabs' content: it remembers the tallest height seen
- * and keeps it as the element's least height (see `steadyMinHeight`).
+ * and keeps it as the element's least height (see `steadyMinHeight`). A new width (a phone turned, a
+ * window resized) lays the content out anew, so the height is measured again from there.
  */
 export function useSteadyHeight(): (element: HTMLElement | null) => (() => void) | undefined {
   return useCallback((element: HTMLElement | null) => {
     if (!element || typeof ResizeObserver === 'undefined') return undefined;
     let tallest = 0;
+    let width = 0;
     const observer = new ResizeObserver(() => {
+      // Hidden with its section: what it was still holds when it is back.
+      if (element.offsetWidth === 0) return;
+      if (element.offsetWidth !== width) {
+        width = element.offsetWidth;
+        tallest = 0;
+        element.style.minHeight = '';
+      }
       const height = element.getBoundingClientRect().height;
       if (height <= tallest) return;
       tallest = height;

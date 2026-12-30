@@ -108,7 +108,7 @@ function ManagedFields({
 }: Pick<ExitProps, 'venueName' | 'draft' | 'onChange'>): JSX.Element {
   const { breakeven, closeAt } = draft;
   return (
-    <details className="rounded-lg border border-line px-3 py-2" open={draft.trailing.on || breakeven.on || closeAt.on}>
+    <details className="border-y border-line py-2.5" open={draft.trailing.on || breakeven.on || closeAt.on}>
       <summary className="cursor-pointer text-sm font-medium text-ink">Trailing stop, break-even, closing time</summary>
       <div className="mt-3 space-y-3">
         <TrailingFields draft={draft} onChange={onChange} />

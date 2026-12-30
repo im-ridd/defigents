@@ -9,6 +9,8 @@ import { color } from '@/lib/theme.ts';
 /** The lines of an order or of a bot over a price chart, each with its name and price on the left; no name, no text. */
 
 const COLORS: Readonly<Record<LevelKind, string>> = {
+  now: color('ink'),
+  held: color('sub'),
   entry: color('ink'),
   'entry-long': color('gain'),
   'entry-short': color('loss'),

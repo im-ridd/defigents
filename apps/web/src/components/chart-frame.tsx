@@ -12,6 +12,9 @@ export const PAD = { top: 12, bottom: 24 };
 /** Phones get a shorter chart; it stays the width of the card. */
 const TALL = 260;
 const SHORT = 200;
+/** The chart a page is about, on computers and on phones. */
+const PAGE_TALL = 400;
+const PAGE_SHORT = 260;
 const NARROW = 520;
 /** Room for the levels to the right of a line, where it does not cover them; on phones they stay inside. */
 export const LEVELS_GUTTER = 56;
@@ -22,9 +25,10 @@ export const EDGE = 12;
 const LONG_SPAN_MS = 400 * 86_400_000;
 const SHORT_SPAN_MS = 2 * 86_400_000;
 
-export function chartHeight(width: number): { height: number; narrow: boolean } {
+export function chartHeight(width: number, tall = false): { height: number; narrow: boolean } {
   const narrow = width < NARROW;
-  return { height: narrow ? SHORT : TALL, narrow };
+  const [short, full] = tall ? [PAGE_SHORT, PAGE_TALL] : [SHORT, TALL];
+  return { height: narrow ? short : full, narrow };
 }
 
 /** Axis label of a time: hours for a day, days, or months for more than a year. */
@@ -57,6 +61,7 @@ export function useWidth(): [(element: HTMLDivElement | null) => (() => void) | 
 
 /** Where a chart goes while its width is measured: as wide as the card, the chart's height. */
 export const MEASURING = 'h-[200px] w-full sm:h-[260px]';
+export const MEASURING_TALL = 'h-[260px] w-full sm:h-[400px]';
 
 /** Evenly spread axis marks; a mark that would repeat the previous label (few points in a long range) is dropped. */
 export function xTickIndexes(count: number, narrow: boolean, label: (index: number) => string): number[] {
