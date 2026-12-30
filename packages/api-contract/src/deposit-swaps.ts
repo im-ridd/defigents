@@ -21,7 +21,8 @@ export const depositSwapCoinView = z.object({
   logoUrl: z.string().nullable(),
   /**
    * The services that take it from the user now, and those that deliver it: two coins can be swapped when one service
-   * is in both. With none it is here only for the swaps already made.
+   * is in both. `own:<chain>` is an address of ours on that network. With none it is here only for the swaps already
+   * made.
    */
   takenBy: z.array(z.string()),
   deliveredBy: z.array(z.string()),

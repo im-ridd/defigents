@@ -3,10 +3,12 @@ import type { AssetId } from '../ids/caip.ts';
 import {
   bySwapPopularity,
   canSwapCoins,
+  canSwapThrough,
   isOfferedSwapCoin,
   mergeSwapCoins,
   swapCoinCatalogue,
   withLogos,
+  withOwnSwaps,
   type ListedSwapCoin,
   type SwapCoin,
 } from './coin-list.ts';
@@ -159,5 +161,48 @@ describe('the coins of the page', () => {
       'aave',
       'PEPE',
     ]);
+  });
+});
+
+describe('the coins an address of ours can take', () => {
+  const WBTC = 'eip155:42161/erc20:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f';
+  const USDC = 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831';
+  const STETH = 'eip155:1/erc20:0xae7ab96520de3a18e5e111b5eaab095312d7fe84';
+  const delivered = (asset: string, over: Partial<SwapCoin> = {}): SwapCoin => ({
+    ...DEPOSIT_SWAP_COINS.usdcArbitrum,
+    asset: asset as AssetId,
+    logoUrl: null,
+    names: {},
+    offeredBy: ['relay'],
+    takenBy: [],
+    verified: true,
+    ...over,
+  });
+  const ours = (asset: string, over: Partial<SwapCoin> = {}, off: readonly string[] = []): SwapCoin =>
+    withOwnSwaps(delivered(asset, over), off);
+
+  it('are swapped for any other of the same network, also when no service takes them', () => {
+    const [wbtc, usdc, pepe] = [ours(WBTC), ours(USDC), ours(PEPE)];
+    expect([canSwapCoins(delivered(WBTC), delivered(USDC)), canSwapCoins(wbtc, usdc)]).toEqual([false, true]);
+    expect(canSwapCoins(wbtc, pepe)).toBe(false);
+  });
+
+  it('are left out when nobody vouches for them or swaps them, when they arrive short, and elsewhere', () => {
+    const base = 'eip155:8453/erc20:0x0555e30da8f98308edb960aa94c0db47230d2b9c';
+    const left = [ours(WBTC, { verified: false }), ours(WBTC, { offeredBy: [] }), ours(STETH), ours(base)];
+    expect(left.flatMap((coin) => coin.takenBy)).toEqual([]);
+  });
+
+  it('stay as long as one route of the network is on', () => {
+    expect(ours(WBTC, {}, ['velora', 'jupiter']).takenBy).toHaveLength(1);
+    expect(ours(WBTC, {}, ['velora', 'kyberswap']).takenBy).toEqual([]);
+  });
+
+  it('go only through who swaps those two', () => {
+    const [wbtc, usdc] = [ours(WBTC), ours(USDC)];
+    const through = ['kyberswap', 'relay', 'near-intents'].map((id) => canSwapThrough(id, wbtc, usdc));
+    expect(through).toEqual([true, false, false]);
+    expect(canSwapThrough('relay', { takenBy: ['relay'] }, wbtc)).toBe(true);
+    expect(canSwapThrough('kyberswap', { takenBy: ['relay'] }, wbtc)).toBe(false);
   });
 });

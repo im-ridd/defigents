@@ -1,3 +1,5 @@
+import { isOwnSwapChain, OWN_SWAP_SOLANA } from './own-swap.ts';
+
 /**
  * Who the platform chooses from for a swap (ADR 0063): the services that make the deposit address themselves,
  * and the routes signed from an address of ours. A new one is added here and gets its adapter in the worker.
@@ -10,3 +12,9 @@ export const SWAP_PROVIDERS: readonly string[] = [...SERVICES, ...SIGNED_ROUTES]
 
 /** Whether the deposit would reach an address of ours, and we would sign the swap. */
 export const isSignedRoute = (provider: string): boolean => (SIGNED_ROUTES as readonly string[]).includes(provider);
+
+/** Who swaps on a network where an address of ours can take the deposit; nobody on the others. */
+export function signedRoutesOn(chain: string): readonly string[] {
+  if (!isOwnSwapChain(chain)) return [];
+  return chain === OWN_SWAP_SOLANA ? ['jupiter'] : ['kyberswap', 'velora'];
+}
