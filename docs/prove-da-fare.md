@@ -77,8 +77,8 @@ Dal telefono e dal PC, senza fondi.
 - [ ] **NEAR, Starknet, XRP e Stellar** (online dal 2026-12-29): il campo riconosce il tuo indirizzo, se ne hai uno?
 - [ ] **È chiara?** Si capisce senza spiegazioni cosa mandi, cosa ricevi, quanto costa e in quanto tempo?
 
-## 3e. Lo scambio con un indirizzo nostro (non ancora online)
-Da fare dopo la pubblicazione di S-3b e S-3c, e dopo aver sbloccato il signer. Una prova alla volta, circa 20–30 $.
+## 3e. Lo scambio con un indirizzo nostro (online dal 2026-12-30)
+Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [ ] **La frase:** *Swap* → *Operator* → *Make the recovery phrase*. Scrivi le 24 parole su carta: non si vedono più.
 - [ ] **Il gas:** manda un po' di ETH su Arbitrum (circa 5 $) e di SOL (circa 5 $) agli indirizzi del pannello. Per Ethereum si può aspettare.
 - [ ] **Un token su Arbitrum:** USDC → ETH. In *Review the swap* deve esserci *Swapped by DeFiGents*.

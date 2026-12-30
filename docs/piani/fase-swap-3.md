@@ -1,6 +1,6 @@
 # Swap S-3, l'indirizzo nostro — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione, S-3b e S-3c sviluppati (non online).
+- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione dal 2026-12-29, S-3b e S-3c dal 2026-12-30 (11:15 UTC). Mancano le prove vere dell'utente e i referral (S-3e).
 - **Base:** [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) ·
   [piano S-2](fase-swap-2.md).
 - **Bitcoin, Litecoin e Tron:** nessun indirizzo nostro, si va dal servizio. Nella ricerca 24 firmare noi non vince mai: ci sarebbero una transazione in
@@ -46,7 +46,7 @@ provare in S-3d. Per Bitcoin il conto serve.
 - **Finito quando** la pagina sceglie tra tutte le strade e una raccolta di qualche giorno conferma la ricerca 24.
 
 ### S-3b — Il signer
-**Confermato dall'utente e sviluppato il 2026-12-29, non online.** Nessun fondo vero in questo blocco: si costruisce chi firma e si prova a ingannarlo.
+**Confermato dall'utente e sviluppato il 2026-12-29, in produzione dal 2026-12-30.** Nessun fondo vero in questo blocco: si costruisce chi firma e si prova a ingannarlo.
 
 **Cosa può firmare.** Il signer rilegge da solo ogni transazione e la confronta con la riga dello scambio, scritta all'apertura con la passkey e
 poi non più modificabile:
@@ -87,7 +87,7 @@ poi non più modificabile:
 - **Il gas di un deposito in ETH o SOL** esce dal deposito stesso: l'importo da scambiare va calcolato togliendolo.
 
 ### S-3c — Il giro completo, stessa rete
-**Confermato dall'utente il 2026-12-30.** Giro e pagine sviluppati, non online. Vale per Ethereum, Arbitrum e Solana, con le due coin sulla stessa rete. Solo operatore, commissione zero.
+**Confermato dall'utente il 2026-12-30.** Giro e pagine in produzione dal 2026-12-30 (11:15 UTC). Vale per Ethereum, Arbitrum e Solana, con le due coin sulla stessa rete. Solo operatore, commissione zero.
 
 **Cosa succede a uno scambio:**
 1. **Apertura, con la passkey.** Se la strada migliore è una delle nostre, la pagina mostra un indirizzo nostro, nuovo per ogni scambio. Il minimo

@@ -515,9 +515,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    poche coin per rete, e la pagina ne faceva mandare anche altre (per esempio POL su Polygon o AVAX su Avalanche), che si possono
    perdere. Nessuno scambio aperto finora passava da Relay. NEAR, Starknet, XRP e Stellar (questa solo in
    ricezione): in produzione dal 2026-12-29 (22:25 UTC), 369 coin offerte su 64 reti.
-   S-3b, la firma dei nostri indirizzi, e S-3c, il giro completo con le pagine: sviluppati sul ramo `swap-own-address`, **non online**. Escono insieme,
-   perché riavviano il signer. Mancano i test con il database ([piano S-3](piani/fase-swap-3.md)).
-   Contiene anche una correzione per gli swap Solana di Agents, **da mettere online prima del 1° febbraio 2027**: poi Jupiter cambia formato.
+   S-3b, la firma dei nostri indirizzi, e S-3c, il giro completo con le pagine: in produzione dal 2026-12-30 (11:15 UTC) su Ethereum, Arbitrum e
+   Solana, solo per l'operatore e senza commissione. Mancano gli scambi veri dell'utente ([prove](prove-da-fare.md), 3e; [piano S-3](piani/fase-swap-3.md)).
+   Con la stessa pubblicazione gli swap Solana di Agents chiedono a Jupiter il formato attuale, che dal 1° febbraio 2027 non sarà più quello predefinito.
    Poi il referral.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio
