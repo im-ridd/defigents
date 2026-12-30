@@ -7,6 +7,7 @@ import { CoinEarnHint } from '@/components/coin/coin-earn-hint.tsx';
 import { CoinHoldings } from '@/components/coin/coin-holdings.tsx';
 import { CoinPnl } from '@/components/coin/coin-pnl.tsx';
 import { CoinPrice } from '@/components/coin/coin-price.tsx';
+import { BackToPortfolio } from '@/components/portfolio/back-to-portfolio.tsx';
 import { RecentActivity } from '@/components/portfolio/recent-activity.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
 import { CoinSmartMoney } from '@/components/smart-money/coin-smart-money.tsx';
@@ -53,41 +54,39 @@ function CoinDetail(): JSX.Element {
     );
   }
   return (
-    <div className="space-y-10">
-      <div className="space-y-6">
-        <Link href={walletHref(walletId)} className="inline-block text-sm text-sub hover:text-ink">
-          ← Portfolio
-        </Link>
-        <RefreshError requests={[portfolio]} />
-        <div className="flex items-center gap-3">
-          <TokenLogo url={coin.logoUrl} symbol={coin.symbol} load={!coin.spam} />
-          <div className="min-w-0">
-            <h1 className="text-lg font-semibold tracking-tight text-ink">{coin.name}</h1>
-            <p className="text-sm text-sub tabular-nums">
-              {formatAmount(coin.amount)} {coin.symbol ?? ''} · {money.format(coin.valueUsd)}
-            </p>
-          </div>
+    <div className="space-y-6">
+      <BackToPortfolio />
+      <RefreshError requests={[portfolio]} />
+      <div className="flex items-center gap-3">
+        <TokenLogo url={coin.logoUrl} symbol={coin.symbol} load={!coin.spam} />
+        <div className="min-w-0">
+          <h1 className="text-lg font-semibold tracking-tight text-ink">{coin.name}</h1>
+          <p className="text-sm text-sub tabular-nums">
+            {formatAmount(coin.amount)} {coin.symbol ?? ''} · {money.format(coin.valueUsd)}
+          </p>
         </div>
-        <CoinPrice tenantId={tenantId} coin={coin} />
       </div>
       <Columns
         side={
           <>
-            <CoinPnl tenantId={tenantId} walletId={walletId} coin={coin} />
             <CoinHoldings coin={coin} data={data} />
-            <CoinEarnHint tenantId={tenantId} walletId={walletId} coin={coin} />
+            <CoinPnl tenantId={tenantId} walletId={walletId} coin={coin} />
             <CoinSmartMoney tenantId={tenantId} symbol={coin.symbol} />
           </>
         }
+        last={
+          <RecentActivity
+            tenantId={tenantId}
+            walletId={walletId}
+            limit={RECENT}
+            coin={coin}
+            hint={`${coin.name} moving in or out, on every network`}
+            byDay
+          />
+        }
       >
-        <RecentActivity
-          tenantId={tenantId}
-          walletId={walletId}
-          limit={RECENT}
-          assetIds={coin.assetIds.join(',')}
-          hint={`${coin.name} moving in or out, on every network`}
-          byDay
-        />
+        <CoinPrice tenantId={tenantId} coin={coin} />
+        <CoinEarnHint tenantId={tenantId} walletId={walletId} coin={coin} />
       </Columns>
     </div>
   );

@@ -4,7 +4,7 @@ import type { CoinHolding } from '@defigents/api-contract';
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { CandleChart, type Candle } from '@/components/candle-chart.tsx';
 import { BIG_FIGURE, Figure } from '@/components/figure.tsx';
-import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
+import { Change, RangePicker, UNDER_CHART, useRangePreference } from '@/components/range-picker.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
 import { cn, Toggle } from '@/components/ui.tsx';
 import { ValueChart, type ChartFormat, type ChartPoint } from '@/components/value-chart.tsx';
@@ -41,7 +41,7 @@ function useLivePrice(reload: () => Promise<unknown>, live: boolean): void {
 }
 
 /**
- * The coin's price and its chart, a line or candles, as wide as the page: over the chart the figures
+ * The coin's price and its chart, a line or candles, with the period under it: over the chart the figures
  * are the ones of that point.
  */
 export function CoinPrice({ tenantId, coin }: Readonly<{ tenantId: string; coin: CoinHolding }>): JSX.Element {
@@ -83,7 +83,7 @@ export function CoinPrice({ tenantId, coin }: Readonly<{ tenantId: string; coin:
   const upTo = active ? points.slice(0, index + 1) : points;
   return (
     <section>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm text-sub">{coin.name} price</p>
           <p className={cn('mt-1', BIG_FIGURE)}>
@@ -103,18 +103,16 @@ export function CoinPrice({ tenantId, coin }: Readonly<{ tenantId: string; coin:
             {live && !hovered ? <LiveMark /> : null}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 max-sm:w-full">
-          <Toggle
-            label="Chart"
-            options={KINDS}
-            value={kind}
-            onChange={(next) => {
-              setHovered(null);
-              setKind(next);
-            }}
-          />
-          <RangePicker value={range} onChange={setRange} className="max-sm:w-full max-sm:justify-between" />
-        </div>
+        <Toggle
+          label="Chart"
+          options={KINDS}
+          value={kind}
+          onChange={(next) => {
+            setHovered(null);
+            setKind(next);
+          }}
+          className="shrink-0"
+        />
       </div>
       <div className="-mx-4 mt-4 nav:mx-0">
         {history.data === undefined && history.error !== undefined ? (
@@ -130,6 +128,7 @@ export function CoinPrice({ tenantId, coin }: Readonly<{ tenantId: string; coin:
           />
         )}
       </div>
+      <RangePicker value={range} onChange={setRange} className={UNDER_CHART} />
       {history.data ? (
         <>
           <p className="mt-3 text-xs text-mute">{sourceLine(history.data.source)}</p>

@@ -37,6 +37,41 @@
   --color-part-2: #c9628f;
   --color-part-3: #a87a1f;
   --color-part-4: #8f6ce6;
+  --color-part-5: #2a9d8f;
+  --color-part-6: #d4713a;
+
+  /* Networks, each in the colour people know it by: only for the pieces of "Where it is", always
+     beside the name (`lib/network-colors.ts`). Here a green or a red is a brand, not a result. */
+  --color-net-bitcoin: #f7931a;
+  --color-net-litecoin: #a9b3c2;
+  --color-net-dogecoin: #c2a633;
+  --color-net-steem: #1fb5a5;
+  --color-net-hive: #e8314a;
+  --color-net-tron: #e5383b;
+  --color-net-ton: #3ba0f5;
+  --color-net-cosmos: #8088c8;
+  --color-net-thorchain: #2fd6c3;
+  --color-net-kaspa: #6fc7ba;
+  --color-net-solana: #a855f7;
+  --color-net-ethereum: #7d8ff0;
+  --color-net-optimism: #ff3b4f;
+  --color-net-cronos: #4a78c8;
+  --color-net-bnb: #f0b90b;
+  --color-net-gnosis: #4f9d80;
+  --color-net-unichain: #ff4fc3;
+  --color-net-polygon: #8a4fe8;
+  --color-net-monad: #836ef9;
+  --color-net-zksync: #5f7bff;
+  --color-net-hyperliquid: #97fce4;
+  --color-net-base: #3d6bff;
+  --color-net-arbitrum: #4fb8f5;
+  --color-net-celo: #e9ec4f;
+  --color-net-avalanche: #e84142;
+  --color-net-ink: #7c45ff;
+  --color-net-linea: #61dfff;
+  --color-net-berachain: #b0653c;
+  --color-net-blast: #e6e61e;
+  --color-net-scroll: #ebc28e;
 
   /* Real white and black: the hover of a main button, text and shades over a picture, QR codes. */
   --color-white: #fff;

@@ -75,15 +75,16 @@ interface Section {
   readonly operator?: boolean;
 }
 
-export type PortfolioTab = 'overview' | 'analytics' | 'activity';
+type PortfolioTab = 'overview' | 'analytics' | 'activity';
 
-export const PORTFOLIO_TABS: readonly TabOption<PortfolioTab>[] = [
+/** On phones there is no row for them: the analytics open from the total, the activity from its latest rows. */
+const PORTFOLIO_TABS: readonly TabOption<PortfolioTab>[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'analytics', label: 'Analytics' },
   { value: 'activity', label: 'Activity' },
 ];
 /** Each tab of the portfolio is a page of its own. */
-export const PORTFOLIO_PAGES: Readonly<Record<PortfolioTab, string>> = {
+const PORTFOLIO_PAGES: Readonly<Record<PortfolioTab, string>> = {
   overview: '/',
   analytics: '/analytics',
   activity: '/activity',

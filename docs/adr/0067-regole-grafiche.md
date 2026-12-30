@@ -20,7 +20,8 @@ non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore signif
 | `loss` | Perdita, short, errore, azione che distrugge |
 | `warn` | Solo ciò che chiede attenzione |
 | `accent` | Link, voce scelta, casella spuntata, avanzamento, la linea unica di un grafico |
-| `part-1` … `part-4` | Le parti di un intero, sempre in quest'ordine |
+| `part-1` … `part-6` | Le parti di un intero, sempre in quest'ordine |
+| `net-…` | Le reti, ognuna col suo colore: solo per i pezzi di "Where it is", sempre accanto al nome |
 
 - **Il verde non è mai un pulsante, un link o una voce scelta.** Il pulsante principale è quasi bianco. Hanno un colore solo i due pulsanti che comprano o vendono (`long`, `short`).
 - **Il colore non è mai l'unico segnale:** accanto c'è sempre un segno, una parola o una cifra.
@@ -31,8 +32,11 @@ non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore signif
   controlla che sia uguale.
 - **Due larghezze contano** (passo 2, in `theme.css`): da 900 px (`nav`) il menu sta a sinistra, da 1200 px (`lg`) accanto al menu c'è posto per due colonne. Le pagine di schede
   e tabelle usano tutto lo schermo fino a 1720 px, quelle da leggere o compilare restano strette (`Page` in `components/ui.tsx`).
-- **Un intero con più di quattro parti** (le reti, i wallet), messe in ordine di grandezza, usa un colore solo, l'`accent`, dal più pieno al più tenue, e grigio per il resto: accanto c'è
-  sempre l'elenco con nomi e percentuali (`components/split-bar.tsx`, passo 3).
+- **I wallet e le reti di "Where it is":** le sei parti più grandi con sei colori diversi, il resto in grigio; accanto c'è sempre l'elenco con nomi e percentuali
+  (`components/split-bar.tsx`). Una rete ha il suo colore, quello con cui la si conosce (`lib/network-colors.ts`): qui un verde o un rosso è un marchio, non un guadagno o una
+  perdita. Cambiato il 2026-12-30 su richiesta dell'utente: prima era un azzurro solo, sempre più tenue, e le parti si distinguevano male.
+- **Una barra di guadagno o perdita sta su un fondo grigio** lungo quanto la scala: si vede dove può arrivare.
+- **Il periodo di un grafico si sceglie sotto il grafico**, mai sopra né in testa alla pagina (richiesta dell'utente del 2026-12-30; `UNDER_CHART` in `components/range-picker.tsx`).
 - **Le tabelle guardano lo spazio che hanno, non lo schermo** (`components/list-table.tsx`, passo 3): dove è poco diventano un elenco.
 - **Le cifre grandi scorrono quando cambiano** (NumberFlow, licenza MIT, versione esatta); con "riduci movimento" restano ferme.
 - **ESLint rifiuta** un colore o una misura di testo scritti a mano.

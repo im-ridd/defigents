@@ -60,6 +60,13 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
 - **È il passo delicato,** perché ci sono soldi veri: cambia solo l'aspetto, non il codice che prepara e manda gli ordini. Prima della pubblicazione, prova completa in locale;
   dopo, un ordine piccolo dell'utente per DEX.
 
+- **Piano confermato dall'utente il 2026-12-30, in tre parti,** ognuna con le schermate e il suo ok prima di pubblicare. Una correzione ai disegni: la scelta dell'exchange resta
+  l'elenco di oggi (`venue-picker.tsx`), non quattro pulsanti.
+  - **4a, Overview, Wallets e pagina di un wallet (Spot):** scritta il 2026-12-30. Cifre senza riquadri; posizioni aperte in tabella, con il punto in cui è il prezzo fra stop e
+    obiettivo (`stop-to-target.tsx`); ultimi movimenti aperti, con le posizioni chiuse per prime; bot e wallet di lato.
+  - **4b, Perp e ordine:** sui computer grafico grande e ordine sempre aperto a destra; sul telefono l'ordine si apre con *Trade*, come oggi.
+  - **4c, Bots e Lab.**
+
 ### 5 — Earn, Smart Money, Swap e pagine dell'account
 - Swap per ultima, quando il lavoro in corso su quella pagina è finito.
 

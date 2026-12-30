@@ -10,9 +10,9 @@ import type {
 import Link from 'next/link';
 import { useState, type JSX } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Badge, Button, cn, SectionTitle } from '@/components/ui.tsx';
+import { Alert, Badge, Button, cn, Empty, Section } from '@/components/ui.tsx';
 import { CREATED_PHRASE_WORDS, goalLabel, pickPositions } from '@/lib/agents.ts';
-import { agentHref, avatarColors, avatarSeed, walletGlance } from '@/lib/agents-view.ts';
+import { agentHref, avatarSeed, walletGlance } from '@/lib/agents-view.ts';
 import { api } from '@/lib/api.ts';
 import { activeBots, botCount } from '@/lib/bots.ts';
 import type { Money } from '@/lib/money.tsx';
@@ -65,22 +65,16 @@ function WalletCard({
   const value = balances.values?.get(wallet.id);
   const ids = new Set((balances.readWallets.get(wallet.id) ?? []).map((w) => w.id));
   const glance = balances.portfolio ? walletGlance(balances.portfolio, ids) : undefined;
-  const [from] = avatarColors(avatarSeed(wallet));
   return (
     <li>
       <Link
         href={agentHref(wallet.id)}
         className={cn(
           GLASS,
-          'group relative flex h-full flex-col gap-4 overflow-hidden p-4 transition hover:border-edge hover:bg-raised',
+          'group flex h-full flex-col justify-between gap-4 p-4 transition hover:border-edge hover:bg-raised',
         )}
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -top-16 -right-10 size-40 rounded-full opacity-25 blur-2xl transition group-hover:opacity-40"
-          style={{ backgroundImage: `radial-gradient(circle, ${from}, transparent 70%)` }}
-        />
-        <span className="relative flex items-center gap-3">
+        <span className="flex items-center gap-3">
           <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium text-ink">{wallet.name}</span>
@@ -94,9 +88,9 @@ function WalletCard({
             →
           </span>
         </span>
-        <span className="relative flex items-end justify-between gap-3">
+        <span className="flex items-end justify-between gap-3">
           <span>
-            <span className="block text-2xl font-semibold tracking-tight text-ink tabular-nums">
+            <span className="block text-2xl font-medium tracking-tight text-ink tabular-nums">
               {value === undefined ? '…' : balances.money.format(value)}
             </span>
             {value === undefined ? null : (
@@ -227,18 +221,15 @@ export function ManagedWallets({
     <div className="space-y-4">
       <SignerNotice signer={status.signer} />
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <div>
-        <SectionTitle
-          title="Managed wallets"
-          count={wallets.length}
-          hint="Their keys are kept by the platform, so bots can use them."
-          actions={actions}
-          wideActions
-        />
+      <Section
+        title="Managed wallets"
+        count={wallets.length}
+        hint="Their keys are kept by the platform, so bots can use them."
+        actions={actions}
+        wideActions
+      >
         {wallets.length === 0 ? (
-          <p className={cn(GLASS, 'py-8 text-center text-sm text-mute')}>
-            {status.canManage ? 'No wallet yet: create one or import one.' : 'No wallet yet.'}
-          </p>
+          <Empty>{status.canManage ? 'No wallet yet: create one or import one.' : 'No wallet yet.'}</Empty>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {wallets.map((w) =>
@@ -257,7 +248,7 @@ export function ManagedWallets({
             )}
           </ul>
         )}
-      </div>
+      </Section>
       <CreateWallet tenantId={tenantId} open={open.kind === 'create'} onClose={close} onChanged={onChanged} />
       <ImportWallet tenantId={tenantId} open={open.kind === 'import'} onClose={close} onChanged={onChanged} />
       {open.kind === 'confirm' ? (

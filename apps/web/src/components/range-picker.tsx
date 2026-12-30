@@ -25,6 +25,9 @@ export function useRangePreference(chart: 'portfolio' | 'coin' | 'earn'): [Histo
   return useChoicePreference<HistoryRange>(`range-${chart}`, RANGE_VALUES, '30d');
 }
 
+/** The period goes under its chart: as wide as it on phones, at its start on computers. */
+export const UNDER_CHART = 'mt-3 max-sm:w-full max-sm:justify-between sm:w-fit';
+
 /** Period of a chart: the same ranges everywhere. */
 export function RangePicker({
   value,

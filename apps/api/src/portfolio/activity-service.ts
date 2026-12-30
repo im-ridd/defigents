@@ -1,5 +1,6 @@
 import {
   activityReward,
+  type ActivityCoinsResponse,
   type ActivityItem,
   type ActivityKind,
   type ActivityMovement,
@@ -13,6 +14,7 @@ import { amount, formatUnits, looksLikeSpam, type DecimalString } from '@defigen
 import type { TenantContext } from '@defigents/db';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
+import { coinsMoved } from './activity-coins.ts';
 import type { ActivityRepository, ActivityRow, AssetMetaRow, MovementRow } from './activity-repository.ts';
 import { inPowerUnit, powerPriceIds } from './power-units.ts';
 import { swapResult } from './swap-result.ts';
@@ -178,6 +180,17 @@ export class ActivityService {
   async networks(session: SessionContext, tenantId: string, scope: WalletScope): Promise<ActivityNetworksResponse> {
     const ctx = await this.#access(session, tenantId, scope);
     return { networks: await this.#deps.activity.networks(ctx, scope) };
+  }
+
+  /** Coins the wallets ever moved, whatever page is shown (the Activity filter). */
+  async coins(session: SessionContext, tenantId: string, scope: WalletScope): Promise<ActivityCoinsResponse> {
+    const ctx = await this.#access(session, tenantId, scope);
+    const ids = await this.#deps.activity.movedAssetIds(ctx, scope);
+    const [assets, prices] = await Promise.all([
+      this.#deps.activity.assetMeta(ids),
+      this.#deps.latestPrices([...new Set([...ids, ...powerPriceIds(ids)])]),
+    ]);
+    return { coins: coinsMoved(assets, prices) };
   }
 
   async list(session: SessionContext, tenantId: string, options: ActivityOptions): Promise<ActivityResponse> {

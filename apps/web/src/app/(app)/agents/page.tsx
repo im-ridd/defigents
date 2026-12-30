@@ -12,7 +12,7 @@ import { BotsTab } from '@/components/bots/bots-tab.tsx';
 import { Lab } from '@/components/bots/lab.tsx';
 import { PausedBots } from '@/components/bots/paused-bots.tsx';
 import { KeptSection, SwipeSections, useVisited } from '@/components/swipe-sections.tsx';
-import { Alert, Page } from '@/components/ui.tsx';
+import { Alert, Columns, Page } from '@/components/ui.tsx';
 import { managedValues, readWalletsOf } from '@/lib/agents.ts';
 import { api } from '@/lib/api.ts';
 import { onTrial } from '@/lib/bots.ts';
@@ -121,7 +121,14 @@ function Agents(): JSX.Element {
           />
         </KeptSection>
         <KeptSection shown={tab === 'wallets'} visited={visited.has('wallets')}>
-          <div className="space-y-6">
+          <Columns
+            side={
+              <>
+                <WithdrawalAddresses tenantId={tenantId} status={status.data} />
+                <StopEverything tenantId={tenantId} status={status.data} onChanged={reload} />
+              </>
+            }
+          >
             <ManagedWallets
               tenantId={tenantId}
               status={status.data}
@@ -133,9 +140,7 @@ function Agents(): JSX.Element {
               bots={allBots}
               onChanged={reload}
             />
-            <WithdrawalAddresses tenantId={tenantId} status={status.data} />
-            <StopEverything tenantId={tenantId} status={status.data} onChanged={reload} />
-          </div>
+          </Columns>
         </KeptSection>
         <KeptSection shown={tab === 'bots'} visited={visited.has('bots')}>
           <div className="space-y-6">

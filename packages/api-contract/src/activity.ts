@@ -116,3 +116,20 @@ export const activityNetworksResponse = z.object({
   networks: z.array(z.object({ chainId: z.string(), name: z.string() })),
 });
 export type ActivityNetworksResponse = z.infer<typeof activityNetworksResponse>;
+
+/** Coins the wallets ever moved, for the Activity filter: grouped as on the home page, without spam. */
+export const activityCoinsQuery = walletScopeQuery;
+export type ActivityCoinsQuery = z.input<typeof activityCoinsQuery>;
+
+export const activityCoin = z.object({
+  /** The coin's key on the home page. */
+  key: z.string(),
+  name: z.string(),
+  symbol: z.string().nullable(),
+  /** Its tokens on every network, for `activityQuery.assetIds`. */
+  assetIds: z.array(z.string()),
+});
+export type ActivityCoin = z.infer<typeof activityCoin>;
+
+export const activityCoinsResponse = z.object({ coins: z.array(activityCoin) });
+export type ActivityCoinsResponse = z.infer<typeof activityCoinsResponse>;

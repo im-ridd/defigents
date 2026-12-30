@@ -8,21 +8,32 @@ import { cn } from '@/components/ui.tsx';
  * the width that holds them (`@xl:grid-cols-[...]`); a cell for the wide version only says so itself
  * (`hidden @xl:block`), as its title does.
  */
+const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const;
+
+export interface ColumnTitle {
+  readonly label: string;
+  /** The first column starts on the left; the others end over their figures. */
+  readonly align?: keyof typeof ALIGN;
+  readonly className?: string;
+}
+
 export function ListTable({
   columns,
   head,
   children,
 }: Readonly<{
   columns: string;
-  /** The titles of the columns, the first on the left and the others over their figures. */
-  head: readonly { readonly label: string; readonly className?: string }[];
+  head: readonly ColumnTitle[];
   children: ReactNode;
 }>): JSX.Element {
   return (
     <div className="@container">
       <div className={cn('hidden items-end gap-3 border-b border-line pb-2 text-xs text-mute @xl:grid', columns)}>
         {head.map((title, index) => (
-          <span key={title.label} className={cn(index === 0 ? '' : 'text-right', title.className)}>
+          <span
+            key={title.label}
+            className={cn(ALIGN[title.align ?? (index === 0 ? 'left' : 'right')], title.className)}
+          >
             {title.label}
           </span>
         ))}
@@ -40,8 +51,16 @@ export function ListTableRow({
   columns,
   href,
   label,
+  onOpen,
   children,
-}: Readonly<{ columns: string; href: string; label: string; children: ReactNode }>): JSX.Element {
+}: Readonly<{
+  columns: string;
+  href: string;
+  label: string;
+  /** Before its page opens. */
+  onOpen?: () => void;
+  children: ReactNode;
+}>): JSX.Element {
   return (
     <li
       className={cn(
@@ -51,7 +70,7 @@ export function ListTableRow({
         columns,
       )}
     >
-      <Link href={href} aria-label={label} className="absolute inset-0" />
+      <Link href={href} aria-label={label} onClick={() => onOpen?.()} className="absolute inset-0" />
       {children}
     </li>
   );

@@ -6,6 +6,7 @@ import { Columns } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { walletHref } from '@/lib/wallet-scope.ts';
 import { Assets } from './assets.tsx';
 import { RecentActivity } from './recent-activity.tsx';
 import { Summary } from './summary.tsx';
@@ -47,6 +48,7 @@ export function PortfolioView({ tenantId, walletId, totalLabel, aside }: Portfol
         history={history}
         range={range}
         onRange={setRange}
+        analyticsHref={walletHref(walletId, '/analytics')}
       />
       <Columns
         side={

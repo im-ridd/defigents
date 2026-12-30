@@ -5,7 +5,7 @@ import { Composition } from '@/components/analytics/composition.tsx';
 import { NetworkFees } from '@/components/analytics/network-fees.tsx';
 import { PnlTable } from '@/components/analytics/pnl-table.tsx';
 import { PnlHeadline } from '@/components/analytics/profit-and-loss.tsx';
-import { PortfolioTabs } from '@/components/portfolio/portfolio-tabs.tsx';
+import { BackToPortfolio } from '@/components/portfolio/back-to-portfolio.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
 import { Columns, Empty, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -60,9 +60,10 @@ function Analytics(): JSX.Element {
 export default function AnalyticsPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
-      <PortfolioTabs tab="analytics">
+      <div className="space-y-4 nav:space-y-0">
+        <BackToPortfolio inMenu />
         <Analytics />
-      </PortfolioTabs>
+      </div>
     </Suspense>
   );
 }

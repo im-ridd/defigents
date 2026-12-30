@@ -213,9 +213,10 @@ export function ActivityList({
   items,
   showWallet,
   byDay = false,
-}: Readonly<{ items: readonly ActivityItem[]; showWallet: boolean; byDay?: boolean }>): JSX.Element {
+  empty = 'No transactions yet.',
+}: Readonly<{ items: readonly ActivityItem[]; showWallet: boolean; byDay?: boolean; empty?: string }>): JSX.Element {
   const [now] = useState(() => new Date());
-  if (items.length === 0) return <Empty>No transactions yet.</Empty>;
+  if (items.length === 0) return <Empty>{empty}</Empty>;
   if (!byDay) return <Rows items={items} showWallet={showWallet} whenOf={(ts) => momentName(ts, now)} />;
   return (
     <div className="space-y-6">

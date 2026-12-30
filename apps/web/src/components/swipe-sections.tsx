@@ -162,8 +162,6 @@ export function SwipeSections<T extends string>({
       </div>
       {/* Cut at the edges of the page, not of its text: a chart can fill the width of a phone. */}
       <div className="-mx-4 overflow-x-clip px-4 nav:-mx-6 nav:px-6">
-        {/* No slide-in animation on switching (Element.animate here): after a panel was used, Chrome
-            sometimes left the animated element unable to take any click until the page was left. */}
         <div ref={swipe}>
           <div ref={steady}>{children}</div>
         </div>
@@ -190,6 +188,7 @@ function useTabSwipe<T extends string>(
       onChange(next.value);
       return true;
     },
+    value,
     (share) => {
       dragTabs.current?.(share);
     },

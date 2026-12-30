@@ -30,6 +30,8 @@ export interface OpenRow extends PerpPlace {
   readonly key: string;
   readonly coin: string;
   readonly position: VenuePositionView;
+  /** The price now, as its value implies it. */
+  readonly mark: string | null;
   /** The gain on the margin put in, in percent. */
   readonly roePercent: number | null;
   /** Distance to liquidation in percent, and whether it is close enough for the usual alert. */
@@ -72,13 +74,15 @@ function firstOf(exits: readonly LinkedExit[], kinds: ReadonlySet<LinkedExit['ki
 }
 
 function rowOf({ wallet, venue, orders }: PerpRead, position: VenuePositionView): OpenRow {
-  const { exits, liquidationDistance, roePercent } = positionFigures(position, markOf(position), orders ?? []);
+  const mark = markOf(position);
+  const { exits, liquidationDistance, roePercent } = positionFigures(position, mark, orders ?? []);
   return {
     key: `${wallet.id}|${venue.slug}|${position.market}|${position.side}`,
     wallet,
     venue,
     coin: coinOf(position.market),
     position,
+    mark,
     roePercent,
     liquidation:
       liquidationDistance === null
@@ -86,6 +90,29 @@ function rowOf({ wallet, venue, orders }: PerpRead, position: VenuePositionView)
         : { distance: liquidationDistance, near: liquidationDistance < alertPercent(undefined, position) },
     exits: orders === undefined ? undefined : { stop: firstOf(exits, STOPS), target: firstOf(exits, TARGETS) },
   };
+}
+
+/** Where a position is on its way from the stop (0) to the target (100). */
+export interface ExitTrack {
+  readonly entry: number;
+  readonly now: number;
+  /** The price moved from the entry toward the target. */
+  readonly ahead: boolean;
+}
+
+/** Null without both prices, or with a stop that is not before the target. */
+export function exitTrack({ position, mark, exits }: Pick<OpenRow, 'position' | 'mark' | 'exits'>): ExitTrack | null {
+  if (exits === undefined || exits.stop === 'none' || exits.target === 'none') return null;
+  if (mark === null || exits.stop.price === null || exits.target.price === null) return null;
+  if (position.entryPrice === null) return null;
+  const stop = Number(exits.stop.price);
+  const way = Number(exits.target.price) - stop;
+  if (position.side === 'long' ? way <= 0 : way >= 0) return null;
+  const at = (price: string): number => ((Number(price) - stop) / way) * 100;
+  const inside = (percent: number): number => Math.min(100, Math.max(0, percent));
+  const entry = at(position.entryPrice);
+  const now = at(mark);
+  return { entry: inside(entry), now: inside(now), ahead: now >= entry };
 }
 
 /** Every open position, the largest first. */

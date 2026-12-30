@@ -1,5 +1,6 @@
 'use client';
 
+import type { CoinHolding } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, type JSX } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
@@ -7,25 +8,26 @@ import { RefreshError } from '@/components/refresh-error.tsx';
 import { Empty, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { walletHref } from '@/lib/wallet-scope.ts';
+import { activityHref } from '@/lib/wallet-scope.ts';
 
 /** The latest transactions of the wallets in view, or only the ones moving some tokens; Activity has them all. */
 export function RecentActivity({
   tenantId,
   walletId,
   limit,
-  assetIds,
+  coin,
   hint,
   byDay = false,
 }: Readonly<{
   tenantId: string;
   walletId: string | undefined;
   limit: number;
-  /** Tokens, as one comma-separated text. */
-  assetIds?: string;
+  /** Only the transactions moving this coin, on any network. */
+  coin?: Pick<CoinHolding, 'key' | 'assetIds'>;
   hint?: string;
   byDay?: boolean;
 }>): JSX.Element {
+  const assetIds = coin?.assetIds.join(',');
   const load = useCallback(
     () => api.activity(tenantId, { walletId, limit, ...(assetIds === undefined ? {} : { assetIds }) }),
     [tenantId, walletId, limit, assetIds],
@@ -37,7 +39,7 @@ export function RecentActivity({
       title="Recent activity"
       hint={hint}
       actions={
-        <Link href={walletHref(walletId, '/activity')} className="text-sm text-accent hover:text-ink">
+        <Link href={activityHref(walletId, coin?.key)} className="text-sm text-accent hover:text-ink">
           See all
         </Link>
       }

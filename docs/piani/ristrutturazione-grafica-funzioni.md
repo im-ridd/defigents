@@ -29,8 +29,8 @@
 - [x] *Updated…* e *About this chart*, con il punto ambra quando c'è qualcosa da sapere; riga degli avvisi airdrop.
 - [x] Riga gialla con le reti che hanno fondi e non si leggono da oltre 3 ore, e da quando. Nessuna data se ci sono solo saldi a mano.
 - [x] Elenco coin: ricerca (trova anche le piccole), scelta **24h / P&L**, *Hide under $0.10 (n)*, prime 10 e *Show all*, token nascosti (spam, senza prezzo), coin senza prezzo ancora.
-- [x] Clic sulla riga: pagina della coin. *Networks* (prime 6, poi tutte). *Wallets* (clic: solo quel wallet), *Manage*.
-- [x] *Recent activity* con *See all*; ingresso ad *Analytics* (dal menu sul computer, dalle schede sul telefono: il pulsante a torta non serve più).
+- [x] Clic sulla riga: pagina della coin. *Networks* (prime 6, poi tutte). *Wallets* (clic: solo quel wallet).
+- [x] *Recent activity* con *See all*; ingresso ad *Analytics* dal pulsante a torta accanto al totale.
 - [x] Vista di un solo wallet: rete, etichette, indirizzo con *Copy*, ultimo controllo, *Show all wallets*.
 - [x] Primo uso: *No wallets yet*, *Add a wallet*, primo controllo in corso.
 
@@ -40,45 +40,47 @@
 - [x] *Network fees*: totale, 30 giorni, per transazione, fallite, per rete, per mese.
 
 **Activity**
-- [x] Filtro per rete, micro-transazioni, spam; giorni con il totale; *Load older*.
+- [x] Filtro per rete e per coin, micro-transazioni, spam; giorni con il totale; *Load older*.
 - [x] Clic su uno scambio: quanto vale oggi rispetto a non averlo fatto. Link *view*, commissione, importi non verificati.
 
 **Pagina di una coin**
 - [x] Linea o candele, periodi, *Live*, fonte, livelli dei propri prezzi, prezzo sotto il dito.
-- [x] P&L (prezzo medio, costo, realizzato, parte senza storia), *Where you hold it*, attività, suggerimento Earn, *Smart money* sulla coin.
+- [x] P&L (prezzo medio, costo, realizzato, parte senza storia), *Where you hold it*, attività (con *See all*: Activity già filtrata su quella coin), suggerimento Earn, *Smart money* sulla coin.
 
 **Wallets and exchanges**
 - [x] *Add* con Wallet / Exchange / Manual: riconosce indirizzo, xpub, nome ENS o account, dice se c'è già, nome ed etichette.
 - [x] Wallet seguiti: ricerca, *Edit*, *Delete*. Exchange con chiave di sola lettura e stato della chiave. Voci a mano con quantità e data.
 - [x] Wallet gestiti con il rimando ad Agents.
 
-**Spariti di proposito** (dal confronto dei testi prima e dopo): il link per tornare al Portfolio da Analytics, sostituito da menu e schede; le barre che affiancavano valore e costo, perché
-le due cifre sono scritte; il riquadro che compariva toccando una barra, perché quelle cifre ora sono nella riga.
+**Spariti di proposito** (dal confronto dei testi prima e dopo): le barre che affiancavano valore e costo, perché
+le due cifre sono scritte; il riquadro che compariva toccando una barra, perché quelle cifre ora sono nella riga. Il 2026-12-30, su richiesta
+dell'utente: sul telefono, le schede *Overview / Analytics / Activity*, sostituite dal pulsante a torta e da *See all* (e *← Portfolio* per tornare); nel menu del computer restano, e *Manage wallets* in "Where it is" (resta nel
+selettore dei wallet e nel menu dell'account).
 
 ## Passo 4 — Agents
 **Overview**
-- [ ] Prima volta: *Before you start*, accettazione dei rischi, *Turn on Agents*.
-- [ ] Valore, *Open PnL*, *Free to trade*, *Live bots, today*.
-- [ ] Posizioni aperte (prezzo, distanza dalla liquidazione, *No stop loss*) e ordini limite in attesa; DEX che non si leggono.
-- [ ] Bot attivi, elenco dei wallet, ultimi movimenti: *Transfers* / *Closed positions*.
-- [ ] Avvisi: signer bloccato, tutto in pausa.
+- [x] Prima volta: *Before you start*, accettazione dei rischi, *Turn on Agents*.
+- [x] Valore, *Open PnL*, *Free to trade*, *Live bots, today*.
+- [x] Posizioni aperte (prezzo, distanza dalla liquidazione, *No stop loss*) e ordini limite in attesa; DEX che non si leggono.
+- [x] Bot attivi (una riga ciascuno: posizione e prezzi sono nella scheda *Bots* e nella pagina del bot), elenco dei wallet, ultimi movimenti: *Transfers* / *Closed positions*.
+- [x] Avvisi: signer bloccato, tutto in pausa.
 
 **Wallets**
-- [ ] **Elenco di tutti i wallet**, una scheda ciascuno: nome, scopo, in pausa, bot, valore, variazione, reti. Si entra nel wallet, non in un grafico.
-- [ ] *Import*, *Create wallet* (24 parole, scaricabili, due parole da confermare). Wallet da confermare: *Confirm words*, *Discard*.
-- [ ] *Withdrawal addresses*: rete, indirizzo, nome, attesa di 24 ore, *Remove*, wallet seguiti già presenti.
-- [ ] *Stop everything* in fondo: *Pause all*, *Resume all*, *Flatten all* con conferma.
+- [x] **Elenco di tutti i wallet**, una scheda ciascuno: nome, scopo, in pausa, bot, valore, variazione, reti. Si entra nel wallet, non in un grafico.
+- [x] *Import*, *Create wallet* (24 parole, scaricabili, due parole da confermare). Wallet da confermare: *Confirm words*, *Discard*.
+- [x] *Withdrawal addresses*: rete, indirizzo, nome, attesa di 24 ore, *Remove*, wallet seguiti già presenti.
+- [x] *Stop everything* in fondo: *Pause all*, *Resume all*, *Flatten all* con conferma.
 
 **Pagina di un wallet**
-- [ ] Nome, scopo, *Imported*, *Running* o *Paused*, *Live*; totale, variazione, profitto; soldi in viaggio.
-- [ ] Menu: *Pause / Resume*, *Edit*, *Export*, *Delete*, indirizzi EVM e Solana, date.
-- [ ] **Spot | Perp** con il valore di ognuno; la scelta si ricorda.
-- [ ] Bot su quel wallet; grafico del valore con i periodi.
+- [x] Nome, scopo, *Imported*, *Running* o *Paused*, *Live*; totale, variazione, profitto; soldi in viaggio.
+- [x] Menu: *Pause / Resume*, *Edit*, *Export*, *Delete*, indirizzi EVM e Solana, date.
+- [x] **Spot | Perp** con il valore di ognuno; la scelta si ricorda.
+- [x] Bot su quel wallet; grafico del valore con i periodi.
 
 **Spot**
-- [ ] *Send* (coin, destinazione fra i propri wallet e gli indirizzi pronti, *Max*, commissione), *Receive* (rete, QR, copia), *Swap*.
-- [ ] *Swap*: *Now* / *Limit* / *Stop loss*, inverti, *Max slippage*, prezzo minimo, attesa massima, percorso, commissione, aggiornamento del prezzo.
-- [ ] Schede *Holdings*, *Activity*, *Sends*, *Swaps* (con *Cancel* per quelli in attesa).
+- [x] *Send* (coin, destinazione fra i propri wallet e gli indirizzi pronti, *Max*, commissione), *Receive* (rete, QR, copia), *Swap*.
+- [x] *Swap*: *Now* / *Limit* / *Stop loss*, inverti, *Max slippage*, prezzo minimo, attesa massima, percorso, commissione, aggiornamento del prezzo.
+- [x] Schede *Holdings*, *Activity*, *Sends*, *Swaps* (con *Cancel* per quelli in attesa).
 
 **Perp**
 - [ ] Scelta del DEX con il valore su ognuno; si ricorda. Su Arch: *Open account*, deposito da cinque reti, prelievo e i suoi avvisi.

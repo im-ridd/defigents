@@ -199,11 +199,14 @@ export function Positions({
   onFilter,
   earn,
   positions,
+  period,
 }: Readonly<{
   filter: PositionFilter;
   onFilter: (filter: PositionFilter) => void;
   earn: ApiData<EarnResponse | undefined>;
   positions: ApiData<PositionsResponse | undefined>;
+  /** What chooses the period of the income. */
+  period: JSX.Element;
 }>): JSX.Element {
   const money = useMoney();
   const own = positions.data?.positions;
@@ -216,13 +219,16 @@ export function Positions({
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Toggle
-          label="Type"
-          options={FILTERS}
-          value={filter}
-          onChange={onFilter}
-          className="max-w-full overflow-x-auto sm:w-fit"
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Toggle
+            label="Type"
+            options={FILTERS}
+            value={filter}
+            onChange={onFilter}
+            className="max-w-full overflow-x-auto sm:w-fit"
+          />
+          {period}
+        </div>
         {filter === 'all' ? null : <p className="text-sm text-sub">{tabs[0]?.blurb}</p>}
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
           <Stat

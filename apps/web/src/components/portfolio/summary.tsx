@@ -1,9 +1,10 @@
 'use client';
 
 import type { HistoryRange, HistoryResponse, PortfolioResponse } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useState, type JSX } from 'react';
 import { BIG_FIGURE, Figure } from '@/components/figure.tsx';
-import { Change, RangePicker } from '@/components/range-picker.tsx';
+import { Change, RangePicker, UNDER_CHART } from '@/components/range-picker.tsx';
 import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
 import { cn } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
@@ -99,6 +100,32 @@ function ChartFooter({
   );
 }
 
+/** The way to the analytics (profit and loss, composition, fees): a pie chart. */
+function AnalyticsButton({ href }: Readonly<{ href: string }>): JSX.Element {
+  return (
+    <Link
+      href={href}
+      aria-label="Analytics"
+      title="Analytics"
+      className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-sub hover:border-edge hover:text-accent"
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 24 24"
+        className="size-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M21 12a9 9 0 1 1-9-9v9z" />
+        <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
+      </svg>
+    </Link>
+  );
+}
+
 /** The chart, or why there is none: the total above it does not depend on it. */
 function HistoryChart({
   history,
@@ -133,8 +160,10 @@ export function Summary({
   history,
   range,
   onRange,
+  analyticsHref,
 }: Readonly<{
   label: string;
+  analyticsHref: string;
   portfolio: ApiData<PortfolioResponse>;
   money: Money;
   history: ApiData<HistoryResponse>;
@@ -154,7 +183,7 @@ export function Summary({
   const total = active ? Number(active.value) : now;
   return (
     <section>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm text-sub">{label}</p>
           <button
@@ -180,11 +209,12 @@ export function Summary({
             {active ? <span className="text-xs text-mute">{formatDateTime(active.ts)}</span> : null}
           </div>
         </div>
-        <RangePicker value={range} onChange={onRange} className="max-sm:w-full max-sm:justify-between" />
+        <AnalyticsButton href={analyticsHref} />
       </div>
       <div className="-mx-4 mt-4 nav:mx-0">
         <HistoryChart history={history} points={points} range={range} money={money} onActive={setHovered} />
       </div>
+      <RangePicker value={range} onChange={onRange} className={UNDER_CHART} />
       <ChartFooter portfolio={portfolio} history={history} money={money} />
     </section>
   );

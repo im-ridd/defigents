@@ -71,12 +71,10 @@ export function PriceChart({
   }
   return (
     <div className="space-y-2 rounded-lg bg-page/60 p-2">
-      <div className="flex justify-end">
-        <Toggle label="Chart range" options={RANGES} value={range} onChange={onRange} />
-      </div>
       <div ref={ref} className="w-full min-w-0">
         {body}
       </div>
+      <Toggle label="Chart range" options={RANGES} value={range} onChange={onRange} className="w-fit" />
     </div>
   );
 }

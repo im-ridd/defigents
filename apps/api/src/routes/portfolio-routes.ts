@@ -1,6 +1,8 @@
 import {
   refreshBody,
   refreshResponse,
+  activityCoinsQuery,
+  activityCoinsResponse,
   activityNetworksQuery,
   activityNetworksResponse,
   activityQuery,
@@ -72,6 +74,19 @@ export function portfolioRoutes(portfolio: PortfolioService, activity: ActivityS
       },
       async (request) =>
         activity.networks(requireSession(request), request.params.tenantId, walletScope(request.query)),
+    );
+
+    app.get(
+      '/tenants/:tenantId/activity/coins',
+      {
+        schema: {
+          tags: ['portfolio'],
+          params: tenantParams,
+          querystring: activityCoinsQuery,
+          response: { 200: activityCoinsResponse },
+        },
+      },
+      async (request) => activity.coins(requireSession(request), request.params.tenantId, walletScope(request.query)),
     );
 
     app.get(

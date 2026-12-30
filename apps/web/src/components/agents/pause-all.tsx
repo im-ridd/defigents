@@ -2,7 +2,7 @@
 
 import type { AgentsStatusResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Button, Card } from '@/components/ui.tsx';
+import { Alert, Button, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
@@ -80,9 +80,9 @@ export function StopEverything(props: Readonly<PauseProps>): JSX.Element | null 
     }
   };
   return (
-    <Card
+    <Section
       title="Stop everything"
-      description="Pause all: no sends and no new positions. Flatten all: also cancels every order and closes every position at the market."
+      hint="Pause all: no sends and no new positions. Flatten all: also cancels every order and closes every position at the market."
     >
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
@@ -97,6 +97,6 @@ export function StopEverything(props: Readonly<PauseProps>): JSX.Element | null 
           </Alert>
         )}
       </div>
-    </Card>
+    </Section>
   );
 }

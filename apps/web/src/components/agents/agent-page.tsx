@@ -13,14 +13,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
 import { ActivityList } from '@/components/activity-list.tsx';
-import { Change, RangePicker, useRangePreference } from '@/components/range-picker.tsx';
+import { BIG_FIGURE, Figure } from '@/components/figure.tsx';
+import { Change, RangePicker, UNDER_CHART, useRangePreference } from '@/components/range-picker.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { KeptSection, SwipeTabs, useVisited } from '@/components/swipe-sections.tsx';
-import { Alert, Badge, Button, cn } from '@/components/ui.tsx';
+import { Alert, Badge, Button, cn, Columns, Empty, Section as PageSection } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { goalLabel } from '@/lib/agents.ts';
-import { avatarColors, avatarSeed, heldNetworks } from '@/lib/agents-view.ts';
+import { avatarSeed, heldNetworks } from '@/lib/agents-view.ts';
 import { api } from '@/lib/api.ts';
 import { formatAmount, formatDate, formatDateTime, shortAddress } from '@/lib/format.ts';
 import { CURRENCY_NAMES, useMoney, type Money } from '@/lib/money.tsx';
@@ -36,17 +37,7 @@ import type { StatusLine } from '@/lib/venue-progress.ts';
 import { walletTotal } from '@/lib/wallet-value.ts';
 import { WalletBots } from '@/components/bots/wallet-bots.tsx';
 import { AgentsLog } from './log.tsx';
-import {
-  ActionButton,
-  AgentAvatar,
-  ChainChip,
-  ChainDot,
-  GLASS,
-  MoreIcon,
-  ReceiveIcon,
-  SendIcon,
-  SwapIcon,
-} from './look.tsx';
+import { ActionButton, AgentAvatar, ChainChip, ChainDot, MoreIcon, ReceiveIcon, SendIcon, SwapIcon } from './look.tsx';
 import { LiveBadge } from './live.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
 import { ReceiveSheet } from './receive.tsx';
@@ -122,12 +113,12 @@ function AccountTile({
       aria-pressed={selected}
       onClick={onPick}
       className={cn(
-        'min-w-0 rounded-xl border px-3 py-2.5 text-left transition',
-        selected ? 'border-accent/60 bg-accent/10 ring-1 ring-accent/30' : 'border-line bg-raised hover:border-edge',
+        'min-w-0 rounded-xl border px-4 py-3 text-left transition',
+        selected ? 'border-accent bg-panel ring-1 ring-accent' : 'border-line hover:border-edge hover:bg-panel',
       )}
     >
-      <span className={cn('block text-xs font-medium', selected ? 'text-accent' : 'text-sub')}>{label}</span>
-      <span className="mt-0.5 block truncate text-lg font-semibold text-ink tabular-nums">
+      <span className={cn('block truncate text-sm', selected ? 'text-ink' : 'text-sub')}>{label}</span>
+      <span className="mt-0.5 block truncate text-xl font-medium text-ink tabular-nums">
         {value === null ? '…' : money.format(value)}
       </span>
       <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-sub">
@@ -158,7 +149,7 @@ function AccountTiles({
   const { value, text, pnl } = perps.summary;
   const only = perps.accounts.length === 1 ? perps.accounts[0] : undefined;
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid w-full grid-cols-2 gap-3 sm:w-md">
       <AccountTile
         label="Spot"
         value={portfolio?.totalUsd ?? null}
@@ -202,8 +193,8 @@ function MenuButton({ onOpen }: Readonly<{ onOpen: () => void }>): JSX.Element {
 
 /**
  * Name, goal, the wallet's whole value (on chain and on the perp accounts), the day's change and the
- * profit, over a glow in the wallet's colours; under them its two sides, which pick the section.
- * The wallet's menu (pause, edit, export, delete) sits at its top right (3-10h).
+ * profit; beside them, or under them on a phone, its two sides, which pick the section. The wallet's
+ * menu (pause, edit, export, delete) sits at its top right (3-10h).
  */
 function Hero({
   wallet,
@@ -227,42 +218,31 @@ function Hero({
   /** Opens the wallet's menu; absent for members who cannot manage it. */
   onMenu: (() => void) | undefined;
 }>): JSX.Element {
-  const [from, to] = avatarColors(avatarSeed(wallet));
   const networks = portfolio && tiles === null ? heldNetworks(portfolio) : [];
   return (
-    <div className={cn(GLASS, 'relative overflow-hidden p-5 sm:p-6')}>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full opacity-30 blur-3xl"
-        style={{ backgroundImage: `radial-gradient(circle, ${from}, transparent 70%)` }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-28 -left-20 size-72 rounded-full opacity-20 blur-3xl"
-        style={{ backgroundImage: `radial-gradient(circle, ${to}, transparent 70%)` }}
-      />
-      <div className="relative space-y-4">
-        <div className="flex items-center gap-3">
-          <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-ink">{wallet.name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <Badge>{goalLabel(wallet.goal)}</Badge>
-              {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
-              {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : <Badge tone="good">Running</Badge>}
-              <LiveBadge state={live} />
-            </div>
+    <header className="space-y-5">
+      <div className="flex items-center gap-3">
+        <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="max-w-full truncate text-xl font-semibold tracking-tight text-ink">{wallet.name}</h1>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge>{goalLabel(wallet.goal)}</Badge>
+            {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
+            {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : <Badge tone="good">Running</Badge>}
+            <LiveBadge state={live} />
           </div>
-          {onMenu ? <MenuButton onOpen={onMenu} /> : null}
         </div>
+        {onMenu ? <MenuButton onOpen={onMenu} /> : null}
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div>
           <button
             type="button"
             onClick={money.cycle}
             title={`Show in ${CURRENCY_NAMES[money.next]}`}
-            className="block text-left text-4xl font-semibold tracking-tight text-ink tabular-nums hover:text-accent sm:text-5xl"
+            className={cn('block rounded-lg text-left text-ink hover:text-accent', BIG_FIGURE)}
           >
-            {total === null ? '…' : money.format(total)}
+            {total === null ? '…' : <Figure amount={money.convert(total)} money={money} />}
           </button>
           <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {portfolio ? <DayChange portfolio={portfolio} money={money} /> : null}
@@ -275,20 +255,20 @@ function Hero({
           </div>
         </div>
         {tiles}
-        {networks.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {networks.map((c) => (
-              <ChainChip key={c.chainId} chainId={c.chainId} name={c.name} />
-            ))}
-          </div>
-        ) : null}
       </div>
-    </div>
+      {networks.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {networks.map((c) => (
+            <ChainChip key={c.chainId} chainId={c.chainId} name={c.name} />
+          ))}
+        </div>
+      ) : null}
+    </header>
   );
 }
 
 /** The value of the wallet over time, in the currency shown. */
-function ValueCard({
+function ValueOverTime({
   tenantId,
   walletId,
   money,
@@ -304,35 +284,34 @@ function ValueCard({
     value: String(money.convert(p.totalUsd, p.rates)),
   }));
   return (
-    <div className={cn(GLASS, 'overflow-hidden p-4 sm:p-6')}>
-      <div className="flex min-h-7 items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-sub">Value</h2>
+    <PageSection
+      title="Value"
+      actions={
         <Change
           points={points}
           range={range}
           format={(amount) => money.formatAmount(amount, 'fine')}
           unit={CURRENCY_NAMES[money.currency]}
         />
-      </div>
+      }
+    >
       {history.error === undefined ? (
-        <div className="-mx-4 mt-3 sm:-mx-6">
+        <div className="-mx-4 nav:mx-0">
           <ValueChart points={points} busy={history.data?.range !== range} format={money.formatAmount} />
         </div>
       ) : (
         <p className="py-6 text-sm text-mute">{errorMessage(history.error)}</p>
       )}
-      <div className="mt-3 flex justify-center">
-        <RangePicker value={range} onChange={setRange} />
-      </div>
-    </div>
+      <RangePicker value={range} onChange={setRange} className={UNDER_CHART} />
+    </PageSection>
   );
 }
 
 /** What the wallet holds, network by network, the largest first. */
 function Holdings({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse | undefined; money: Money }>) {
-  if (!portfolio) return <p className="py-6 text-center text-sm text-mute">Loading…</p>;
+  if (!portfolio) return <Empty>Loading…</Empty>;
   if (portfolio.assets.length === 0) {
-    return <p className="py-6 text-center text-sm text-mute">Nothing yet: use Receive to fund this wallet.</p>;
+    return <Empty>Nothing yet: use Receive to fund this wallet.</Empty>;
   }
   const chains = new Map(portfolio.byChain.map((c) => [c.chainId, c.name]));
   return (
@@ -379,7 +358,7 @@ function Activity({ tenantId, walletId }: Readonly<{ tenantId: string; walletId:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (first.error !== undefined) return <Alert tone="error">{errorMessage(first.error)}</Alert>;
-  if (!first.data) return <p className="py-6 text-center text-sm text-mute">Loading…</p>;
+  if (!first.data) return <Empty>Loading…</Empty>;
   const items = [...first.data.items, ...(older?.items ?? [])];
   const next = older === null ? first.data.next : older.next;
   const more = (): void => {
@@ -609,7 +588,7 @@ function SpotActions({
   const blocked = actionBlock(wallet, status, 'send');
   const swapBlocked = actionBlock(wallet, status, 'swap');
   return (
-    <div className="flex justify-center gap-6">
+    <div className="flex justify-center gap-6 nav:justify-start">
       <ActionButton
         label="Send"
         icon={<SendIcon />}
@@ -642,7 +621,7 @@ function SpotActions({
 
 /**
  * The spot side of the page: in tabs that follow the finger what the wallet holds, its transactions,
- * its sends and swaps. Each tab stays once opened, and the card keeps its height between tabs.
+ * its sends and swaps. Each tab stays once opened, and the page keeps its height between tabs.
  */
 function SpotSection({
   tenantId,
@@ -667,34 +646,32 @@ function SpotSection({
 }>): JSX.Element {
   const visited = useVisited(tab, TAB_KEYS);
   return (
-    <div className={cn(GLASS, 'p-4 sm:p-6')}>
-      <SwipeTabs label="Spot" options={TABS} value={tab} onChange={onTab}>
-        <KeptSection shown={tab === 'holdings'} visited={visited.has('holdings')}>
-          <Holdings portfolio={portfolio} money={money} />
-        </KeptSection>
-        <KeptSection shown={tab === 'activity'} visited={visited.has('activity')}>
-          <Activity tenantId={tenantId} walletId={wallet.id} />
-        </KeptSection>
-        <KeptSection shown={tab === 'sends'} visited={visited.has('sends')}>
-          <AgentsLog
-            tenantId={tenantId}
-            wallets={wallets}
-            portfolio={portfolio}
-            walletId={wallet.id}
-            onSettled={onSettled}
-          />
-        </KeptSection>
-        <KeptSection shown={tab === 'swaps'} visited={visited.has('swaps')}>
-          <SwapsList
-            tenantId={tenantId}
-            walletId={wallet.id}
-            portfolio={portfolio}
-            canManage={canManage}
-            onSettled={onSettled}
-          />
-        </KeptSection>
-      </SwipeTabs>
-    </div>
+    <SwipeTabs label="Spot" options={TABS} value={tab} onChange={onTab}>
+      <KeptSection shown={tab === 'holdings'} visited={visited.has('holdings')}>
+        <Holdings portfolio={portfolio} money={money} />
+      </KeptSection>
+      <KeptSection shown={tab === 'activity'} visited={visited.has('activity')}>
+        <Activity tenantId={tenantId} walletId={wallet.id} />
+      </KeptSection>
+      <KeptSection shown={tab === 'sends'} visited={visited.has('sends')}>
+        <AgentsLog
+          tenantId={tenantId}
+          wallets={wallets}
+          portfolio={portfolio}
+          walletId={wallet.id}
+          onSettled={onSettled}
+        />
+      </KeptSection>
+      <KeptSection shown={tab === 'swaps'} visited={visited.has('swaps')}>
+        <SwapsList
+          tenantId={tenantId}
+          walletId={wallet.id}
+          portfolio={portfolio}
+          canManage={canManage}
+          onSettled={onSettled}
+        />
+      </KeptSection>
+    </SwipeTabs>
   );
 }
 
@@ -703,8 +680,8 @@ function SpotSection({
  * its two sides (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
  * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its
  * transactions on chain, what was sent and swapped from here. Perp: its accounts on the venues, one
- * at a time. The section chosen is kept, both stay mounted once opened; then the bots that use the
- * wallet, and its value over time.
+ * at a time. The section chosen is kept, both stay mounted once opened; beside them the bots that use
+ * the wallet, and its value over time.
  */
 export function AgentWallet({
   tenantId,
@@ -778,7 +755,7 @@ export function AgentWallet({
     money,
   );
   return (
-    <div className="mx-auto max-w-3xl space-y-5 nav:mx-0">
+    <div className="space-y-6">
       <Link href="/agents?tab=wallets" className="inline-flex text-sm text-sub hover:text-ink">
         ← Agents
       </Link>
@@ -815,43 +792,50 @@ export function AgentWallet({
         }
       />
       <StatusLines lines={[...venueMoves.moves, ...arrived]} />
-      <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
-        <div className="space-y-5">
-          <SpotActions wallet={wallet} status={status} onOpen={setOpen} />
-          <SpotSection
-            tenantId={tenantId}
-            wallet={wallet}
-            wallets={wallets}
-            portfolio={portfolio.data}
-            money={money}
-            tab={tab}
-            canManage={status.canManage}
-            onTab={setTab}
-            onSettled={settled}
-          />
-        </div>
-      </KeptSection>
-      {perps === null ? null : (
-        <KeptSection shown={section === 'perp'} visited={sections.has('perp')}>
-          <PerpAccounts
-            tenantId={tenantId}
-            wallet={wallet}
-            wallets={wallets}
-            status={status}
-            perps={perps}
-            money={money}
-            live={section === 'perp'}
-            holdings={portfolio.data?.assets}
-            onMoved={() => {
-              setTab('sends');
-              venueMoves.reload().catch(() => undefined);
-            }}
-            onOpened={onChanged}
-          />
+      <Columns
+        side={
+          <>
+            <WalletBots tenantId={tenantId} wallet={wallet} status={status} />
+            <ValueOverTime tenantId={tenantId} walletId={wallet.id} money={money} />
+          </>
+        }
+      >
+        <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
+          <div className="space-y-6">
+            <SpotActions wallet={wallet} status={status} onOpen={setOpen} />
+            <SpotSection
+              tenantId={tenantId}
+              wallet={wallet}
+              wallets={wallets}
+              portfolio={portfolio.data}
+              money={money}
+              tab={tab}
+              canManage={status.canManage}
+              onTab={setTab}
+              onSettled={settled}
+            />
+          </div>
         </KeptSection>
-      )}
-      <WalletBots tenantId={tenantId} wallet={wallet} status={status} />
-      <ValueCard tenantId={tenantId} walletId={wallet.id} money={money} />
+        {perps === null ? null : (
+          <KeptSection shown={section === 'perp'} visited={sections.has('perp')}>
+            <PerpAccounts
+              tenantId={tenantId}
+              wallet={wallet}
+              wallets={wallets}
+              status={status}
+              perps={perps}
+              money={money}
+              live={section === 'perp'}
+              holdings={portfolio.data?.assets}
+              onMoved={() => {
+                setTab('sends');
+                venueMoves.reload().catch(() => undefined);
+              }}
+              onOpened={onChanged}
+            />
+          </KeptSection>
+        )}
+      </Columns>
       <OpenSheets
         open={open}
         tenantId={tenantId}
