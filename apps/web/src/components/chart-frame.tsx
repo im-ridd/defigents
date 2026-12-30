@@ -16,8 +16,6 @@ const SHORT = 200;
 const PAGE_TALL = 400;
 const PAGE_SHORT = 260;
 const NARROW = 520;
-/** Room for the levels to the right of a line, where it does not cover them; on phones they stay inside. */
-export const LEVELS_GUTTER = 56;
 /** Labels keep this distance from the card's edges. */
 export const EDGE = 12;
 
@@ -122,12 +120,11 @@ export function usePointer(
   onIndex?: (index: number | null) => void,
   /** Candles: each point owns an equal band of the width (lines: points sit on the edges). */
   bands = false,
-  /** Pixels on the right without points: the levels are written there. */
-  gutter = 0,
 ): {
   index: number | null;
   set: (index: number | null) => void;
-  pick: (event: PointerEvent<SVGSVGElement>) => void;
+  /** `gutter`: pixels on the right without points, where the levels are written. */
+  pick: (gutter: number) => (event: PointerEvent<SVGSVGElement>) => void;
   keys: (event: KeyboardEvent<SVGSVGElement>) => void;
 } {
   const [index, setIndex] = useState<number | null>(null);
@@ -136,12 +133,14 @@ export function usePointer(
     setIndex(next);
     onIndex?.(next);
   };
-  const pick = (event: PointerEvent<SVGSVGElement>): void => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const ratio = (event.clientX - box.left) / (box.width - gutter);
-    const at = bands ? Math.floor(ratio * count) : Math.round(ratio * last);
-    set(Math.min(last, Math.max(0, at)));
-  };
+  const pick =
+    (gutter: number) =>
+    (event: PointerEvent<SVGSVGElement>): void => {
+      const box = event.currentTarget.getBoundingClientRect();
+      const ratio = (event.clientX - box.left) / (box.width - gutter);
+      const at = bands ? Math.floor(ratio * count) : Math.round(ratio * last);
+      set(Math.min(last, Math.max(0, at)));
+    };
   const keys = (event: KeyboardEvent<SVGSVGElement>): void => {
     if (event.key === 'ArrowLeft') set(Math.max(0, (index ?? last) - 1));
     else if (event.key === 'ArrowRight') set(Math.min(last, (index ?? last - 1) + 1));
