@@ -1,6 +1,6 @@
 # Swap S-3, l'indirizzo nostro — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione dal 2026-12-29, S-3b e S-3c dal 2026-12-30 (11:15 UTC). S-3e-1, i referral, pubblicato il 2026-12-30. Mancano le prove vere dell'utente e S-3e-2.
+- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione dal 2026-12-29, S-3b e S-3c dal 2026-12-30 (11:15 UTC). S-3e-1, i referral, pubblicato il 2026-12-30. S-3e-2 pubblicato lo stesso giorno. Mancano le prove vere dell'utente e S-3e-2b.
 - **Base:** [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) ·
   [piano S-2](fase-swap-2.md).
 - **Bitcoin, Litecoin e Tron:** nessun indirizzo nostro, si va dal servizio. Nella ricerca 24 firmare noi non vince mai: ci sarebbero una transazione in
@@ -226,7 +226,7 @@ Com'è fatto:
 - **L'indirizzo di pagamento** è uno solo, EVM o Solana. La coin e la rete del pagamento le sceglie l'operatore quando paga.
 - **Da fare quando Swap apre a tutti:** togliere il blocco "solo operatore" da link e pagina, e la frase sui conti a zero.
 
-*S-3e-2 — La commissione sul nostro indirizzo.* **Piano breve, confermato dall'utente il 2026-12-30 e sviluppato lo stesso giorno.** Riguarda solo gli scambi firmati da noi.
+*S-3e-2 — La commissione sul nostro indirizzo.* **Piano breve, confermato dall'utente il 2026-12-30 e pubblicato lo stesso giorno.** Riguarda solo gli scambi firmati da noi.
 
 **Il signer non cambia**, al contrario di quanto scritto prima: da S-3b sa già firmare l'invio della commissione, solo dopo lo scambio, una volta sola ed entro la
 percentuale fissata all'apertura (al massimo 10%). Oggi lo ferma solo un vincolo del database. Quindi niente riavvio e niente sblocco.
@@ -267,17 +267,17 @@ percentuale fissata all'apertura (al massimo 10%). Oggi lo ferma solo un vincolo
 **Prove:** riavvio simulato in ogni punto, prezzo che cambia, rimborsi, deposito in eccesso, invio della commissione che fallisce, tentativi di farsi mandare più del
 dovuto. Controllo completo, perché muove soldi. Poi uno scambio vero da 20–30 $ in USDC su Arbitrum: al wallet del gas devono arrivare pochi centesimi.
 
-*S-3e-2b — Il wallet del gas si ricarica da solo.* **Chiesto dall'utente il 2026-12-30. Piano breve, da confermare.**
+*S-3e-2b — I centesimi del wallet del gas diventano gas.* **Chiesto e confermato dall'utente il 2026-12-30, con il cambio fatto partire a mano.**
 
-I centesimi si accumulano nel wallet del gas. Quando una coin arriva a qualche dollaro, il wallet la cambia da solo in ETH o SOL sulla stessa rete.
+I centesimi si accumulano nel wallet del gas. Quando una coin arriva a qualche dollaro, l'operatore preme un pulsante e il wallet la cambia in ETH o SOL sulla stessa rete.
 
-1. **Quando.** Il motore guarda una volta all'ora. Cambia una coin solo se vale almeno 5 $ e almeno 20 volte il costo del cambio: su Ethereum, dove un cambio costa
-   di più, si aspetta più a lungo. Mai mentre il wallet sta mandando gas a uno scambio.
+1. **Quando.** Solo quando lo decide l'operatore: nel pannello, accanto a ogni coin del wallet del gas, quanto c'è, quanto vale e un pulsante. Prima di confermare si vede
+   quanto ETH o SOL arriva e quanto costa il cambio; se il costo mangia troppo del valore il pulsante lo dice. Serve la passkey. Mai mentre il wallet sta mandando gas a uno scambio.
 2. **Il signer cambia.** Oggi dal wallet del gas firma solo gas verso i nostri indirizzi. Impara una cosa in più: vendere un token per ETH o SOL che tornano **allo
    stesso wallet**. Mai vendere ETH o SOL, mai verso altri, solo tramite gli aggregatori che già conosce, mai a più del 3% sotto il prezzo di mercato, al massimo 50 $ al giorno.
 3. **Nello stesso cambio** il signer impara a mandare gas e commissione in due posti diversi, così quando si accenderà la commissione non servirà un altro riavvio.
 4. **Ogni passo si scrive prima di mandarlo**, come per gli scambi: dopo un riavvio si riprende da lì.
-5. **Pannello:** quanto aspetta di essere cambiato, e gli ultimi cambi. Se un cambio non riesce si riprova più tardi, e resta l'avviso di gas basso.
+5. **Pannello:** gli ultimi cambi con il loro esito. Se uno non riesce non riparte da solo: si preme di nuovo.
 
 **Da sapere:**
 - Il signer si riavvia: va sbloccato una volta, dopo la pubblicazione.
