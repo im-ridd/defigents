@@ -85,14 +85,14 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
 - **Piano del 2026-12-30: la parte 1 è confermata dall'utente.** Tre parti, ognuna con le schermate e l'ok dell'utente; poi *Market* e Swap, con un piano loro.
   - **Parte 1, Earn (Overview, Positions, Ideas):** totale grande, guadagno al giorno e divisione per tipo; posizioni e idee in righe che si aprono con tutti i dettagli di oggi;
     premi da ritirare ed entrate del periodo di lato; filtri di *Find a pool* su una riga.
-    **Approvata dall'utente il 2026-12-31; la pubblicazione aspetta l'aggiornamento della libreria `ws`.** Rispetto ai disegni: *Earned* ha una colonna solo nelle deleghe (per le altre posizioni non si sa quanto ha reso ognuna, sarebbe stata
+    **Pubblicata il 2026-12-31.** Rispetto ai disegni: *Earned* ha una colonna solo nelle deleghe (per le altre posizioni non si sa quanto ha reso ognuna, sarebbe stata
     vuota); in *Find a pool* si vedono le prime 10 pool e le prime 5 campagne, il resto con *Show more*; il segno di una posizione è quello della sua rete. Le barre con cifre e date valgono anche per le
     commissioni in *Analytics*. Le regole delle righe stanno in `lib/position-view.ts` e `lib/pool-view.ts`, con i test.
   - **Sezioni che si distinguono (chieste e scelte dall'utente il 2026-12-30, variante C):** la colonna laterale sta su una fascia più scura, larga fino al bordo dello schermo; fra una sezione e l'altra c'è una
     riga sottile; solo il blocco in cui si agisce (*Spot* o il DEX) ha un fondo morbido. Vale per tutte le pagine a due colonne, da `Columns` e `WorkArea` in `components/ui.tsx`. Una posizione aperta è una linea
-    dallo stop al take profit, con quanto si perde o si guadagna; l'indirizzo del wallet su Arch sta in *Deposit*. Approvata dall'utente il 2026-12-31; la pubblicazione aspetta l'aggiornamento della libreria `ws`.
+    dallo stop al take profit, con quanto si perde o si guadagna; l'indirizzo del wallet su Arch sta in *Deposit*. Pubblicata il 2026-12-31.
   - **Grafici fino al bordo (chiesto dall'utente il 2026-12-30):** linea, candele e barre arrivano in fondo a destra; i valori in dollari stanno sopra il grafico, nel punto dove non passa niente
-    (`lib/chart-labels.ts`, con i test). Approvato il 2026-12-31 insieme al resto.
+    (`lib/chart-labels.ts`, con i test). Pubblicati il 2026-12-31 insieme al resto.
   - **Parte 2, Airdrops:** elenco in righe, con tutto quello che aspetta l'utente in alto; scheda in due colonne, con *My setup* in lettura e il modulo dietro *Edit*; pagine dell'operatore
     (*Radar*, candidato, revisione, modifica della scheda).
     **Scritta il 2026-12-31, aspetta l'ok per la pubblicazione.** In alto *For you*: avvisi, punti da segnare e premi su Merkl. Punti e *Track* si usano anche dalla riga dell'elenco. Se una lettura non riesce,
