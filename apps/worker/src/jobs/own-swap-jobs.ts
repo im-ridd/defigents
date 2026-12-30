@@ -229,12 +229,26 @@ async function prepareSend(
 const lacksGas = ({ reason, message }: Refused): boolean =>
   reason === 'insufficient-funds' || (reason === 'rejected' && TOO_FEW_LAMPORTS.test(message));
 
+/** The signer writes EVM addresses with a checksum; the chain's adapters compare them in lowercase. */
+const written = (chain: ChainId, address: string): string =>
+  chain.startsWith('eip155:') ? address.toLowerCase() : address;
+
 /** The next transaction towards what is asked: gas for the address or the router's approval may come first. */
 export async function prepareOwnStep(deps: OwnSwapJobDeps, data: unknown): Promise<PrepareOwnStepResult> {
   const parsed = prepareOwnStepData.parse(data);
   const chain = parsed.chain as ChainId;
   const [native, gas] = [nativeOf(chain), await ownSwapGas(chain, deps.gasPrice)];
-  const asked: Asked = { ...parsed, chain, sell: asset(parsed.sell), buy: asset(parsed.buy), native, gas };
+  const asked: Asked = {
+    ...parsed,
+    chain,
+    address: written(chain, parsed.address),
+    gasWallet: written(chain, parsed.gasWallet),
+    to: written(chain, parsed.to),
+    sell: asset(parsed.sell),
+    buy: asset(parsed.buy),
+    native,
+    gas,
+  };
   if (asked.step === 'fund') return prepareFund(deps, asked);
   const paysForItself = asked.sell === native;
   if (asked.step === 'refund' && !paysForItself && !(await isWorthSending(deps, asked))) {

@@ -122,7 +122,11 @@ function scene(input: Scene) {
           id: 'rpc',
           supportsChain: () => true,
           prepareCall: ({ chain }) => Promise.resolve({ chain, fee: 7n, maxFee: 9n, transaction: '0x02ff' }),
-          allowance: () => Promise.resolve(input.allowance ?? 0n),
+          // As the real one: anything but lowercase is an error.
+          allowance: (_chain, token, owner, spender) =>
+            [token, owner, spender].every((a) => /^0x[0-9a-f]{40}$/u.test(a))
+              ? Promise.resolve(input.allowance ?? 0n)
+              : Promise.reject(new TypeError('addresses must be lowercase')),
         },
       ],
       now: () => NOW,
@@ -201,6 +205,16 @@ describe('the next transaction of a swap of ours', () => {
     const { step, requests } = scene(withGas({ allowance: 100_000_000n }));
     expect(await step()).toMatchObject({ purpose: 'swap', amount: '100000000', provider: 'kyberswap' });
     expect(requests[0]).toMatchObject({ wallet: DEPOSIT, recipient: USER, amount: 100_000_000n });
+  });
+
+  it('takes the addresses as the signer writes them, with a checksum', async () => {
+    const lower = '0xd8da6bf26964af9d7eed9e03e53415d37aa96045';
+    const address = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+    const held = { [lower]: { [USDC]: 100_000_000n, [ETH]: SWAP_GAS } };
+    expect(await scene({ held }).step({ address })).toMatchObject({ purpose: 'approve' });
+    const { step, requests } = scene({ held, allowance: 100_000_000n });
+    expect(await step({ address, to: address })).toMatchObject({ purpose: 'swap' });
+    expect(requests[0]).toMatchObject({ wallet: lower, recipient: lower });
   });
 
   it('swaps a deposit in the coin of the network without what pays for it', async () => {
