@@ -49,7 +49,10 @@ si fissano all'apertura, con la passkey, e nessuno li può più cambiare. Da que
 2. il rimborso, verso l'indirizzo fissato;
 3. la commissione, entro la percentuale salvata con lo scambio, verso il wallet dell'operatore, salvato all'apertura.
 
-Dal **wallet del gas** accetta solo una cosa: un po' di gas verso un indirizzo di deposito suo, entro un tetto al giorno.
+Dal **wallet del gas** accetta solo un po' di gas verso un indirizzo di deposito suo, entro un tetto al giorno.
+*Con S-3e-2b, dal 2026-12-30, una seconda cosa:* un token che il wallet tiene, verso l'indirizzo di uno scambio che lo cambia nella coin del gas e ripaga solo quel
+wallet, vicino al prezzo di mercato e per al massimo 50 $ al giorno. *Alternativa scartata:* far scambiare direttamente il wallet del gas. Costa un trasferimento in meno,
+ma gli farebbe dare permessi agli aggregatori e chiederebbe una seconda strada da provare e da riprendere dopo un riavvio.
 
 *Aggiunte con S-3b, confermate dall'utente il 2026-12-29:*
 - **La consegna in due passi:** chi compra SOL lo riceve prima sull'indirizzo di deposito, perché Jupiter non lo paga a un altro. Il signer ammette

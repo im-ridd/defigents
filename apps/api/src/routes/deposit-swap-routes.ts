@@ -13,6 +13,7 @@ import {
   ownSwapPauseBody,
   ownSwapPhraseResponse,
   ownSwapsResponse,
+  refillGasBody,
   swapFeeBody,
   swapFeeResponse,
   swapProviderBody,
@@ -103,6 +104,14 @@ export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsServic
       { schema: { tags, params: tenantParams, body: openDepositSwapBody, response: { 201: depositSwapView } } },
       async (request, reply) => {
         const opened = await swaps.open(requireSession(request), request.params.tenantId, request.body);
+        return reply.code(201).send(opened);
+      },
+    );
+    app.post(
+      '/tenants/:tenantId/deposit-swaps/gas',
+      { schema: { tags, params: tenantParams, body: refillGasBody, response: { 201: depositSwapView } } },
+      async (request, reply) => {
+        const opened = await swaps.refillGas(requireSession(request), request.params.tenantId, request.body);
         return reply.code(201).send(opened);
       },
     );

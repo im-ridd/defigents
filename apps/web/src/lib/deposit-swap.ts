@@ -338,7 +338,7 @@ export function notReady(state: {
 }
 
 /** "0.02 BTC". */
-export const amountOf = (units: string, coin: DepositSwapCoinView): string =>
+export const amountOf = (units: string, coin: Pick<DepositSwapCoinView, 'symbol' | 'decimals'>): string =>
   `${formatAmount(fromBaseUnits(units, coin.decimals))} ${coin.symbol}`;
 
 /** What the least that arrives is worth as a promise. */
@@ -386,12 +386,17 @@ function silence({ provider, signed, status: { silent, readAt } }: DepositSwapVi
     : `${service} has not answered since ${formatDateTime(readAt)}.`;
 }
 
+function waitingLine({ fromGasWallet, depositAddress }: DepositSwapView): string {
+  if (fromGasWallet) return 'On its way from the gas wallet';
+  return depositAddress === null ? 'No deposit seen, and the address is closed' : 'Waiting for your deposit';
+}
+
 /** What happened, in one line. */
 function stageLine(swap: DepositSwapView, sell: DepositSwapCoinView, buy: DepositSwapCoinView): string {
   const { stage, delivered, refunded } = swap.status;
   switch (stage) {
     case 'waiting':
-      return swap.depositAddress === null ? 'No deposit seen, and the address is closed' : 'Waiting for your deposit';
+      return waitingLine(swap);
     case 'incomplete':
       return swap.signed
         ? 'Less than agreed arrived: send the rest within ten minutes, or it goes back to your refund address'
@@ -409,7 +414,7 @@ function stageLine(swap: DepositSwapView, sell: DepositSwapCoinView, buy: Deposi
     case 'failed':
       return `Stopped: write to ${swappedBy(swap)} with the reference`;
     case 'expired':
-      return 'Nothing arrived';
+      return swap.fromGasWallet ? 'Nothing left the gas wallet: start it again' : 'Nothing arrived';
   }
 }
 

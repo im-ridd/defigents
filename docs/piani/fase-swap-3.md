@@ -271,21 +271,32 @@ dovuto. Controllo completo, perché muove soldi. Poi uno scambio vero da 20–30
 
 I centesimi si accumulano nel wallet del gas. Quando una coin arriva a qualche dollaro, l'operatore preme un pulsante e il wallet la cambia in ETH o SOL sulla stessa rete.
 
-1. **Quando.** Solo quando lo decide l'operatore: nel pannello, accanto a ogni coin del wallet del gas, quanto c'è, quanto vale e un pulsante. Prima di confermare si vede
-   quanto ETH o SOL arriva e quanto costa il cambio; se il costo mangia troppo del valore il pulsante lo dice. Serve la passkey. Mai mentre il wallet sta mandando gas a uno scambio.
-2. **Il signer cambia.** Oggi dal wallet del gas firma solo gas verso i nostri indirizzi. Impara una cosa in più: vendere un token per ETH o SOL che tornano **allo
-   stesso wallet**. Mai vendere ETH o SOL, mai verso altri, solo tramite gli aggregatori che già conosce, mai a più del 3% sotto il prezzo di mercato, al massimo 50 $ al giorno.
-3. **Nello stesso cambio** il signer impara a mandare gas e commissione in due posti diversi, così quando si accenderà la commissione non servirà un altro riavvio.
-4. **Ogni passo si scrive prima di mandarlo**, come per gli scambi: dopo un riavvio si riprende da lì.
-5. **Pannello:** gli ultimi cambi con il loro esito. Se uno non riesce non riparte da solo: si preme di nuovo.
+**Com'è fatto (sviluppato il 2026-12-30): è uno scambio nostro come gli altri**, con una sola differenza: il deposito lo manda il wallet del gas, e tutto torna lì.
+Così usa la stessa strada già provata: ripresa dopo un riavvio, rimborso se il prezzo cambia, tetti, avvisi.
+
+1. **Quando.** Solo quando lo decide l'operatore: in *Swaps signed by us*, accanto a ogni coin, quanto ne tiene il wallet e *Turn into ETH* (o SOL). Prima di
+   confermare si vede quanto vale, quanto torna e quanto costa; sopra il 5% di costi la pagina consiglia di aspettare. Serve la passkey. Il trasferimento
+   aspetta il suo turno se il wallet sta mandando gas a uno scambio.
+2. **Il signer impara una cosa sola:** mandare un token del wallet del gas all'indirizzo di uno scambio che **ripaga solo quel wallet**. Mai ETH o SOL, una volta
+   sola per scambio, solo per comprare la coin del gas, con un minimo di almeno il 95% del valore di mercato e al massimo 50 $ al giorno.
+3. **Ogni passo si scrive prima di mandarlo**, come per gli scambi: dopo un riavvio si riprende da lì.
+4. **L'esito** si legge in *Your swaps*, segnato *Gas wallet*. Se il trasferimento non parte, lo scambio scade e i token restano nel wallet: si preme di nuovo.
+
+**Cambiato rispetto al piano:**
+- Il signer **non** impara adesso a dividere gas e commissione tra due indirizzi: non serve finché la commissione è zero. Si farà quando la si accende, e quel
+  giorno ci sarà un altro sblocco.
+- Il minimo è il 95% del valore, non il 97%: su pochi dollari il costo fisso della rete pesa di più.
 
 **Da sapere:**
 - Il signer si riavvia: va sbloccato una volta, dopo la pubblicazione.
+- Il cambio costa un trasferimento in più di uno scambio diretto: pochi centesimi su Arbitrum, circa mezzo dollaro su Solana, di più su Ethereum.
+- Resta sempre un po' del token: è il gas di quel cambio, lasciato fuori come in ogni scambio. Non conta tra il gas ridato dagli utenti.
 - La ricarica a mano diventa rara ma non sparisce: rimborsi e scambi falliti costano gas che nessuno ci ridà.
 - Le coin senza un prezzo o senza nessuno che le compri restano nel wallet, recuperabili con la frase.
+- Oltre i 50 $ al giorno la pagina non lascia confermare. Il controllo che conta resta quello del signer.
 
 **Prove:** tentativi di vendere ETH, di mandare altrove, di accettare un prezzo cattivo o di superare il tetto; riavvio in ogni punto; gas e cambio nello stesso
-momento. Controllo completo, perché muove soldi.
+momento. Controllo completo, perché muove soldi. Resta la prova vera, quando il wallet avrà qualche dollaro in token.
 
 ## I nostri wallet (deciso con l'utente il 2026-12-29)
 **L'unico da ricaricare è il wallet del gas.** Il resto non chiede manutenzione:

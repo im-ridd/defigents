@@ -25,6 +25,8 @@ export interface DepositSwapRow {
   readonly progress: typeof depositSwapProgress.$inferSelect;
   /** When the engine looks at a swap of ours again; null for one of a service, and once there is nothing to do. */
   readonly nextStepAt: Date | null;
+  /** Its deposit comes from the wallet that pays our gas, not from the user (plan S-3e-2b). */
+  readonly fromGasWallet: boolean;
 }
 export type NewDepositSwap = Omit<SavedSwap, 'id' | 'tenantId' | 'appFeeBps' | 'createdBy' | 'createdAt'>;
 
@@ -35,6 +37,8 @@ export interface NewOwnSwap {
   readonly watchUntil: Date;
   /** What stays out of the swap for us, in base units of the coin sent, and where it goes; null for nothing. */
   readonly keeps: { readonly gas: string; readonly fee: string; readonly to: string } | null;
+  /** The engine sends the deposit itself, from the gas wallet. */
+  readonly fromGasWallet: boolean;
 }
 
 /** How many the page lists. */
@@ -53,16 +57,23 @@ export class DepositSwapRepository {
     return swapCoinCatalogue(await savedSwapCoins(this.#db));
   }
 
-  recent(ctx: TenantContext): Promise<DepositSwapRow[]> {
-    return withTenant(this.#db, ctx, (tx) =>
+  async recent(ctx: TenantContext): Promise<DepositSwapRow[]> {
+    const rows = await withTenant(this.#db, ctx, (tx) =>
       tx
-        .select({ swap: depositSwaps, progress: depositSwapProgress, nextStepAt: depositSwapRuns.nextStepAt })
+        .select({
+          swap: depositSwaps,
+          progress: depositSwapProgress,
+          nextStepAt: depositSwapRuns.nextStepAt,
+          fromGasWallet: depositSwapRuns.fromGasWallet,
+        })
         .from(depositSwaps)
         .innerJoin(depositSwapProgress, eq(depositSwapProgress.swapId, depositSwaps.id))
         .leftJoin(depositSwapRuns, eq(depositSwapRuns.swapId, depositSwaps.id))
         .orderBy(desc(depositSwaps.createdAt))
         .limit(RECENT),
     );
+    // A swap of a service has no row there.
+    return rows.map((row) => ({ ...row, fromGasWallet: row.fromGasWallet ?? false }));
   }
 
   /**
@@ -91,6 +102,7 @@ export class DepositSwapRepository {
                 tenantId: ctx.tenantId,
                 expiresAt: own.expiresAt,
                 watchUntil: own.watchUntil,
+                fromGasWallet: own.fromGasWallet,
                 ...(own.keeps && { gasKept: own.keeps.gas, feeKept: own.keeps.fee, keptTo: own.keeps.to }),
               })
               .returning();
@@ -100,7 +112,7 @@ export class DepositSwapRepository {
         target: row.id,
         data: { provider, sellAsset, buyAsset, sellAmount, recipient, refundTo, depositAddress, reference },
       });
-      return { swap: row, progress, nextStepAt: run?.nextStepAt ?? null };
+      return { swap: row, progress, nextStepAt: run?.nextStepAt ?? null, fromGasWallet: run?.fromGasWallet ?? false };
     });
   }
 

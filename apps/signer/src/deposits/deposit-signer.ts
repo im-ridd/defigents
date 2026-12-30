@@ -62,7 +62,15 @@ export interface DepositsStatus {
   /** Where to send ETH and SOL for gas; null until the phrase is confirmed, and while the signer is locked. */
   gasWallet: { evm: string; solana: string } | null;
   /** Dollars, as decimals: the caps, and what counts against them now. */
-  limits: { perSwap: string; perDay: string; gasPerDay: string; swappedToday: string; gasToday: string };
+  limits: {
+    perSwap: string;
+    perDay: string;
+    gasPerDay: string;
+    fundPerDay: string;
+    swappedToday: string;
+    gasToday: string;
+    fundedToday: string;
+  };
 }
 
 export interface DepositSigner {
@@ -256,13 +264,15 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
   };
 
   const limits = async (): Promise<DepositsStatus['limits']> => {
-    const { swapped, gas: spent } = await signedToday();
+    const { swapped, gas: spent, funded } = await signedToday();
     return {
       perSwap: formatUnits(caps.perSwap),
       perDay: formatUnits(caps.perDay),
       gasPerDay: formatUnits(caps.gasPerDay),
+      fundPerDay: formatUnits(caps.fundPerDay),
       swappedToday: formatUnits(swapped),
       gasToday: formatUnits(spent),
+      fundedToday: formatUnits(funded),
     };
   };
 

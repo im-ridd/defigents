@@ -150,6 +150,7 @@ import {
   type ConfirmOwnSwapPhraseBody,
   type OwnSwapPhraseResponse,
   type OwnSwapsResponse,
+  type RefillGasBody,
   type SwapProvidersResponse,
   strategyCatalogResponse,
   operatorStrategy,
@@ -548,6 +549,9 @@ export const api = {
   /** Makes the deposit address of a swap: needs a fresh passkey check (`withReauth`). */
   openDepositSwap: (tenantId: string, body: OpenDepositSwapBody): Promise<DepositSwapView> =>
     request('POST', `/tenants/${tenantId}/deposit-swaps`, depositSwapView, body),
+  /** Turns a token of the wallet that pays our gas into gas: needs a fresh passkey check too. */
+  refillSwapGas: (tenantId: string, body: RefillGasBody): Promise<DepositSwapView> =>
+    request('POST', `/tenants/${tenantId}/deposit-swaps/gas`, depositSwapView, body),
   /** The Eye test of the Lab (ADR 0061): each decision says which question it was made on. */
   eyeTestDecks: (): Promise<EyeTestDecksResponse> => request('GET', '/eye-test/decks', eyeTestDecksResponse),
   eyeTestQuestion: (deck: string): Promise<EyeTestQuestionResponse> =>

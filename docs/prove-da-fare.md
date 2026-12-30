@@ -88,6 +88,8 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
 - [ ] **Il gas che torna** (quando S-3e-2 è online): 20–30 USDC → ETH su Arbitrum. Pochi centesimi di USDC devono arrivare
       nel wallet del gas, e *Gas paid back by the swaps* li conta.
+- [ ] **I centesimi che diventano gas** (quando S-3e-2b è online e il wallet tiene qualche dollaro in un token): *Turn into ETH* in *Gas paid back by
+      the swaps*. Lo scambio compare in *Your swaps* segnato *Gas wallet*, e alla fine il gas del wallet è salito.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
 ## 3f. I referral di Swap (online dal 2026-12-30, senza soldi)

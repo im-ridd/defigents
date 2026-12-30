@@ -409,8 +409,10 @@ describe('the gas wallet', () => {
       perSwap: '500',
       perDay: '2000',
       gasPerDay: '20',
+      fundPerDay: '50',
       swappedToday: '0',
       gasToday: '18.06',
+      fundedToday: '0',
     });
     await expect(gas(coinTransfer(address, 10n ** 15n))).rejects.toThrow(/gas-cap/u);
     // A fee nobody needs would burn it just as well.

@@ -300,6 +300,7 @@ describe('where a swap stands', () => {
     seconds: 600,
     recipient: 'to',
     refundTo: 'back',
+    fromGasWallet: false,
     depositAddress: null,
     depositBefore: '2026-12-29T12:30:00Z',
     reference: 'ref',
@@ -323,6 +324,12 @@ describe('where a swap stands', () => {
     ...over,
   });
   const read = (view: DepositSwapView) => swapStatusText(view, btc, eth);
+
+  it('asks nobody for a deposit that comes from the gas wallet', () => {
+    const refill = { signed: true, fromGasWallet: true };
+    expect(read(swap({}, refill)).line).toBe('On its way from the gas wallet');
+    expect(read(swap({ stage: 'expired', over: true }, refill)).line).toMatch(/^Nothing left the gas wallet/u);
+  });
 
   it('changes line with the swap', () => {
     expect(read(swap({}, { depositAddress: 'address' }))).toEqual({
