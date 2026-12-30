@@ -200,6 +200,23 @@ Partenza, confermata dall'utente il 2026-12-29:
 | Quale link | uno a parte, diverso dall'invito che apre un conto nell'app | serve anche se Swap si potrà usare senza conto |
 | Quando si paga | a mano, quando decide l'operatore | un solo modo per tutte le strade |
 
+**Piano breve, scritto il 2026-12-30, da confermare.** Due blocchi, i referral per primi (chiesto dall'utente).
+
+*S-3e-1 — I referral.* Nessun soldo si muove e il signer non cambia.
+1. **Chi invita ha un conto nell'app.** Attiva il suo link da una pagina *Referrals* e scrive l'indirizzo dove vuole essere pagato; per cambiarlo serve la passkey.
+2. **Il link** porta a Swap con un codice. Chi arriva resta legato al primo che lo ha invitato, per 12 mesi dal suo primo scambio. Chi ha già fatto uno
+   scambio non si può più legare a nessuno, e nessuno può invitare sé stesso.
+3. **A ogni scambio consegnato** l'app scrive quanto ci è rimasto in dollari, la percentuale valida in quel momento e quanto spetta a chi ha invitato.
+   Un rimborso vale zero. Una riga scritta non cambia più.
+4. **Pagina dell'operatore:** persone, scambi, quanto spetta, quanto è stato pagato, indirizzo. *Mark as paid* salva importo, data e transazione.
+5. **Pagina di chi invita:** link, numero di scambi, quanto gli spetta, quanto ha ricevuto. Mai nomi né indirizzi di chi ha invitato.
+
+Finito quando i conti tornano su scambi di prova nei test e le pagine sono state guardate su telefono e PC. Con la commissione a zero tutti i conti veri
+segnano zero, e finché Swap è solo dell'operatore il link non apre la pagina a nessun altro: con persone vere si potrà provare solo dopo il parere legale.
+
+*S-3e-2 — La commissione sul nostro indirizzo.* Piano a parte: cambia il signer, quindi un riavvio e uno sblocco. Trattiene la nostra percentuale e
+recupera il gas anticipato per i depositi in token.
+
 ## I nostri wallet (deciso con l'utente il 2026-12-29)
 **L'unico da ricaricare è il wallet del gas.** Il resto non chiede manutenzione:
 
@@ -217,6 +234,9 @@ Partenza, confermata dall'utente il 2026-12-29:
 - **Avviso** su Telegram quando il wallet del gas sta per finire: senza gas gli scambi in token si fermano.
 
 ## Dopo, solo se i numeri lo chiedono
+- **Altri protocolli per gli scambi firmati da noi** (chiesto dall'utente il 2026-12-30: più scelta e costi più bassi, per esempio Uniswap e PancakeSwap).
+  KyberSwap e Velora passano già dalle loro pool. Nella ricerca 24 Uniswap diretto perdeva quasi sempre contro gli aggregatori; mancano le misure su PancakeSwap
+  diretto, sulle cifre piccole dove pesa il gas, e su 1inch, 0x e l'API di Uniswap, che chiedono una chiave.
 - Altre reti EVM: gli adapter le hanno già, va esteso l'elenco delle coin.
 - Firmare su Bitcoin, Litecoin e Tron: oggi non farebbe trovare un prezzo migliore (ricerca 24).
 
