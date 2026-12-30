@@ -524,8 +524,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    WBTC su Arbitrum (e ogni altra coin delle nostre reti) si può anche mandare: in produzione dal 2026-12-30 (12:44 UTC). I **referral** (S-3e-1),
    link, conto per persona e pagina di chi pagare: in produzione dal 2026-12-30. S-3e-2: il gas dei depositi in token
    lo paga l'utente e torna al wallet del gas (commissione a zero), pubblicata il 2026-12-30. S-3e-2b, il pulsante dell'operatore che cambia
-   quei centesimi in gas, è sviluppata e aspetta l'ok per la pubblicazione (il signer va sbloccato una volta).
-   Con lo stesso ok esce **S-5c**: i referral contano per link, senza i 12 mesi, e solo se l'operatore approva il link. Il resto di
+   quei centesimi in gas, è in produzione dal 2026-12-30 (18:39 UTC).
+   Con la stessa pubblicazione è uscito **S-5c**: i referral contano per link, senza i 12 mesi, e solo se l'operatore approva il link. Il resto di
    [Swap senza conto](piani/fase-swap-5.md) è una proposta da confermare.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio

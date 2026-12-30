@@ -88,14 +88,14 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
 - [ ] **Il gas che torna** (quando S-3e-2 è online): 20–30 USDC → ETH su Arbitrum. Pochi centesimi di USDC devono arrivare
       nel wallet del gas, e *Gas paid back by the swaps* li conta.
-- [ ] **I centesimi che diventano gas** (quando S-3e-2b è online e il wallet tiene qualche dollaro in un token): *Turn into ETH* in *Gas paid back by
+- [ ] **I centesimi che diventano gas** (online dal 2026-12-30; serve qualche dollaro in un token nel wallet del gas): *Turn into ETH* in *Gas paid back by
       the swaps*. Lo scambio compare in *Your swaps* segnato *Gas wallet*, e alla fine il gas del wallet è salito.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
 ## 3f. I referral di Swap (online dal 2026-12-30, senza soldi)
 *Swap* → *Invite and earn*. Oggi tutti i conti segnano zero: gli scambi sono senza commissione, e Swap lo vedi solo tu.
-- [ ] **Il tuo link:** scrivi un tuo indirizzo e premi *Get my link* (*Ask for my link* dopo la prossima pubblicazione). Copialo e aprilo: si capisce cosa succede a chi arriva?
-- [ ] **Approvare un link** (dopo la prossima pubblicazione): in *Who to pay* la persona è segnata *To approve*. Aprila e premi *Approve*: chiede la passkey, e l'avviso di attesa sparisce dal link.
+- [ ] **Il tuo link:** scrivi un tuo indirizzo e premi *Ask for my link*. Copialo e aprilo: si capisce cosa succede a chi arriva?
+- [ ] **Approvare un link:** in *Who to pay* la persona è segnata *To approve*. Aprila e premi *Approve*: chiede la passkey, e l'avviso di attesa sparisce dal link.
 - [ ] **Who to pay:** la pagina ha tutto quello che ti serve per pagare a mano?
 
 ## 4. Bot
