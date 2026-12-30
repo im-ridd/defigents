@@ -83,7 +83,7 @@ selettore dei wallet e nel menu dell'account).
 - [x] Schede *Holdings*, *Activity*, *Sends*, *Swaps* (con *Cancel* per quelli in attesa).
 
 **Perp**
-- [x] Scelta del DEX con il valore su ognuno; si ricorda. Su Arch: *Open account*, deposito da cinque reti, prelievo e i suoi avvisi.
+- [x] Scelta del DEX con il valore su ognuno; si ricorda. Su Arch: *Open account*, deposito da cinque reti, prelievo e i suoi avvisi; l'indirizzo del wallet su Arch sta in *Deposit* e nel menu ⋯.
 - [x] *Trade* / *Enable trading*, *Deposit*, *Withdraw*, *Spot ↔ Perp* (Hyperliquid). Valore o *Spot USDC*, libero, margine usato, *Testnet*.
 - [x] *Positions (n)*: dimensione, ingresso, prezzo ora, PnL in USDC e %, liquidazione, uscite, *TP / SL*, *Close* (tutto o una parte, a mercato o limite).
 - [x] *TP / SL*: aggiungere, spostare, togliere; quota di posizione per ognuno; trailing stop, pareggio, orario di chiusura.

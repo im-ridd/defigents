@@ -88,6 +88,9 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     **Scritta il 2026-12-30, aspetta l'ok per la pubblicazione.** Rispetto ai disegni: *Earned* ha una colonna solo nelle deleghe (per le altre posizioni non si sa quanto ha reso ognuna, sarebbe stata
     vuota); in *Find a pool* si vedono le prime 10 pool e le prime 5 campagne, il resto con *Show more*; il segno di una posizione è quello della sua rete. Le barre con cifre e date valgono anche per le
     commissioni in *Analytics*. Le regole delle righe stanno in `lib/position-view.ts` e `lib/pool-view.ts`, con i test.
+  - **Sezioni che si distinguono (chieste e scelte dall'utente il 2026-12-30, variante C):** la colonna laterale sta su una fascia più scura, larga fino al bordo dello schermo; fra una sezione e l'altra c'è una
+    riga sottile; solo il blocco in cui si agisce (*Spot* o il DEX) ha un fondo morbido. Vale per tutte le pagine a due colonne, da `Columns` e `WorkArea` in `components/ui.tsx`. Una posizione aperta è una linea
+    dallo stop al take profit, con quanto si perde o si guadagna; l'indirizzo del wallet su Arch sta in *Deposit*. Scritta il 2026-12-30, aspetta l'ok per la pubblicazione.
   - **Parte 2, Airdrops:** elenco in righe, con tutto quello che aspetta l'utente in alto; scheda in due colonne, con *My setup* in lettura e il modulo dietro *Edit*; pagine dell'operatore
     (*Radar*, candidato, revisione, modifica della scheda).
   - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso.
