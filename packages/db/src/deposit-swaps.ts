@@ -1,7 +1,7 @@
 import { DEFAULT_SWAP_KEEP_BPS, type AssetId, type SwapCoin } from '@defigents/core';
 import { desc, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
-import { swapCoins, swapFeeChoices, swapFeeWallets, swapProviderChoices } from './schema/index.ts';
+import { swapCoins, swapFeeChoices, swapProviderChoices } from './schema/index.ts';
 
 /** Swaps with a deposit address (ADR 0056): which ones to ask about, and what we keep of each. */
 type Executor = Database | Transaction;
@@ -46,37 +46,7 @@ export async function chooseSwapFee(tx: Transaction, keepBps: number): Promise<b
   return result.rows[0]?.chosen ?? false;
 }
 
-/** Where what stays with us arrives, by family of networks; none until the operator writes one. */
-export interface SwapFeeWallets {
-  readonly evm: string | null;
-  readonly solana: string | null;
-}
-
-const FEE_WALLET_FAMILIES = { evm: 'eip155', solana: 'solana' } as const;
-
-export async function readSwapFeeWallets(db: Executor): Promise<SwapFeeWallets> {
-  const w = swapFeeWallets;
-  const newest = await db
-    .selectDistinctOn([w.family], { family: w.family, address: w.address })
-    .from(w)
-    .orderBy(w.family, desc(w.id));
-  const of = (family: string): string | null => newest.find((wallet) => wallet.family === family)?.address ?? null;
-  return { evm: of(FEE_WALLET_FAMILIES.evm), solana: of(FEE_WALLET_FAMILIES.solana) };
-}
-
-/** Inside `withUser`; false when the user is not the platform's own account. */
-export async function chooseSwapFeeWallet(
-  tx: Transaction,
-  family: keyof SwapFeeWallets,
-  address: string,
-): Promise<boolean> {
-  const result = await tx.execute<{ chosen: boolean }>(
-    sql`SELECT app.choose_swap_fee_wallet(${FEE_WALLET_FAMILIES[family]}, ${address}) AS chosen`,
-  );
-  return result.rows[0]?.chosen ?? false;
-}
-
-/** What reached those addresses of one coin, in its base units. */
+/** What came back to us of one coin, in its base units. */
 export interface SwapKeptTotal {
   readonly asset: string;
   readonly swaps: number;

@@ -178,18 +178,15 @@ export { claimEngineLeases, releaseEngineLeases, type LeasedWallet } from './eng
 export { raiseSwapAlert } from './swaps.ts';
 export {
   chooseSwapFee,
-  chooseSwapFeeWallet,
   chooseSwapProvider,
   claimOwnSwaps,
   depositSwapsDue,
-  readSwapFeeWallets,
   savedSwapCoins,
   saveSwapCoins,
   swapKeepBps,
   swapKeptTotals,
   swapProvidersOff,
   type DepositSwapRef,
-  type SwapFeeWallets,
   type SwapKeptTotal,
 } from './deposit-swaps.ts';
 export {

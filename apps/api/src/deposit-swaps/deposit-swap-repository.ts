@@ -1,9 +1,7 @@
 import { swapCoinCatalogue, type SwapCoin } from '@defigents/core';
 import {
   chooseSwapFee,
-  chooseSwapFeeWallet,
   chooseSwapProvider,
-  readSwapFeeWallets,
   recordAudit,
   savedSwapCoins,
   schema,
@@ -13,7 +11,6 @@ import {
   withTenant,
   withUser,
   type Database,
-  type SwapFeeWallets,
   type SwapKeptTotal,
   type TenantContext,
 } from '@defigents/db';
@@ -117,17 +114,7 @@ export class DepositSwapRepository {
     return withUser(this.#db, userId, (tx) => chooseSwapFee(tx, keepBps));
   }
 
-  /** Where what stays with us arrives. */
-  feeWallets(): Promise<SwapFeeWallets> {
-    return readSwapFeeWallets(this.#db);
-  }
-
-  /** False when the user is not the platform's own account: the database checks it again. */
-  chooseFeeWallet(userId: string, family: keyof SwapFeeWallets, address: string): Promise<boolean> {
-    return withUser(this.#db, userId, (tx) => chooseSwapFeeWallet(tx, family, address));
-  }
-
-  /** What arrived there; nothing for anybody but the platform's own account. */
+  /** What came back of the gas we put forward, and our fee; nothing for anybody but the platform's own account. */
   kept(userId: string): Promise<SwapKeptTotal[]> {
     return withUser(this.#db, userId, swapKeptTotals);
   }

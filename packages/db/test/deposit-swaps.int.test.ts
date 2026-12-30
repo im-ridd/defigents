@@ -4,11 +4,9 @@ import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant, withUser } from '../src/context.ts';
 import {
   chooseSwapFee,
-  chooseSwapFeeWallet,
   chooseSwapProvider,
   claimOwnSwaps,
   depositSwapsDue,
-  readSwapFeeWallets,
   swapKeepBps,
   swapKeptTotals,
   swapProvidersOff,
@@ -19,7 +17,6 @@ import {
   depositSwaps,
   depositSwapTransactions,
   swapFeeChoices,
-  swapFeeWallets,
   swapProviderChoices,
 } from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, type Workspace } from './helpers.ts';
@@ -144,11 +141,7 @@ describe('what we keep of a swap', () => {
     expect(await swapKeepBps(app.db)).toBe(before);
   });
 
-  it('goes to addresses that only the operator writes', async () => {
-    expect(await readSwapFeeWallets(app.db)).toEqual({ evm: null, solana: null });
-    const address = '0x52908400098527886E0F7030069857D2E4169EE7';
-    expect(await withUser(app.db, bob.userId, (tx) => chooseSwapFeeWallet(tx, 'evm', address))).toBe(false);
-    await expectDbRefusal(app.db.insert(swapFeeWallets).values({ family: 'eip155', address }), /permission denied/);
+  it('tells what came back to nobody but the operator', async () => {
     expect(await withUser(app.db, bob.userId, swapKeptTotals)).toEqual([]);
   });
 });

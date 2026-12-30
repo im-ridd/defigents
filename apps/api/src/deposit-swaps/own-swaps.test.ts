@@ -2,7 +2,6 @@ import { decimal, DEPOSIT_SWAP_COINS, OWN_SWAP_CHAINS, swapCoinCatalogue } from 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionContext } from '../auth/session.ts';
 import {
-  InvalidWalletError,
   NotFoundError,
   PlatformLimitError,
   ReauthRequiredError,
@@ -38,7 +37,6 @@ const TERMS = {
 
 let now: Date;
 let audited: string[];
-let wallets: { evm: string | null; solana: string | null };
 const signer = (change: Partial<DepositSwapSigner>): DepositSwapSigner => ({ ...noDepositSwapSigner, ...change });
 const says = (change: Partial<OwnDepositsStatus>) =>
   signer({ depositsStatus: () => Promise.resolve({ ...READY, ...change }) });
@@ -60,11 +58,6 @@ const serviceWith = (to: DepositSwapSigner): OwnSwapsService =>
     },
     repository: {
       coins: () => Promise.resolve(swapCoinCatalogue([])),
-      feeWallets: () => Promise.resolve(wallets),
-      chooseFeeWallet: (userId, family, address) => {
-        wallets = { ...wallets, [family]: address };
-        return Promise.resolve(userId === 'operator');
-      },
       kept: () =>
         Promise.resolve([
           { asset: DEPOSIT_SWAP_COINS.usdcArbitrum.asset, swaps: 2, gas: '310000', fee: '0' },
@@ -78,7 +71,6 @@ const serviceWith = (to: DepositSwapSigner): OwnSwapsService =>
 beforeEach(() => {
   now = START;
   audited = [];
-  wallets = { evm: null, solana: null };
 });
 
 describe('whether a swap of ours can be opened', () => {
@@ -100,6 +92,12 @@ describe('whether a swap of ours can be opened', () => {
     const rested = serviceWith(says({ limits: { ...LIMITS, swappedToday: '0' } }));
     expect(await rested.takes(decimal('500'))).toBe(true);
     expect(await rested.takes(decimal('500.01'))).toBe(false);
+  });
+
+  it('gives back the gas to the wallet that put it forward, once the signer tells which one', async () => {
+    const own = serviceWith(says({}));
+    expect(await Promise.all(OWN_SWAP_CHAINS.map((chain) => own.gasWallet(chain)))).toEqual([EVM, EVM, SOLANA]);
+    expect(await serviceWith(says({ gasWallet: null })).gasWallet(OWN_SWAP_CHAINS[0]!)).toBeUndefined();
   });
 
   it('takes none that nobody can value', async () => {
@@ -154,7 +152,7 @@ describe('the panel of the operator', () => {
   it('says what was kept of every coin we still know, even while the signer is away', async () => {
     const down = signer({ depositsStatus: () => Promise.reject(new Error('down')) });
     const panel = await serviceWith(down).panel(session());
-    expect(panel).toMatchObject({ state: 'unreachable', wallets: { evm: null, solana: null } });
+    expect(panel).toMatchObject({ state: 'unreachable' });
     expect(panel.kept).toEqual([
       {
         asset: DEPOSIT_SWAP_COINS.usdcArbitrum.asset,
@@ -166,28 +164,6 @@ describe('the panel of the operator', () => {
         fee: '0',
       },
     ]);
-  });
-
-  it('takes an address of the operator only with a passkey, and only a good one', async () => {
-    const own = serviceWith(says({}));
-    const evm = { family: 'evm' as const, address: EVM };
-    await expect(own.chooseWallet(session(null), evm)).rejects.toBeInstanceOf(ReauthRequiredError);
-    await expect(own.chooseWallet({ ...session(), userId: 'other' }, evm)).rejects.toBeInstanceOf(NotFoundError);
-    const wrong = [
-      { family: 'evm' as const, address: SOLANA },
-      { family: 'solana' as const, address: EVM },
-      // One capital letter changed: a slip while copying.
-      { family: 'evm' as const, address: EVM.replace('F', 'f') },
-      // The contract of a coin: what is sent there is lost.
-      { family: 'evm' as const, address: DEPOSIT_SWAP_COINS.usdcArbitrum.asset.split(':').at(-1) ?? '' },
-    ];
-    for (const body of wrong)
-      await expect(own.chooseWallet(session(), body)).rejects.toBeInstanceOf(InvalidWalletError);
-    expect(audited).toEqual([]);
-    expect((await own.chooseWallet(session(), evm)).wallets).toEqual({ evm: EVM, solana: null });
-    const both = await own.chooseWallet(session(), { family: 'solana', address: SOLANA });
-    expect(both.wallets).toEqual({ evm: EVM, solana: SOLANA });
-    expect(audited).toEqual(['deposit_swap.fee_wallet', 'deposit_swap.fee_wallet']);
   });
 
   it('shows the gas of every network, and what could not be read', async () => {

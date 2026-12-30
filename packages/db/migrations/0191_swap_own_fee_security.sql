@@ -1,23 +1,5 @@
--- Swap S-3e-2 (docs/piani/fase-swap-3.md). Where what stays with us arrives, and how much it was. Only the platform's own
--- account chooses the addresses (ADR 0031); the app role reads them to open a swap.
-GRANT SELECT ON swap_fee_wallets TO defigents_app;
---> statement-breakpoint
-GRANT SELECT, INSERT ON swap_fee_wallets TO defigents_operator;
---> statement-breakpoint
-CREATE FUNCTION app.choose_swap_fee_wallet(p_family text, p_address text) RETURNS boolean
-  LANGUAGE plpgsql VOLATILE SECURITY DEFINER
-  SET search_path = pg_catalog, pg_temp
-  AS $$
-  BEGIN
-    IF NOT app.invite_allowed() THEN
-      RETURN false;
-    END IF;
-    INSERT INTO public.swap_fee_wallets (family, address) VALUES (p_family, p_address);
-    RETURN true;
-  END
-  $$;
---> statement-breakpoint
--- What reached those addresses, coin by coin: figures alone, of every workspace, and nothing for anybody else.
+-- Swap S-3e-2 (docs/piani/fase-swap-3.md). What came back to us, coin by coin: figures alone, of every workspace, and
+-- nothing for anybody but the platform's own account (ADR 0031).
 GRANT SELECT (id, sell_asset) ON deposit_swaps TO defigents_operator;
 --> statement-breakpoint
 GRANT SELECT (swap_id, fee_kept) ON deposit_swap_runs TO defigents_operator;
@@ -45,12 +27,10 @@ CREATE FUNCTION app.swap_kept_totals() RETURNS TABLE (asset text, swaps integer,
 --> statement-breakpoint
 GRANT CREATE ON SCHEMA app TO defigents_operator;
 --> statement-breakpoint
-ALTER FUNCTION app.choose_swap_fee_wallet(text, text) OWNER TO defigents_operator;
---> statement-breakpoint
 ALTER FUNCTION app.swap_kept_totals() OWNER TO defigents_operator;
 --> statement-breakpoint
 REVOKE CREATE ON SCHEMA app FROM defigents_operator;
 --> statement-breakpoint
-REVOKE EXECUTE ON FUNCTION app.choose_swap_fee_wallet(text, text), app.swap_kept_totals() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION app.swap_kept_totals() FROM PUBLIC;
 --> statement-breakpoint
-GRANT EXECUTE ON FUNCTION app.choose_swap_fee_wallet(text, text), app.swap_kept_totals() TO defigents_app;
+GRANT EXECUTE ON FUNCTION app.swap_kept_totals() TO defigents_app;

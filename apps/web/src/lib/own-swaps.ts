@@ -59,12 +59,6 @@ export function gasAddresses(gas: readonly Gas[]): { address: string; networks: 
   }));
 }
 
-/** Where the operator can receive what stays with us: one address is good for every EVM network. */
-export const KEPT_WALLETS = [
-  { family: 'evm', networks: 'Ethereum and Arbitrum', placeholder: '0x…' },
-  { family: 'solana', networks: 'Solana', placeholder: 'Solana address' },
-] as const;
-
 export interface KeptLine {
   readonly asset: string;
   readonly label: string;

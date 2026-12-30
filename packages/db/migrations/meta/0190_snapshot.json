@@ -1,5 +1,5 @@
 {
-  "id": "195e8748-5fb6-4ce0-b9eb-16a1c7d0dc48",
+  "id": "f9350bf8-fdfe-476c-97ea-e6232ca4d70b",
   "prevId": "36b5e0cd-6f6c-4a8e-a02a-80ba863ec9d4",
   "version": "7",
   "dialect": "postgresql",
@@ -7391,82 +7391,6 @@
         "swap_fee_choices_range": {
           "name": "swap_fee_choices_range",
           "value": "\"swap_fee_choices\".\"keep_bps\" BETWEEN 0 AND 1000"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.swap_fee_wallets": {
-      "name": "swap_fee_wallets",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "swap_fee_wallets_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "family": {
-          "name": "family",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "chosen_at": {
-          "name": "chosen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "swap_fee_wallets_newest_idx": {
-          "name": "swap_fee_wallets_newest_idx",
-          "columns": [
-            {
-              "expression": "family",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "swap_fee_wallets_address": {
-          "name": "swap_fee_wallets_address",
-          "value": "(\"swap_fee_wallets\".\"family\" = 'eip155' AND \"swap_fee_wallets\".\"address\" ~ '^0x[0-9a-fA-F]{40}$')\n          OR (\"swap_fee_wallets\".\"family\" = 'solana' AND \"swap_fee_wallets\".\"address\" ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$')"
         }
       },
       "isRLSEnabled": false

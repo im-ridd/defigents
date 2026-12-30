@@ -7,10 +7,9 @@ import { AddressLine } from '@/components/agents/parts.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, cn } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { gasAddresses, gasText, limitLines, ownSwapsText } from '@/lib/own-swaps.ts';
+import { gasAddresses, gasText, keptLines, limitLines, ownSwapsText } from '@/lib/own-swaps.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { OwnSwapWallets } from './own-swap-wallets.tsx';
 import { DETAILS, Row } from './quote-parts.tsx';
 
 /** The phrase shown once, then two of its words typed back. It lives only here, and goes with the sheet. */
@@ -76,6 +75,30 @@ function Figures({ gas, limits }: Readonly<Pick<OwnSwapsResponse, 'gas' | 'limit
   );
 }
 
+/** What the users gave back of the gas we put forward (plan S-3e-2). */
+function GasBack({ kept }: Readonly<Pick<OwnSwapsResponse, 'kept'>>): JSX.Element {
+  return (
+    <div className="space-y-2">
+      <h4 className="font-medium text-zinc-200">Gas paid back by the swaps</h4>
+      <p className="text-xs text-zinc-500">
+        {kept.length === 0 ? 'Nothing yet. ' : null}
+        When a token is sent, its swap leaves the gas we paid in the gas wallet, in the coin that was sent.
+      </p>
+      {kept.length === 0 ? null : (
+        <dl className={cn(DETAILS, 'lg:w-1/2')}>
+          {keptLines(kept).map(({ asset, label, gas, fee, swaps }) => (
+            <Row key={asset} label={label}>
+              {gas === null ? null : <span className="block">{gas}</span>}
+              {fee === null ? null : <span className="block">{fee} of our fee</span>}
+              <span className="block text-xs text-zinc-500">{swaps}</span>
+            </Row>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
 /** For the operator: the swaps we sign, with their phrase, their gas and their limits (ADR 0063). */
 export function OwnSwapsPanel({ onChanged }: Readonly<{ onChanged: () => void }>): JSX.Element {
   const { data, error, reload } = useApiData(api.ownSwaps, cacheKey('own-swaps'));
@@ -115,7 +138,7 @@ export function OwnSwapsPanel({ onChanged }: Readonly<{ onChanged: () => void }>
       <h3 className="font-medium text-zinc-100">Swaps signed by us</h3>
       {text ? <p className={text.good ? 'text-emerald-300' : 'text-amber-200'}>{text.line}</p> : null}
       {data ? <Figures gas={data.gas} limits={data.limits} /> : null}
-      {data ? <OwnSwapWallets wallets={data.wallets} kept={data.kept} onSaved={() => void reload()} /> : null}
+      {data ? <GasBack kept={data.kept} /> : null}
       {text?.needsPhrase ? (
         <Button busy={busy} onClick={() => void make()}>
           Make the recovery phrase

@@ -64,10 +64,10 @@ export interface DepositSwapServiceDeps {
   readonly logos: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, { readonly logoUrl: string | null }>>;
   readonly repository: Pick<
     DepositSwapRepository,
-    'add' | 'coins' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider' | 'feeWallets'
+    'add' | 'coins' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider'
   >;
   /** The swaps through addresses of ours (ADR 0063). */
-  readonly own: Pick<OwnSwapsService, 'open' | 'ready' | 'takes'>;
+  readonly own: Pick<OwnSwapsService, 'gasWallet' | 'open' | 'ready' | 'takes'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   /** Writes a platform event into the audit of those workspaces. */
@@ -416,14 +416,13 @@ export class DepositSwapService {
     return repository.add(ctx, { ...swap, ...place }, { id, keeps, ...times });
   }
 
-  /** What stays out of the swap for us; nothing until the operator has an address on its network. */
+  /** What stays out of the swap for us: it goes to the wallet that put the gas forward. */
   async #keeps(
     sell: string,
     { gasKept: gas, feeKept: fee }: { readonly gasKept: string; readonly feeKept: string },
   ): Promise<NewOwnSwap['keeps']> {
     if (BigInt(gas) + BigInt(fee) === 0n) return null;
-    const { evm, solana } = await this.#deps.repository.feeWallets();
-    const to = parseAssetId(sell).chainId.startsWith('solana:') ? solana : evm;
-    return to === null ? null : { gas, fee, to };
+    const to = await this.#deps.own.gasWallet(parseAssetId(sell).chainId);
+    return to === undefined ? null : { gas, fee, to };
   }
 }

@@ -150,7 +150,6 @@ import {
   type ConfirmOwnSwapPhraseBody,
   type OwnSwapPhraseResponse,
   type OwnSwapsResponse,
-  type OwnSwapWalletBody,
   type SwapProvidersResponse,
   strategyCatalogResponse,
   operatorStrategy,
@@ -528,8 +527,6 @@ export const api = {
     request('POST', '/deposit-swaps/own/phrase/confirm', ownSwapsResponse, body),
   pauseOwnSwaps: (paused: boolean): Promise<OwnSwapsResponse> =>
     request('PUT', '/deposit-swaps/own/pause', ownSwapsResponse, { paused }),
-  chooseOwnSwapWallet: (body: OwnSwapWalletBody): Promise<OwnSwapsResponse> =>
-    request('PUT', '/deposit-swaps/own/wallet', ownSwapsResponse, body),
   /** Who brings people to Swap. Choosing the address, a payment or the share need a fresh passkey check (`withReauth`). */
   swapReferrals: (): Promise<OwnSwapReferralsResponse> => request('GET', '/swap-referrals', ownSwapReferralsResponse),
   chooseReferralAddress: (payoutAddress: string): Promise<OwnSwapReferralsResponse> =>
