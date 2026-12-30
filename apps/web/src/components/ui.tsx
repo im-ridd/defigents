@@ -170,7 +170,7 @@ export function Toggle<T extends string>({
   className?: string;
 }>): JSX.Element {
   return (
-    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-lg bg-page/60 p-1', className)}>
+    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-lg bg-raised p-1', className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -197,6 +197,7 @@ export function Stat({
   value,
   hint,
   accent,
+  bare = false,
   onClick,
 }: Readonly<{
   label: ReactNode;
@@ -204,20 +205,34 @@ export function Stat({
   hint?: ReactNode;
   /** A colour class for the dot before the label (`bg-part-1`). */
   accent?: string | undefined;
+  /** On the page itself, without a box around it. */
+  bare?: boolean;
   /** Makes the whole tile a button. */
   onClick?: (() => void) | undefined;
 }>): JSX.Element {
   const body = (
     <>
-      <p className="flex items-center gap-2 text-xs font-medium tracking-wide text-sub uppercase">
+      <p
+        className={cn(
+          'flex items-center gap-2 text-sub',
+          bare ? 'text-sm' : 'text-xs font-medium tracking-wide uppercase',
+        )}
+      >
         {accent ? <span aria-hidden className={cn('size-2 rounded-full', accent)} /> : null}
         {label}
       </p>
-      <p className="mt-2 text-xl font-semibold tracking-tight text-ink tabular-nums sm:text-2xl">{value}</p>
+      <p
+        className={cn(
+          'tracking-tight text-ink tabular-nums',
+          bare ? 'mt-1 text-2xl font-medium sm:text-3xl' : 'mt-2 text-xl font-semibold sm:text-2xl',
+        )}
+      >
+        {value}
+      </p>
       {hint ? <div className="mt-1 text-xs text-sub">{hint}</div> : null}
     </>
   );
-  const frame = 'min-w-0 rounded-2xl border border-line bg-panel p-3 text-left sm:p-4';
+  const frame = cn('min-w-0 text-left', bare ? '' : 'rounded-2xl border border-line bg-panel p-3 sm:p-4');
   if (!onClick) return <div className={frame}>{body}</div>;
   return (
     <button type="button" onClick={onClick} className={cn(frame, 'transition hover:border-edge hover:bg-raised')}>
@@ -230,6 +245,62 @@ export function Stat({
 function Count({ value }: Readonly<{ value: number | undefined }>): JSX.Element | null {
   if (value === undefined) return null;
   return <span className="rounded-full bg-strong px-2 py-0.5 text-xs font-medium tabular-nums text-sub">{value}</span>;
+}
+
+/** A part of a page with its title and no box around it: space and thin lines keep the parts apart. */
+export function Section({
+  children,
+  className,
+  ...title
+}: Readonly<{
+  title: string;
+  count?: number | undefined;
+  hint?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}>): JSX.Element {
+  return (
+    <section className={cn('min-w-0', className)}>
+      <SectionTitle {...title} />
+      {children}
+    </section>
+  );
+}
+
+/** What a page is about on the left, what completes it on the right; one column where there is no room. */
+export function Columns({ children, side }: Readonly<{ children: ReactNode; side: ReactNode }>): JSX.Element {
+  return (
+    <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="min-w-0 space-y-10">{children}</div>
+      <div className="min-w-0 space-y-10">{side}</div>
+    </div>
+  );
+}
+
+export interface Fact {
+  readonly label: string;
+  readonly value: ReactNode;
+  readonly hint?: string;
+  /** The colour of a gain or a loss. */
+  readonly className?: string;
+}
+
+/** Names and figures one under the other, a thin line between them. */
+export function Facts({ rows }: Readonly<{ rows: readonly Fact[] }>): JSX.Element {
+  return (
+    <dl className="divide-y divide-line text-sm">
+      {rows.map((row) => (
+        <div key={row.label} className="flex items-baseline justify-between gap-4 py-2.5">
+          <dt className="shrink-0 text-sub">
+            {row.label}
+            {row.hint ? <span className="block max-w-48 text-xs text-mute">{row.hint}</span> : null}
+          </dt>
+          <dd className={cn('min-w-0 text-right tabular-nums', row.className ?? 'text-ink')}>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /** What a list says when it has nothing to show. */
@@ -245,15 +316,15 @@ export function SectionTitle({
   actions,
 }: Readonly<{ title: string; count?: number | undefined; hint?: ReactNode; actions?: ReactNode }>): JSX.Element {
   return (
-    <header className="mb-3 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+    <header className="mb-3">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
           {title}
           <Count value={count} />
         </h2>
-        {hint ? <p className="mt-0.5 text-sm text-sub">{hint}</p> : null}
+        {actions}
       </div>
-      {actions}
+      {hint ? <p className="mt-0.5 text-sm text-sub">{hint}</p> : null}
     </header>
   );
 }
@@ -290,6 +361,28 @@ export function Fold({
   );
 }
 
+/** A button that reads as a link, under a list: what else there is to show. */
+export function TextButton({
+  onClick,
+  quiet = false,
+  className,
+  children,
+}: Readonly<{ onClick: () => void; quiet?: boolean; className?: string; children: ReactNode }>): JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'block rounded text-left text-sm',
+        quiet ? 'text-mute hover:text-ink' : 'font-medium text-accent hover:text-ink',
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 /** "Show all 12" / "Show fewer" under a list cut to its first items. */
 export function ShowMore({
   hidden,
@@ -302,7 +395,7 @@ export function ShowMore({
     <button
       type="button"
       onClick={onToggle}
-      className="mt-3 rounded-lg px-2 py-1 text-xs font-medium text-sub hover:bg-strong hover:text-ink"
+      className="mt-3 -ml-2 rounded-lg px-2 py-1 text-xs font-medium text-sub hover:bg-strong hover:text-ink"
     >
       {open ? 'Show fewer' : ['Show', String(hidden), 'more', what].filter(Boolean).join(' ')}
     </button>

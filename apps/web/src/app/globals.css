@@ -50,3 +50,13 @@ body {
     stroke-dashoffset: 0;
   }
 }
+
+/* The room its digits fade in while they roll: less than its own, which reads as a gap above and below. */
+.figure {
+  --number-flow-mask-height: 0.12em;
+}
+
+/* The cents of a figure whose digits roll: they are inside the component, out of a class's reach. */
+.figure-cents::part(fraction) {
+  color: var(--color-mute);
+}

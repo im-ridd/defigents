@@ -3,7 +3,8 @@
 import type { ExchangeAccountView, ExchangeId } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, Button, Field } from '@/components/ui.tsx';
+import { Alert, Badge, Button, cn, Field } from '@/components/ui.tsx';
+import { WALLET_ROW } from '@/components/wallets/wallet-columns.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
@@ -68,7 +69,7 @@ export function AddExchangeAccount({
   const ready = apiKey.trim() !== '' && secret.trim() !== '' && (!okx || passphrase !== '');
   return (
     <form
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+      className="grid grid-cols-1 gap-3 @md:grid-cols-2"
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
@@ -128,7 +129,7 @@ export function AddExchangeAccount({
           }}
         />
       ) : null}
-      <div className="sm:col-span-2 flex items-center justify-between gap-3">
+      <div className="@md:col-span-2 flex items-center justify-between gap-3">
         <p className="text-xs text-mute">
           Create a <strong className="text-sub">read-only</strong> key: keys that can withdraw are refused.
         </p>
@@ -137,7 +138,7 @@ export function AddExchangeAccount({
         </Button>
       </div>
       {error ? (
-        <div className="sm:col-span-2">
+        <div className="@md:col-span-2">
           <Alert tone="error">{error}</Alert>
         </div>
       ) : null}
@@ -168,8 +169,8 @@ function AccountRow({
       </Link>
     );
   return (
-    <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
-      <span className="min-w-0">
+    <li className={cn(WALLET_ROW, 'items-center py-3 text-sm')}>
+      <span className="min-w-0 @xl:col-span-3">
         <span className="flex flex-wrap items-center gap-2">
           {name}
           <Badge tone={status.tone}>{status.label}</Badge>
@@ -179,20 +180,18 @@ function AccountRow({
         </span>
         {account.statusDetail ? <span className="block text-xs text-sub">{account.statusDetail}</span> : null}
       </span>
-      <span className="flex shrink-0 items-center gap-3">
-        {valueUsd === undefined ? null : <span className="tabular-nums text-sub">{format(valueUsd)}</span>}
-        {canEdit ? (
-          <button
-            type="button"
-            className="text-xs text-mute hover:text-loss"
-            onClick={() => {
-              onRemove(account.id);
-            }}
-          >
-            Remove
-          </button>
-        ) : null}
-      </span>
+      <span className="text-right tabular-nums text-ink">{valueUsd === undefined ? null : format(valueUsd)}</span>
+      {canEdit ? (
+        <button
+          type="button"
+          className="text-right text-xs text-sub hover:text-loss"
+          onClick={() => {
+            onRemove(account.id);
+          }}
+        >
+          Remove
+        </button>
+      ) : null}
     </li>
   );
 }

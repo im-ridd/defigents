@@ -4,11 +4,11 @@ import type { FeesResponse } from '@defigents/api-contract';
 import { useCallback, type JSX } from 'react';
 import { DailyBars } from '@/components/daily-bars.tsx';
 import { ShareList } from '@/components/analytics/share-list.tsx';
-import { Alert, Card, Empty, Stat } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Empty, Section, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatMonth } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
 const count = (n: number, one: string, many: string): string =>
@@ -16,8 +16,9 @@ const count = (n: number, one: string, many: string): string =>
 
 function FeeFigures({ data, money }: Readonly<{ data: FeesResponse; money: Money }>): JSX.Element {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+    <div className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
       <Stat
+        bare
         label="Paid in fees"
         value={money.format(data.totalUsd, 'fine')}
         hint={[
@@ -27,9 +28,10 @@ function FeeFigures({ data, money }: Readonly<{ data: FeesResponse; money: Money
           .filter(Boolean)
           .join(' ')}
       />
-      <Stat label="Last 30 days" value={money.format(data.last30DaysUsd, 'fine')} />
-      <Stat label="Per transaction" value={money.format(data.averageUsd, 'fine')} hint="On average" />
+      <Stat bare label="Last 30 days" value={money.format(data.last30DaysUsd, 'fine')} />
+      <Stat bare label="Per transaction" value={money.format(data.averageUsd, 'fine')} hint="On average" />
       <Stat
+        bare
         label="Failed transactions"
         value={money.format(data.failed.valueUsd, 'fine')}
         hint={
@@ -53,35 +55,54 @@ export function NetworkFees({
     () => (tenantId ? api.fees(tenantId, { walletId }) : Promise.resolve(undefined)),
     [tenantId, walletId],
   );
-  const { data, error } = useApiData(load, cacheKey('fees', tenantId, walletId));
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-mute">Loading…</p>;
+  const fees = useApiData(load, cacheKey('fees', tenantId, walletId));
+  return (
+    <Section title="Network fees">
+      <RefreshError requests={[fees]} className={fees.data ? 'mb-3' : ''} />
+      {fees.data ? <Fees data={fees.data} money={money} /> : null}
+      {fees.data === undefined && fees.error === undefined ? <Empty>Loading…</Empty> : null}
+    </Section>
+  );
+}
+
+function Fees({ data, money }: Readonly<{ data: FeesResponse; money: Money }>): JSX.Element {
   if (data.transactions === 0) {
     return <Empty>No network fees yet: they show once the history of your wallets is read.</Empty>;
   }
   return (
-    <>
+    <div className="space-y-8">
       <FeeFigures data={data} money={money} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card title="By network" description="Each network's share of the fees">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-3">
+        <div className="min-w-0">
+          <SubTitle hint="Each network's share of the fees">By network</SubTitle>
           <ShareList
             parts={data.networks.map((n) => ({ key: n.chainId, label: n.name, valueUsd: n.valueUsd, share: n.share }))}
           />
-        </Card>
-        <Card title="Per month" description="At the price of each fee's day" className="lg:col-span-2">
+        </div>
+        <div className="min-w-0 lg:col-span-2">
+          <SubTitle hint="At the price of each fee's day">Per month</SubTitle>
           <DailyBars
             points={data.months.map((m) => ({ label: m.month, valueUsd: m.valueUsd }))}
             what="Fees paid"
             empty="No fees in this period."
           />
-        </Card>
+        </div>
       </div>
-      <p className="text-xs text-mute">
+      <p className="max-w-3xl text-xs text-mute">
         Fees your wallets paid on chain to send transactions. Exchange trading fees are not included.
         {data.unpriced > 0
           ? ` Fees without a price on their day are left out: ${count(data.unpriced, 'transaction', 'transactions')}.`
           : ''}
       </p>
-    </>
+    </div>
+  );
+}
+
+function SubTitle({ hint, children }: Readonly<{ hint: string; children: string }>): JSX.Element {
+  return (
+    <header className="mb-4">
+      <h3 className="text-sm font-medium text-ink">{children}</h3>
+      <p className="text-xs text-mute">{hint}</p>
+    </header>
   );
 }

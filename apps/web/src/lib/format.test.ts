@@ -8,7 +8,9 @@ import {
   formatPrice,
   formatMoment,
   formatMoney,
+  moneyFormat,
   formatUsdFine,
+  plural,
   sessionMethodLabel,
 } from './format.ts';
 import { incomeLabel } from './income.ts';
@@ -80,5 +82,26 @@ describe('formatAgo', () => {
     expect(formatAgo('2026-12-05T11:48:00Z', now)).toBe('12 min ago');
     expect(formatAgo('2026-12-05T09:00:00Z', now)).toBe('3 h ago');
     expect(formatAgo('2026-12-03T12:00:00Z', now)).toBe('2 d ago');
+  });
+});
+
+describe('moneyFormat', () => {
+  it('gives the same text as formatMoney, in two parts', () => {
+    for (const currency of ['usd', 'eur', 'btc'] as const) {
+      for (const amount of [27213.71, 0.004567, 1, 0]) {
+        for (const style of ['full', 'fine', 'compact'] as const) {
+          const { prefix, options } = moneyFormat(currency, amount, style);
+          expect(prefix + new Intl.NumberFormat('en-US', options).format(amount)).toBe(
+            formatMoney(currency, amount, style),
+          );
+        }
+      }
+    }
+  });
+});
+
+describe('plural', () => {
+  it('names one and many', () => {
+    expect([plural(1, 'wallet'), plural(3, 'wallet')]).toEqual(['1 wallet', '3 wallets']);
   });
 });

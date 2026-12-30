@@ -6,6 +6,7 @@ import type {
   NewsTopicName,
   PortfolioResponse,
 } from '@defigents/api-contract';
+import { nearDay } from './days.ts';
 
 /** The words and the lists of the News tab (ADR 0066). Display only. */
 
@@ -77,11 +78,7 @@ const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long', day: 'numeri
 
 /** "Today", "Yesterday", "Sunday, Dec 27". */
 export function newsDay(iso: string, now: Date): string {
-  const date = new Date(iso);
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === now.toDateString()) return 'Today';
-  return date.toDateString() === yesterday.toDateString() ? 'Yesterday' : dayName.format(date);
+  return nearDay(iso, now) ?? dayName.format(new Date(iso));
 }
 
 /** The stories under the name of their day, in the order given. */

@@ -4,7 +4,9 @@ import type { ActivityItem, SpamMode } from '@defigents/api-contract';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { ActivityList } from '@/components/activity-list.tsx';
-import { Alert, Button, Card, Page } from '@/components/ui.tsx';
+import { PortfolioTabs } from '@/components/portfolio/portfolio-tabs.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Alert, Button, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
@@ -45,8 +47,13 @@ function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (first.error !== undefined) return <Alert tone="error">{errorMessage(first.error)}</Alert>;
-  if (!first.data) return <p className="text-sm text-mute">Loading…</p>;
+  if (!first.data) {
+    return first.error === undefined ? (
+      <p className="text-sm text-mute">Loading…</p>
+    ) : (
+      <RefreshError requests={[first]} />
+    );
+  }
   const items = [...first.data.items, ...(older?.items ?? [])];
   const next = older ? older.next : first.data.next;
 
@@ -68,17 +75,20 @@ function Results({ scope }: Readonly<{ scope: Scope }>): JSX.Element {
   };
 
   return (
-    <>
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      <Card>
-        <ActivityList items={items} showWallet={scope.walletId === undefined} />
-        {next ? (
-          <Button variant="secondary" className="mt-4" busy={busy} onClick={loadOlder}>
-            Load older
-          </Button>
-        ) : null}
-      </Card>
-    </>
+    <div>
+      <RefreshError requests={[first]} className="mb-3" />
+      <ActivityList items={items} showWallet={scope.walletId === undefined} byDay />
+      {error ? (
+        <div className="mt-4">
+          <Alert tone="error">{error}</Alert>
+        </div>
+      ) : null}
+      {next ? (
+        <Button variant="secondary" className="mt-4" busy={busy} onClick={loadOlder}>
+          Load older
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -163,7 +173,9 @@ function Activity(): JSX.Element {
 export default function ActivityPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
-      <Activity />
+      <PortfolioTabs tab="activity">
+        <Activity />
+      </PortfolioTabs>
     </Suspense>
   );
 }

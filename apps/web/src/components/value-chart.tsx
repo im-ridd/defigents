@@ -13,6 +13,7 @@ import {
   PAD,
   SURFACE,
   GRID,
+  LEVELS_GUTTER,
   usePointer,
   useWidth,
   valueScale,
@@ -24,8 +25,9 @@ import { formatDay, formatUsd, type MoneyStyle } from '@/lib/format.ts';
 import { color } from '@/lib/theme.ts';
 
 /**
- * Value over time: one series, so no legend (the card names it). Edge to edge, as consumer apps
- * draw it: a 2px line over a soft area, three hairline levels labelled inside the plot, the end
+ * Value over time: one series, so no legend (the card names it). Edge to edge on phones, as consumer
+ * apps draw it: a 2px line over a soft area, three hairline levels labelled at the right end (inside
+ * the plot on phones), the end
  * dot ringed with the surface, crosshair and value on pointer, touch and keyboard. The exact values
  * stay readable without hover: the header shows the hovered point, and a table is there for
  * screen readers.
@@ -49,11 +51,10 @@ interface Scale {
 }
 
 /** Lowest, middle and highest value, with a little room above and below the line. */
-function buildScale(values: number[], width: number, height: number): Scale {
+function buildScale(values: number[], plot: number, height: number): Scale {
   const last = Math.max(values.length - 1, 1);
   return {
-    // The end dot (radius 4.5 plus its ring) stays inside the card.
-    x: (index) => (index / last) * (width - 7),
+    x: (index) => (index / last) * plot,
     ...valueScale(Math.min(...values), Math.max(...values), height),
   };
 }
@@ -87,16 +88,24 @@ export interface ValueChartProps {
 export function ValueChart({ points, busy, onActive, format = inDollars }: ValueChartProps): JSX.Element {
   const [ref, width] = useWidth();
   const gradient = useId();
-  const pointer = usePointer(points.length, (index) => onActive?.(index === null ? null : (points[index] ?? null)));
+  const { height, narrow } = chartHeight(width);
+  // At least the end dot (radius 4.5 plus its ring) stays inside.
+  const gutter = narrow ? 7 : LEVELS_GUTTER;
+  const pointer = usePointer(
+    points.length,
+    (index) => onActive?.(index === null ? null : (points[index] ?? null)),
+    false,
+    gutter,
+  );
   if (points.length === 0) {
     if (busy) return <ChartSkeleton />;
     return <p className="py-12 text-center text-sm text-mute">No snapshots in this period yet.</p>;
   }
   if (width === 0) return <div ref={ref} className={MEASURING} />;
-  const { height, narrow } = chartHeight(width);
   // Display only: the chart needs numbers; the exact values stay in the header and the table.
   const values = points.map((p) => Number(p.value));
-  const scale = buildScale(values, width, height);
+  const plot = width - gutter;
+  const scale = buildScale(values, plot, height);
   const labels = levelLabels(scale.levels, format);
   const lastIndex = points.length - 1;
   const line = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${scale.x(i).toFixed(1)},${scale.y(v).toFixed(1)}`);
@@ -196,7 +205,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
         {shown && active !== null ? (
           <div
             className="pointer-events-none absolute top-0 rounded-md bg-panel/90 px-2 py-1 text-tiny whitespace-nowrap text-sub"
-            style={{ left: Math.min(Math.max(scale.x(active) - 70, 0), width - 140) }}
+            style={{ left: Math.min(Math.max(scale.x(active) - 70, 0), plot - 140) }}
           >
             {momentFormatter(points.map((p) => p.ts))(shown.ts)}
           </div>

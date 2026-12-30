@@ -72,22 +72,47 @@ export type Currency = 'usd' | 'eur' | 'btc';
 /** How much room the figure has: in full, short on chart axes, or small amounts kept readable. */
 export type MoneyStyle = 'full' | 'compact' | 'fine';
 
-const fiat = (currency: 'USD' | 'EUR'): Record<MoneyStyle, Intl.NumberFormat> => ({
-  full: new Intl.NumberFormat('en-US', { style: 'currency', currency }),
-  compact: new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }),
-  fine: new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumSignificantDigits: 3 }),
+type NumberOptions = Omit<Intl.NumberFormatOptions, 'notation'> & { notation?: 'compact' };
+
+const fiat = (currency: 'USD' | 'EUR'): Record<MoneyStyle, NumberOptions> => ({
+  full: { style: 'currency', currency },
+  compact: { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 },
+  fine: { style: 'currency', currency, maximumSignificantDigits: 3 },
 });
-const FIAT = { usd: fiat('USD'), eur: fiat('EUR') };
-const bitcoin: Record<MoneyStyle, Intl.NumberFormat> = {
-  full: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumSignificantDigits: 6 }),
-  compact: new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 }),
-  fine: new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 }),
+const MONEY_OPTIONS: Readonly<Record<Currency, Record<MoneyStyle, NumberOptions>>> = {
+  usd: fiat('USD'),
+  eur: fiat('EUR'),
+  btc: {
+    full: { minimumFractionDigits: 2, maximumSignificantDigits: 6 },
+    compact: { maximumSignificantDigits: 3 },
+    fine: { maximumSignificantDigits: 3 },
+  },
 };
+
+/** What is written before the number, and how the number is: Intl has no sign for bitcoin. */
+export interface MoneyFormat {
+  readonly prefix: string;
+  readonly options: NumberOptions;
+}
+
+/** How an amount already in `currency` is written: `formatMoney` in two parts, for a figure whose digits move. */
+export function moneyFormat(currency: Currency, amount: number, style: MoneyStyle = 'full'): MoneyFormat {
+  // Below one unit, cents would hide the change of a cheap coin.
+  const written = style === 'fine' && currency !== 'btc' && Math.abs(amount) >= 1 ? 'full' : style;
+  return { prefix: currency === 'btc' ? '₿' : '', options: MONEY_OPTIONS[currency][written] };
+}
+
+/** One formatter per way of writing: building an `Intl.NumberFormat` is slow, long lists call this a lot. */
+const formatters = new Map<NumberOptions, Intl.NumberFormat>();
+
+function formatterOf(options: NumberOptions): Intl.NumberFormat {
+  let formatter = formatters.get(options);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en-US', options);
+    formatters.set(options, formatter);
+  }
+  return formatter;
+}
 
 /**
  * An amount already in `currency`. Display only: values travel as exact decimal strings (ADR 0003)
@@ -95,11 +120,8 @@ const bitcoin: Record<MoneyStyle, Intl.NumberFormat> = {
  * result.
  */
 export function formatMoney(currency: Currency, amount: number, style: MoneyStyle = 'full'): string {
-  if (currency === 'btc') return `₿${bitcoin[style].format(amount)}`;
-  const formats = FIAT[currency];
-  // Below one unit, cents would hide the change of a cheap coin.
-  if (style === 'fine' && Math.abs(amount) >= 1) return formats.full.format(amount);
-  return formats[style].format(amount);
+  const { prefix, options } = moneyFormat(currency, amount, style);
+  return `${prefix}${formatterOf(options).format(amount)}`;
 }
 
 export function formatUsd(value: string | null, compact = false): string {
@@ -217,6 +239,9 @@ export function familyLabel(family: string, address?: string): string {
   if (family === 'cex') return EXCHANGE_NAMES[address.split('-')[0] ?? ''] ?? 'Exchange';
   return FAMILY_LABELS[family] ?? family;
 }
+
+/** "1 wallet", "3 wallets". */
+export const plural = (count: number, noun: string): string => `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
 
 /** "0x1234…cdef": enough to recognise an address without showing it whole. */
 export function shortAddress(address: string): string {

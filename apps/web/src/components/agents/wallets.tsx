@@ -206,6 +206,7 @@ export function ManagedWallets({
     <div className="flex gap-2">
       <Button
         variant="secondary"
+        className="px-3 py-1.5 text-xs"
         disabled={!ready}
         onClick={() => {
           setOpen({ kind: 'import' });
@@ -214,6 +215,7 @@ export function ManagedWallets({
         Import
       </Button>
       <Button
+        className="px-3 py-1.5 text-xs"
         disabled={!ready}
         onClick={() => {
           setOpen({ kind: 'create' });
