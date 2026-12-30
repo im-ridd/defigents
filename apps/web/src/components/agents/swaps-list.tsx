@@ -2,7 +2,7 @@
 
 import type { PortfolioResponse, SwapOrderView, SwapTokensResponse } from '@defigents/api-contract';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { Alert, Badge, Button, SectionTitle } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Empty, SectionTitle } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import {
   orderLabel,
@@ -218,8 +218,8 @@ export function SwapsList({
         hint="What this wallet swapped, and the orders waiting for their price."
       />
       {cancelError ? <Alert tone="error">{cancelError}</Alert> : null}
-      {swaps === undefined ? <p className="py-6 text-center text-sm text-mute">Loading…</p> : null}
-      {swaps?.length === 0 ? <p className="py-6 text-center text-sm text-mute">No swaps yet.</p> : null}
+      {swaps === undefined ? <Empty>Loading…</Empty> : null}
+      {swaps?.length === 0 ? <Empty>No swaps yet.</Empty> : null}
       {swaps && swaps.length > 0 ? (
         <ul className="divide-y divide-line">
           {swaps.map((s) => (

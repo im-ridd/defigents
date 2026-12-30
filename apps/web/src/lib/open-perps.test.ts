@@ -1,6 +1,6 @@
 import type { TradeOrderView, VenueAccountResponse, VenuePositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { isFunded, openRows, openTotals, waitingRows, type PerpRead } from './open-perps.ts';
+import { exitTrack, isFunded, openRows, openTotals, waitingRows, type PerpRead } from './open-perps.ts';
 import { PERP_VENUES } from './venues.ts';
 
 const BTC = 'venue:imperial/perp:BTC';
@@ -104,6 +104,36 @@ describe('what the managed wallets have open', () => {
       target: { price: '53000' },
     });
     expect(openRows([read({ orders: [order({ status: 'cancelled' })] })])[0]?.exits?.stop).toBe('none');
+  });
+
+  it('tells where the price is between the stop and the target', () => {
+    const exits = [order({ triggerPrice: '49000' }), order({ id: 'o2', type: 'take-profit', triggerPrice: '54000' })];
+    const trackOf = (over: Partial<VenuePositionView>, orders = exits) => {
+      const [row] = openRows([read({ orders, account: account({ positions: [position(over)] }) })]);
+      return row === undefined ? undefined : exitTrack(row);
+    };
+    // In at 50,000 and now at 51,000, on the way from 49,000 to 54,000.
+    const [up, down] = [trackOf({ value: '20.4' }), trackOf({ value: '19.8' })];
+    expect(up).toMatchObject({ entry: 20, ahead: true });
+    expect(up?.now).toBeCloseTo(40);
+    expect(down?.ahead).toBe(false);
+    expect(down?.now).toBeCloseTo(10);
+    // A stop that followed the price past the entry: the entry stays at the start of the way.
+    expect(trackOf({ entryPrice: '48000' })).toMatchObject({ entry: 0 });
+    expect(trackOf({}, [order()])).toBeNull();
+    expect(trackOf({}, [])).toBeNull();
+  });
+
+  it('reads a short from its stop down to its target', () => {
+    const orders = [
+      order({ side: 'buy', triggerPrice: '52000' }),
+      order({ id: 'o2', side: 'buy', type: 'take-profit', triggerPrice: '47000' }),
+    ];
+    const short = account({ positions: [position({ side: 'short', value: '19.6' })] });
+    const [row] = openRows([read({ orders, account: short })]);
+    const track = row && exitTrack(row);
+    expect(track).toMatchObject({ entry: 40, ahead: true });
+    expect(track?.now).toBeCloseTo(60);
   });
 
   it('lists the limit orders that would open a position, not the exits nor what is over', () => {

@@ -166,11 +166,8 @@ function useLinkedCoin(onCoin: (key: string) => void): boolean {
     onCoin(linked);
     const query = new URLSearchParams(window.location.search);
     query.delete(COIN_PARAM);
-    window.history.replaceState(
-      null,
-      '',
-      `${window.location.pathname}${query.size === 0 ? '' : `?${query.toString()}`}`,
-    );
+    const rest = query.size === 0 ? '' : `?${query.toString()}`;
+    window.history.replaceState(null, '', window.location.pathname + rest);
   }, [linked, onCoin]);
   return linked !== null;
 }

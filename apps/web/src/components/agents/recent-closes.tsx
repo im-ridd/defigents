@@ -2,47 +2,64 @@
 
 import type { ManagedWalletView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Badge, cn, ShowMore } from '@/components/ui.tsx';
-import { formatDay, formatPrice } from '@/lib/format.ts';
+import { ListTable, type ColumnTitle } from '@/components/list-table.tsx';
+import { cn, Empty, ShowMore } from '@/components/ui.tsx';
+import { formatDay, formatPrice, formatUsd } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { CAUSE_LABELS, closedRoe, type ClosedRow } from '@/lib/perp-history.ts';
 import { signed, signedPercent, tone } from '@/lib/pnl.ts';
 import { coinOf } from '@/lib/trade.ts';
 import { useRecentCloses } from '@/lib/use-recent-closes.ts';
-import { PerpRow } from './perp-row.tsx';
+import { PerpRow, SideBadge } from './perp-row.tsx';
 
 /** Shown before asking for the others. */
 const LATEST = 5;
 
+const COLUMNS =
+  '@xl:grid-cols-[minmax(0,1fr)_9.25rem_7.25rem_4.75rem] @min-[47rem]:grid-cols-[minmax(0,1fr)_11rem_9rem_6rem]';
+const MIDDLE = 'hidden @xl:block';
+const HEAD: readonly ColumnTitle[] = [
+  { label: 'Position' },
+  { label: 'Entry to exit' },
+  { label: 'When' },
+  { label: 'Result' },
+];
+
 function CloseRow({ row, money }: Readonly<{ row: ClosedRow; money: Money }>): JSX.Element {
   const { position } = row;
-  const long = position.side === 'long';
   const net = money.convert(position.net);
   const roe = closedRoe(position);
+  const prices = `${formatPrice(position.entryPrice)} → ${formatPrice(position.exitPrice)}`;
+  const when = formatDay(position.closedAt, true);
+  const cause = CAUSE_LABELS[position.cause];
   return (
     <PerpRow
       row={row}
-      title={
-        <>
-          {coinOf(position.market)}
-          <Badge tone={long ? 'good' : 'bad'}>
-            {long ? 'Long' : 'Short'}
-            {position.leverage === null ? '' : ` ${String(position.leverage)}x`}
-          </Badge>
-        </>
-      }
-      figure={
-        <>
-          <span className={cn('block font-semibold', tone(net))}>{signed(net, money, 'fine')}</span>
-          {roe === null ? null : <span className={cn('block text-xs', tone(net))}>{signedPercent(roe)}</span>}
-        </>
+      columns={COLUMNS}
+      coin={coinOf(position.market)}
+      badge={<SideBadge side={position.side} leverage={position.leverage} />}
+      note={
+        <p className="mt-0.5 text-xs text-sub tabular-nums @xl:hidden">
+          {prices}
+          <span className="block text-mute">
+            {cause} · {when}
+          </span>
+        </p>
       }
     >
-      <span className="block truncate">
-        {formatPrice(position.entryPrice)} → {formatPrice(position.exitPrice)} · {row.wallet.name}
+      <span className={cn(MIDDLE, 'text-right tabular-nums text-ink')}>
+        {prices}
+        <span className="block text-xs text-sub">
+          {formatUsd(String(Number(position.size) * Number(position.entryPrice)))}
+        </span>
       </span>
-      <span className="block text-mute">
-        {CAUSE_LABELS[position.cause]} · {formatDay(position.closedAt, true)}
+      <span className={cn(MIDDLE, 'text-right tabular-nums text-ink')}>
+        {when}
+        <span className="block text-xs text-sub">{cause}</span>
+      </span>
+      <span className={cn('text-right tabular-nums', tone(net))}>
+        <span className="font-medium">{signed(net, money, 'fine')}</span>
+        {roe === null ? null : <span className="block text-xs">{signedPercent(roe)}</span>}
       </span>
     </PerpRow>
   );
@@ -67,14 +84,14 @@ export function RecentCloses({
   const empty = loading ? 'Loading…' : 'No closed positions yet.';
   return (
     <div>
-      {rows.length === 0 && (loading || missing.length === 0) ? (
-        <p className="py-6 text-center text-sm text-mute">{empty}</p>
-      ) : null}
-      <ul className="divide-y divide-line">
-        {shown.map((row) => (
-          <CloseRow key={row.key} row={row} money={money} />
-        ))}
-      </ul>
+      {rows.length === 0 && (loading || missing.length === 0) ? <Empty>{empty}</Empty> : null}
+      {rows.length === 0 ? null : (
+        <ListTable columns={COLUMNS} head={HEAD}>
+          {shown.map((row) => (
+            <CloseRow key={row.key} row={row} money={money} />
+          ))}
+        </ListTable>
+      )}
       <ShowMore
         hidden={rows.length - shown.length}
         open={all}

@@ -368,8 +368,8 @@ nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, co
 - **Ristrutturazione grafica** ([piano](piani/ristrutturazione-grafica.md), [ADR 0067](adr/0067-regole-grafiche.md)): cinque passi. Il passo 1 (colori e carattere in un
   file solo) è pubblicato dal 2026-12-30. Il passo 2 (menu a sinistra sui computer, pagine larghe) lo stesso
   giorno. Il passo 3 (Portfolio, con Analytics, Activity, Wallets e la pagina di una coin) è pubblicato lo stesso
-  giorno. Prossimo il passo 4, Agents e trading: piano e disegni mandati all'utente, da confermare.
-  Prima, alcune correzioni al passo 3 chieste dall'utente (periodo sotto i grafici, niente schede nel Portfolio sul telefono, filtro per coin in Activity, colori delle reti, scorrimento fra le schede che arriva fino in fondo).
+  giorno. Il passo 4 (Agents e trading) è confermato, in tre parti: la 4a (Overview, Wallets, pagina di un wallet) è scritta e aspetta l'ok; poi 4b Perp e ordine, 4c Bots e Lab.
+  Con la 4a si pubblicano alcune correzioni al passo 3 chieste dall'utente (periodo sotto i grafici, niente schede nel Portfolio sul telefono, filtro per coin in Activity, colori delle reti, scorrimento fra le schede che arriva fino in fondo).
 - **Smart moves** ([piano](piani/fase-agents-11.md)): un tasto che propone mosse in un click. Ferma dal 2026-12-28 per scelta dell'utente, finché le
   strategie non sono più affinate.
 

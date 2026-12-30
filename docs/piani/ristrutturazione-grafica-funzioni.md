@@ -59,28 +59,28 @@ selettore dei wallet e nel menu dell'account).
 
 ## Passo 4 — Agents
 **Overview**
-- [ ] Prima volta: *Before you start*, accettazione dei rischi, *Turn on Agents*.
-- [ ] Valore, *Open PnL*, *Free to trade*, *Live bots, today*.
-- [ ] Posizioni aperte (prezzo, distanza dalla liquidazione, *No stop loss*) e ordini limite in attesa; DEX che non si leggono.
-- [ ] Bot attivi, elenco dei wallet, ultimi movimenti: *Transfers* / *Closed positions*.
-- [ ] Avvisi: signer bloccato, tutto in pausa.
+- [x] Prima volta: *Before you start*, accettazione dei rischi, *Turn on Agents*.
+- [x] Valore, *Open PnL*, *Free to trade*, *Live bots, today*.
+- [x] Posizioni aperte (prezzo, distanza dalla liquidazione, *No stop loss*) e ordini limite in attesa; DEX che non si leggono.
+- [x] Bot attivi (una riga ciascuno: posizione e prezzi sono nella scheda *Bots* e nella pagina del bot), elenco dei wallet, ultimi movimenti: *Transfers* / *Closed positions*.
+- [x] Avvisi: signer bloccato, tutto in pausa.
 
 **Wallets**
-- [ ] **Elenco di tutti i wallet**, una scheda ciascuno: nome, scopo, in pausa, bot, valore, variazione, reti. Si entra nel wallet, non in un grafico.
-- [ ] *Import*, *Create wallet* (24 parole, scaricabili, due parole da confermare). Wallet da confermare: *Confirm words*, *Discard*.
-- [ ] *Withdrawal addresses*: rete, indirizzo, nome, attesa di 24 ore, *Remove*, wallet seguiti già presenti.
-- [ ] *Stop everything* in fondo: *Pause all*, *Resume all*, *Flatten all* con conferma.
+- [x] **Elenco di tutti i wallet**, una scheda ciascuno: nome, scopo, in pausa, bot, valore, variazione, reti. Si entra nel wallet, non in un grafico.
+- [x] *Import*, *Create wallet* (24 parole, scaricabili, due parole da confermare). Wallet da confermare: *Confirm words*, *Discard*.
+- [x] *Withdrawal addresses*: rete, indirizzo, nome, attesa di 24 ore, *Remove*, wallet seguiti già presenti.
+- [x] *Stop everything* in fondo: *Pause all*, *Resume all*, *Flatten all* con conferma.
 
 **Pagina di un wallet**
-- [ ] Nome, scopo, *Imported*, *Running* o *Paused*, *Live*; totale, variazione, profitto; soldi in viaggio.
-- [ ] Menu: *Pause / Resume*, *Edit*, *Export*, *Delete*, indirizzi EVM e Solana, date.
-- [ ] **Spot | Perp** con il valore di ognuno; la scelta si ricorda.
-- [ ] Bot su quel wallet; grafico del valore con i periodi.
+- [x] Nome, scopo, *Imported*, *Running* o *Paused*, *Live*; totale, variazione, profitto; soldi in viaggio.
+- [x] Menu: *Pause / Resume*, *Edit*, *Export*, *Delete*, indirizzi EVM e Solana, date.
+- [x] **Spot | Perp** con il valore di ognuno; la scelta si ricorda.
+- [x] Bot su quel wallet; grafico del valore con i periodi.
 
 **Spot**
-- [ ] *Send* (coin, destinazione fra i propri wallet e gli indirizzi pronti, *Max*, commissione), *Receive* (rete, QR, copia), *Swap*.
-- [ ] *Swap*: *Now* / *Limit* / *Stop loss*, inverti, *Max slippage*, prezzo minimo, attesa massima, percorso, commissione, aggiornamento del prezzo.
-- [ ] Schede *Holdings*, *Activity*, *Sends*, *Swaps* (con *Cancel* per quelli in attesa).
+- [x] *Send* (coin, destinazione fra i propri wallet e gli indirizzi pronti, *Max*, commissione), *Receive* (rete, QR, copia), *Swap*.
+- [x] *Swap*: *Now* / *Limit* / *Stop loss*, inverti, *Max slippage*, prezzo minimo, attesa massima, percorso, commissione, aggiornamento del prezzo.
+- [x] Schede *Holdings*, *Activity*, *Sends*, *Swaps* (con *Cancel* per quelli in attesa).
 
 **Perp**
 - [ ] Scelta del DEX con il valore su ognuno; si ricorda. Su Arch: *Open account*, deposito da cinque reti, prelievo e i suoi avvisi.

@@ -1,41 +1,69 @@
 'use client';
 
-import Link from 'next/link';
+import type { VenuePositionView } from '@defigents/api-contract';
 import type { JSX, ReactNode } from 'react';
+import { ListTableRow } from '@/components/list-table.tsx';
+import { Badge } from '@/components/ui.tsx';
 import { agentHref } from '@/lib/agents-view.ts';
 import type { PerpPlace } from '@/lib/open-perps.ts';
 import { useShowVenue } from '@/lib/perp-choice.ts';
 import { VenueLogo } from './look.tsx';
 
-/** A row that opens the wallet's page on its account there: the exchange, two lines, a figure on the right. */
+/** "Long 5x", green, or "Short 5x", red; its leverage only when it is known. */
+export function SideBadge({
+  side,
+  leverage,
+}: Readonly<{ side: VenuePositionView['side']; leverage: string | number | null }>): JSX.Element {
+  return (
+    <Badge tone={side === 'long' ? 'good' : 'bad'}>
+      {side === 'long' ? 'Long' : 'Short'}
+      {leverage === null ? '' : ` ${String(leverage)}x`}
+    </Badge>
+  );
+}
+
+/**
+ * A row about a coin on an exchange, which opens the wallet's page on its account there. The first
+ * cell names it, with a `note` for what has no column of its own; the other cells are the children.
+ */
 export function PerpRow({
-  row,
-  title,
-  figure,
+  row: { wallet, venue },
+  columns,
+  coin,
+  badge,
+  note,
   children,
 }: Readonly<{
   row: PerpPlace;
-  title: ReactNode;
-  figure: ReactNode;
+  columns: string;
+  coin: string;
+  badge: ReactNode;
+  note?: ReactNode;
   children: ReactNode;
 }>): JSX.Element {
   const show = useShowVenue();
+  const where = `${wallet.name} · ${venue.name}`;
   return (
-    <li>
-      <Link
-        href={agentHref(row.wallet.id)}
-        onClick={() => {
-          show(row.venue.slug);
-        }}
-        className="flex items-center gap-3 py-3 hover:opacity-80"
-      >
-        <VenueLogo slug={row.venue.slug} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 font-medium text-ink">{title}</span>
-          <span className="mt-0.5 block text-xs text-sub tabular-nums">{children}</span>
-        </span>
-        <span className="shrink-0 text-right tabular-nums">{figure}</span>
-      </Link>
-    </li>
+    <ListTableRow
+      columns={columns}
+      href={agentHref(wallet.id)}
+      label={`${coin} · ${where}`}
+      onOpen={() => {
+        show(venue.slug);
+      }}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <VenueLogo slug={venue.slug} />
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-ink">
+            {coin}
+            {badge}
+          </p>
+          <p className="mt-0.5 text-xs text-sub">{where}</p>
+          {note}
+        </div>
+      </div>
+      {children}
+    </ListTableRow>
   );
 }

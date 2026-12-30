@@ -2,7 +2,7 @@
 
 import type { PnlCoin } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { ListTable, ListTableRow } from '@/components/list-table.tsx';
+import { ListTable, ListTableRow, type ColumnTitle } from '@/components/list-table.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { cn, Empty, Section, ShowMore, Toggle } from '@/components/ui.tsx';
 import { formatDate, formatPercent } from '@/lib/format.ts';
@@ -52,12 +52,12 @@ const COLUMNS =
   '@xl:grid-cols-[minmax(0,1fr)_7rem_6rem_7rem] @min-[47rem]:grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_6rem_5rem_6rem_5.5rem]';
 const WIDE = 'hidden @min-[47rem]:block';
 const MIDDLE = 'hidden @xl:block';
-const HEAD = [
+const HEAD: readonly ColumnTitle[] = [
   { label: 'Coin' },
   { label: 'Avg price', className: WIDE },
   { label: 'Cost', className: WIDE },
   { label: 'Value' },
-  { label: 'Loss | gain', className: 'text-center' },
+  { label: 'Loss | gain', align: 'center' },
   { label: 'P&L' },
   { label: 'Realized', className: WIDE },
 ];

@@ -7,7 +7,7 @@ import type {
   WithdrawalAddressView,
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
-import { Alert, Badge, Fold, SectionTitle, ShowMore, Toggle } from '@/components/ui.tsx';
+import { Alert, Badge, Empty, Section, SectionTitle, ShowMore, Toggle } from '@/components/ui.tsx';
 import { destinationLabel, feeCoin, fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
@@ -126,24 +126,27 @@ function OperationList({
 }
 
 const MOVEMENTS = [
-  { value: 'transfers', label: 'Transfers' },
   { value: 'closed', label: 'Closed positions' },
+  { value: 'transfers', label: 'Transfers' },
 ] as const;
 
-/** The latest movements of every wallet, folded: the transfers or the positions closed, one list at a time. */
+/** The latest movements of every wallet: the positions closed or the transfers, one list at a time. */
 function Movements({ transfers, closed }: Readonly<{ transfers: ReactNode; closed: ReactNode }>): JSX.Element {
-  const [shown, setShown] = useState<(typeof MOVEMENTS)[number]['value']>('transfers');
+  const [shown, setShown] = useState<(typeof MOVEMENTS)[number]['value']>('closed');
   return (
-    <Fold title="Latest movements" hint="What the managed wallets sent, and the positions they closed.">
-      <Toggle label="Movements" options={MOVEMENTS} value={shown} onChange={setShown} className="w-fit" />
-      <div>{shown === 'transfers' ? transfers : closed}</div>
-    </Fold>
+    <Section
+      title="Latest movements"
+      actions={<Toggle label="Movements" options={MOVEMENTS} value={shown} onChange={setShown} className="w-fit" />}
+      wideActions
+    >
+      {shown === 'transfers' ? transfers : closed}
+    </Section>
   );
 }
 
 /**
- * What the managed wallets sent, folded with the positions they closed, or what one of them did, on its page: newest first, with its
- * outcome and its transaction. Reads again while one is on its way.
+ * What the managed wallets sent, beside the positions they closed, or what one of them did, on its
+ * page: newest first, with its outcome and its transaction. Reads again while one is on its way.
  */
 export function AgentsLog({
   tenantId,
@@ -182,15 +185,15 @@ export function AgentsLog({
       clearInterval(timer);
     };
   }, [moving, reload, onSettled]);
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   const assets: AssetInfo = new Map(
     (portfolio?.assets ?? []).map((a) => [a.assetId, { symbol: a.symbol, decimals: a.decimals }]),
   );
   const chainNames = new Map((portfolio?.byChain ?? []).map((c) => [c.chainId, c.name]));
   const list = (
     <>
-      {operations === undefined ? <p className="py-6 text-center text-sm text-mute">Loading…</p> : null}
-      {operations?.length === 0 ? <p className="py-6 text-center text-sm text-mute">Nothing sent yet.</p> : null}
+      {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
+      {operations === undefined && error === undefined ? <Empty>Loading…</Empty> : null}
+      {operations?.length === 0 ? <Empty>Nothing sent yet.</Empty> : null}
       {operations && operations.length > 0 ? (
         <OperationList
           operations={operations}
@@ -203,7 +206,7 @@ export function AgentsLog({
     </>
   );
   if (walletId === undefined) return <Movements transfers={list} closed={closed} />;
-  // On a wallet's page the log sits in that page's card, in a tab of its own.
+  // On a wallet's page the log has a tab of its own.
   return (
     <div>
       <SectionTitle

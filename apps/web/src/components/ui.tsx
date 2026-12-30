@@ -235,7 +235,11 @@ export function Stat({
   const frame = cn('min-w-0 text-left', bare ? '' : 'rounded-2xl border border-line bg-panel p-3 sm:p-4');
   if (!onClick) return <div className={frame}>{body}</div>;
   return (
-    <button type="button" onClick={onClick} className={cn(frame, 'transition hover:border-edge hover:bg-raised')}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(frame, 'transition', bare ? 'rounded-lg hover:opacity-80' : 'hover:border-edge hover:bg-raised')}
+    >
       {body}
     </button>
   );

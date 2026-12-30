@@ -3,7 +3,7 @@
 import type { AgentsStatusResponse, BotView, ManagedWalletView } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, type JSX } from 'react';
-import { Alert, Card } from '@/components/ui.tsx';
+import { Alert, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { activeBots, botHref, onTrial } from '@/lib/bots.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -28,7 +28,7 @@ function BotRow({ bot, lab }: Readonly<{ bot: BotView; lab: boolean }>): JSX.Ele
           </span>
         </span>
         <span className="shrink-0 text-right">
-          <Result value={bot.result} className="block font-semibold" />
+          <Result value={bot.result} className="block font-medium" />
           <span className="text-xs text-mute tabular-nums">{resultPercent(bot) || 'so far'}</span>
         </span>
       </Link>
@@ -57,7 +57,7 @@ export function WalletBots({
   const bots = activeBots(data?.bots ?? [], wallet.id);
   if (data === undefined || bots.length === 0) return null;
   return (
-    <Card title="Bots" description={note(bots)}>
+    <Section title="Bots" hint={note(bots)}>
       <PausedBots
         tenantId={tenantId}
         status={status}
@@ -72,6 +72,6 @@ export function WalletBots({
           <BotRow key={bot.id} bot={bot} lab={me.operator && onTrial(bot, data.strategies)} />
         ))}
       </ul>
-    </Card>
+    </Section>
   );
 }
