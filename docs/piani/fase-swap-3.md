@@ -348,6 +348,16 @@ Chiesto dall'utente: segnare bene tutte le transazioni del nostro wallet, per ve
 - **Non contato:** il deposito dell'utente, che paga da sé, e su Solana l'apertura dei conti (circa 0,002 SOL), che finisce in *Gas sent and not used*.
 - Solo operatore. Migrazioni 0195 e 0196.
 
+### Prima prova con soldi veri (2026-12-30, 20 USDC → ETH su Arbitrum): non completata, soldi restituiti
+
+- **Fermo prima dell'approvazione**: l'indirizzo di deposito arriva dal signer con maiuscole e minuscole, mentre la lettura di
+  quanto un router può prendere lo vuole minuscolo. I test usavano indirizzi di sole cifre. Corretto e in produzione (74f4e099).
+- **Gas mandato quattro volte, poi fermo**: si pretendeva che il gas restasse al livello pieno, ma l'approvazione ne consuma e il
+  prezzo si muove. Corretto in 9346adb9: altro gas solo quando manca davvero (sotto la metà, o se la simulazione dice che non basta).
+- **Rimborso** riuscito da solo alle 22:16 UTC, 20 USDC interi. Lo swap vive un'ora: il deposito si può mandare per 30 minuti, il
+  rimborso di uno swap non riuscito parte alla scadenza dell'ora.
+- **Costo**: 6 transazioni, 0,0058 $ di rete. Il gas avanzato sull'indirizzo (circa 0,04 $) resta lì.
+
 ## Valutato e messo da parte: tutto in una transazione (2026-12-30)
 L'utente ha chiesto se servono davvero 5 transazioni per uno scambio da un token (deposito, gas all'indirizzo, permesso, scambio, centesimi che tornano), e se non basta
 ricevere direttamente sul wallet del gas. Ricevere lì no: depositi uguali non si distinguono, e un errore toccherebbe i soldi di tutti.
