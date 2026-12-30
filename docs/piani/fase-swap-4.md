@@ -65,6 +65,8 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
 
 ### S-4d — I token più usati, e cercare tutti gli altri
 Chiesto dall'utente il 2026-12-29, che non trovava WBTC su Arbitrum. In produzione dallo stesso giorno (21:15 UTC).
+**Correzione del 2026-12-30:** WBTC si poteva solo ricevere, perché Relay non lo prende ai suoi indirizzi di deposito. Ora lo prende il nostro: su Ethereum, Arbitrum e
+Solana si può mandare ogni coin verificata che qualcuno scambia, per un'altra della stessa rete. Fuori solo stETH, che arriva sempre con qualche unità in meno.
 - **Prima una correzione:** a un indirizzo di deposito Relay accetta solo poche coin per rete (7 su Arbitrum). La pagina ne faceva mandare circa 55 in
   più, per esempio POL su Polygon, che possono andare perse. Ora si possono solo ricevere. Nessuno scambio ne ha usata una.
 - **Solo scambi possibili** (chiesto dall'utente, che da TON ad ASTER non trovava una strada): in *You receive* ci sono solo le coin che un servizio

@@ -64,6 +64,17 @@ beforeEach(() => {
 });
 
 describe('whether a swap of ours can be opened', () => {
+  it('is ready only with a confirmed phrase, unlocked and going', async () => {
+    const states = [{}, { paused: true }, { gasWallet: null }, { phrase: 'unconfirmed' as const }];
+    expect(await Promise.all(states.map((state) => serviceWith(says(state)).ready()))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(await serviceWith(noDepositSwapSigner).ready()).toBe(false);
+  });
+
   it('takes one within the limit of a swap and of the day', async () => {
     const own = serviceWith(says({}));
     expect(await own.takes(decimal('300'))).toBe(true);

@@ -43,6 +43,7 @@ const QUOTE = '/api/deposit-swaps/quote';
 const ADDRESS = '/api/deposit-swaps/address';
 const { sol, usdcSolana, xmr } = DEPOSIT_SWAP_COINS;
 const EVM = '0x52908400098527886E0F7030069857D2E4169EE7';
+const WBTC = 'eip155:42161/erc20:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f';
 const BASE_ODD = 'eip155:8453/erc20:0xabababababababababababababababababababab';
 /** 10 SOL. */
 const BODY = { sell: sol.asset, buy: usdcSolana.asset, amount: '10000000000', withFee: false };
@@ -192,7 +193,7 @@ describe('the Swap page (ADR 0056)', () => {
 
   it('swaps two coins only through a service that takes one and delivers the other', async () => {
     const wbtc: SwapCoin = {
-      asset: 'eip155:42161/erc20:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f' as AssetId,
+      asset: WBTC as AssetId,
       symbol: 'WBTC',
       decimals: 8,
       network: 'Arbitrum',
@@ -513,6 +514,16 @@ describe('a swap through an address of ours (ADR 0063)', () => {
   it('can be opened up to the limit of the signer', async () => {
     expect(await opens(pair.amount)).toBe(true);
     expect(await opens('5100000000')).toBe(false);
+  });
+
+  it('takes a coin that the services only deliver, for one of the same network', async () => {
+    const pair = { sell: WBTC, buy: DEPOSIT_SWAP_COINS.usdcArbitrum.asset, amount: '100000', withFee: false };
+    expect((await alice.client.post(QUOTE, pair)).status).toBe(200);
+    expect(errorCode(await alice.client.post(QUOTE, { ...pair, buy: BASE_ODD }))).toBe('SWAP_REFUSED');
+    const { sell, buy, amount } = pair;
+    const sold = { provider: 'near-intents', sell, buy, amount, expectedBuy: '1', recipient: EVM, refundTo: EVM };
+    expect(errorCode(await alice.client.post(swaps(), sold))).toBe('SWAP_REFUSED');
+    expect(asker.opening).toEqual([]);
   });
 
   it('agrees the price, has the terms written down and leaves the swap to the engine', async () => {

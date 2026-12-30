@@ -18,6 +18,7 @@ import type {
 import {
   amount,
   canSwapCoins,
+  canSwapThrough,
   decimal,
   divideDecimals,
   formatUnits,
@@ -32,6 +33,7 @@ import {
   pricedOnArrival,
   SWAP_PROVIDERS,
   swapCostPercent,
+  withOwnSwaps,
   type AssetId,
   type DecimalString,
   type DepositSwapCoin,
@@ -64,7 +66,7 @@ export interface DepositSwapServiceDeps {
     'add' | 'coins' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider'
   >;
   /** The swaps through addresses of ours (ADR 0063). */
-  readonly own: Pick<OwnSwapsService, 'open' | 'takes'>;
+  readonly own: Pick<OwnSwapsService, 'open' | 'ready' | 'takes'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   /** Writes a platform event into the audit of those workspaces. */
@@ -214,10 +216,16 @@ export class DepositSwapService {
     return { tenantId, userId: session.userId };
   }
 
+  /** The coins, with what an address of ours can take while the signer is ready, and the services turned off. */
+  async #catalogue(): Promise<{ readonly coins: readonly SwapCoin[]; readonly off: readonly string[] }> {
+    const { own, repository } = this.#deps;
+    const [saved, off, ready] = await Promise.all([repository.coins(), repository.providersOff(), own.ready()]);
+    return { coins: ready ? saved.map((coin) => withOwnSwaps(coin, off)) : saved, off };
+  }
+
   async coins(session: SessionContext): Promise<DepositSwapCoinsResponse> {
     await this.#operatorOnly(session);
-    const { repository } = this.#deps;
-    const [coins, off] = await Promise.all([repository.coins(), repository.providersOff()]);
+    const { coins, off } = await this.#catalogue();
     const logos = await this.#deps.logos(coins.map((c) => c.asset));
     return {
       coins: coins.map((coin) => coinView(coin, logos.get(coin.asset)?.logoUrl ?? coin.logoUrl, off)),
@@ -249,9 +257,8 @@ export class DepositSwapService {
 
   async keepToken(session: SessionContext, asset: string): Promise<DepositSwapCoinView> {
     await this.#operatorOnly(session);
-    const { asker, repository } = this.#deps;
-    await asker.keepToken(asset);
-    const [coins, off] = await Promise.all([repository.coins(), repository.providersOff()]);
+    await this.#deps.asker.keepToken(asset);
+    const { coins, off } = await this.#catalogue();
     const coin = known(coins, asset);
     if (!isOfferedSwapCoin(coin)) throw new SwapRefusedError('Nobody can deliver this coin right now');
     return coinView(coin, coin.logoUrl, off);
@@ -260,13 +267,9 @@ export class DepositSwapService {
   async quote(session: SessionContext, body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
     await this.#operatorOnly(session);
     const { asker, repository } = this.#deps;
-    const [coins, keepBps, off] = await Promise.all([
-      repository.coins(),
-      body.withFee ? repository.keepBps() : 0,
-      repository.providersOff(),
-    ]);
+    const [{ coins, off }, keepBps] = await Promise.all([this.#catalogue(), body.withFee ? repository.keepBps() : 0]);
     const [sell, buy] = swapped(coins, body);
-    const result = await asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, keepBps, off });
+    const result = await asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, keepBps, off: [...off] });
     const { sellPrice, buyPrice, missing } = result;
     const routeOf = async (
       quote: QuoteDepositSwapResult['quotes'][number],
@@ -347,14 +350,17 @@ export class DepositSwapService {
   async open(session: SessionContext, tenantId: string, body: OpenDepositSwapBody): Promise<DepositSwapView> {
     const ctx = await this.#workspace(session, tenantId);
     requireRecentReauth(session, this.#deps.policy, this.#now());
-    const coins = await this.#deps.repository.coins();
+    const { coins, off } = await this.#catalogue();
     const [sell, buy] = swapped(coins, body);
     const { provider, amount: sellAmount, expectedBuy, recipient, refundTo } = body;
     if (!canReceive(buy.asset, recipient, coins)) throw new SwapRefusedError(`Not a valid ${buy.network} address`);
     if (!canReceive(sell.asset, refundTo, coins))
       throw new SwapRefusedError(`Not a valid ${sell.network} refund address`);
-    if ((await this.#deps.repository.providersOff()).includes(provider)) {
+    if (off.includes(provider)) {
       throw new SwapRefusedError('This route was just turned off: look at the new quote');
+    }
+    if (!canSwapThrough(provider, sell, buy)) {
+      throw new SwapRefusedError('This route does not swap these two coins now: look at the new quote');
     }
     const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, expectedBuy, recipient, refundTo };
     if (isSignedRoute(provider)) return viewOf(await this.#openOwn(ctx, asked), this.#now());

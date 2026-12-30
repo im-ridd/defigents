@@ -708,6 +708,8 @@ export {
 export {
   bySwapPopularity,
   canSwapCoins,
+  canSwapThrough,
+  withOwnSwaps,
   isOfferedSwapCoin,
   mergeSwapCoins,
   swapCoinCatalogue,
@@ -743,7 +745,7 @@ export {
   SwapOutages,
   type SwapRequestKind,
 } from './deposit-swaps/outages.ts';
-export { isSignedRoute, SWAP_PROVIDERS } from './deposit-swaps/providers.ts';
+export { isSignedRoute, signedRoutesOn, SWAP_PROVIDERS } from './deposit-swaps/providers.ts';
 export {
   DIRECT_SWAP,
   DirectSwapQuotes,

@@ -1,6 +1,7 @@
-import type { AssetId, ChainId } from '../ids/caip.ts';
+import { parseAssetId, type AssetId, type ChainId } from '../ids/caip.ts';
 import { SWAP_OWN_COINS } from './own-coins.ts';
 import { DEPOSIT_SWAP_COINS, OFFERED_SWAP_COINS, type DepositSwapCoin } from './coins.ts';
+import { isSignedRoute, signedRoutesOn } from './providers.ts';
 
 /**
  * Every coin the services swap (docs/piani/fase-swap-4.md), read from their own lists. A coin is the same on two
@@ -216,3 +217,31 @@ export const isOfferedSwapCoin = ({ offeredBy }: Pick<SwapCoin, 'offeredBy'>): b
 /** Whether one service takes the first coin and delivers the second: no swap goes through two of them. */
 export const canSwapCoins = (sell: Pick<SwapCoin, 'takenBy'>, buy: Pick<SwapCoin, 'offeredBy'>): boolean =>
   sell.takenBy.some((provider) => buy.offeredBy.includes(provider));
+
+const OWN = 'own:';
+
+/** Whether that very service or route swaps the first for the second: at an address of another, a coin may be lost. */
+export function canSwapThrough(
+  provider: string,
+  sell: Pick<SwapCoin, 'takenBy'>,
+  buy: Pick<SwapCoin, 'offeredBy'>,
+): boolean {
+  const both = sell.takenBy.filter((id) => buy.offeredBy.includes(id));
+  return isSignedRoute(provider) ? both.some((id) => id.startsWith(OWN)) : both.includes(provider);
+}
+
+/** What arrives of them is a unit or two short of what was sent: every deposit would look incomplete, and go back. */
+const ARRIVES_SHORT: ReadonlySet<string> = new Set(['eip155:1/erc20:0xae7ab96520de3a18e5e111b5eaab095312d7fe84']);
+
+/**
+ * A coin with our own way beside the services (ADR 0063): an address of ours takes any coin of its network that somebody
+ * vouches for and swaps today, for any other of the same network. `off` are the routes turned off.
+ */
+export function withOwnSwaps(coin: SwapCoin, off: readonly string[]): SwapCoin {
+  const { chainId } = parseAssetId(coin.asset);
+  const routed = signedRoutesOn(chainId).some((provider) => !off.includes(provider));
+  if (!routed || !coin.verified || !isOfferedSwapCoin(coin) || ARRIVES_SHORT.has(coin.asset)) return coin;
+  // One for each network: two coins of ours on different networks have none in common.
+  const here = OWN + chainId;
+  return { ...coin, offeredBy: [...coin.offeredBy, here], takenBy: [...coin.takenBy, here] };
+}

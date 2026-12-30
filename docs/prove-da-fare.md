@@ -79,8 +79,9 @@ Dal telefono e dal PC, senza fondi.
 
 ## 3e. Lo scambio con un indirizzo nostro (online dal 2026-12-30)
 Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
-- [ ] **La frase:** *Swap* → *Operator* → *Make the recovery phrase*. Scrivi le 24 parole su carta: non si vedono più.
-- [ ] **Il gas:** manda un po' di ETH su Arbitrum (circa 5 $) e di SOL (circa 5 $) agli indirizzi del pannello. Per Ethereum si può aspettare.
+- [x] **La frase:** confermata il 2026-12-30.
+- [x] **Il gas:** mandato dall'utente il 2026-12-30.
+- [ ] **WBTC su Arbitrum:** si può scegliere come coin da mandare, per esempio WBTC → USDC.
 - [ ] **Un token su Arbitrum:** USDC → ETH. In *Review the swap* deve esserci *Swapped by DeFiGents*.
 - [ ] **SOL → USDC su Solana:** qui il gas esce dal deposito.
 - [ ] **Un rimborso:** manda meno del dovuto. Dopo 10 minuti le coin devono tornare.

@@ -71,6 +71,12 @@ export class OwnSwapsService {
     return this.#known.status;
   }
 
+  /** Whether the deposits of a new swap can come to an address of ours now. */
+  async ready(): Promise<boolean> {
+    const status = await this.#status();
+    return status !== undefined && stateOf(status) === 'ready';
+  }
+
   /** Whether a swap worth `value` dollars could be opened now; one that nobody can value cannot. */
   async takes(value: DecimalString | undefined): Promise<boolean> {
     if (value === undefined) return false;
@@ -97,7 +103,9 @@ export class OwnSwapsService {
       };
     } catch (error) {
       if (error instanceof PlatformLimitError) {
-        throw new SwapRefusedError('This route is over its limit right now: try a smaller amount, or again later');
+        throw new SwapRefusedError(
+          'This route is over its limit, or cannot value these coins right now: try a smaller amount, or again later',
+        );
       }
       if (error instanceof SignerRefusedError) {
         throw new SwapRefusedError('This route cannot pay one of these addresses: use an address of your own wallet');
