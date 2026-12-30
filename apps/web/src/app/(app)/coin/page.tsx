@@ -79,7 +79,7 @@ function CoinDetail(): JSX.Element {
             tenantId={tenantId}
             walletId={walletId}
             limit={RECENT}
-            assetIds={coin.assetIds.join(',')}
+            coin={coin}
             hint={`${coin.name} moving in or out, on every network`}
             byDay
           />

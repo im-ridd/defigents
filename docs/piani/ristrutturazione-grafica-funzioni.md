@@ -45,7 +45,7 @@
 
 **Pagina di una coin**
 - [x] Linea o candele, periodi, *Live*, fonte, livelli dei propri prezzi, prezzo sotto il dito.
-- [x] P&L (prezzo medio, costo, realizzato, parte senza storia), *Where you hold it*, attività, suggerimento Earn, *Smart money* sulla coin.
+- [x] P&L (prezzo medio, costo, realizzato, parte senza storia), *Where you hold it*, attività (con *See all*: Activity già filtrata su quella coin), suggerimento Earn, *Smart money* sulla coin.
 
 **Wallets and exchanges**
 - [x] *Add* con Wallet / Exchange / Manual: riconosce indirizzo, xpub, nome ENS o account, dice se c'è già, nome ed etichette.
@@ -54,7 +54,7 @@
 
 **Spariti di proposito** (dal confronto dei testi prima e dopo): le barre che affiancavano valore e costo, perché
 le due cifre sono scritte; il riquadro che compariva toccando una barra, perché quelle cifre ora sono nella riga. Il 2026-12-30, su richiesta
-dell'utente: le schede *Overview / Analytics / Activity*, sostituite dal pulsante a torta e da *See all* (e *← Portfolio* per tornare), e *Manage wallets* in "Where it is" (resta nel
+dell'utente: sul telefono, le schede *Overview / Analytics / Activity*, sostituite dal pulsante a torta e da *See all* (e *← Portfolio* per tornare); nel menu del computer restano, e *Manage wallets* in "Where it is" (resta nel
 selettore dei wallet e nel menu dell'account).
 
 ## Passo 4 — Agents

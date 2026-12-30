@@ -68,15 +68,36 @@ interface Section {
   readonly id: SectionId;
   readonly label: string;
   readonly href: string;
-  /** Its tabs, `?tab=` of the section's page; none for a page without them. */
+  /** The tabs that are pages of their own, by their address; the others are `?tab=` of the section's page. */
+  readonly pages?: Readonly<Record<string, string>>;
   readonly tabs: (operator: boolean) => readonly TabOption[];
   /** Only the platform's own account sees it. */
   readonly operator?: boolean;
 }
 
+type PortfolioTab = 'overview' | 'analytics' | 'activity';
+
+/** On phones there is no row for them: the analytics open from the total, the activity from its latest rows. */
+const PORTFOLIO_TABS: readonly TabOption<PortfolioTab>[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'analytics', label: 'Analytics' },
+  { value: 'activity', label: 'Activity' },
+];
+/** Each tab of the portfolio is a page of its own. */
+const PORTFOLIO_PAGES: Readonly<Record<PortfolioTab, string>> = {
+  overview: '/',
+  analytics: '/analytics',
+  activity: '/activity',
+};
+
 const SECTIONS: readonly Section[] = [
-  // The analytics open from its chart, the activity from its latest transactions.
-  { id: 'portfolio', label: 'Portfolio', href: '/', tabs: () => [] },
+  {
+    id: 'portfolio',
+    label: 'Portfolio',
+    href: '/',
+    pages: PORTFOLIO_PAGES,
+    tabs: () => PORTFOLIO_TABS,
+  },
   // Managed wallets and their bots (ADR 0040).
   { id: 'agents', label: 'Agents', href: '/agents', tabs: agentsTabs },
   // Swaps with a deposit address (ADR 0056): only the operator sees them until they open to everyone.
@@ -99,9 +120,9 @@ const isUnder = (page: string, base: string): boolean => page === base || page.s
 
 /** The pages inside a section, the most precise address first: a card of the airdrops is in Earn. */
 const PLACES: readonly { base: string; place: (query: Query, operator: boolean) => Place }[] = [
-  { base: '/analytics', place: () => ({ section: 'portfolio' }) },
-  { base: '/activity', place: () => ({ section: 'portfolio' }) },
-  { base: '/coin', place: () => ({ section: 'portfolio' }) },
+  { base: '/analytics', place: () => ({ section: 'portfolio', tab: 'analytics' }) },
+  { base: '/activity', place: () => ({ section: 'portfolio', tab: 'activity' }) },
+  { base: '/coin', place: () => ({ section: 'portfolio', tab: 'overview' }) },
   { base: '/agents/wallet', place: () => ({ section: 'agents', tab: 'wallets' }) },
   { base: '/agents/lab', place: () => ({ section: 'agents', tab: 'lab' }) },
   {
@@ -125,7 +146,7 @@ const PLACES: readonly { base: string; place: (query: Query, operator: boolean) 
 
 /** The section and the tab of an address; undefined on the account pages, which belong to no section. */
 export function placeOf(pathname: string, query: Query, operator: boolean): Place | undefined {
-  if (pathname === '/') return { section: 'portfolio' };
+  if (pathname === '/') return { section: 'portfolio', tab: 'overview' };
   return PLACES.find((p) => isUnder(pathname, p.base))?.place(query, operator);
 }
 
@@ -153,6 +174,10 @@ function withTab(href: string, tab: string): string {
 export function navSections(place: Place | undefined, walletId: string | undefined, operator: boolean): NavSection[] {
   return SECTIONS.filter((s) => s.operator !== true || operator).map((section) => {
     const active = section.id === place?.section;
+    const tabHref = (tab: string): string => {
+      const page = section.pages?.[tab];
+      return page === undefined ? withTab(sectionHref(walletId, section.href), tab) : sectionHref(walletId, page);
+    };
     return {
       id: section.id,
       label: section.label,
@@ -161,7 +186,7 @@ export function navSections(place: Place | undefined, walletId: string | undefin
       tabs: active
         ? section.tabs(operator).map((t) => ({
             label: t.label,
-            href: withTab(sectionHref(walletId, section.href), t.value),
+            href: tabHref(t.value),
             active: t.value === place.tab,
           }))
         : [],

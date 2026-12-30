@@ -84,6 +84,16 @@ export function earnHref(tab: string, walletId: string | undefined): string {
   return `/earn?${params.toString()}`;
 }
 
+/** In the address of the Activity: the coin to show, as its page names it. */
+export const COIN_PARAM = 'coin';
+
+/** The Activity page, on one coin only when it is given, in the wallet's view when one is picked. */
+export function activityHref(walletId: string | undefined, coinKey?: string): string {
+  const page = walletHref(walletId, '/activity');
+  if (coinKey === undefined) return page;
+  return `${page}${page.includes('?') ? '&' : '?'}${new URLSearchParams({ [COIN_PARAM]: coinKey }).toString()}`;
+}
+
 /** Detail page of a coin (home list), in the wallet's view when one is picked. */
 export function coinHref(key: string, walletId: string | undefined): string {
   const params = new URLSearchParams({ key });

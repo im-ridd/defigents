@@ -60,8 +60,8 @@ function Analytics(): JSX.Element {
 export default function AnalyticsPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
-      <div className="space-y-4">
-        <BackToPortfolio />
+      <div className="space-y-4 nav:space-y-0">
+        <BackToPortfolio inMenu />
         <Analytics />
       </div>
     </Suspense>

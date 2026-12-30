@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
+import { glide } from './glide.ts';
 
 /**
  * Sideways swipes between the sections of a page on phones (Earn tabs): the content follows the
@@ -54,30 +55,45 @@ interface Gesture {
   axis: 'x' | 'y' | null;
 }
 
-function settle(element: HTMLElement, animate: boolean): void {
-  element.style.transition = animate ? 'transform 200ms ease-out' : '';
-  element.style.transform = '';
-}
+/** A change of section not seen after this long is not coming: the content goes back to its place. */
+const CHANGE_WAIT_MS = 1000;
 
 /**
  * A callback ref for the element that follows the finger. `onStep` changes the section and says
- * whether there was one to go to (none past the first or the last): if not, the content springs back.
+ * whether there was one to go to (none past the first or the last): if not, the content goes back to
+ * its place. If there was, it waits where the finger left it until the new section is there (`shown`
+ * changes), which then comes in from its side: changing the content first would show the old one
+ * jumping back.
  */
 export function useSwipe(
   onStep: (step: SwipeStep) => boolean,
-  /** How far the finger went, as a share of the width (negative: toward the next section); 0 at the end. */
+  shown: string,
+  /** How far the finger went, as a share of the width (negative: toward the next section); 0 when it goes back. */
   onDrag?: (share: number) => void,
 ): (element: HTMLElement | null) => (() => void) | undefined {
   const step = useRef(onStep);
   const drag = useRef(onDrag);
+  /** Brings the new section in, while one is awaited after a swipe. */
+  const enter = useRef<(() => void) | null>(null);
   // The latest handlers, read during a gesture (the listeners stay attached between renders).
   useLayoutEffect(() => {
     step.current = onStep;
     drag.current = onDrag;
   });
+  useLayoutEffect(() => {
+    enter.current?.();
+  }, [shown]);
   return useCallback((element: HTMLElement | null) => {
     if (!element) return undefined;
     let gesture: Gesture | null = null;
+    let rest: (() => void) | undefined;
+    let late: number | undefined;
+    const settle = (from: number): void => {
+      window.clearTimeout(late);
+      enter.current = null;
+      rest?.();
+      rest = glide(element, from);
+    };
     const start = (event: TouchEvent): void => {
       const touch = event.touches[0];
       const target = event.target instanceof Element ? event.target : null;
@@ -94,7 +110,7 @@ export function useSwipe(
       if (gesture.axis !== 'x') return;
       // Sideways: the page must not scroll, the content follows the finger.
       event.preventDefault();
-      element.style.transition = 'none';
+      rest?.();
       element.style.transform = `translateX(${String(gesture.dx)}px)`;
       drag.current?.(gesture.dx / Math.max(element.clientWidth, 1));
     };
@@ -102,17 +118,32 @@ export function useSwipe(
       const done = gesture;
       gesture = null;
       if (done?.axis !== 'x') return;
+      const back = (): void => {
+        settle(done.dx);
+        drag.current?.(0);
+      };
       const next = swipeStep(done.dx, element.clientWidth, event.timeStamp - done.at);
-      const moved = next !== null && step.current(next);
-      // A new section slides in on its own; otherwise the content springs back.
-      settle(element, !moved);
-      drag.current?.(0);
+      if (next === null) {
+        back();
+        return;
+      }
+      // Side by side with the section that leaves, as wide as the window they are seen through.
+      const width = element.parentElement?.clientWidth ?? element.clientWidth;
+      window.clearTimeout(late);
+      enter.current = () => {
+        settle(done.dx + next * width);
+      };
+      if (step.current(next)) late = window.setTimeout(back, CHANGE_WAIT_MS);
+      else back();
     };
     element.addEventListener('touchstart', start, { passive: true });
     element.addEventListener('touchmove', move, { passive: false });
     element.addEventListener('touchend', end);
     element.addEventListener('touchcancel', end);
     return () => {
+      window.clearTimeout(late);
+      enter.current = null;
+      rest?.();
       element.removeEventListener('touchstart', start);
       element.removeEventListener('touchmove', move);
       element.removeEventListener('touchend', end);

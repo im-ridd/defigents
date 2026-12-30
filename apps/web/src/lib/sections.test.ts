@@ -8,6 +8,10 @@ const at = (address: string, operator = false) => {
 
 describe('where an address stands', () => {
   it.each([
+    ['/', 'portfolio', 'overview'],
+    ['/coin?key=solana', 'portfolio', 'overview'],
+    ['/analytics?wallet=w1', 'portfolio', 'analytics'],
+    ['/activity', 'portfolio', 'activity'],
     ['/agents', 'agents', 'overview'],
     ['/agents?tab=bots', 'agents', 'bots'],
     ['/agents/wallet?id=1', 'agents', 'wallets'],
@@ -26,9 +30,6 @@ describe('where an address stands', () => {
     expect(at('/swap', true)).toEqual({ section: 'swap' });
     expect(at('/swap/referrals', true)).toEqual({ section: 'swap' });
     expect(at('/smart-money/trader?address=0x1')).toEqual({ section: 'smartMoney' });
-    for (const address of ['/', '/coin?key=solana', '/analytics?wallet=w1', '/activity']) {
-      expect(at(address)).toEqual({ section: 'portfolio' });
-    }
   });
 
   it('gives the account pages no section', () => {
@@ -81,7 +82,7 @@ describe('the menu', () => {
 
   it('keeps the picked wallet where the pages show it', () => {
     const [portfolio, , earn] = menu('/', 'w1');
-    expect(portfolio?.href).toBe('/?wallet=w1');
+    expect(portfolio?.tabs.map((t) => t.href)).toEqual(['/?wallet=w1', '/analytics?wallet=w1', '/activity?wallet=w1']);
     expect(earn?.href).toBe('/earn?wallet=w1');
     const tabs = (address: string) => menu(address, 'w1').flatMap((s) => s.tabs.map((t) => t.href));
     expect(tabs('/earn')).toContain('/earn?wallet=w1&tab=ideas');

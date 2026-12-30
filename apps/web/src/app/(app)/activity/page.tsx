@@ -1,7 +1,8 @@
 'use client';
 
 import type { ActivityCoin, ActivityItem, SpamMode } from '@defigents/api-contract';
-import { Suspense, useCallback, useState, type JSX } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { ActivityList } from '@/components/activity-list.tsx';
 import { BackToPortfolio } from '@/components/portfolio/back-to-portfolio.tsx';
@@ -11,7 +12,7 @@ import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { useSelectedWallet } from '@/lib/wallet-scope.ts';
+import { COIN_PARAM, useSelectedWallet } from '@/lib/wallet-scope.ts';
 
 const PAGE_SIZE = 30;
 
@@ -154,6 +155,26 @@ function Filter({
 const coinLabel = ({ name, symbol }: ActivityCoin): string =>
   symbol === null || symbol.toLowerCase() === name.toLowerCase() ? name : `${name} (${symbol})`;
 
+/**
+ * A link on one coin (its page's "See all"): it becomes the filter, on every network, and leaves the
+ * address, so that the filters can change from there. True until then.
+ */
+function useLinkedCoin(onCoin: (key: string) => void): boolean {
+  const linked = useSearchParams().get(COIN_PARAM);
+  useEffect(() => {
+    if (linked === null) return;
+    onCoin(linked);
+    const query = new URLSearchParams(window.location.search);
+    query.delete(COIN_PARAM);
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${query.size === 0 ? '' : `?${query.toString()}`}`,
+    );
+  }, [linked, onCoin]);
+  return linked !== null;
+}
+
 /** The coins the wallets ever moved, and the one picked: kept for this tab, like the other filters. */
 function useCoinFilter(tenantId: string | undefined, walletId: string | undefined) {
   const [key, setKey] = usePageState('activity-coin', '');
@@ -164,7 +185,7 @@ function useCoinFilter(tenantId: string | undefined, walletId: string | undefine
   const { data, error } = useApiData(load, cacheKey('activity-coins', tenantId, walletId));
   const coins = data?.coins ?? [];
   // A coin another wallet had and this one never did: every coin again.
-  const picked = coins.find((c) => c.key === key);
+  const picked = coins.find((c) => c.key === key || c.assetIds.includes(key));
   return { coins, picked, setKey, waiting: key !== '' && data === undefined && error === undefined };
 }
 
@@ -183,6 +204,16 @@ function Activity(): JSX.Element {
   const networks = useApiData(loadNetworks, cacheKey('activity-networks', tenant?.id, walletId)).data?.networks ?? [];
 
   const coin = useCoinFilter(tenant?.id, walletId);
+  const { setKey } = coin;
+  const linked = useLinkedCoin(
+    useCallback(
+      (key: string) => {
+        setKey(key);
+        setChainId('');
+      },
+      [setKey, setChainId],
+    ),
+  );
 
   if (!tenant) return <p className="text-sm text-mute">Loading…</p>;
   const scope: Scope = {
@@ -228,7 +259,7 @@ function Activity(): JSX.Element {
           Show micro-transactions (under $0.05)
         </label>
       </div>
-      {coin.waiting ? (
+      {linked || coin.waiting ? (
         <p className="text-sm text-mute">Loading…</p>
       ) : (
         <Results
@@ -250,8 +281,8 @@ function Activity(): JSX.Element {
 export default function ActivityPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
-      <div className="space-y-4">
-        <BackToPortfolio />
+      <div className="space-y-4 nav:space-y-0">
+        <BackToPortfolio inMenu />
         <Activity />
       </div>
     </Suspense>

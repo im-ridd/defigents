@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navWallet, sectionHref, walletHref } from './wallet-scope.ts';
+import { activityHref, navWallet, sectionHref, walletHref } from './wallet-scope.ts';
 
 describe('section links', () => {
   it('keep the picked wallet on the pages that show it', () => {
@@ -12,6 +12,14 @@ describe('section links', () => {
     expect(sectionHref(undefined, '/smart-money')).toBe('/smart-money');
     // The switcher still goes home from a page that does not show wallets.
     expect(walletHref('w1', '/smart-money')).toBe('/?wallet=w1');
+  });
+});
+
+describe('the activity', () => {
+  it('opens on every coin, or on the one it comes from', () => {
+    expect(activityHref(undefined)).toBe('/activity');
+    expect(activityHref(undefined, 'solana')).toBe('/activity?coin=solana');
+    expect(activityHref('w1', 'token:JUP|jupiter')).toBe('/activity?wallet=w1&coin=token%3AJUP%7Cjupiter');
   });
 });
 
