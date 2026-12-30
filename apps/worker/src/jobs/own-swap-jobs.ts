@@ -4,6 +4,7 @@ import {
   compareDecimals,
   decimal,
   formatUnits,
+  lacksOwnSwapGas,
   multiplyDecimals,
   ownSwapCoin,
   ownSwapGas,
@@ -256,7 +257,7 @@ export async function prepareOwnStep(deps: OwnSwapJobDeps, data: unknown): Promi
   }
   const held = await nativeHeld(deps, chain, asked.address);
   const needed = asked.step === 'swap' ? gas.swap : gas.send;
-  if (!paysForItself && held < needed) return sendGas(deps, asked, needed - held);
+  if (!paysForItself && lacksOwnSwapGas(chain, held, needed)) return sendGas(deps, asked, needed - held);
   const { step } = asked;
   const prepared = await (step === 'swap' ? prepareSwapStep(deps, asked, held) : prepareSend(deps, asked, step, held));
   if (prepared.status === 'ready' || !lacksGas(prepared)) return prepared;

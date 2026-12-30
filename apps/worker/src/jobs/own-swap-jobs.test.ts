@@ -186,6 +186,19 @@ describe('the next transaction of a swap of ours', () => {
     expect(low).toEqual([]);
   });
 
+  it('does not send gas again for what an approval spent, or for a price that moved a little', async () => {
+    const holding = (gas: bigint) =>
+      scene({
+        held: { [DEPOSIT]: { [USDC]: 100_000_000n, [ETH]: gas }, [GAS_WALLET]: { [ETH]: RICH } },
+        allowance: 100_000_000n,
+      });
+    const enough = holding(SWAP_GAS / 2n);
+    expect(await enough.step()).toMatchObject({ purpose: 'swap' });
+    expect(enough.transfers).toEqual([]);
+    const short = SWAP_GAS / 2n - 1n;
+    expect(await holding(short).step()).toMatchObject({ purpose: 'gas', amount: String(SWAP_GAS - short) });
+  });
+
   it('tells the operator when the gas wallet runs low, or has too little', async () => {
     const poor = scene({
       held: { [DEPOSIT]: { [USDC]: 100_000_000n }, [GAS_WALLET]: { [ETH]: 3n * SWAP_GAS } },

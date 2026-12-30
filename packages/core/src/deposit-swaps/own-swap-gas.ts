@@ -37,6 +37,15 @@ const ON_SOLANA: OwnSwapGas = {
   reserve: LEAST + 3n * TOKEN_ACCOUNT + 2n * FEES,
 };
 
+/**
+ * Whether an address is sent gas before its step is even tried. The gas price moves all the time and an approval spends
+ * some, so on EVM chains what was sent once is soon a little less than `needed`: down to the price of the moment, without
+ * its double, the step is tried as it is. Its simulation tells when that is not enough. On Solana the amounts are fixed.
+ */
+export function lacksOwnSwapGas(chain: ChainId, held: bigint, needed: bigint): boolean {
+  return held < (chain === OWN_SWAP_SOLANA ? needed : needed / FEE_ROOM);
+}
+
 /** `gasPrice`: what a unit of gas costs now, tip included; not asked on Solana. */
 export async function ownSwapGas(chain: ChainId, gasPrice: (chain: ChainId) => Promise<bigint>): Promise<OwnSwapGas> {
   if (chain === OWN_SWAP_SOLANA) return ON_SOLANA;
