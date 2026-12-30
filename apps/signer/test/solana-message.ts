@@ -91,6 +91,30 @@ export function v0Message(
   return Uint8Array.from(bytes);
 }
 
+/** The accounts of `shared_accounts_route_v2`, in Jupiter's order; the ones the signer does not read are public ones. */
+export const jupiterRouteAccounts = (route: {
+  wallet: string;
+  source: string;
+  destination: string;
+  sellMint: string;
+  buyMint: string;
+  tokenProgram: string;
+  jupiter: string;
+}): string[] => [
+  'CapuXNQoDviLvU1PxFiizLgPNQCxrsag1uMeyk6zLVps',
+  route.wallet,
+  route.source,
+  'Gjmjory7TWKJXD2Jc6hKzAG991wWutFhtbXudzJqgx3p',
+  '91bUbswo6Di8235jAPwim1At4cPZLbG2pkpneyqKg4NQ',
+  route.destination,
+  route.sellMint,
+  route.buyMint,
+  route.tokenProgram,
+  route.tokenProgram,
+  'D8cy77BBepLMngZx6ZukaTff5hCt1HrWyKk3Hnd9oitf',
+  route.jupiter,
+];
+
 /** Jupiter's exact-input routes, with no route plan: the signer reads only the fixed fields. */
 export function jupiterRouteData(
   shared: boolean,

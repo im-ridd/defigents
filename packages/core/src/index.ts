@@ -744,7 +744,12 @@ export {
   type SwapRequestKind,
 } from './deposit-swaps/outages.ts';
 export { isSignedRoute, SWAP_PROVIDERS } from './deposit-swaps/providers.ts';
-export { DIRECT_SWAP, DirectSwapQuotes, type DirectSwapOptions } from './deposit-swaps/direct-swap.ts';
+export {
+  DIRECT_SWAP,
+  DirectSwapQuotes,
+  type DirectSwapOptions,
+  type OwnSwapCosts,
+} from './deposit-swaps/direct-swap.ts';
 export { MarketNetworkCosts, type MarketNetworkCostsOptions } from './deposit-swaps/network-costs.ts';
 export {
   SignedRouteQuotes,

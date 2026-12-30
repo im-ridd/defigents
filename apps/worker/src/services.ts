@@ -86,12 +86,11 @@ import {
   DirectSwapQuotes,
   evmChainId,
   exchangeOfAddress,
-  isOwnSwapChain,
   MarketNetworkCosts,
   ownSwapGas,
   SignedRouteQuotes,
   SwapOutages,
-  type DirectSwapOptions,
+  type OwnSwapCosts,
 } from '@defigents/core';
 import {
   BinanceExchangeCandles,
@@ -880,10 +879,24 @@ function networkGasPrice(ctx: BuildContext): ((chain: ChainId) => Promise<bigint
   return evmGasPrice(ctx.http('alchemy', { rpc: true }), alchemyRpcUrl(alchemy));
 }
 
-function ownSwapReserve(ctx: BuildContext): DirectSwapOptions['reserve'] {
+/** What a swap through an address of ours costs on its network, in whatever coin is bought. */
+function ownSwapCosts(
+  ctx: BuildContext,
+  coins: SwapCoinBook,
+  prices: OwnSwapReads['prices'],
+): OwnSwapCosts | undefined {
   const gasPrice = networkGasPrice(ctx);
   if (gasPrice === undefined) return undefined;
-  return async (chain) => (isOwnSwapChain(chain) ? (await ownSwapGas(chain, gasPrice)).reserve : 0n);
+  const { clock } = ctx;
+  return {
+    gas: (chain) => ownSwapGas(chain, gasPrice),
+    costs: new MarketNetworkCosts({
+      gasPrice,
+      prices,
+      now: () => clock.now(),
+      coin: (asset) => coins.coin(asset),
+    }),
+  };
 }
 
 type OwnSwapReads = Omit<OwnSwapJobDeps, 'routes' | 'transfers' | 'onLowGas'>;
@@ -900,16 +913,14 @@ function ownSwapReads(
 }
 
 /**
- * The same swaps signed by us, from an address of ours (ADR 0063). On one network the routes Agents uses; between networks the bridges, whose gas we must know to compare them. `reserve`: what
- * stays out of a deposit that pays for its own swap; the hourly comparison counts the costs alone.
+ * The same swaps signed by us, from an address of ours (ADR 0063). On one network the routes Agents uses; between networks the bridges, whose gas we must know to compare them. `own`: what
+ * a swap that can be opened really needs; the hourly comparison, which has no address, goes by an estimate.
  */
-function signedRouteQuoters(ctx: BuildContext, reserve?: DirectSwapOptions['reserve']): DepositSwapQuoter[] {
+function signedRouteQuoters(ctx: BuildContext, own?: OwnSwapCosts): DepositSwapQuoter[] {
   const { clock } = ctx;
   const now = (): number => clock.now();
   const gasPrice = networkGasPrice(ctx);
-  const oneNetwork = swapRoutes(ctx).map(
-    (route) => new DirectSwapQuotes({ id: route.id, routes: [route], now, reserve }),
-  );
+  const oneNetwork = swapRoutes(ctx).map((route) => new DirectSwapQuotes({ id: route.id, routes: [route], now, own }));
   if (gasPrice === undefined) return oneNetwork;
   const costs = new MarketNetworkCosts({ gasPrice, prices: krakenPrices(ctx), now });
   const bridges = [
@@ -1909,7 +1920,10 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       directories: families.flatMap((f) => f.directories ?? []),
       perpAccounts: hyperliquid.perpAccounts,
       depositSwaps: {
-        quoters: [...depositSwapQuoters(ctx, swapCoins), ...signedRouteQuoters(ctx, ownSwapReserve(ctx))],
+        quoters: [
+          ...depositSwapQuoters(ctx, swapCoins),
+          ...signedRouteQuoters(ctx, ownSwapCosts(ctx, swapCoins, pagePrices)),
+        ],
         openers: depositSwapOpeners(ctx, swapCoins),
         prices: pagePrices,
         addressFor: quoteAddress,

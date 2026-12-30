@@ -116,7 +116,7 @@ describe('Jupiter swaps', () => {
     expect(isOwnAccount(swap.destination, STRANGER, USDC)).toBe(false);
   });
 
-  it('reads route_v2, whose other destination must be none', () => {
+  it('refuses route_v2, whose pools can pay an account that the route does not name', () => {
     const route: TestInstruction = {
       program: JUPITER_PROGRAM,
       accounts: [
@@ -134,12 +134,7 @@ describe('Jupiter swaps', () => {
       ],
       data: jupiterRouteData(false, FIELDS),
     };
-    expect(decodeJupiterSwap(swapMessage([route]), WALLET)).toMatchObject({
-      destination: USDC_ACCOUNT,
-      minOut: 5_506_388n,
-    });
-    const elsewhere = { ...route, accounts: route.accounts.map((a, i) => (i === 7 ? STRANGER : a)) };
-    expect(() => decodeJupiterSwap(swapMessage([elsewhere]), WALLET)).toThrow(TransactionRefusedError);
+    expect(() => decodeJupiterSwap(swapMessage([route]), WALLET)).toThrow(/paid by its own program/u);
   });
 
   it('refuses when the wallet’s accounts are taken from a lookup table', () => {

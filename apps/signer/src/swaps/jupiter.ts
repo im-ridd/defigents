@@ -34,15 +34,16 @@ const SYNC_NATIVE = 17;
 const BPS = 10_000n;
 
 /**
- * The exact-input routes (Anchor discriminators) and where their fields are: the fixed arguments
- * start at `offset` (in_amount u64, quoted_out u64, slippage_bps u16, platform_fee_bps u16,
- * positive_slippage_bps u16); the accounts at the indices given. `route_v2` may name a different
- * destination at index 7: it must be "none" (the program's own id).
+ * `shared_accounts_route_v2`, with exact input (its Anchor discriminator) and where its fields are: the fixed
+ * arguments start at `offset` (in_amount u64, quoted_out u64, slippage_bps u16, platform_fee_bps u16,
+ * positive_slippage_bps u16); the accounts at the indices given.
+ *
+ * The only route signed: Jupiter's program takes what the pools give and pays the destination itself. In `route_v2` the
+ * last pool pays, and it can pay an account other than the one the route names without the program noticing (both
+ * simulated on mainnet, 2026-12-30).
  */
-const ROUTES = new Map([
-  ['bb64facc31c4af14', { offset: 8, authority: 0, source: 1, destination: 2, otherDestination: 7 }],
-  ['d19853937cfed8e9', { offset: 9, authority: 1, source: 2, destination: 5, otherDestination: undefined }],
-]);
+const SHARED_ROUTE = 'd19853937cfed8e9';
+const LAYOUT = { offset: 9, authority: 1, source: 2, destination: 5 };
 
 /** What a Jupiter swap moves for the wallet. Accounts are checked against the mandate's assets by the caller. */
 export interface SolanaSwap {
@@ -53,10 +54,7 @@ export interface SolanaSwap {
   minOut: bigint;
   /** Lamports moved into the wallet's wrapped-SOL account to be sold. */
   wrapped: bigint;
-  /**
-   * What the message proves to be in `destination` after the route, or zero. The route alone proves nothing: Jupiter
-   * lets its pools pay an account other than the one it names (simulated on mainnet, 2026-12-30).
-   */
+  /** What the message proves to be in `destination` after the route, or zero. */
   proven: bigint;
 }
 
@@ -85,20 +83,18 @@ function u64(data: Uint8Array, at: number): bigint {
 
 function route(instruction: ReadInstruction, wallet: string): Route {
   const { data, accounts } = instruction;
-  const layout = ROUTES.get(Buffer.from(data.subarray(0, 8)).toString('hex'));
-  if (layout === undefined) return refuse('the Jupiter instruction is not an exact-input route');
-  if (data.length < layout.offset + 26) refuse('the Jupiter instruction is cut short');
-  if (accounts[layout.authority] !== wallet) refuse('the route is not authorised by this wallet');
-  if (layout.otherDestination !== undefined && accounts[layout.otherDestination] !== JUPITER_PROGRAM) {
-    refuse('the route pays an account other than the wallet’s');
+  if (Buffer.from(data.subarray(0, 8)).toString('hex') !== SHARED_ROUTE) {
+    refuse('the Jupiter instruction is not an exact-input route paid by its own program');
   }
-  const source = accounts[layout.source];
-  const destination = accounts[layout.destination];
+  if (data.length < LAYOUT.offset + 26) refuse('the Jupiter instruction is cut short');
+  if (accounts[LAYOUT.authority] !== wallet) refuse('the route is not authorised by this wallet');
+  const source = accounts[LAYOUT.source];
+  const destination = accounts[LAYOUT.destination];
   if (source === undefined || destination === undefined) refuse('the wallet’s accounts must be written in the message');
-  const amountIn = u64(data, layout.offset);
-  const quoted = u64(data, layout.offset + 8);
-  const slippage = BigInt(u16(data, layout.offset + 16));
-  if (u16(data, layout.offset + 18) !== 0 || u16(data, layout.offset + 20) !== 0) refuse('the route pays a fee');
+  const amountIn = u64(data, LAYOUT.offset);
+  const quoted = u64(data, LAYOUT.offset + 8);
+  const slippage = BigInt(u16(data, LAYOUT.offset + 16));
+  if (u16(data, LAYOUT.offset + 18) !== 0 || u16(data, LAYOUT.offset + 20) !== 0) refuse('the route pays a fee');
   if (slippage >= BPS) refuse('the route allows any slippage');
   const minOut = quoted - (quoted * slippage) / BPS;
   if (amountIn === 0n || minOut === 0n) refuse('the route has no amount or no least output');

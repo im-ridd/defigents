@@ -13,7 +13,7 @@ import {
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ABANDON, LIGHT_KDF, PASSPHRASE, TENANT_A, WALLET_1 } from '../../test/fixtures.ts';
 import { createMemoryStore, type MemoryStore } from '../../test/memory-store.ts';
-import { data, jupiterRouteData, v0Message } from '../../test/solana-message.ts';
+import { data, jupiterRouteAccounts, jupiterRouteData, v0Message } from '../../test/solana-message.ts';
 import {
   MandateRefusedError,
   PlatformLimitError,
@@ -255,7 +255,7 @@ describe('signing a Solana swap', () => {
     });
 
   /** 0.1 SOL for USDC through Jupiter, compiled as the worker does: pools from a lookup table. */
-  function message(destinationMint = SOLANA_USDC_MINT): string {
+  function message(destinationMint = SOLANA_USDC_MINT, shared = true): string {
     const wallet = own.solana;
     const wsol = associatedTokenAccount(wallet, WRAPPED_SOL, SPL_CLASSIC_PROGRAM);
     const destination = associatedTokenAccount(wallet, destinationMint, SPL_CLASSIC_PROGRAM);
@@ -268,18 +268,18 @@ describe('signing a Solana swap', () => {
         {
           program: JUPITER_PROGRAM,
           accounts: [
-            wallet,
-            wsol,
-            destination,
-            WRAPPED_SOL,
-            SOLANA_USDC_MINT,
-            SPL_CLASSIC_PROGRAM,
-            SPL_CLASSIC_PROGRAM,
-            JUPITER_PROGRAM,
+            ...jupiterRouteAccounts({
+              wallet,
+              source: wsol,
+              destination,
+              sellMint: WRAPPED_SOL,
+              buyMint: SOLANA_USDC_MINT,
+              tokenProgram: SPL_CLASSIC_PROGRAM,
+              jupiter: JUPITER_PROGRAM,
+            }),
             pool,
-            JUPITER_PROGRAM,
           ],
-          data: jupiterRouteData(false, { inAmount: 100_000_000n, quoted: 15_000_000n, slippage: 50 }),
+          data: jupiterRouteData(shared, { inAmount: 100_000_000n, quoted: 15_000_000n, slippage: 50 }),
         },
         { program: SPL_CLASSIC_PROGRAM, accounts: [wsol, wallet, wallet], data: Uint8Array.of(9) },
       ],
@@ -303,6 +303,15 @@ describe('signing a Solana swap', () => {
     expect(ed25519.verify(signature, Buffer.from(transaction, 'base64'), base58.decode(own.solana))).toBe(true);
     // 0.1 SOL at 150 = 15 USD, against 14.925 USDC at 1: the larger counts.
     expect(store.signatures[0]).toMatchObject({ purpose: 'swap', notional: units('15'), amount: 100_000_000n });
+  });
+
+  it('refuses the route whose pools can pay somebody else, for a wallet that may already hold the coin', async () => {
+    store.mandates.set(MANDATE, solMandate());
+    const transaction = message(SOLANA_USDC_MINT, false);
+    await expect(vault.swaps.swap({ ...REF, mandateId: MANDATE, chain: SOLANA_CHAIN, transaction })).rejects.toThrow(
+      /paid by its own program/u,
+    );
+    expect(store.signatures).toEqual([]);
   });
 
   it('refuses a swap that pays the wallet in another asset than the mandate’s', async () => {

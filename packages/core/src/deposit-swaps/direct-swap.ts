@@ -1,6 +1,8 @@
 import { parseAssetId, type AssetId, type ChainId } from '../ids/caip.ts';
 import { rankSwapQuotes, SwapRefusedError, type SwapQuote, type SwapRouteProvider } from '../trading/swap.ts';
-import { ownSwapSeconds } from './own-swap.ts';
+import { ownSwapSeconds, OWN_SWAP_SOLANA } from './own-swap.ts';
+import type { OwnSwapGas } from './own-swap-gas.ts';
+import type { NetworkCosts } from './signed-route.ts';
 import {
   DepositSwapRefusedError,
   type DepositSwapQuote,
@@ -22,11 +24,15 @@ export interface DirectSwapOptions {
   readonly routes: readonly SwapRouteProvider[];
   /** Milliseconds, as the clock of the caller tells them. */
   readonly now: () => number;
-  /**
-   * What stays out of a swap that sells the network's own coin, to pay for it (`ownSwapGas`). Without it the costs are
-   * taken from what arrives, as if somebody else paid them.
-   */
-  readonly reserve?: ((chain: ChainId) => Promise<bigint>) | undefined;
+  /** For a swap that can really be opened; without it, the costs are those of an estimate. */
+  readonly own?: OwnSwapCosts | undefined;
+}
+
+/** What a swap through an address of ours needs from the network (ADR 0063). */
+export interface OwnSwapCosts {
+  /** A deposit in the network's own coin leaves some of itself out of the swap; a token is sent this from our wallet. */
+  readonly gas: (chain: ChainId) => Promise<OwnSwapGas>;
+  readonly costs: NetworkCosts;
 }
 
 /**
@@ -41,13 +47,13 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
   readonly takesAppFee = true;
   readonly #routes: readonly SwapRouteProvider[];
   readonly #now: () => number;
-  readonly #reserve: DirectSwapOptions['reserve'];
+  readonly #own: OwnSwapCosts | undefined;
 
   constructor(options: DirectSwapOptions) {
     this.id = options.id ?? DIRECT_SWAP;
     this.#routes = options.routes;
     this.#now = options.now;
-    this.#reserve = options.reserve;
+    this.#own = options.own;
   }
 
   supports(sell: AssetId, buy: AssetId): boolean {
@@ -68,7 +74,7 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
     const kept = await this.#keptFor(sell, chain);
     if (kept >= amount) throw new DepositSwapRefusedError('too-small', 'The costs would take all of it');
     const best = await this.#best({ ...request, amount: amount - kept }, chain);
-    const network = kept > 0n ? 0n : transactions(sell) * networkCost(best, chain);
+    const network = kept > 0n ? 0n : await this.#networkCost(best, chain);
     const costs = network + (best.expectedBuy * BigInt(appFeeBps)) / BPS;
     const expectedBuy = best.expectedBuy - costs;
     const minBuy = best.minBuy - costs;
@@ -87,8 +93,22 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
   }
 
   async #keptFor(sell: AssetId, chain: ChainId): Promise<bigint> {
-    if (this.#reserve === undefined || parseAssetId(sell).assetNamespace !== 'slip44') return 0n;
-    return this.#reserve(chain);
+    if (this.#own === undefined || !isOwnCoin(sell)) return 0n;
+    return (await this.#own.gas(chain)).reserve;
+  }
+
+  /**
+   * What we would pay the network, in what is bought. Solana also wants a deposit for every account that is opened, far
+   * more than its fees: there we count all that is sent to the address.
+   */
+  async #networkCost(best: SwapQuote, chain: ChainId): Promise<bigint> {
+    if (this.#own === undefined || chain !== OWN_SWAP_SOLANA) return transactions(best.sell) * networkCost(best, chain);
+    const { swap } = await this.#own.gas(chain);
+    try {
+      return await this.#own.costs.costIn(best.buy, { chain, gas: 0n, native: swap });
+    } catch (error) {
+      throw new DepositSwapRefusedError('no-route', 'The network cost has no price in this coin', { cause: error });
+    }
   }
 
   /** The route that leaves the most; a provider that is down counts only when no other answers. */
@@ -107,12 +127,14 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
   }
 }
 
+const isOwnCoin = (asset: AssetId): boolean => parseAssetId(asset).assetNamespace === 'slip44';
+
 /**
  * How many transactions to count, each at the price of the swap, which is the dearest: the swap and our fee; for
  * a token also the gas sent to its address and the approval, cheaper together than one swap.
  */
 function transactions(sell: AssetId): bigint {
-  return parseAssetId(sell).assetNamespace === 'slip44' ? 2n : 3n;
+  return isOwnCoin(sell) ? 2n : 3n;
 }
 
 /** What the swap's transaction costs, in what is bought. */
@@ -120,8 +142,8 @@ function networkCost(quote: SwapQuote, chain: ChainId): bigint {
   if (quote.networkFeeInBuy !== null) return quote.networkFeeInBuy;
   if (chain.startsWith('solana:')) {
     // One of the two is the network's own coin: its cost is known in that one.
-    if (parseAssetId(quote.buy).assetNamespace === 'slip44') return SOLANA_TRANSACTION;
-    if (parseAssetId(quote.sell).assetNamespace === 'slip44') {
+    if (isOwnCoin(quote.buy)) return SOLANA_TRANSACTION;
+    if (isOwnCoin(quote.sell)) {
       return (quote.expectedBuy * SOLANA_TRANSACTION) / quote.sellAmount;
     }
   }

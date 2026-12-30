@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { ChainId } from '../ids/caip.ts';
+import { parseAssetId, type ChainId } from '../ids/caip.ts';
 import { SwapRefusedError, type SwapQuote, type SwapRequest, type SwapRouteProvider } from '../trading/swap.ts';
 import { DEPOSIT_SWAP_COINS } from './coins.ts';
-import { DirectSwapQuotes } from './direct-swap.ts';
+import { DirectSwapQuotes, type OwnSwapCosts } from './direct-swap.ts';
 import type { DepositSwapRequest } from './quote.ts';
 
 const NOW = Date.UTC(2026, 11, 26, 18);
@@ -107,6 +107,48 @@ describe('a direct swap of the deposits', () => {
     const onSolana = { ...token, sell: usdcSolana.asset, buy: sol.asset };
     // Three transactions of 50,000 lamports, straight out of the SOL that arrives.
     expect((await direct(jupiter).quote(onSolana)).expectedBuy).toBe(15_999_850_000n);
+  });
+
+  describe('that can really be opened', () => {
+    const gas = { swap: 3_500_000n, send: 1_500_000n, more: 2_700_000n, reserve: 8_300_000n };
+    const own = (costIn: OwnSwapCosts['costs']['costIn']) => ({ gas: () => Promise.resolve(gas), costs: { costIn } });
+    const opened = (route: Route, costIn: OwnSwapCosts['costs']['costIn'] = () => Promise.resolve(420_000n)) =>
+      new DirectSwapQuotes({ routes: [route], now: () => NOW, own: own(costIn) });
+    const jupiter = () => new Route('jupiter', { networkFeeInBuy: null }, 'solana');
+    const token = { ...REQUEST, sell: usdcSolana.asset, buy: sol.asset, appFeeBps: 0 };
+
+    it('takes from what arrives all the SOL we send to the address, accounts included', async () => {
+      const costs: unknown[] = [];
+      const costIn = (...asked: unknown[]) => {
+        costs.push(asked);
+        return Promise.resolve(gas.swap);
+      };
+      const quote = await opened(jupiter(), costIn).quote(token);
+      expect([quote.expectedBuy, quote.minBuy]).toEqual([996_500_000n, 986_500_000n]);
+      expect(costs).toEqual([[sol.asset, { chain: parseAssetId(sol.asset).chainId, gas: 0n, native: gas.swap }]]);
+    });
+
+    it('is not offered when nobody can tell what that is worth', async () => {
+      const unknown = opened(jupiter(), () => Promise.reject(new Error('no price')));
+      await expect(unknown.quote(token)).rejects.toMatchObject({ reason: 'no-route' });
+    });
+
+    it('sells less of a deposit that pays for itself, and counts nothing else', async () => {
+      const route = jupiter();
+      const quote = await opened(route).quote({ ...token, sell: sol.asset, buy: usdcSolana.asset, amount: 10n ** 9n });
+      expect(route.asked[0]?.amount).toBe(10n ** 9n - gas.reserve);
+      expect(quote.expectedBuy).toBe(1_000_000_000n);
+    });
+
+    it('goes by what the route tells on an EVM network', async () => {
+      const quote = await opened(new Route('kyber', {})).quote({
+        ...REQUEST,
+        sell: usdcArbitrum.asset,
+        buy: ethArbitrum.asset,
+        appFeeBps: 0,
+      });
+      expect(quote.expectedBuy).toBe(999_940_000n);
+    });
   });
 
   it('tells a missing route from a provider that is down', async () => {

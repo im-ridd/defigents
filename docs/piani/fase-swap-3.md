@@ -1,7 +1,6 @@
 # Swap S-3, l'indirizzo nostro — piano breve
 
-- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione, S-3b e S-3c sviluppati (non online), manca solo il
-  rimborso a chi ha inviato.
+- **Stato:** confermato dall'utente il 2026-12-29. S-3a in produzione, S-3b e S-3c sviluppati (non online).
 - **Base:** [ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md) · [ricerca 24](../research/24-swap-e-aggregatori-onchain.md) ·
   [piano S-2](fase-swap-2.md).
 - **Bitcoin, Litecoin e Tron:** nessun indirizzo nostro, si va dal servizio. Nella ricerca 24 firmare noi non vince mai: ci sarebbero una transazione in
@@ -121,7 +120,7 @@ Avviso su Telegram quando il gas sta per finire.
 1. **Il giro**, nel motore che già porta avanti gli swap di Agents. Il worker legge la rete, chiede i prezzi e tiene aggiornati quelli che servono al
    signer. Ogni firma si salva prima di inviare: dopo un riavvio si rimanda la stessa transazione, mai una seconda.
 2. **Le pagine:** apertura, stato, pannello dell'operatore.
-3. **Il rimborso a chi ha inviato**, l'unica parte che cambia ancora il signer.
+3. ~~Il rimborso a chi ha inviato~~: tolto, vedi sotto.
 
 **Prove:** riavvio simulato in ogni punto del giro, tutti i casi della tabella, e il controllo completo perché muove soldi.
 
@@ -147,12 +146,24 @@ rimborso con la spunta.
 - Su Solana circa 0,0036 SOL per scambio, e circa 0,003 restano sull'indirizzo. Con tanti scambi conviene farli tornare al wallet del gas: è una
   firma in più da ammettere, da decidere dopo le prime prove.
 
-**Da decidere: il rimborso a chi ha inviato.** Il piano dice che l'indirizzo lo legge dalla rete il signer. Ma il signer oggi non ha nessuna uscita su
-internet (`compose.prod.yaml`, rete `signer`), ed è una delle sue difese. Le strade:
-- **Non farlo, per ora (consigliato).** Sulle nostre strade le due coin sono sempre sulla stessa rete, quindi la spunta che c'è già rimborsa
-  all'indirizzo di chi riceve, senza scriverne un secondo.
-- **Un passaggio stretto**, cioè un piccolo servizio che lascia al signer solo la lettura di tre reti. Un pezzo in più da tenere, e la difesa si indebolisce.
-- **L'indirizzo lo dice il worker.** Semplice, ma un worker compromesso potrebbe farsi mandare i rimborsi, fino ai tetti.
+**Il gas è nel preventivo** (chiesto dall'utente il 2026-12-30). Quanto si riceve è già al netto di quello che spendiamo per la rete:
+- Con ETH o SOL esce dal deposito stesso.
+- Con un token, su Ethereum e Arbitrum si contano tre transazioni al prezzo dello scambio. Su Solana si conta tutto il SOL che mandiamo all'indirizzo:
+  prima era circa un ventesimo del vero, perché mancavano i conti da aprire.
+- **Finché la commissione è spenta** il gas di un token lo anticipiamo noi, e la differenza va a chi riceve: arriva un po' più del previsto. Trattenerlo
+  vuol dire mandarci una parte dello scambio, cioè lo stesso meccanismo della commissione: arriva con S-3e.
+- **Non contato:** il conto del token di chi riceve su Solana, se non ce l'ha (circa 0,0027 SOL).
+
+**Rimborso a chi ha inviato: fuori** (deciso con l'utente il 2026-12-30). L'indirizzo dovrebbe leggerlo dalla rete il signer, che però non ha nessuna uscita
+su internet (`compose.prod.yaml`, rete `signer`), ed è una delle sue difese. Sulle nostre strade le due coin sono sempre sulla stessa rete, quindi la
+spunta che c'è già rimborsa all'indirizzo di chi riceve. Se un giorno servisse: un piccolo servizio che lascia al signer solo la lettura delle tre reti.
+
+**Jupiter, una sola strada** (2026-12-30, vale anche per gli swap di Agents):
+- Il signer firma solo `shared_accounts_route_v2`, dove è il programma di Jupiter a incassare dalle pool e a pagare chi deve ricevere. Con `route_v2` paga
+  l'ultima pool, e può pagare un conto diverso da quello dichiarato: lo abbiamo visto in simulazione. Serve un server compromesso per approfittarne.
+- La stessa manomissione sulla strada condivisa viene rifiutata, su quattro tipi di pool provati. Il prezzo cambia al massimo dello 0,012% su dieci coppie.
+- Chiediamo sempre `transactionVersion=0`: dal 1° febbraio 2027 Jupiter risponde in un altro formato a chi non lo dice, e gli swap su Solana si
+  sarebbero fermati.
 
 **Rimborso sulle strade dei servizi:** a chi ha inviato non si può. NEAR Intents vuole un indirizzo scelto prima; Relay lo sa fare, ma pretende
 comunque un secondo indirizzo di riserva (provato il 2026-12-29), e non da Tron.

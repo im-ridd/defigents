@@ -27,9 +27,16 @@ export const JUPITER_ANSWERED_STATUSES = [400] as const;
  * the signer reads (authority, source, destination): they stay out of the lookup tables.
  */
 const ROUTES = new Map([
-  ['bb64facc31c4af14', { name: 'route_v2', offset: 8, walletAccounts: [0, 1, 2] }],
   ['d19853937cfed8e9', { name: 'shared_accounts_route_v2', offset: 9, walletAccounts: [1, 2, 5] }],
 ]);
+/**
+ * Only the route where Jupiter's program takes what the pools give and pays the wallet itself. In the plain one a pool
+ * can pay an account other than the one the route names, and the program does not notice (both simulated on mainnet,
+ * 2026-12-30). The dynamic step does not go with it; without it the price changes by about 0.01%.
+ */
+const SHARED_ROUTE = { useSharedAccounts: 'true', dynamicSwap: 'false' };
+/** From 2027-02-01 Jupiter answers for another kind of transaction, without lookup tables, unless told. */
+const TRANSACTION_VERSION = '0';
 const BPS = 10_000n;
 /** `Transfer` of the token programs. */
 const TRANSFER = 3;
@@ -92,8 +99,8 @@ function swapFields(
 
 /**
  * A transfer of `least` from the account that receives the swap to itself, right after it: it moves nothing, and fails
- * the whole transaction when the account holds less. The route's own word is not enough: Jupiter lets its pools pay an
- * account other than the one it names (simulated on mainnet, 2026-12-30), and the signer asks for this proof.
+ * the whole transaction when the account holds less. An address of ours starts empty, so it proves that the swap arrived
+ * without relying on Jupiter's program: the signer asks for it there.
  */
 function arrivalProof(wallet: string, setup: readonly SolanaInstruction[], least: bigint, destination?: string) {
   const opened = setup.find((i) => i.accounts[1]?.address === destination && i.accounts.length === 6);
@@ -140,6 +147,8 @@ export class JupiterRoutes implements SwapRouteProvider {
       amount: request.amount.toString(),
       taker: request.wallet,
       slippageBps: String(request.slippageBps),
+      transactionVersion: TRANSACTION_VERSION,
+      ...SHARED_ROUTE,
     });
     const body = await this.#http.json({
       url: `${JUPITER_API}/build?${params.toString()}`,

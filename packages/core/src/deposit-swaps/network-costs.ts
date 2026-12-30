@@ -12,6 +12,7 @@ const OWN_COINS: readonly DepositSwapCoin[] = [eth, ethArbitrum, sol];
 const KEEP_MS = 15_000;
 /** Gas may cost more by the time we send: half as much again is counted. */
 const GAS_MARGIN = { times: 3n, over: 2n };
+const NO_PRICES: ReadonlyMap<AssetId, DecimalString> = new Map();
 
 export interface MarketNetworkCostsOptions {
   /** Base units of the network's coin per unit of gas, tip included. */
@@ -19,6 +20,8 @@ export interface MarketNetworkCostsOptions {
   readonly prices: Pick<PriceProvider, 'getPrices'>;
   /** Milliseconds, as the clock of the caller tells them. */
   readonly now: () => number;
+  /** The coins it can count in; without it, only those of the short list. */
+  readonly coin?: ((asset: AssetId) => DepositSwapCoin | undefined) | undefined;
 }
 
 /** What our transactions cost at the gas and market prices of the moment. */
@@ -31,10 +34,13 @@ export class MarketNetworkCosts implements NetworkCosts {
   }
 
   async costIn(coin: AssetId, use: NetworkUse): Promise<bigint> {
-    const [paid, wanted] = [OWN_COINS.find((c) => c.asset.startsWith(`${use.chain}/`)), depositSwapCoin(coin)];
+    const paid = OWN_COINS.find((c) => c.asset.startsWith(`${use.chain}/`));
+    const wanted = (this.#options.coin ?? depositSwapCoin)(coin);
     if (paid === undefined || wanted === undefined) throw new Error('a network or a coin we do not price');
-    const [gasPrice, prices] = await Promise.all([this.#gasPrice(use), this.#prices()]);
+    const same = wanted.asset === paid.asset;
+    const [gasPrice, prices] = await Promise.all([this.#gasPrice(use), same ? NO_PRICES : this.#pricesWith(wanted)]);
     const native = use.native + (use.gas * gasPrice * GAS_MARGIN.times) / GAS_MARGIN.over;
+    if (same) return native;
     return exchanged(
       native,
       { coin: paid, price: priceOf(prices, paid) },
@@ -46,9 +52,12 @@ export class MarketNetworkCosts implements NetworkCosts {
     return gas === 0n ? Promise.resolve(0n) : this.#keep(`gas:${chain}`, () => this.#options.gasPrice(chain));
   }
 
-  #prices(): Promise<ReadonlyMap<AssetId, DecimalString>> {
-    return this.#keep('prices', async () => {
-      const { prices } = await this.#options.prices.getPrices({ assets: OFFERED_SWAP_COINS.map((c) => c.asset) });
+  /** The short list is read together; any other coin with the ones that pay the networks. */
+  #pricesWith({ asset }: DepositSwapCoin): Promise<ReadonlyMap<AssetId, DecimalString>> {
+    const listed = OFFERED_SWAP_COINS.some((c) => c.asset === asset);
+    const asked = listed ? OFFERED_SWAP_COINS : [...OWN_COINS, { asset }];
+    return this.#keep(listed ? 'prices' : `prices:${asset}`, async () => {
+      const { prices } = await this.#options.prices.getPrices({ assets: asked.map((c) => c.asset) });
       return new Map(prices.map((p) => [p.assetId, p.usd]));
     });
   }

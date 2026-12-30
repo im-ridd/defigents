@@ -275,7 +275,8 @@ describe('JupiterRoutes', () => {
     expect(built.approval).toBeNull();
     // The wallet and its token accounts stay out of the lookup tables, for the signer to read.
     const swap = built.call.instructions.find((i) => i.program === JUPITER_PROGRAM);
-    const walletAccounts = swap?.accounts.filter((a) => a.writable && !a.signer).slice(0, 2) ?? [];
+    const walletAccounts = swap?.accounts.filter((_, i) => i === 2 || i === 5) ?? [];
+    expect(walletAccounts).toHaveLength(2);
     expect(built.call.staticAccounts).toContain(SOLANA_TAKER);
     for (const account of walletAccounts) expect(built.call.staticAccounts).toContain(account.address);
     const loaded = new Set(built.call.lookupTables.flatMap((t) => t.addresses));
@@ -310,6 +311,24 @@ describe('JupiterRoutes', () => {
       otherAmountThreshold: '1',
     }));
     expect(await rejection(() => jupiterRoutes(fetch, clock).quote(solanaRequest))).toBeInstanceOf(ProviderError);
+  });
+
+  it('asks for the route paid by its own program, and takes no other', async () => {
+    const asked = new URL(String(jupiter.exchanges[0]?.request.url)).searchParams;
+    expect(Object.fromEntries(asked)).toMatchObject({
+      useSharedAccounts: 'true',
+      dynamicSwap: 'false',
+      transactionVersion: '0',
+    });
+    const fetch = tampered(jupiter.exchanges, 0, (body) => {
+      const answer = body as { swapInstruction: { data: string } };
+      const bytes = Buffer.from(answer.swapInstruction.data, 'base64');
+      // `route_v2`, whose pools can pay an account that it does not name.
+      const data = Buffer.concat([Buffer.from('bb64facc31c4af14', 'hex'), bytes.subarray(9)]).toString('base64');
+      return { ...answer, swapInstruction: { ...answer.swapInstruction, data } };
+    });
+    const refused = await rejection(() => jupiterRoutes(fetch, clock).quote(solanaRequest));
+    expect(refused).toMatchObject({ reason: 'no-route' });
   });
 
   it('refuses a route that needs extra instructions', async () => {

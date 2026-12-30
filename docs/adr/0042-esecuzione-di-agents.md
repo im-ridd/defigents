@@ -349,7 +349,8 @@ Resta fuori dal percorso operativo. Può proporre strategie o parametri, che seg
 - **Il signer decodifica da sé**: router ammessi per rete (KyberSwap su 12 reti, Velora su 10, Sonic esclusa da
   Velora), le tre funzioni d'ingresso osservate (`swap` e `swapSimpleMode` di KyberSwap, `swapExactAmountIn` di
   Velora), niente fee né permit, destinatario uguale al wallet, valore nativo uguale all'importo solo se si vende la
-  moneta della rete. Su Solana solo le route esatte in ingresso di Jupiter (`route_v2`, `shared_accounts_route_v2`)
+  moneta della rete. Su Solana solo la route esatta in ingresso di Jupiter `shared_accounts_route_v2` (dal
+  2026-12-30 non più `route_v2`: lì paga la pool, e può pagare un conto diverso da quello dichiarato)
   con le istruzioni di contorno ammesse (compute budget fino a 1,4M, creazione dei propri conti token, wrap e
   unwrap del SOL), messaggi v0 con le tabelle di lookup ma i conti del wallet scritti nel messaggio.
 - **Approve**: solo `approve` esatto verso un router della rete, dentro ciò che il mandato può ancora vendere;

@@ -85,6 +85,7 @@ Da fare dopo la pubblicazione di S-3b e S-3c, e dopo aver sbloccato il signer. U
 - [ ] **SOL → USDC su Solana:** qui il gas esce dal deposito.
 - [ ] **Un rimborso:** manda meno del dovuto. Dopo 10 minuti le coin devono tornare.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
+- [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
 ## 4. Bot
 - [ ] **Primo bot live** su Hyperliquid, dal 2026-12-30 e solo se l'utente lo decide: [come farlo](piani/fase-agents-4.md), "Le prove".

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { decimal } from '../decimal.ts';
 import { evmChainId, parseAssetId, type AssetId } from '../ids/caip.ts';
-import { DEPOSIT_SWAP_COINS } from './coins.ts';
-import { MarketNetworkCosts } from './network-costs.ts';
+import { DEPOSIT_SWAP_COINS, type DepositSwapCoin } from './coins.ts';
+import { MarketNetworkCosts, type MarketNetworkCostsOptions } from './network-costs.ts';
 import type { DepositSwapRequest } from './quote.ts';
 import {
   SignedRouteQuotes,
@@ -106,7 +106,7 @@ describe('what our transactions cost', () => {
     [usdcEthereum.asset, '1'],
     [usdcSolana.asset, '0.9995'],
   ]);
-  function market(prices = PRICES) {
+  function market(prices = PRICES, coin?: MarketNetworkCostsOptions['coin']) {
     const calls = { gas: 0, prices: 0 };
     let now = NOW;
     let down = false;
@@ -130,6 +130,7 @@ describe('what our transactions cost', () => {
         },
       },
       now: () => now,
+      coin,
     });
     return {
       costs,
@@ -139,6 +140,22 @@ describe('what our transactions cost', () => {
     };
   }
   const ON_ETHEREUM = { chain: evmChainId(1), gas: 200_000n, native: 0n };
+
+  it('counts in any coin of the page, with a price of its own', async () => {
+    const jup: DepositSwapCoin = {
+      ...sol,
+      asset: `${parseAssetId(sol.asset).chainId}/token:JUP` as AssetId,
+      decimals: 6,
+    };
+    const use = { chain: parseAssetId(sol.asset).chainId, gas: 0n, native: 3_000_000n };
+    const { costs } = market(new Map([...PRICES, [jup.asset, '0.5']]), (asset) => (asset === jup.asset ? jup : sol));
+    // 0.18 dollars of a coin worth half a dollar.
+    expect(await costs.costIn(jup.asset, use)).toBe(360_000n);
+    // The coin that pays the network needs no price at all.
+    const blind = market(new Map());
+    expect(await blind.costs.costIn(sol.asset, use)).toBe(3_000_000n);
+    expect(blind.calls.prices).toBe(0);
+  });
 
   it('values gas with a margin of half, and rounds up', async () => {
     const { costs } = market();
@@ -156,9 +173,9 @@ describe('what our transactions cost', () => {
     expect(calls).toEqual({ gas: 1, prices: 1 });
     later(15_000);
     breaks(true);
-    await expect(costs.costIn(eth.asset, ON_ETHEREUM)).rejects.toThrow('node down');
+    await expect(costs.costIn(usdcEthereum.asset, ON_ETHEREUM)).rejects.toThrow('node down');
     breaks(false);
-    expect(await costs.costIn(eth.asset, ON_ETHEREUM)).toBeGreaterThan(0n);
+    expect(await costs.costIn(usdcEthereum.asset, ON_ETHEREUM)).toBeGreaterThan(0n);
     expect(calls).toEqual({ gas: 3, prices: 2 });
   });
 

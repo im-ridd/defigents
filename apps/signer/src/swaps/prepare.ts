@@ -60,7 +60,10 @@ export function prepareEvmSwap(transaction: string, chainId: bigint, recipient: 
 export interface SolanaPair {
   sellAsset: string;
   buyAsset: string;
-  /** Whether the message must prove that the least promised reached the wallet: the route's word is not enough. */
+  /**
+   * Whether the message must also prove that the least promised reached the wallet. It proves something only where the
+   * wallet had none of the coin before, as an address made for one swap.
+   */
   proven: boolean;
 }
 

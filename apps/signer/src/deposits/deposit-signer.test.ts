@@ -13,7 +13,14 @@ import {
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LIGHT_KDF, PASSPHRASE, TENANT_A, TENANT_B } from '../../test/fixtures.ts';
 import { createMemoryStore, type MemoryStore } from '../../test/memory-store.ts';
-import { data, jupiterRouteData, legacyMessage, v0Message, type TestInstruction } from '../../test/solana-message.ts';
+import {
+  data,
+  jupiterRouteAccounts,
+  jupiterRouteData,
+  legacyMessage,
+  v0Message,
+  type TestInstruction,
+} from '../../test/solana-message.ts';
 import {
   DepositsNotReadyError,
   DepositsPausedError,
@@ -481,17 +488,16 @@ describe('swapping from a deposit address on Solana', () => {
         ...(r.before ?? []),
         {
           program: JUPITER_PROGRAM,
-          accounts: [
+          accounts: jupiterRouteAccounts({
             wallet,
-            r.source,
-            r.destination,
-            WRAPPED_SOL,
-            SOLANA_USDC_MINT,
-            SPL_CLASSIC_PROGRAM,
-            SPL_CLASSIC_PROGRAM,
-            JUPITER_PROGRAM,
-          ],
-          data: jupiterRouteData(false, {
+            source: r.source,
+            destination: r.destination,
+            sellMint: WRAPPED_SOL,
+            buyMint: SOLANA_USDC_MINT,
+            tokenProgram: SPL_CLASSIC_PROGRAM,
+            jupiter: JUPITER_PROGRAM,
+          }),
+          data: jupiterRouteData(true, {
             inAmount: r.amount ?? 10n ** 9n,
             quoted,
             slippage: 0,
