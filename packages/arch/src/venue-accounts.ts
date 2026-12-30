@@ -26,6 +26,11 @@ export interface ArchVenueAccountsOptions {
   readonly explorer: ArchExplorer;
 }
 
+/** What the open positions hold: Arch's own figure counts the cross ones only, an isolated one has its margin on itself. */
+function marginUsed({ initial_margin: cross, positions }: ExchangeAccount): bigint {
+  return positions.reduce((sum, position) => sum + (position.isolated ? position.margin : 0n), cross);
+}
+
 /** The account of a managed wallet on Arch: the trading account, and the aUSD the wallet holds beside it. */
 export class ArchVenueAccounts implements VenueAccounts {
   readonly id: string;
@@ -53,7 +58,7 @@ export class ArchVenueAccounts implements VenueAccounts {
     return {
       equity: usd(trading?.equity ?? 0n),
       withdrawable: usd(trading === null ? 0n : withdrawableOf(trading)),
-      marginUsed: usd(trading?.initial_margin ?? 0n),
+      marginUsed: usd(trading === null ? 0n : marginUsed(trading)),
       spotQuote: usd(inWallet ?? 0n),
       positions: await this.#positions(trading?.positions ?? []),
       tradingKeys: keys

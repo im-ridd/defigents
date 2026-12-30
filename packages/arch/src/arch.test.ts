@@ -99,6 +99,17 @@ describe('ArchVenueAccounts', () => {
     expect(Number(positions[0].value)).toBeCloseTo((Math.abs(first.size) * first.mark_price) / 1e6, 5);
   });
 
+  it("counts an isolated position's own margin as used, which Arch's figure leaves out", async () => {
+    const isolated: FetchFn = async (url, init) => {
+      const answer = await recorded(url, init);
+      if (!url.endsWith(`/v2/account?account=${TRADING_ACCOUNT}`)) return answer;
+      const body = (await answer.json()) as { positions: object[] };
+      const positions = body.positions.map((p, i) => ({ ...p, isolated: i === 0, margin: i === 0 ? 18_860_000 : 0 }));
+      return jsonResponse(200, { ...body, initial_margin: 1_000_000, positions });
+    };
+    await expect(archOf(isolated).accounts.overview(TRADING_ACCOUNT)).resolves.toMatchObject({ marginUsed: '19.86' });
+  });
+
   it('counts only what the bridge paid in, and only from the moment asked', async () => {
     const { accounts } = archOf(recorded);
     const credits = await accounts.deposits(NO_ACCOUNT, depositAt);
