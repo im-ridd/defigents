@@ -12,6 +12,6 @@ minimumReleaseAge: 10080
 overrides:
   vite: 8.3.8
   '@types/node': 24.19.2
-  # viem pins ws 8.18: 8.23.0 (published 2026-11-12) fixes GHSA-37g9-w4hg-h9qr. Remove once viem
-  # depends on ws >= 8.23.
-  ws: 8.23.0
+  # viem pins ws 8.18: 8.23.4 (published 2026-12-18) fixes GHSA-37g9-w4hg-h9qr, GHSA-rx28-c24h-x234 and
+  # GHSA-w7p6-25gg-jppr. Remove once viem depends on ws >= 8.23.2.
+  ws: 8.23.4
