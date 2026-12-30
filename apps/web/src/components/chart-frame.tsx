@@ -95,20 +95,13 @@ export function levelLabels(
   return new Set(compact).size === compact.length ? compact : levels.map((v) => format(v, 'full'));
 }
 
-/** Vertical scale with a little room above and below; three levels: highest, middle, lowest. */
-export function valueScale(
-  min: number,
-  max: number,
-  height: number,
-): { y: (value: number) => number; levels: number[] } {
+/** Vertical scale, with room above the highest value and below the lowest for what is written there. */
+export function valueScale(min: number, max: number, height: number): (value: number) => number {
   const span = max - min || Math.abs(max) || 1;
-  const low = min - span * 0.08;
+  const low = min - span * 0.1;
   const high = max + span * 0.12;
   const plot = height - PAD.top - PAD.bottom;
-  return {
-    y: (value) => PAD.top + (1 - (value - low) / (high - low)) * plot,
-    levels: [max, (max + min) / 2, min],
-  };
+  return (value) => PAD.top + (1 - (value - low) / (high - low)) * plot;
 }
 
 /**
@@ -120,11 +113,12 @@ export function usePointer(
   onIndex?: (index: number | null) => void,
   /** Candles: each point owns an equal band of the width (lines: points sit on the edges). */
   bands = false,
+  /** Pixels on the right without points: a line stops there for its end dot. */
+  gutter = 0,
 ): {
   index: number | null;
   set: (index: number | null) => void;
-  /** `gutter`: pixels on the right without points, where the levels are written. */
-  pick: (gutter: number) => (event: PointerEvent<SVGSVGElement>) => void;
+  pick: (event: PointerEvent<SVGSVGElement>) => void;
   keys: (event: KeyboardEvent<SVGSVGElement>) => void;
 } {
   const [index, setIndex] = useState<number | null>(null);
@@ -133,14 +127,12 @@ export function usePointer(
     setIndex(next);
     onIndex?.(next);
   };
-  const pick =
-    (gutter: number) =>
-    (event: PointerEvent<SVGSVGElement>): void => {
-      const box = event.currentTarget.getBoundingClientRect();
-      const ratio = (event.clientX - box.left) / (box.width - gutter);
-      const at = bands ? Math.floor(ratio * count) : Math.round(ratio * last);
-      set(Math.min(last, Math.max(0, at)));
-    };
+  const pick = (event: PointerEvent<SVGSVGElement>): void => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const ratio = (event.clientX - box.left) / (box.width - gutter);
+    const at = bands ? Math.floor(ratio * count) : Math.round(ratio * last);
+    set(Math.min(last, Math.max(0, at)));
+  };
   const keys = (event: KeyboardEvent<SVGSVGElement>): void => {
     if (event.key === 'ArrowLeft') set(Math.max(0, (index ?? last) - 1));
     else if (event.key === 'ArrowRight') set(Math.min(last, (index ?? last - 1) + 1));

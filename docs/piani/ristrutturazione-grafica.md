@@ -91,6 +91,8 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
   - **Sezioni che si distinguono (chieste e scelte dall'utente il 2026-12-30, variante C):** la colonna laterale sta su una fascia più scura, larga fino al bordo dello schermo; fra una sezione e l'altra c'è una
     riga sottile; solo il blocco in cui si agisce (*Spot* o il DEX) ha un fondo morbido. Vale per tutte le pagine a due colonne, da `Columns` e `WorkArea` in `components/ui.tsx`. Una posizione aperta è una linea
     dallo stop al take profit, con quanto si perde o si guadagna; l'indirizzo del wallet su Arch sta in *Deposit*. Scritta il 2026-12-30, aspetta l'ok per la pubblicazione.
+  - **Grafici fino al bordo (chiesto dall'utente il 2026-12-30):** linea, candele e barre arrivano in fondo a destra; i valori in dollari stanno sopra il grafico, nel punto dove non passa niente
+    (`lib/chart-labels.ts`, con i test). Aspetta l'ok per la pubblicazione insieme al resto.
   - **Parte 2, Airdrops:** elenco in righe, con tutto quello che aspetta l'utente in alto; scheda in due colonne, con *My setup* in lettura e il modulo dietro *Edit*; pagine dell'operatore
     (*Radar*, candidato, revisione, modifica della scheda).
   - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso.

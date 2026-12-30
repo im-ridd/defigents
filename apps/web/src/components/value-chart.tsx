@@ -12,7 +12,6 @@ import {
   momentFormatter,
   PAD,
   SURFACE,
-  GRID,
   usePointer,
   useWidth,
   valueScale,
@@ -20,14 +19,15 @@ import {
 } from '@/components/chart-frame.tsx';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { cn } from '@/components/ui.tsx';
-import { levelsGutter } from '@/lib/chart-gutter.ts';
+import { LevelLines, LevelValues, valuesStretch } from '@/components/chart-values.tsx';
+import { lineBetween, placeLabels } from '@/lib/chart-labels.ts';
 import { formatDay, formatUsd, type MoneyStyle } from '@/lib/format.ts';
 import { color } from '@/lib/theme.ts';
 
 /**
  * Value over time: one series, so no legend (the card names it). Edge to edge on phones, as consumer
- * apps draw it: a 2px line over a soft area, three hairline levels labelled at the right end,
- * where the line never goes, the end
+ * apps draw it: a 2px line over a soft area, three hairline levels whose values are
+ * written over the right end where the line does not pass, the end
  * dot ringed with the surface, crosshair and value on pointer, touch and keyboard. The exact values
  * stay readable without hover: the header shows the hovered point, and a table is there for
  * screen readers.
@@ -43,6 +43,8 @@ export type ChartFormat = (value: number, style: MoneyStyle) => string;
 export const inDollars: ChartFormat = (value, style) => formatUsd(String(value), style === 'compact');
 
 const SERIES = color('accent');
+/** The end dot, radius and ring, stays inside the chart. */
+const DOT_ROOM = 7;
 
 function ScreenReaderTable({ points, format }: Readonly<{ points: ChartPoint[]; format: ChartFormat }>): JSX.Element {
   // A table ignores the 1px width of `sr-only` and would widen the page on phones: a div holds it.
@@ -73,7 +75,12 @@ export interface ValueChartProps {
 export function ValueChart({ points, busy, onActive, format = inDollars }: ValueChartProps): JSX.Element {
   const [ref, width] = useWidth();
   const gradient = useId();
-  const pointer = usePointer(points.length, (index) => onActive?.(index === null ? null : (points[index] ?? null)));
+  const pointer = usePointer(
+    points.length,
+    (index) => onActive?.(index === null ? null : (points[index] ?? null)),
+    false,
+    DOT_ROOM,
+  );
   if (points.length === 0) {
     if (busy) return <ChartSkeleton />;
     return <p className="py-12 text-center text-sm text-mute">No snapshots in this period yet.</p>;
@@ -82,13 +89,24 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
   // Display only: the chart needs numbers; the exact values stay in the header and the table.
   const values = points.map((p) => Number(p.value));
   const { height, narrow } = chartHeight(width);
-  const vertical = valueScale(Math.min(...values), Math.max(...values), height);
-  const labels = levelLabels(vertical.levels, format);
-  const gutter = levelsGutter(labels, EDGE);
-  const plot = width - gutter;
-  const scale = { ...vertical, x: (index: number): number => (index / Math.max(points.length - 1, 1)) * plot };
+  const [min, max] = [Math.min(...values), Math.max(...values)];
+  const scale = {
+    x: (index: number): number => (index / Math.max(points.length - 1, 1)) * (width - DOT_ROOM),
+    y: valueScale(min, max, height),
+  };
+  const places = values.map((value, index) => ({ x: scale.x(index), y: scale.y(value) }));
+  const labels = placeLabels({
+    min,
+    max,
+    y: scale.y,
+    write: (levels) => levelLabels(levels, format),
+    drawnUnder: (textWidth) => {
+      const { from, to } = valuesStretch(width, textWidth);
+      return lineBetween(places, from, to);
+    },
+  });
   const lastIndex = points.length - 1;
-  const line = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${scale.x(i).toFixed(1)},${scale.y(v).toFixed(1)}`);
+  const line = places.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
   const bottom = height - PAD.bottom;
   const area = `${line.join(' ')} L${scale.x(lastIndex).toFixed(1)},${String(bottom)} L0,${String(bottom)} Z`;
   const axisDate = axisFormatter(points[0]?.ts ?? '', points[lastIndex]?.ts ?? '');
@@ -106,8 +124,8 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
           aria-label={`Value over time: from ${format(values[0] ?? 0, 'full')} to ${format(values[lastIndex] ?? 0, 'full')}`}
           tabIndex={0}
           className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-          onPointerMove={pointer.pick(gutter)}
-          onPointerDown={pointer.pick(gutter)}
+          onPointerMove={pointer.pick}
+          onPointerDown={pointer.pick}
           onPointerLeave={() => {
             pointer.set(null);
           }}
@@ -122,27 +140,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
               <stop offset="100%" stopColor={SERIES} stopOpacity={0} />
             </linearGradient>
           </defs>
-          {scale.levels.map((level, index) => (
-            <g key={index}>
-              <line
-                x1={0}
-                x2={width}
-                y1={scale.y(level)}
-                y2={scale.y(level)}
-                stroke={GRID}
-                strokeWidth={1}
-                strokeDasharray="2 4"
-              />
-              <text
-                x={width - EDGE}
-                y={scale.y(level) - 4}
-                textAnchor="end"
-                className="fill-mute text-tiny tabular-nums"
-              >
-                {labels[index]}
-              </text>
-            </g>
-          ))}
+          <LevelLines labels={labels} width={width} />
           <path d={area} fill={`url(#${gradient})`} />
           <path
             d={line.join(' ')}
@@ -152,6 +150,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
             strokeLinejoin="round"
             strokeLinecap="round"
           />
+          <LevelValues labels={labels} width={width} />
           {xTickIndexes(points.length, narrow, (i) => axisDate(points[i]?.ts ?? '')).map((index) => (
             <text
               key={index}
@@ -185,7 +184,7 @@ export function ValueChart({ points, busy, onActive, format = inDollars }: Value
         {shown && active !== null ? (
           <div
             className="pointer-events-none absolute top-0 rounded-md bg-panel/90 px-2 py-1 text-tiny whitespace-nowrap text-sub"
-            style={{ left: Math.min(Math.max(scale.x(active) - 70, 0), plot - 140) }}
+            style={{ left: Math.min(Math.max(scale.x(active) - 70, 0), width - 140) }}
           >
             {momentFormatter(points.map((p) => p.ts))(shown.ts)}
           </div>

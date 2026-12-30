@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, type JSX, type PointerEvent } from 'react';
-import { levelLabels } from '@/components/chart-frame.tsx';
+import { levelLabels, useWidth } from '@/components/chart-frame.tsx';
 import { cn } from '@/components/ui.tsx';
+import { barLevel, textWidth } from '@/lib/chart-labels.ts';
 import { formatDate, formatDay, formatMonth } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 
@@ -20,8 +21,8 @@ export interface BarPoint {
 
 /** Few bars stay thin instead of filling the width. */
 const BAR_REM = 3.5;
-/** Room on the right for the levels, on top for the highest one's figure. */
-const PLOT = 'mr-14';
+const REM = 16;
+/** Room on top for the highest level's figure. */
 const TOP = '1.25rem';
 /** Over this many days the bars are months. */
 const MAX_DAILY_BARS = 120;
@@ -48,19 +49,33 @@ function describe(label: string): string {
 const axisLabel = (label: string): string =>
   label.length === 7 ? formatMonth(momentOf(label)) : formatDay(momentOf(label));
 
-/** The highest bar and half of it, as thin lines with their figure on the right. */
-function Levels({ max }: Readonly<{ max: number }>): JSX.Element {
+/** The bars drawn where a figure this wide goes, at the right end, as shares of the highest one. */
+function barsBehind(points: readonly BarPoint[], max: number, width: number, figure: number): number[] {
+  const bar = Math.min(width, points.length * BAR_REM * REM) / points.length;
+  return points.filter((_, i) => (i + 1) * bar > width - figure).map((p) => Number(p.valueUsd) / max);
+}
+
+/** The highest bar and about half of it, as thin lines; their figures are over the lines at the right end, where no bar is. */
+function Levels({
+  points,
+  max,
+  width,
+}: Readonly<{ points: readonly BarPoint[]; max: number; width: number }>): JSX.Element {
   const money = useMoney();
-  const levels = [max, max / 2];
-  const labels = levelLabels(levels, (value, style) => money.format(String(value), style));
+  const write = (levels: number[]): string[] =>
+    levelLabels(levels, (value, style) => money.format(String(value), style));
+  const figure = Math.max(...write([max, max / 2]).map(textWidth));
+  const second = barLevel(barsBehind(points, max, width, figure));
+  const shares = second === undefined ? [1] : [1, second];
+  const labels = write(shares.map((share) => max * share));
   return (
     <>
-      {levels.map((level, index) => (
+      {shares.map((share, index) => (
         <div
-          key={level}
+          key={share}
           aria-hidden
-          className="absolute inset-x-0 border-t border-line text-right text-tiny tabular-nums text-mute"
-          style={{ top: index === 0 ? TOP : `calc(${TOP} + (100% - ${TOP}) / 2)` }}
+          className="absolute inset-x-0 border-t border-line text-right text-tiny tabular-nums text-sub"
+          style={{ top: `calc(${TOP} + (100% - ${TOP}) * ${String(1 - share)})` }}
         >
           <span className="absolute right-0 bottom-0.5">{labels[index]}</span>
         </div>
@@ -108,6 +123,7 @@ export function DailyBars({
   empty?: string;
 }>): JSX.Element {
   const [active, setActive] = useState<number | null>(null);
+  const [ref, measured] = useWidth();
   // In the currency chosen on the total, at today's rate.
   const money = useMoney();
   if (points.length === 0) return <p className="text-sm text-mute">{empty}</p>;
@@ -123,9 +139,9 @@ export function DailyBars({
   const width = { maxWidth: `${String(points.length * BAR_REM)}rem` };
   return (
     <div>
-      <div className="relative h-44 border-b border-line sm:h-52">
-        <Levels max={max} />
-        <div className={cn('relative h-full', PLOT)}>
+      <div ref={ref} className="relative h-44 border-b border-line sm:h-52">
+        {measured === 0 ? null : <Levels points={points} max={max} width={measured} />}
+        <div className="relative h-full">
           <div
             role="img"
             aria-label={`${what} per ${points[0]?.label.length === 7 ? 'month' : 'day'}`}
@@ -152,10 +168,8 @@ export function DailyBars({
           {shown && active !== null ? <Pointed point={shown} at={active / Math.max(1, points.length - 1)} /> : null}
         </div>
       </div>
-      <div className={PLOT}>
-        <div style={width}>
-          <Dates points={points} />
-        </div>
+      <div style={width}>
+        <Dates points={points} />
       </div>
       {/* For screen readers: every bar's exact value. In a div: a table ignores the 1px width of
           `sr-only` and would widen the page on phones. */}
