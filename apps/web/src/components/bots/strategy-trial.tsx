@@ -11,7 +11,7 @@ import type {
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState, type JSX } from 'react';
-import { Alert, Button, Card, cn, Fold } from '@/components/ui.tsx';
+import { Alert, Button, cn, Empty, Fold, Folds, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { strategyHref } from '@/lib/catalog.ts';
 import { formatAgo, formatDate } from '@/lib/format.ts';
@@ -35,7 +35,7 @@ import { botsOf, btcSwingsLine, evidenceNote, needsCalm, strategyTrial } from '@
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { StrategyRuns } from './backtests.tsx';
-import { BotCard } from './bot-card.tsx';
+import { BotTable } from './bot-row.tsx';
 import { Result } from './parts.tsx';
 import { StartSheet } from './start-form.tsx';
 import { TrialPage } from './trial-parts.tsx';
@@ -89,8 +89,8 @@ function BacktestRow({ run }: Readonly<{ run: StrategyBacktestResult }>): JSX.El
 
 function Backtests({ runs }: Readonly<{ runs: readonly StrategyBacktestResult[] }>): JSX.Element {
   return (
-    <div className="min-w-0 rounded-xl bg-page/60 p-3">
-      <p className="text-xs font-medium tracking-wide text-sub uppercase">Newest on each market</p>
+    <div className="min-w-0">
+      <p className="text-sm font-medium text-sub">Newest on each market</p>
       {runs.length === 0 ? (
         <p className="mt-2 text-sm text-mute">No backtest completed yet.</p>
       ) : (
@@ -106,9 +106,9 @@ function Backtests({ runs }: Readonly<{ runs: readonly StrategyBacktestResult[] 
 
 function Runs({ label, run }: Readonly<{ label: string; run: StrategyRunResult }>): JSX.Element {
   return (
-    <div className="min-w-0 rounded-xl bg-page/60 p-3">
-      <p className="text-xs font-medium tracking-wide text-sub uppercase">{label}</p>
-      <p className="mt-2 text-lg font-semibold">
+    <div className="min-w-0">
+      <p className="text-sm text-sub">{label}</p>
+      <p className="mt-1 text-xl font-medium">
         <Result value={run.bots === 0 ? null : run.result} />{' '}
         <span className="text-xs font-normal text-mute tabular-nums">{signedPercent(runPercent(run))}</span>
       </p>
@@ -196,25 +196,16 @@ function StrategyActions({
   );
 }
 
-function BotCards({ bots }: Readonly<{ bots: readonly BotView[] }>): JSX.Element {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {bots.map((bot) => (
-        <BotCard key={bot.id} bot={bot} lab />
-      ))}
-    </div>
-  );
-}
-
 /** The bots that run the version, a new one, and the ones stopped before them. */
 function Bots({ bots, onStart }: Readonly<{ bots: readonly BotView[]; onStart: (() => void) | null }>): JSX.Element {
   const stopped = bots.filter((b) => b.status === 'stopped');
   const active = bots.filter((b) => b.status !== 'stopped');
   return (
     <>
-      <Card
-        title={`Running bots (${String(active.length)})`}
-        description={evidenceNote(active)}
+      <Section
+        title="Running bots"
+        count={active.length}
+        hint={evidenceNote(active)}
         actions={
           onStart === null ? null : (
             <Button className={SMALL} onClick={onStart}>
@@ -223,12 +214,14 @@ function Bots({ bots, onStart }: Readonly<{ bots: readonly BotView[]; onStart: (
           )
         }
       >
-        {active.length === 0 ? <p className="text-sm text-mute">None now.</p> : <BotCards bots={active} />}
-      </Card>
+        {active.length === 0 ? <Empty>None now.</Empty> : <BotTable bots={active} lab />}
+      </Section>
       {stopped.length === 0 ? null : (
-        <Fold title={`Stopped bots (${String(stopped.length)})`} hint="They do not count in the result above.">
-          <BotCards bots={stopped} />
-        </Fold>
+        <Folds>
+          <Fold bare title="Stopped bots" count={stopped.length} hint="They do not count in the result above.">
+            <BotTable bots={stopped} lab />
+          </Fold>
+        </Folds>
       )}
     </>
   );
@@ -240,14 +233,14 @@ function Details({
 }: Readonly<{ strategy: OperatorStrategy; onChanged: () => void }>): JSX.Element {
   const { results, next, id, version } = strategy;
   return (
-    <>
-      <Fold title="Backtests" hint="How it did on past prices, and a new run.">
+    <Folds>
+      <Fold bare title="Backtests" hint="How it did on past prices, and a new run.">
         <Backtests runs={results.backtests} />
         <StrategyRuns id={id} version={version} />
       </Fold>
-      <Fold title="Stage and results saved" hint={`${STAGE_LABEL[strategy.stage]}. ${STAGE_NOTE[strategy.stage]}`}>
+      <Fold bare title="Stage and results saved" hint={`${STAGE_LABEL[strategy.stage]}. ${STAGE_NOTE[strategy.stage]}`}>
         <StageTrack strategy={strategy} />
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Runs label="All your paper bots" run={results.paper} />
           <Runs label="All your live bots" run={results.live} />
         </div>
@@ -259,7 +252,7 @@ function Details({
         )}
         <StrategyActions strategy={strategy} onChanged={onChanged} />
       </Fold>
-    </>
+    </Folds>
   );
 }
 

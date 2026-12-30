@@ -97,18 +97,18 @@ selettore dei wallet e nel menu dell'account).
 - [x] Rischio e guadagno, margine, liquidazione, prezzo peggiore, avvisi, posizione già aperta sommata al nuovo ordine.
 
 **Bots**
-- [ ] *Your bots* attivi e fermati; catalogo con risultati e *Start a bot*; tre fasi *Backtest / Paper / Live*; ingresso al Lab **(op)**.
-- [ ] Avvio: DEX, wallet, mercato, budget, rischio, direzione, cosa permette la passkey, simulato o vero.
-- [ ] Pagina del bot: risultato, oggi, posizione, cosa aspetta, grafico, capitale, operazioni, ordini, diario.
-- [ ] *Pause*, *Resume*, *Stop* (chiudere o lasciare la posizione), *Renew mandate*, *Switch to version*.
-- [ ] Pagina della strategia: risultati per mercato, come opera, *You can lose money*.
+- [x] *Your bots* attivi e fermati; catalogo con risultati e *Start a bot*; tre fasi *Backtest / Paper / Live*; ingresso al Lab **(op)**.
+- [x] Avvio: DEX, wallet, mercato, budget, rischio, direzione, cosa permette la passkey, simulato o vero.
+- [x] Pagina del bot: risultato, oggi, posizione, cosa aspetta, grafico, capitale, operazioni, ordini, diario.
+- [x] *Pause*, *Resume*, *Stop* (chiudere o lasciare la posizione), *Renew mandate*, *Switch to version*.
+- [x] Pagina della strategia: risultati per mercato, come opera, *You can lose money*.
 
 **Lab (op)**
-- [ ] Risultato finora, prove attive, *For you*, *Next step*; gruppi Trading, Funding, Airdrop points, Swaps; *Finished*; *New trial*; bot in pausa con *Resume all*.
-- [ ] Ogni prova: che cosa si vuole sapere, esempio, quanto manca, *Stop this trial*. Pagine di funding, coin basket, points plan, Ichimoku, limit orders, swap comparison.
-- [ ] Strategia: fasi, backtest (avvio e dettagli), *Update results*, *Retire*, bot in corso e fermati.
-- [ ] *Trade ideas*: in attesa, aperte, finite, "Does your choice help?"; dettaglio con pro e contro, *I'd take it* / *Pass*, ordine vero già compilato.
-- [ ] *Eye test*: mazzi, domanda, linee sul grafico, *Long / Short / Pass*, motivo, esito, risultati.
+- [x] Risultato finora, prove attive, *For you*, *Next step*; gruppi Trading, Funding, Airdrop points, Swaps; *Finished*; *New trial*; bot in pausa con *Resume all*.
+- [x] Ogni prova: che cosa si vuole sapere, esempio, quanto manca, *Stop this trial*. Pagine di funding, coin basket, points plan, Ichimoku, limit orders, swap comparison.
+- [x] Strategia: fasi, backtest (avvio e dettagli), *Update results*, *Retire*, bot in corso e fermati.
+- [x] *Trade ideas*: in attesa, aperte, finite, "Does your choice help?"; dettaglio con pro e contro, *I'd take it* / *Pass*, ordine vero già compilato.
+- [x] *Eye test*: mazzi, domanda, linee sul grafico, *Long / Short / Pass*, motivo, esito, risultati.
 
 ## Passo 5 — Earn e airdrop
 - [ ] *Overview*: in Earn ora, guadagnato, idea migliore, per tipo, guadagno al giorno, idee migliori.

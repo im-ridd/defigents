@@ -2,7 +2,7 @@
 
 import type { BasketCoinView, CoinBasketResponse } from '@defigents/api-contract';
 import { useCallback, type JSX } from 'react';
-import { Fold } from '@/components/ui.tsx';
+import { Fold, Folds } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { BASKET_JUDGE, coinBasketOf, nextRanking, yearlyFunding } from '@/lib/coin-baskets.ts';
 import { formatDateTime } from '@/lib/format.ts';
@@ -12,8 +12,8 @@ import { percent } from '@/lib/ratios.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { BotLog } from './bot-log.tsx';
-import { StopPaper } from './funding-parts.tsx';
-import { HeldNow, HeldProgress, SideBadge } from './held-coins.tsx';
+import { CapitalChart, StopPaper } from './funding-parts.tsx';
+import { HeldFigures, HeldNow, SideBadge } from './held-coins.tsx';
 import { TrialPage } from './trial-parts.tsx';
 
 const POLL_MS = 20_000;
@@ -58,21 +58,23 @@ function Details({ basket, onChanged }: Readonly<{ basket: CoinBasketResponse; o
   return (
     <>
       {basket.tradingSince === null ? null : (
-        <>
-          <HeldNow
-            positions={basket.positions}
-            titles={SIDES}
-            description={nextRanking(basket)}
-            estimatedHours={basket.estimatedHours}
-          />
-          <Fold title="The last ranking" hint="The most traded coins, from the lowest funding to the highest.">
+        <HeldNow
+          positions={basket.positions}
+          titles={SIDES}
+          description={nextRanking(basket)}
+          estimatedHours={basket.estimatedHours}
+        />
+      )}
+      <Folds>
+        {basket.tradingSince === null ? null : (
+          <Fold bare title="The last ranking" hint="The most traded coins, from the lowest funding to the highest.">
             <Ranking basket={basket} />
           </Fold>
-        </>
-      )}
-      <Fold title="What it did">
-        <BotLog events={basket.events} look={fundingEventLook} />
-      </Fold>
+        )}
+        <Fold bare title="What it did">
+          <BotLog events={basket.events} look={fundingEventLook} />
+        </Fold>
+      </Folds>
       {basket.status === 'running' ? (
         <StopPaper label="Stop this trial" onStop={() => api.stopCoinBasket(basket.id)} onStopped={onChanged} />
       ) : null}
@@ -88,8 +90,10 @@ export function CoinBasketPage({ id }: Readonly<{ id: string }>): JSX.Element {
   const fetcher = useCallback(() => api.coinBasket(id), [id]);
   const { data, error, reload } = useApiData(fetcher, cacheKey('coin-basket', id));
   usePoll(reload, POLL_MS, data?.status !== 'stopped');
+  const hasStarted = data !== undefined && data.tradingSince !== null;
   return (
     <TrialPage
+      figures={hasStarted ? <HeldFigures held={data} judge={BASKET_JUDGE} /> : null}
       trial={data === undefined ? undefined : coinBasketOf(data)}
       failure={error === undefined ? null : errorMessage(error)}
       details={
@@ -103,7 +107,7 @@ export function CoinBasketPage({ id }: Readonly<{ id: string }>): JSX.Element {
         )
       }
     >
-      {data === undefined ? null : <HeldProgress held={data} judge={BASKET_JUDGE} curve={data.curve} />}
+      {hasStarted ? <CapitalChart curve={data.curve} equity={data.equity} /> : null}
     </TrialPage>
   );
 }

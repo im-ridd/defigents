@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
-import { Alert, Badge, Card, cn } from '@/components/ui.tsx';
+import { ListTable, ListTableRow, type ColumnTitle } from '@/components/list-table.tsx';
+import { Alert, Badge, cn, Columns, Section } from '@/components/ui.tsx';
 import { tone } from '@/lib/pnl.ts';
 import {
   LAB_HREF,
@@ -12,17 +13,21 @@ import {
   type Goal,
   type Trial,
 } from '@/lib/trials.ts';
+import { BackPage } from './back-page.tsx';
 
 function ProgressBar({ share }: Readonly<{ share: number }>): JSX.Element {
   return (
-    <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-strong">
+    <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-strong">
       <span className="block h-full rounded-full bg-accent" style={{ width: `${String(share * 100)}%` }} />
     </span>
   );
 }
 
-/** What it made, and first what kind of figure that is: red and green are only for money made or lost. */
-function Result({ trial }: Readonly<{ trial: Trial }>): JSX.Element | null {
+/**
+ * What it made, and what kind of figure that is: red and green are only for money made or lost. `short` in a
+ * table, where the sign and the colour already say "in profit".
+ */
+function Result({ trial, short = false }: Readonly<{ trial: Trial; short?: boolean }>): JSX.Element | null {
   const { result } = trial;
   const label = resultLabel(trial);
   if (label === null) return null;
@@ -30,10 +35,14 @@ function Result({ trial }: Readonly<{ trial: Trial }>): JSX.Element | null {
   const sign = resultSign(result);
   const colour = sign === null ? 'text-ink' : tone(sign);
   return (
-    <span className="shrink-0 text-right">
-      <span className={cn('block text-xs font-medium', sign === null ? 'text-sub' : colour)}>{label}</span>
-      <span className={cn('block text-lg font-semibold tabular-nums', colour)}>{result.text}</span>
-      <span className="block text-xs text-mute tabular-nums">{result.note}</span>
+    <span className="block shrink-0 text-right">
+      {short && sign !== null ? null : (
+        <span className={cn('block text-xs', sign === null ? 'text-sub' : colour)}>{label}</span>
+      )}
+      <span className={cn('block font-medium tabular-nums', short ? 'text-sm' : 'text-2xl sm:text-3xl', colour)}>
+        {result.text}
+      </span>
+      <span className="block text-xs text-sub tabular-nums">{result.note}</span>
     </span>
   );
 }
@@ -54,39 +63,47 @@ function Status({ trial }: Readonly<{ trial: Trial }>): JSX.Element {
   );
 }
 
+/** The trial, what it tries, how far it is and what it made; the middle ones go under the first where there is no room. */
+const COLUMNS =
+  '@xl:grid-cols-[minmax(0,1fr)_13rem_8rem] @min-[52rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_14rem_9rem]';
+const WIDE = 'hidden @min-[52rem]:block';
+const HEAD: readonly ColumnTitle[] = [
+  { label: 'Trial' },
+  { label: 'What it tries', align: 'left', className: WIDE },
+  { label: 'How far it is', align: 'left' },
+  { label: 'Result' },
+];
+
 /** One trial in the Lab: what it does, what it made and when it gives an answer. */
-function TrialCard({ trial }: Readonly<{ trial: Trial }>): JSX.Element {
+function TrialRow({ trial }: Readonly<{ trial: Trial }>): JSX.Element {
+  const { name, setup, guide, goals, href } = trial;
   return (
-    <Link
-      href={trial.href}
-      className="flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-edge hover:bg-raised sm:p-5"
-    >
-      <span className="flex items-start justify-between gap-3">
-        <span className="min-w-0">
-          <span className="block font-semibold text-ink">{trial.name}</span>
-          <span className="mt-0.5 block text-xs text-mute">{trial.setup}</span>
-        </span>
-        <Result trial={trial} />
-      </span>
-      <span className="text-sm text-sub">{trial.guide.what}</span>
-      <span className="mt-auto block space-y-2.5 pt-1">
-        {trial.goals.length === 0 ? null : <ProgressBar share={progressShare(trial.goals)} />}
+    <ListTableRow columns={COLUMNS} href={href} label={name}>
+      <div className="min-w-0">
+        <p className="font-medium text-ink">{name}</p>
+        <p className="mt-0.5 text-xs text-sub">{setup}</p>
+        <p className="mt-1.5 text-xs text-mute @min-[52rem]:hidden">{guide.what}</p>
+      </div>
+      <p className={cn(WIDE, 'pr-6 text-xs text-sub')}>{guide.what}</p>
+      <div className="order-last col-span-2 min-w-0 space-y-2 @xl:order-none @xl:col-span-1 @xl:pr-6">
+        {goals.length === 0 ? null : <ProgressBar share={progressShare(goals)} />}
         <Status trial={trial} />
-      </span>
-    </Link>
+      </div>
+      <div className="self-start text-right @xl:self-center">
+        <Result trial={trial} short />
+      </div>
+    </ListTableRow>
   );
 }
 
-/** The trials of a section, side by side where there is room. */
-export function TrialCards({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
+/** The trials of a group, a row each. */
+export function TrialTable({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ListTable columns={COLUMNS} head={HEAD}>
       {trials.map((trial) => (
-        <li key={trial.key} className="min-w-0">
-          <TrialCard trial={trial} />
-        </li>
+        <TrialRow key={trial.key} trial={trial} />
       ))}
-    </ul>
+    </ListTable>
   );
 }
 
@@ -104,7 +121,7 @@ export function FinishedTrials({ trials }: Readonly<{ trials: readonly Trial[] }
               </span>
               <span className="mt-0.5 block text-xs text-mute">{trial.setup}</span>
             </span>
-            <Result trial={trial} />
+            <Result trial={trial} short />
           </Link>
         </li>
       ))}
@@ -130,9 +147,9 @@ function Lines({ lines }: Readonly<{ lines: readonly Line[] }>): JSX.Element {
   return (
     <dl className="space-y-3 text-sm">
       {lines.map(({ label, text }) => (
-        <div key={label} className="sm:grid sm:grid-cols-[9rem_1fr] sm:gap-4">
-          <dt className="text-mute">{label}</dt>
-          <dd className="mt-0.5 text-ink sm:mt-0">{text}</dd>
+        <div key={label}>
+          <dt className="text-xs text-mute">{label}</dt>
+          <dd className="mt-0.5 text-ink">{text}</dd>
         </div>
       ))}
     </dl>
@@ -148,16 +165,16 @@ function WhereItIs({ trial }: Readonly<{ trial: Trial }>): JSX.Element {
     ...(finished ? [] : [{ label: 'And then', text: decision }]),
   ];
   return (
-    <Card title="Where it is">
+    <Section title="Where it is">
       <Lines lines={lines} />
       {goals.length === 0 ? null : (
-        <div className="mt-5 grid gap-4 sm:auto-cols-fr sm:grid-flow-col">
+        <div className="mt-5 space-y-4">
           {goals.map((goal) => (
             <GoalLine key={goal.label} goal={goal} />
           ))}
         </div>
       )}
-    </Card>
+    </Section>
   );
 }
 
@@ -168,55 +185,64 @@ function HowItWorks({ trial: { guide, question } }: Readonly<{ trial: Trial }>):
     ...(guide.example === null ? [] : [{ label: 'For example', text: guide.example }]),
   ];
   return (
-    <Card title="How it works">
+    <Section title="How it works">
       <Lines lines={lines} />
-    </Card>
+    </Section>
   );
 }
 
-/** The page of a trial: what it made, where it is and how it works, then its own details. */
+/** The page of a trial: what it made, with where it is and how it works beside, then its own details. */
 export function TrialPage({
   trial,
   failure,
+  figures,
   children,
   details,
 }: Readonly<{
   /** Undefined while it loads. */
   trial: Trial | undefined;
   failure: string | null;
-  /** Its figures and its chart. */
+  /** Its figures, across the page. */
+  figures?: ReactNode;
+  /** Its chart, and what it holds. */
   children?: ReactNode;
   /** What most visits do not need, at the bottom. */
   details?: ReactNode;
 }>): JSX.Element {
+  const last = details ? { last: <div className="space-y-10">{details}</div> } : {};
   return (
-    <div className="mx-auto max-w-4xl space-y-5 nav:mx-0">
-      <Link href={LAB_HREF} className="inline-flex text-sm text-sub hover:text-ink">
-        ← Lab
-      </Link>
+    <BackPage href={LAB_HREF} label="Lab">
       {failure === null ? null : <Alert tone="error">{failure}</Alert>}
       {trial === undefined ? null : (
         <header className="space-y-3">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold text-ink">{trial.name}</h1>
-              <p className="mt-0.5 text-sm text-mute">{trial.setup}</p>
+              <h1 className="text-2xl font-semibold tracking-tight text-ink">{trial.name}</h1>
+              <p className="mt-1 text-sm text-sub">{trial.setup}</p>
             </div>
             <Result trial={trial} />
           </div>
-          <p className="text-sm text-sub">{trial.guide.what}</p>
+          <p className="max-w-prose text-sm text-sub">{trial.guide.what}</p>
           <Status trial={trial} />
         </header>
       )}
       {trial === undefined && failure === null ? <p className="text-sm text-mute">Loading…</p> : null}
-      {children}
-      {trial === undefined ? null : (
-        <>
-          <WhereItIs trial={trial} />
-          <HowItWorks trial={trial} />
-        </>
+      {figures}
+      {trial === undefined ? (
+        children
+      ) : (
+        <Columns
+          side={
+            <>
+              <WhereItIs trial={trial} />
+              <HowItWorks trial={trial} />
+            </>
+          }
+          {...last}
+        >
+          {children}
+        </Columns>
       )}
-      {details}
-    </div>
+    </BackPage>
   );
 }

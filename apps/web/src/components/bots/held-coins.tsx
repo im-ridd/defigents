@@ -1,11 +1,11 @@
 import type { HeldPositionView, HeldSide } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { Badge, Card, Empty, Stat } from '@/components/ui.tsx';
+import { Badge, Empty, Section, Stat } from '@/components/ui.tsx';
 import { formatPrice, formatUsd, signedUsd } from '@/lib/format.ts';
 import { costPerThousand, heldCosts, SIMULATED_COST, type Held, type HeldJudge } from '@/lib/held-coins.ts';
 import { percent } from '@/lib/ratios.ts';
 import { count } from '@/lib/trials.ts';
-import { CapitalChart } from './funding-parts.tsx';
+import { FigureRow } from './back-page.tsx';
 import { Result } from './parts.tsx';
 
 /** What the pages of the paper trials that hold many coins share (ADR 0048, 0059). */
@@ -17,38 +17,21 @@ function costHint(held: Held): string {
   return `${formatUsd(String(each))} per $1,000 traded, ${expected} expected`;
 }
 
-function Figures({ held, judge }: Readonly<{ held: Held; judge: HeldJudge }>): JSX.Element {
+/** What it made, since it could first open something. */
+export function HeldFigures({ held, judge }: Readonly<{ held: Held; judge: HeldJudge }>): JSX.Element {
   const limit = percent(judge.worstFall);
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <Stat label="Result" value={<Result value={held.result} />} hint={`${formatUsd(held.equity)} now`} />
-      <Stat label="Funding" value={<Result value={held.funding} />} hint="received minus paid" />
-      <Stat label="Costs" value={formatUsd(String(heldCosts(held)))} hint={costHint(held)} />
+    <FigureRow>
+      <Stat bare label="Result" value={<Result value={held.result} />} hint={`${formatUsd(held.equity)} now`} />
+      <Stat bare label="Funding" value={<Result value={held.funding} />} hint="received minus paid" />
+      <Stat bare label="Costs" value={formatUsd(String(heldCosts(held)))} hint={costHint(held)} />
       <Stat
+        bare
         label="Deepest fall"
         value={percent(held.deepest)}
         hint={`${percent(held.fall)} now, given up over ${limit}`}
       />
-    </div>
-  );
-}
-
-/** What it made, since it could first open something. */
-export function HeldProgress({
-  held,
-  judge,
-  curve,
-}: Readonly<{
-  held: Held;
-  judge: HeldJudge;
-  curve: Parameters<typeof CapitalChart>[0]['curve'];
-}>): JSX.Element | null {
-  if (held.tradingSince === null) return null;
-  return (
-    <>
-      <Figures held={held} judge={judge} />
-      <CapitalChart curve={curve} equity={held.equity} />
-    </>
+    </FigureRow>
   );
 }
 
@@ -63,9 +46,9 @@ function HeldCoin({ position, exit }: Readonly<{ position: HeldPositionView; exi
     <li className="py-2 text-xs text-mute tabular-nums">
       <p className="flex items-baseline justify-between gap-3">
         <span className="min-w-0">
-          <span className="text-sm font-semibold text-ink">{coin}</span> {formatUsd(value)}
+          <span className="text-sm font-medium text-ink">{coin}</span> {formatUsd(value)}
         </span>
-        <Result value={net} className="shrink-0 text-sm font-semibold" />
+        <Result value={net} className="shrink-0 text-sm font-medium" />
       </p>
       <p className="mt-0.5 text-sub">
         {formatPrice(mark)} now, {formatPrice(entry)} when taken, {stopText}
@@ -118,7 +101,7 @@ export function HeldNow<P extends HeldPositionView>({
 }: HeldListProps<P> & Readonly<{ description: string | undefined; estimatedHours: number }>): JSX.Element {
   const { positions } = list;
   return (
-    <Card title={`Held now (${String(positions.length)})`} description={description}>
+    <Section title="Held now" count={positions.length} hint={description}>
       {positions.length === 0 ? (
         <Empty>Nothing.</Empty>
       ) : (
@@ -132,6 +115,6 @@ export function HeldNow<P extends HeldPositionView>({
           {count(estimatedHours, 'hour')} of funding could not be read: they were counted at the rate of the moment.
         </p>
       )}
-    </Card>
+    </Section>
   );
 }

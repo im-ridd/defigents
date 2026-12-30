@@ -2,7 +2,7 @@
 
 import type { OperatorFundingOrdersResponse } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { Card, cn, Stat } from '@/components/ui.tsx';
+import { cn, Section, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatUsd } from '@/lib/format.ts';
 import { venueName } from '@/lib/market.ts';
@@ -12,6 +12,7 @@ import { percent } from '@/lib/ratios.ts';
 import { ordersTrial } from '@/lib/funding-trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { FigureRow } from './back-page.tsx';
 import { TrialPage } from './trial-parts.tsx';
 
 /** A new round of orders is simulated every half hour. */
@@ -47,21 +48,27 @@ function Venues({ venues }: Readonly<{ venues: Summary['venues'] }>): JSX.Elemen
   );
 }
 
-function Measured({
-  summary,
-  notional,
-  unknown,
-}: Readonly<{ summary: Summary; notional: string; unknown: number }>): JSX.Element {
-  const { probes, both, one, none } = summary;
+function Figures({ summary, notional }: Readonly<{ summary: Summary; notional: string }>): JSX.Element {
   const cost = (fraction: number): string => formatUsd(String(fraction * Number(notional)));
   return (
+    <FigureRow>
+      <Stat bare label="At the market" value={cost(summary.marketCost)} hint="to open a pair, fees included" />
+      <Stat bare label="With limit orders" value={cost(summary.limitCost)} hint="to open the same pair" />
+      <Stat
+        bare
+        label="Both sides filled"
+        value={percent(summary.both / summary.probes)}
+        hint={`of ${String(summary.probes)} pairs tried`}
+      />
+      <Stat bare label="Would add" value={signedPercent(summary.yearlyGain * 100)} hint="a year on the capital" />
+    </FigureRow>
+  );
+}
+
+function Measured({ summary, unknown }: Readonly<{ summary: Summary; unknown: number }>): JSX.Element {
+  const { probes, one, none } = summary;
+  return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="At the market" value={cost(summary.marketCost)} hint="to open a pair, fees included" />
-        <Stat label="With limit orders" value={cost(summary.limitCost)} hint="to open the same pair" />
-        <Stat label="Both sides filled" value={percent(both / probes)} hint={`of ${String(probes)} pairs tried`} />
-        <Stat label="Would add" value={signedPercent(summary.yearlyGain * 100)} hint="a year on the capital" />
-      </div>
       <p className="text-xs text-mute">
         One side filled and the other was taken at the market in {percent(one / probes)} of the pairs, at the price of
         that moment. No side filled in {percent(none / probes)}, which went in at the market.
@@ -78,13 +85,14 @@ export function LimitOrdersPage(): JSX.Element {
   usePoll(reload, POLL_MS, true);
   return (
     <TrialPage
+      figures={data?.summary ? <Figures summary={data.summary} notional={data.notional} /> : null}
       trial={data === undefined ? undefined : ordersTrial(data)}
       failure={error === undefined ? null : errorMessage(error)}
     >
       {data?.summary ? (
-        <Card title={`Last ${String(data.days)} days`}>
-          <Measured summary={data.summary} notional={data.notional} unknown={data.unknown} />
-        </Card>
+        <Section title={`Last ${String(data.days)} days`}>
+          <Measured summary={data.summary} unknown={data.unknown} />
+        </Section>
       ) : null}
     </TrialPage>
   );

@@ -2,7 +2,7 @@
 
 import type { ComparedSwap, OperatorSwapComparisonResponse, SwapWayView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Card, cn, Page, Toggle } from '@/components/ui.tsx';
+import { Alert, cn, Page, Section, Toggle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime, formatPercent } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -163,7 +163,7 @@ function Comparison({ data }: Readonly<{ data: OperatorSwapComparisonResponse }>
   const swap = ofSize.find((s) => swapName(s) === shown);
   return (
     <>
-      <Card title="Every way, side by side" description={`Last quotes: ${formatDateTime(last)}`}>
+      <Section title="Every way, side by side" hint={`Last quotes: ${formatDateTime(last)}`}>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 grow sm:max-w-sm">
             <Select
@@ -185,10 +185,10 @@ function Comparison({ data }: Readonly<{ data: OperatorSwapComparisonResponse }>
           “User pays” is everything lost against the market price, our fee included, in the median round of the last
           seven days. What the user’s own wallet pays to send the deposit is not counted: it is the same for every way.
         </p>
-      </Card>
-      <Card
+      </Section>
+      <Section
         title={`All swaps, $${(usd ?? 0).toLocaleString('en-US')} each`}
-        description="What the user pays, and what stays with us. Press a swap to see all its ways."
+        hint="What the user pays, and what stays with us. Press a swap to see all its ways."
       >
         <AllSwaps swaps={ofSize} shown={shown} onPick={setPicked} />
         <p className="mt-3 text-xs text-mute">
@@ -197,7 +197,7 @@ function Comparison({ data }: Readonly<{ data: OperatorSwapComparisonResponse }>
           terms forbid a wallet in between that hides the sender; Relay and Chainflip because they already leave us the
           whole fee.
         </p>
-      </Card>
+      </Section>
     </>
   );
 }

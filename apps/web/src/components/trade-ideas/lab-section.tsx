@@ -1,12 +1,12 @@
 'use client';
 
 import type { TradeIdeasResponse } from '@defigents/api-contract';
-import Link from 'next/link';
 import { useContext, type JSX } from 'react';
+import { CallRow } from '@/components/bots/call-row.tsx';
 import { SectionShown } from '@/components/section-shown.ts';
-import { SectionTitle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { IDEAS_HREF, splitIdeas } from '@/lib/trade-ideas.ts';
+import { count } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 
@@ -17,34 +17,19 @@ function summaryOf({ open, record }: TradeIdeasResponse): string {
 }
 
 /** The trade ideas in the Lab: apart from the trials, because here it is the person who decides. */
-export function TradeIdeasSection(): JSX.Element | null {
+export function TradeIdeasRow(): JSX.Element | null {
   const { data, reload } = useApiData(api.tradeIdeas, cacheKey('trade-ideas'));
   usePoll(reload, POLL_MS, useContext(SectionShown));
   if (data === undefined) return null;
   const { waiting } = splitIdeas(data.open);
+  const names = waiting.map((idea) => `${idea.coin} ${idea.side}`).join(', ');
   return (
-    <section>
-      <SectionTitle
-        title="Your call"
-        hint="Trades worth a look: you see the chart and decide. Nothing is ordered by itself."
-      />
-      <Link
-        href={IDEAS_HREF}
-        className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-edge hover:bg-raised sm:p-5"
-      >
-        <span className="min-w-0">
-          <span className="block font-semibold text-ink">Trade ideas</span>
-          <span className="mt-0.5 block text-xs text-sub tabular-nums">{summaryOf(data)}</span>
-          {waiting.length === 0 ? null : (
-            <span className="mt-1 block text-xs font-medium text-warn">
-              Waiting for you: {waiting.map((idea) => `${idea.coin} ${idea.side}`).join(', ')}
-            </span>
-          )}
-        </span>
-        <span aria-hidden className="text-mute">
-          ›
-        </span>
-      </Link>
-    </section>
+    <CallRow
+      href={IDEAS_HREF}
+      title={waiting.length === 0 ? 'Trade ideas' : `For you: ${count(waiting.length, 'trade idea')} to look at`}
+      waiting={waiting.length === 0 ? null : names}
+      note={`${summaryOf(data)}. You see the chart and decide: nothing is ordered by itself.`}
+      action="Open trade ideas"
+    />
   );
 }

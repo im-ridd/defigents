@@ -203,12 +203,17 @@ function RunRow({
 
 function Figures({ metrics }: Readonly<{ metrics: BacktestMetrics }>): JSX.Element {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-      <Stat label="Return" value={percent(metrics.totalReturn)} hint={formatUsd(metrics.netProfit)} />
-      <Stat label="Max drawdown" value={percent(metrics.maxDrawdown)} />
-      <Stat label="Sharpe" value={ratio(metrics.sharpe)} hint={`Sortino ${ratio(metrics.sortino)}`} />
-      <Stat label="Trades" value={String(metrics.trades)} hint={`won ${percent(metrics.winRate)}`} />
-      <Stat label="Profit factor" value={ratio(metrics.profitFactor)} hint={`exposure ${percent(metrics.exposure)}`} />
+    <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-5">
+      <Stat compact label="Return" value={percent(metrics.totalReturn)} hint={formatUsd(metrics.netProfit)} />
+      <Stat compact label="Max drawdown" value={percent(metrics.maxDrawdown)} />
+      <Stat compact label="Sharpe" value={ratio(metrics.sharpe)} hint={`Sortino ${ratio(metrics.sortino)}`} />
+      <Stat compact label="Trades" value={String(metrics.trades)} hint={`won ${percent(metrics.winRate)}`} />
+      <Stat
+        compact
+        label="Profit factor"
+        value={ratio(metrics.profitFactor)}
+        hint={`exposure ${percent(metrics.exposure)}`}
+      />
     </div>
   );
 }

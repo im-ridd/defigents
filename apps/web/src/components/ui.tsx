@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type JSX, type ReactNode } from 'react';
 
 /** Small set of UI primitives (shadcn/ui style, no extra dependencies). */
@@ -78,7 +79,20 @@ export function Card({ title, description, actions, children, className }: CardP
 
 const PAGE_WIDTHS = { narrow: 'max-w-3xl', wide: 'max-w-5xl', full: 'max-w-5xl nav:max-w-none' } as const;
 
+type Back = Readonly<{ href: string; label: string }>;
+
+/** The way back, above the title of a page inside another one. */
+export function BackLink({ href, label }: Back): JSX.Element {
+  return (
+    <Link href={href} className="inline-flex text-sm text-sub hover:text-ink">
+      ← {label}
+    </Link>
+  );
+}
+
 export type PageProps = Readonly<{
+  /** The page it belongs to, linked above the title. */
+  back?: Back;
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
@@ -88,11 +102,12 @@ export type PageProps = Readonly<{
 }>;
 
 /** A page with its title: one column, beside the menu on computers and centered without it. */
-export function Page({ title, description, actions, width = 'narrow', children }: PageProps): JSX.Element {
+export function Page({ back, title, description, actions, width = 'narrow', children }: PageProps): JSX.Element {
   return (
     <div className={cn('mx-auto space-y-6 nav:mx-0', PAGE_WIDTHS[width])}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
+          {back === undefined ? null : <BackLink {...back} />}
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           {description ? <p className="text-sm text-sub">{description}</p> : null}
         </div>
@@ -155,7 +170,7 @@ export function Badge({ children, tone = 'neutral' }: BadgeProps): JSX.Element {
   );
 }
 
-/** A row of mutually exclusive buttons (period, section, chart kind). */
+/** A row of mutually exclusive buttons (period, section, chart kind); an icon takes the place of its name. */
 export function Toggle<T extends string>({
   label,
   options,
@@ -164,7 +179,7 @@ export function Toggle<T extends string>({
   className,
 }: Readonly<{
   label: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   className?: string;
@@ -176,6 +191,7 @@ export function Toggle<T extends string>({
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
+          {...(o.icon === undefined ? {} : { 'aria-label': o.label, title: o.label })}
           onClick={() => {
             onChange(o.value);
           }}
@@ -184,7 +200,7 @@ export function Toggle<T extends string>({
             value === o.value ? 'bg-strong text-ink' : 'text-sub hover:text-ink',
           )}
         >
-          {o.label}
+          {o.icon ?? o.label}
         </button>
       ))}
     </div>
@@ -198,6 +214,7 @@ export function Stat({
   hint,
   accent,
   bare = false,
+  compact = false,
   onClick,
 }: Readonly<{
   label: ReactNode;
@@ -207,15 +224,18 @@ export function Stat({
   accent?: string | undefined;
   /** On the page itself, without a box around it. */
   bare?: boolean;
+  /** Without a box and smaller: beside others in a column that does not take the whole page. */
+  compact?: boolean;
   /** Makes the whole tile a button. */
   onClick?: (() => void) | undefined;
 }>): JSX.Element {
+  const open = bare || compact;
   const body = (
     <>
       <p
         className={cn(
           'flex items-center gap-2 text-sub',
-          bare ? 'text-sm' : 'text-xs font-medium tracking-wide uppercase',
+          open ? 'text-sm' : 'text-xs font-medium tracking-wide uppercase',
         )}
       >
         {accent ? <span aria-hidden className={cn('size-2 rounded-full', accent)} /> : null}
@@ -224,7 +244,8 @@ export function Stat({
       <p
         className={cn(
           'tracking-tight text-ink tabular-nums',
-          bare ? 'mt-1 text-2xl font-medium sm:text-3xl' : 'mt-2 text-xl font-semibold sm:text-2xl',
+          open ? 'mt-1 font-medium' : 'mt-2 text-xl font-semibold sm:text-2xl',
+          open && (compact ? 'text-xl' : 'text-2xl sm:text-3xl'),
         )}
       >
         {value}
@@ -232,13 +253,13 @@ export function Stat({
       {hint ? <div className="mt-1 text-xs text-sub">{hint}</div> : null}
     </>
   );
-  const frame = cn('min-w-0 text-left', bare ? '' : 'rounded-2xl border border-line bg-panel p-3 sm:p-4');
+  const frame = cn('min-w-0 text-left', open ? '' : 'rounded-2xl border border-line bg-panel p-3 sm:p-4');
   if (!onClick) return <div className={frame}>{body}</div>;
   return (
     <button
       type="button"
       onClick={onClick}
-      className={cn(frame, 'transition', bare ? 'rounded-lg hover:opacity-80' : 'hover:border-edge hover:bg-raised')}
+      className={cn(frame, 'transition', open ? 'rounded-lg hover:opacity-80' : 'hover:border-edge hover:bg-raised')}
     >
       {body}
     </button>
@@ -369,22 +390,40 @@ export function SectionTitle({
   );
 }
 
+/** Folded parts one under the other, a thin line between them: each one a `Fold` without its box. */
+export function Folds({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
+  return <div className="divide-y divide-line border-y border-line empty:hidden">{children}</div>;
+}
+
 /** A card folded to its title: the details most visits do not need, mounted (and read) once it is opened. */
 export function Fold({
   title,
   count,
   hint,
+  bare = false,
   children,
-}: Readonly<{ title: string; count?: number | undefined; hint?: ReactNode; children: ReactNode }>): JSX.Element {
+}: Readonly<{
+  title: string;
+  count?: number | undefined;
+  hint?: ReactNode;
+  /** One of the `Folds`, without a box around it. */
+  bare?: boolean;
+  children: ReactNode;
+}>): JSX.Element {
   const [opened, setOpened] = useState(false);
   return (
     <details
-      className="group rounded-2xl border border-line bg-panel"
+      className={cn('group', !bare && 'rounded-2xl border border-line bg-panel')}
       onToggle={(event) => {
         if (event.currentTarget.open) setOpened(true);
       }}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+      <summary
+        className={cn(
+          'flex cursor-pointer list-none items-center justify-between gap-3 py-4 [&::-webkit-details-marker]:hidden',
+          !bare && 'px-4 sm:px-6',
+        )}
+      >
         <span className="min-w-0">
           <span className="flex items-center gap-2 text-base font-semibold text-ink">
             {title}
@@ -396,7 +435,7 @@ export function Fold({
           ›
         </span>
       </summary>
-      {opened ? <div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">{children}</div> : null}
+      {opened ? <div className={cn('space-y-4 pb-4 sm:pb-6', !bare && 'px-4 sm:px-6')}>{children}</div> : null}
     </details>
   );
 }

@@ -13,7 +13,7 @@ import { useCallback, useMemo, useState, type JSX } from 'react';
 import { SELECT } from '@/components/agents/parts.tsx';
 import { blockOf } from '@/components/agents/perp-account.tsx';
 import { TradeSheet } from '@/components/agents/trade.tsx';
-import { Alert, Button, Card, Field } from '@/components/ui.tsx';
+import { Alert, Button, Field, Section } from '@/components/ui.tsx';
 import { agentHref } from '@/lib/agents-view.ts';
 import { api } from '@/lib/api.ts';
 import { formatUsd } from '@/lib/format.ts';
@@ -140,7 +140,7 @@ function OrderForm({
   };
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         <label className="block text-sm">
           <span className="font-medium text-ink">Exchange</span>
           <select
@@ -257,9 +257,9 @@ export function OrderFromIdea({ detail }: Readonly<{ detail: TradeIdeaDetail }>)
   const wallets = useApiData(loadWallets, cacheKey('managed-wallets', tenantId));
   const failure = status.error ?? wallets.error;
   return (
-    <Card
+    <Section
       title="Trade it for real"
-      description="Optional. The usual order form opens with this plan filled in, and you confirm it with your passkey."
+      hint="Optional. The usual order form opens with this plan filled in, and you confirm it with your passkey."
     >
       {failure === undefined ? null : <Alert tone="error">{errorMessage(failure)}</Alert>}
       {tenantId && status.data && wallets.data ? (
@@ -270,6 +270,6 @@ export function OrderFromIdea({ detail }: Readonly<{ detail: TradeIdeaDetail }>)
           This signal can also close earlier, by a rule of its own: with a real order that is up to you.
         </p>
       )}
-    </Card>
+    </Section>
   );
 }

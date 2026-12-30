@@ -1,11 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useContext, useState, type JSX } from 'react';
-import { EyeTestSection } from '@/components/eye-test/lab-section.tsx';
+import { EyeTestRow } from '@/components/eye-test/lab-section.tsx';
 import { SectionShown } from '@/components/section-shown.ts';
-import { TradeIdeasSection } from '@/components/trade-ideas/lab-section.tsx';
-import { Alert, Button, Fold, SectionTitle, Stat } from '@/components/ui.tsx';
+import { TradeIdeasRow } from '@/components/trade-ideas/lab-section.tsx';
+import { Alert, Button, Empty, Fold, Folds, Section, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { coinBasketOf } from '@/lib/coin-baskets.ts';
 import { formatDay, signedUsd } from '@/lib/format.ts';
@@ -19,18 +18,30 @@ import { swapTrial } from '@/lib/swap-comparison.ts';
 import { count, labSummary, trialsOf, type Trial, type TrialGroup } from '@/lib/trials.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
+import { FigureRow } from './back-page.tsx';
+import { CallPanel, CallRow } from './call-row.tsx';
 import { NewTrial, type TrialForms } from './new-trial.tsx';
-import { FinishedTrials, TrialCards } from './trial-parts.tsx';
+import { FinishedTrials, TrialTable } from './trial-parts.tsx';
 
 const POLL_MS = 30_000;
 
-const GROUPS: readonly { group: TrialGroup; title: string; hint: string }[] = [
+interface GroupText {
+  readonly group: TrialGroup;
+  readonly title: string;
+  readonly hint: string;
+}
+
+/** What there is to follow day by day. */
+const GROUPS: readonly GroupText[] = [
   { group: 'trading', title: 'Trading', hint: 'Bots that buy and sell by a rule, to gain from the price.' },
   {
     group: 'funding',
     title: 'Funding',
     hint: 'Earning what traders pay each other to keep a position open, whatever the price does.',
   },
+];
+/** Folded under the others. */
+const FOLDED: readonly GroupText[] = [
   { group: 'points', title: 'Airdrop points', hint: 'Trading to earn points for an airdrop, at the least cost.' },
   { group: 'swaps', title: 'Swaps', hint: 'What each way to swap for a user would cost them, and leave us.' },
 ];
@@ -126,80 +137,54 @@ function useLab(tenantId: string): LabData {
 
 const dayOf = (at: number): string => formatDay(new Date(at).toISOString());
 
-/** What needs the operator, by name: each one opens its page. */
-function ForYou({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
-  return (
-    <>
-      {trials.map((t) => (
-        <Link key={t.key} href={t.href} className="block text-warn hover:underline">
-          {t.name}: {t.needsYou}
-        </Link>
-      ))}
-    </>
-  );
-}
-
-/** How many trials run, whether one needs the operator, and what comes next. */
+/** How many trials run, what they made together, what comes next and when the first one tells. */
 function Summary({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
-  const { running, realFunds, money, needsYou, next, answer } = labSummary(trials);
+  const { running, realFunds, money, next, answer } = labSummary(trials);
   return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-      <div className="col-span-2 grid lg:col-span-1">
-        <Stat
-          label="Result so far"
-          value={money === null ? '—' : <span className={tone(money.value)}>{signedUsd(money.value)}</span>}
-          hint={
-            money === null
-              ? 'No trial traded yet'
-              : `Simulated money: ${String(money.inProfit)} in profit, ${String(money.inLoss)} in loss`
-          }
-        />
-      </div>
+    <FigureRow>
       <Stat
+        bare
+        label="Result so far"
+        value={money === null ? '—' : <span className={tone(money.value)}>{signedUsd(money.value)}</span>}
+        hint={
+          money === null
+            ? 'No trial traded yet'
+            : `Simulated money: ${String(money.inProfit)} in profit, ${String(money.inLoss)} in loss`
+        }
+      />
+      <Stat
+        bare
         label="Running"
         value={count(running, 'trial')}
         hint={realFunds === 0 ? 'All with simulated money' : `${String(realFunds)} with real funds`}
       />
+      <Stat bare label="Next step" value={next === null ? '—' : dayOf(next.at)} hint={next?.text ?? 'No date yet'} />
       <Stat
-        label="For you"
-        value={needsYou.length === 0 ? 'Nothing' : String(needsYou.length)}
-        hint={needsYou.length === 0 ? 'No trial needs a decision' : <ForYou trials={needsYou} />}
-      />
-      <Stat label="Next step" value={next === null ? '—' : dayOf(next.at)} hint={next?.text ?? 'No date yet'} />
-      <Stat
+        bare
         label="First answer"
         value={answer === null ? '—' : dayOf(answer.at)}
         hint={answer === null ? 'No date yet' : `More or less, from “${answer.name}”`}
       />
-    </div>
+    </FigureRow>
   );
 }
 
-function Group({
-  title,
-  hint,
-  note,
-  trials,
-  loading,
-}: Readonly<{
-  title: string;
-  hint: string;
-  /** What the trials of the group depend on now. */
-  note: string | null;
-  trials: readonly Trial[];
-  loading: boolean;
-}>): JSX.Element {
+/** What waits for a decision of the operator: the trials, by name, then the trade ideas. */
+function ForYou({ trials }: Readonly<{ trials: readonly Trial[] }>): JSX.Element {
+  const { needsYou } = labSummary(trials);
   return (
-    <section>
-      <SectionTitle title={title} hint={hint} />
-      {note === null ? null : <p className="-mt-1 mb-3 text-sm text-sub">{note}</p>}
-      {trials.length > 0 ? (
-        <TrialCards trials={trials} />
-      ) : (
-        <p className="text-sm text-mute">{loading ? 'Loading…' : 'None now.'}</p>
-      )}
-    </section>
+    <CallPanel>
+      {needsYou.map((t) => (
+        <CallRow key={t.key} href={t.href} title={`For you: ${t.name}`} waiting={t.needsYou} action="Open the trial" />
+      ))}
+      <TradeIdeasRow />
+    </CallPanel>
   );
+}
+
+function Trials({ trials, loading }: Readonly<{ trials: readonly Trial[]; loading: boolean }>): JSX.Element {
+  if (trials.length === 0) return <Empty>{loading ? 'Loading…' : 'None now.'}</Empty>;
+  return <TrialTable trials={trials} />;
 }
 
 /**
@@ -214,13 +199,13 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   }, []);
   const finished = trials.filter((t) => t.finished);
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-3">
+    <div className="space-y-10">
+      <div className="flex items-start justify-between gap-4">
         <p className="text-sm text-sub">
           Ideas on trial before using real money, and when each one gives an answer. Only you see them.
         </p>
         <Button
-          className="shrink-0 px-3 py-1.5"
+          className="shrink-0"
           disabled={forms === null}
           onClick={() => {
             setStarting(true);
@@ -231,23 +216,28 @@ export function Lab({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
       </div>
       {failure === undefined ? null : <Alert tone="error">{errorMessage(failure)}</Alert>}
       {loading ? null : <Summary trials={trials} />}
-      <TradeIdeasSection />
+      <ForYou trials={trials} />
       {GROUPS.map(({ group, title, hint }) => (
-        <Group
-          key={group}
-          title={title}
-          hint={hint}
-          note={group === 'trading' ? btc : null}
-          trials={trialsOf(trials, group)}
-          loading={loading}
-        />
+        <Section key={group} title={title} hint={group === 'trading' && btc !== null ? `${hint} ${btc}` : hint}>
+          <Trials trials={trialsOf(trials, group)} loading={loading} />
+        </Section>
       ))}
-      <EyeTestSection />
-      {finished.length === 0 ? null : (
-        <Fold title={`Finished (${String(finished.length)})`}>
-          <FinishedTrials trials={finished} />
-        </Fold>
-      )}
+      <Folds>
+        {FOLDED.map(({ group, title, hint }) => {
+          const own = trialsOf(trials, group);
+          return (
+            <Fold key={group} bare title={title} count={own.length} hint={hint}>
+              <Trials trials={own} loading={loading} />
+            </Fold>
+          );
+        })}
+        {finished.length === 0 ? null : (
+          <Fold bare title="Finished" count={finished.length}>
+            <FinishedTrials trials={finished} />
+          </Fold>
+        )}
+        <EyeTestRow />
+      </Folds>
       {starting && forms !== null ? <NewTrial forms={forms} onClose={close} /> : null}
     </div>
   );

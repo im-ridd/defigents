@@ -64,11 +64,14 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
   l'elenco di oggi (`venue-picker.tsx`), non quattro pulsanti.
   - **4a, Overview, Wallets e pagina di un wallet (Spot):** pubblicata il 2026-12-30. Cifre senza riquadri; posizioni aperte in tabella, con il punto in cui è il prezzo fra stop e
     obiettivo (`stop-to-target.tsx`); ultimi movimenti aperti, con le posizioni chiuse per prime; bot e wallet di lato.
-  - **4b, Perp e ordine:** scritta il 2026-12-30. Sui computer grafico grande e ordine sempre aperto a destra, con le stesse linee sul grafico (ingresso, uscite, liquidazione e quelle
+  - **4b, Perp e ordine:** pubblicata il 2026-12-30. Sui computer grafico grande e ordine sempre aperto a destra, con le stesse linee sul grafico (ingresso, uscite, liquidazione e quelle
     dell'ordine che si compila); posizioni, ordini e storico in righe sotto il grafico, con *Liquidation guard* e *Flatten* sotto l'elenco. Sul telefono l'ordine si apre con *Trade*, come prima.
     I conti dell'ordine stanno in `lib/ticket-form.ts`, spostati com'erano da `trade.tsx`; la chiamata che lo manda non è cambiata.
     Dopo un ordine mandato la scheda si svuota e tiene mercato e direzione. Volume, open interest e funding del mercato non ci sono: l'API non li manda.
-  - **4c, Bots e Lab.**
+  - **4c, Bots e Lab:** scritta il 2026-12-30. Pagina di un bot con il risultato in alto, posizione e grafico al centro, capitale e diario a destra; bot e prove in righe
+    (`bot-row.tsx`, `TrialTable`); nel Lab prima ciò che aspetta una decisione (*For you*), poi Trading e Funding, e chiusi in fondo punti, swap, prove finite ed *Eye test*.
+    Le pagine delle prove hanno le cifre in alto e a destra *Where it is* e *How it works*. *Trade ideas* e la pagina di un'idea usano tutta la larghezza; il modulo dell'ordine è lo stesso.
+    Nella pagina di una coin linea e candele sono due simboli, sotto il grafico accanto al periodo (`chart-kind.tsx`).
 
 ### 5 — Earn, Smart Money, Swap e pagine dell'account
 - Swap per ultima, quando il lavoro in corso su quella pagina è finito.

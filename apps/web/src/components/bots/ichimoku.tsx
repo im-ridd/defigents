@@ -2,7 +2,7 @@
 
 import type { IchimokuCoinView, IchimokuPositionView, IchimokuResponse } from '@defigents/api-contract';
 import { useCallback, type JSX } from 'react';
-import { Badge, Card, Fold } from '@/components/ui.tsx';
+import { Badge, Fold, Folds, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime, formatPrice } from '@/lib/format.ts';
 import {
@@ -18,8 +18,8 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
 import { BotLog } from './bot-log.tsx';
-import { StopPaper } from './funding-parts.tsx';
-import { HeldNow, HeldProgress, SideBadge } from './held-coins.tsx';
+import { CapitalChart, StopPaper } from './funding-parts.tsx';
+import { HeldFigures, HeldNow, SideBadge } from './held-coins.tsx';
 import { TrialPage } from './trial-parts.tsx';
 
 const POLL_MS = 20_000;
@@ -51,16 +51,16 @@ function DayCoin({ coin: view }: Readonly<{ coin: IchimokuCoinView }>): JSX.Elem
 /** The most traded coins at the last look, the ones that meet more conditions first; to read, not to trade from. */
 function DayList({ trial }: Readonly<{ trial: IchimokuResponse }>): JSX.Element {
   return (
-    <Card
+    <Section
       title="Coins of the day"
-      description={`Of ${formatDateTime(trial.lookedOn)}. It only opens the new ones: a signal that has lasted for days is late.`}
+      hint={`Of ${formatDateTime(trial.lookedOn)}. It only opens the new ones: a signal that has lasted for days is late.`}
     >
       <ol className="divide-y divide-line text-xs tabular-nums sm:grid sm:grid-cols-2 sm:gap-x-6">
         {trial.coins.map((coin) => (
           <DayCoin key={coin.coin} coin={coin} />
         ))}
       </ol>
-    </Card>
+    </Section>
   );
 }
 
@@ -89,12 +89,14 @@ function Details({ trial, onChanged }: Readonly<{ trial: IchimokuResponse; onCha
         />
       )}
       {trial.lookedOn === null ? null : <DayList trial={trial} />}
-      <Fold title="The five conditions" hint="Written for a long: a short wants the opposite of each.">
-        <Conditions />
-      </Fold>
-      <Fold title="What it did">
-        <BotLog events={trial.events} look={ichimokuEventLook} />
-      </Fold>
+      <Folds>
+        <Fold bare title="The five conditions" hint="Written for a long: a short wants the opposite of each.">
+          <Conditions />
+        </Fold>
+        <Fold bare title="What it did">
+          <BotLog events={trial.events} look={ichimokuEventLook} />
+        </Fold>
+      </Folds>
       {trial.status === 'running' ? (
         <StopPaper label="Stop this trial" onStop={() => api.stopIchimoku(trial.id)} onStopped={onChanged} />
       ) : null}
@@ -110,8 +112,10 @@ export function IchimokuPage({ id }: Readonly<{ id: string }>): JSX.Element {
   const fetcher = useCallback(() => api.ichimokuTrial(id), [id]);
   const { data, error, reload } = useApiData(fetcher, cacheKey('ichimoku', id));
   usePoll(reload, POLL_MS, data?.status !== 'stopped');
+  const hasStarted = data !== undefined && data.tradingSince !== null;
   return (
     <TrialPage
+      figures={hasStarted ? <HeldFigures held={data} judge={ICHIMOKU_JUDGE} /> : null}
       trial={data === undefined ? undefined : ichimokuOf(data)}
       failure={error === undefined ? null : errorMessage(error)}
       details={
@@ -125,7 +129,7 @@ export function IchimokuPage({ id }: Readonly<{ id: string }>): JSX.Element {
         )
       }
     >
-      {data === undefined ? null : <HeldProgress held={data} judge={ICHIMOKU_JUDGE} curve={data.curve} />}
+      {hasStarted ? <CapitalChart curve={data.curve} equity={data.equity} /> : null}
     </TrialPage>
   );
 }

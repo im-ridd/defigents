@@ -26,7 +26,11 @@ export function BotBadges({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
 /** A result in USDC, green ahead and red behind; a dash before the first one. */
 export function Result({ value, className }: Readonly<{ value: string | null; className?: string }>): JSX.Element {
   if (value === null) return <span className={cn('text-mute', className)}>—</span>;
-  return <span className={cn('tabular-nums', tone(Number(value)), className)}>{signedUsd(Number(value))}</span>;
+  return (
+    <span className={cn('whitespace-nowrap tabular-nums', tone(Number(value)), className)}>
+      {signedUsd(Number(value))}
+    </span>
+  );
 }
 
 /** A result as a share of the bot's budget. */
@@ -45,13 +49,13 @@ const SIDES = {
 function EntryTile({ entry }: Readonly<{ entry: WaitingEntry }>): JSX.Element {
   const side = SIDES[entry.side];
   return (
-    <div className="min-w-0 rounded-lg bg-page/60 p-2.5">
+    <div className="min-w-0">
       <p className={cn('text-xs font-medium', side.color)}>
         {entry.price === null ? { long: 'Buys on a signal', short: 'Sells on a signal' }[entry.side] : side.label}
       </p>
       {entry.price === null ? null : (
-        <p className="text-sm font-semibold text-ink tabular-nums">
-          {formatPrice(entry.price)} <span className="text-xs font-normal text-mute">{signedPercent(entry.away)}</span>
+        <p className="text-sm font-medium text-ink tabular-nums">
+          {formatPrice(entry.price)} <span className="text-xs font-normal text-sub">{signedPercent(entry.away)}</span>
         </p>
       )}
       <p className="text-xs text-mute">{entry.note}</p>
@@ -64,7 +68,7 @@ export function WaitingFor({ bot }: Readonly<{ bot: BotView }>): JSX.Element {
   const entries = waitingEntries(bot);
   if (entries.length === 0) return <p className="text-xs text-mute">{idleText(bot)}</p>;
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-4">
       {entries.map((entry) => (
         <EntryTile key={entry.side} entry={entry} />
       ))}
