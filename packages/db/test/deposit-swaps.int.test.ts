@@ -35,6 +35,11 @@ afterAll(async () => {
   await app.close();
 });
 
+/** All watched from the start: one refused before its turn would count as an error that nobody handles. */
+const allRefused = async (attempts: readonly Promise<unknown>[]): Promise<void> => {
+  await Promise.all(attempts.map((attempt) => expectDbRefusal(attempt, /permission denied/)));
+};
+
 const swapOf = (ws: Workspace) => ({
   tenantId: ws.tenantId,
   provider: 'relay',
@@ -122,12 +127,10 @@ describe('where a swap stands', () => {
       withTenant(app.db, alice, (tx) => tx.update(depositSwapProgress).set({ stage: 'lost' })),
       /check constraint/,
     );
-    for (const refused of [
+    await allRefused([
       withTenant(app.db, alice, (tx) => tx.update(depositSwapProgress).set({ swapId: alice.tenantId })),
       withTenant(app.db, alice, (tx) => tx.delete(depositSwapProgress)),
-    ]) {
-      await expectDbRefusal(refused, /permission denied/);
-    }
+    ]);
   });
 });
 
@@ -206,13 +209,11 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     await withTenant(app.db, alice, (tx) =>
       tx.update(depositSwapRuns).set({ missedAt: LONG_AGO, ignored: '5' }).where(eq(depositSwapRuns.swapId, swapId)),
     );
-    for (const refused of [
+    await allRefused([
       withTenant(app.db, alice, (tx) => tx.update(depositSwapRuns).set({ expiresAt: new Date() })),
       withTenant(app.db, alice, (tx) => tx.update(depositSwapRuns).set({ keptTo: 'thief' })),
       withTenant(app.db, alice, (tx) => tx.delete(depositSwapRuns)),
-    ]) {
-      await expectDbRefusal(refused, /permission denied/);
-    }
+    ]);
   });
 
   it('keeps the gas we put forward, for an address of ours, and no fee', async () => {
@@ -253,11 +254,9 @@ describe('a swap through an address of ours (ADR 0063)', () => {
         .where(of),
     );
     await send();
-    for (const refused of [
+    await allRefused([
       withTenant(app.db, alice, (tx) => tx.update(depositSwapTransactions).set({ signed: 'other' })),
       withTenant(app.db, alice, (tx) => tx.delete(depositSwapTransactions)),
-    ]) {
-      await expectDbRefusal(refused, /permission denied/);
-    }
+    ]);
   });
 });
