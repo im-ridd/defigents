@@ -16,8 +16,9 @@ import { users } from './tenancy.ts';
 
 /**
  * Who brings people to Swap gets a part of our fee (docs/piani/fase-swap-3.md, S-3e). An account book and nothing more:
- * the operator pays by hand. These tables belong to a USER: RLS filters them on `app.current_user_id()`, and whoever
- * invites never reads who came.
+ * the operator pays by hand. What counts is the link, not the person: each swap carries the code it came through
+ * (`deposit_swaps.referral_code`). These tables belong to a USER: RLS filters them on `app.current_user_id()`, and
+ * whoever invites never reads who came.
  */
 
 /** Who has a link of their own, and where they want to be paid. */
@@ -30,31 +31,18 @@ export const swapReferrers = pgTable(
     /** What the link carries: it says nothing of the person. */
     code: text('code').notNull().unique(),
     payoutAddress: text('payout_address').notNull(),
+    /** The operator decides whether the link counts; until then it does not. */
+    status: text('status').notNull().default('waiting'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    check(
+      'swap_referrers_status',
+      sql`${t.status} IN ('waiting', 'approved', 'refused') AND (${t.status} = 'waiting') = (${t.decidedAt} IS NULL)`,
+    ),
     check('swap_referrers_code', sql`${t.code} ~ '^[a-z2-9]{8}$'`),
     check('swap_referrers_address', sql`${t.payoutAddress} ~ '^[0-9A-Za-z]{32,44}$'`),
-  ],
-);
-
-/** Who came through a link: once, for good. */
-export const swapReferrals = pgTable(
-  'swap_referrals',
-  {
-    userId: uuid('user_id')
-      .primaryKey()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    referrerId: uuid('referrer_id')
-      .notNull()
-      .references(() => swapReferrers.userId, { onDelete: 'cascade' }),
-    linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
-    /** Of the first swap that was delivered: the twelve months start there. */
-    firstSwapAt: timestamp('first_swap_at', { withTimezone: true }),
-  },
-  (t) => [
-    index('swap_referrals_referrer_idx').on(t.referrerId),
-    check('swap_referrals_not_self', sql`${t.userId} <> ${t.referrerId}`),
   ],
 );
 

@@ -8,6 +8,7 @@ import {
   swapKeepBps,
   swapKeptTotals,
   swapProvidersOff,
+  swapReferralCounts,
   withTenant,
   withUser,
   type Database,
@@ -114,6 +115,12 @@ export class DepositSwapRepository {
       });
       return { swap: row, progress, nextStepAt: run?.nextStepAt ?? null, fromGasWallet: run?.fromGasWallet ?? false };
     });
+  }
+
+  /** The code to write on a swap this user opens now: null when there is none, or its link does not count. */
+  async referral(userId: string, code: string | undefined): Promise<string | null> {
+    if (code === undefined) return null;
+    return (await withUser(this.#db, userId, (tx) => swapReferralCounts(tx, code))) ? code : null;
   }
 
   /** What stays with us of a swap, in basis points. */

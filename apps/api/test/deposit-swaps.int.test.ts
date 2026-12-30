@@ -13,7 +13,7 @@ import {
   type CreateInviteResponse,
 } from '@defigents/api-contract';
 import { DEPOSIT_SWAP_COINS, type AssetId, type SwapCoin } from '@defigents/core';
-import { schema, saveSwapCoins, withTenant } from '@defigents/db';
+import { decideSwapReferrer, saveSwapCoins, saveSwapReferrer, schema, withTenant, withUser } from '@defigents/db';
 import type {
   AgreeOwnSwapResult,
   FindSwapTokensResult,
@@ -570,6 +570,29 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     expect(depositSwapSigner.tickets).toMatchObject([{ feeBps: 5, feeTo: OUR_ADDRESS }]);
     expect(run).toMatchObject([{ gasKept: '1500000', feeKept: '0', keptTo: OUR_ADDRESS }]);
     expect(run[0]?.nextStepAt).not.toBeNull();
+  });
+
+  it('carries the code of the link it came through, once the operator approved that link', async () => {
+    const { db } = t.database;
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '', userId: alice.me.user.id };
+    const inviter = randomUUID();
+    const code = 'invite22';
+    await withUser(db, inviter, async (tx) => {
+      await tx.insert(schema.users).values({ id: inviter, displayName: 'Invites' });
+      await saveSwapReferrer(tx, { userId: inviter, code, payoutAddress: EVM });
+    });
+    const opened = async (referral?: string) => {
+      const answer = await alice.client.post(swaps(), { ...body, ...(referral && { referral }) });
+      const { id } = depositSwapView.parse(answer.body);
+      const [row] = await withTenant(db, ctx, (tx) =>
+        tx.select().from(schema.depositSwaps).where(eq(schema.depositSwaps.id, id)),
+      );
+      return row?.referralCode;
+    };
+    expect(await opened(code)).toBeNull();
+    expect(await withUser(db, ctx.userId, (tx) => decideSwapReferrer(tx, inviter, true))).toBe(true);
+    expect([await opened(code), await opened('nobody22'), await opened()]).toEqual([code, null, null]);
+    expect((await alice.client.post(swaps(), { ...body, referral: 'NOT A CODE' })).status).toBe(400);
   });
 
   it('turns a token of the gas wallet into gas, and tells nobody to send anything', async () => {

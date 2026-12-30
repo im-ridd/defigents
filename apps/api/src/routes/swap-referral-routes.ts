@@ -1,8 +1,7 @@
 import {
-  acceptSwapReferralBody,
-  acceptSwapReferralResponse,
   ownSwapReferralsResponse,
   recordSwapReferralPaymentBody,
+  swapReferralApprovalBody,
   swapReferralBookResponse,
   swapReferralPersonParams,
   swapReferralShareBody,
@@ -23,14 +22,14 @@ export function swapReferralRoutes(referrals: SwapReferralService): FastifyPlugi
     app.put('/swap-referrals', { schema: { ...own.schema, body: swapReferrerBody } }, (request) =>
       referrals.saveAddress(requireSession(request), request.body.payoutAddress),
     );
-    app.post(
-      '/swap-referrals/accept',
-      { schema: { tags, body: acceptSwapReferralBody, response: { 200: acceptSwapReferralResponse } } },
-      (request) => referrals.accept(requireSession(request), request.body.code),
-    );
     app.get('/swap-referrals/book', book, (request) => referrals.book(requireSession(request)));
     app.put('/swap-referrals/share', { schema: { ...book.schema, body: swapReferralShareBody } }, (request) =>
       referrals.chooseShare(requireSession(request), request.body.shareBps),
+    );
+    app.put(
+      '/swap-referrals/book/:personId/approval',
+      { schema: { ...book.schema, params: swapReferralPersonParams, body: swapReferralApprovalBody } },
+      (request) => referrals.decide(requireSession(request), request.params.personId, request.body.approved),
     );
     app.get(
       '/swap-referrals/book/:personId/swaps',

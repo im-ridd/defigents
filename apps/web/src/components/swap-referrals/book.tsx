@@ -7,7 +7,7 @@ import { api } from '@/lib/api.ts';
 import { feeBps } from '@/lib/deposit-swap.ts';
 import { formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { activityText, sharePercent } from '@/lib/swap-referrals.ts';
+import { personText, sharePercent } from '@/lib/swap-referrals.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { PersonSheet } from './person-sheet.tsx';
 
@@ -65,7 +65,7 @@ function ShareForm({
 }
 
 function PersonRow({ person, onOpen }: Readonly<{ person: SwapReferralPersonView; onOpen: () => void }>): JSX.Element {
-  const { name, swaps, invited, dueUsd, lastPaidAt } = person;
+  const { name, status, swaps, dueUsd, lastPaidAt } = person;
   return (
     <li>
       <button
@@ -76,14 +76,18 @@ function PersonRow({ person, onOpen }: Readonly<{ person: SwapReferralPersonView
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium text-ink">{name}</span>
           <span className="block text-xs text-sub">
-            {activityText(swaps, invited)}
+            {personText(status, swaps)}
             {lastPaidAt === null ? '' : `, last paid ${formatDate(lastPaidAt)}`}
           </span>
         </span>
-        <span className="shrink-0 text-right text-sm">
-          <span className="block font-medium text-ink tabular-nums">{formatUsd(dueUsd)}</span>
-          <span className="block text-xs text-sub">to pay</span>
-        </span>
+        {status === 'waiting' ? (
+          <span className="shrink-0 text-sm text-warn">To approve</span>
+        ) : (
+          <span className="shrink-0 text-right text-sm">
+            <span className="block font-medium text-ink tabular-nums">{formatUsd(dueUsd)}</span>
+            <span className="block text-xs text-sub">to pay</span>
+          </span>
+        )}
       </button>
     </li>
   );
@@ -145,7 +149,7 @@ export function ReferralBook({ onChanged }: Readonly<{ onChanged: () => void }>)
       {open ? (
         <PersonSheet
           person={open}
-          onPaid={() => {
+          onChanged={() => {
             setOpenId(null);
             refresh();
           }}

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { baseUnits, confirmManagedWalletBody } from './agents.ts';
 import { decimalString } from './portfolio.ts';
+import { referralCode } from './swap-referrals.ts';
 
 /**
  * Swaps with a deposit address (ADR 0056), for the platform's own account: the quotes, and the opening that
@@ -227,6 +228,8 @@ export const openDepositSwapBody = z
     expectedBuy: baseUnits,
     recipient: address,
     refundTo: address,
+    /** Of the link they came through; it counts only if the operator approved it. */
+    referral: referralCode.optional(),
   })
   .refine((body) => body.sell !== body.buy, { message: 'Choose two different coins', path: ['buy'] });
 export type OpenDepositSwapBody = z.infer<typeof openDepositSwapBody>;

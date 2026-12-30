@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  activityText,
-  arrivalText,
   dollarsTyped,
-  forgetReferralCode,
   keepReferralCode,
   keptReferralCode,
+  linkNote,
   paymentProblem,
   paymentUrl,
+  personText,
   referralLink,
   sharePercent,
 } from './swap-referrals.ts';
@@ -23,7 +22,6 @@ function memory(): object {
   return {
     getItem: (key: string) => kept.get(key) ?? null,
     setItem: (key: string, value: string) => kept.set(key, value),
-    removeItem: (key: string) => kept.delete(key),
   };
 }
 
@@ -32,29 +30,26 @@ afterEach(() => {
 });
 
 describe('the link somebody came through', () => {
-  it('is kept until it is handed in, and the first one counts', () => {
+  it('stays in this browser, and the last one counts', () => {
     browserWith(memory());
     expect(referralLink('https://example.org', 'abcd2345')).toBe('https://example.org/r/abcd2345');
     keepReferralCode('not a code');
     expect(keptReferralCode()).toBeNull();
     keepReferralCode('abcd2345');
     keepReferralCode('zzzz9999');
-    expect(keptReferralCode()).toBe('abcd2345');
-    forgetReferralCode();
-    expect(keptReferralCode()).toBeNull();
+    expect(keptReferralCode()).toBe('zzzz9999');
   });
 
   it('is simply lost in a browser that keeps nothing', () => {
     browserWith({});
     keepReferralCode('abcd2345');
-    forgetReferralCode();
     expect(keptReferralCode()).toBeNull();
   });
 
-  it('is explained only to whom it matters', () => {
-    expect(arrivalText('accepted')).toContain('Your price does not change');
-    expect(arrivalText('own')).toContain('your own link');
-    expect((['already', 'swapped', 'unknown'] as const).map(arrivalText)).toEqual([null, null, null]);
+  it('says when it does not count', () => {
+    expect(linkNote('approved')).toBeNull();
+    expect(linkNote('waiting')).toContain('Waiting for our approval');
+    expect(linkNote('refused')).toContain('not approved');
   });
 });
 
@@ -62,8 +57,9 @@ describe('the book of who to pay', () => {
   it('reads in plain words', () => {
     expect(sharePercent(2500)).toBe('25%');
     expect(sharePercent(1250)).toBe('12.5%');
-    expect(activityText(1, 2)).toBe('1 swap by 2 people');
-    expect(activityText(0, 1)).toBe('0 swaps by 1 person');
+    expect(personText('waiting', 0)).toBe('Asks for a link');
+    expect(personText('approved', 1)).toBe('1 swap');
+    expect(personText('refused', 3)).toBe('Not approved, 3 swaps');
   });
 
   it('takes a payment only up to what is owed, with its transaction', () => {

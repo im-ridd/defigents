@@ -203,6 +203,8 @@ Partenza, confermata dall'utente il 2026-12-29:
 **Piano breve, confermato dall'utente il 2026-12-30.** Due blocchi, i referral per primi (chiesto dall'utente).
 
 *S-3e-1 — I referral.* Sviluppato e pubblicato il 2026-12-30. Nessun soldo si muove e il signer non cambia.
+**Cambiato lo stesso giorno da [S-5c](fase-swap-5.md):** conta il link e non la persona, senza i 12 mesi, e solo se l'operatore lo ha approvato. Il punto 2 e la consegna del codice qui sotto descrivono la prima versione.
+
 1. **Chi invita ha un conto nell'app.** Attiva il suo link da una pagina *Referrals* e scrive l'indirizzo dove vuole essere pagato; per cambiarlo serve la passkey.
 2. **Il link** porta a Swap con un codice. Chi arriva resta legato al primo che lo ha invitato, per 12 mesi dal suo primo scambio. Chi ha già fatto uno
    scambio non si può più legare a nessuno, e nessuno può invitare sé stesso.

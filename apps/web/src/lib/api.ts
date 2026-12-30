@@ -138,11 +138,9 @@ import {
   type DepositSwapView,
   type OpenDepositSwapBody,
   type SwapFeeResponse,
-  acceptSwapReferralResponse,
   ownSwapReferralsResponse,
   swapReferralBookResponse,
   swapReferralSwapsResponse,
-  type AcceptSwapReferralResponse,
   type OwnSwapReferralsResponse,
   type RecordSwapReferralPaymentBody,
   type SwapReferralBookResponse,
@@ -537,12 +535,15 @@ export const api = {
   swapReferrals: (): Promise<OwnSwapReferralsResponse> => request('GET', '/swap-referrals', ownSwapReferralsResponse),
   chooseReferralAddress: (payoutAddress: string): Promise<OwnSwapReferralsResponse> =>
     request('PUT', '/swap-referrals', ownSwapReferralsResponse, { payoutAddress }),
-  acceptSwapReferral: (code: string): Promise<AcceptSwapReferralResponse> =>
-    request('POST', '/swap-referrals/accept', acceptSwapReferralResponse, { code }),
   swapReferralBook: (): Promise<SwapReferralBookResponse> =>
     request('GET', '/swap-referrals/book', swapReferralBookResponse),
   swapReferralSwaps: (personId: string): Promise<SwapReferralSwapsResponse> =>
     request('GET', `/swap-referrals/book/${encodeURIComponent(personId)}/swaps`, swapReferralSwapsResponse),
+  /** Approving needs a fresh passkey check (`withReauth`); turning down does not. */
+  decideSwapReferral: (personId: string, approved: boolean): Promise<SwapReferralBookResponse> =>
+    request('PUT', `/swap-referrals/book/${encodeURIComponent(personId)}/approval`, swapReferralBookResponse, {
+      approved,
+    }),
   recordReferralPayment: (personId: string, body: RecordSwapReferralPaymentBody): Promise<SwapReferralBookResponse> =>
     request('POST', `/swap-referrals/book/${encodeURIComponent(personId)}/payments`, swapReferralBookResponse, body),
   chooseReferralShare: (shareBps: number): Promise<SwapReferralBookResponse> =>

@@ -94,12 +94,6 @@ export {
   swapFeeChoices,
   swapProviderChoices,
 } from './deposit-swaps.ts';
-export {
-  swapReferralEarnings,
-  swapReferralPayments,
-  swapReferrals,
-  swapReferralShares,
-  swapReferrers,
-} from './swap-referrals.ts';
+export { swapReferralEarnings, swapReferralPayments, swapReferralShares, swapReferrers } from './swap-referrals.ts';
 export { tradeIdeaChoices, tradeIdeas } from './trade-ideas.ts';
 export { swapDepositPhrase, swapTickets, swapTicketSignatures } from './swap-tickets.ts';

@@ -1,12 +1,11 @@
 import {
-  acceptSwapReferralResponse,
   ownSwapReferralsResponse,
   swapReferralBookResponse,
   swapReferralSwapsResponse,
   type CreateInviteResponse,
 } from '@defigents/api-contract';
 import { DEPOSIT_SWAP_COINS } from '@defigents/core';
-import { acceptSwapReferral, bookSwapReferral, saveSwapReferrer, schema, withTenant, withUser } from '@defigents/db';
+import { bookSwapReferral, schema, withTenant } from '@defigents/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -66,6 +65,7 @@ async function bobSwaps(keptUsd: string): Promise<string> {
         depositBefore: new Date(),
         reference: 'ref',
         proof: '{}',
+        referralCode: (await own()).link?.code ?? null,
       })
       .returning({ id: schema.depositSwaps.id });
     if (!swap) throw new Error('not saved');
@@ -87,8 +87,6 @@ describe('who brings people to Swap', () => {
   it('has no link until they say where to be paid, with a passkey', async () => {
     expect(await own()).toEqual({
       link: null,
-      months: 12,
-      invited: false,
       swaps: 0,
       owedUsd: '0',
       paidUsd: '0',
@@ -109,30 +107,34 @@ describe('who brings people to Swap', () => {
     expect(first?.payoutAddress).toBe(EVM);
     const solana = '7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj';
     await alice.client.put(MINE, { payoutAddress: solana });
-    expect((await own()).link).toEqual({ code: first?.code, payoutAddress: solana });
+    expect((await own()).link).toEqual({ code: first?.code, payoutAddress: solana, status: 'waiting' });
     expect(await audited('swap_referral.address')).toHaveLength(2);
   });
 
-  it('cannot come through their own link, nor through one that does not exist', async () => {
-    const accept = async (code: string) => alice.client.post(`${MINE}/accept`, { code });
-    const outcome = async (code: string) => acceptSwapReferralResponse.parse((await accept(code)).body).outcome;
-    expect(await outcome((await own()).link?.code ?? '')).toBe('own');
-    expect(await outcome('zzzzzzzz')).toBe('unknown');
-    expect((await accept('NO')).status).toBe(400);
-    await withUser(t.database.db, bob.me.user.id, (tx) =>
-      saveSwapReferrer(tx, { userId: bob.me.user.id, code: 'bobbobbo', payoutAddress: EVM }),
-    );
-    expect([await outcome('bobbobbo'), await outcome('bobbobbo')]).toEqual(['accepted', 'already']);
-    expect((await own()).invited).toBe(true);
+  it('counts only once the operator approves it, with a passkey', async () => {
+    const [asking] = (await book()).people;
+    expect(asking).toMatchObject({ status: 'waiting', swaps: 0 });
+    const approval = `${BOOK}/${asking?.id ?? ''}/approval`;
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.put(approval, { approved: true }))).toBe('REAUTH_REQUIRED');
+    // Turning it down takes risk away.
+    expect((await later.put(approval, { approved: false })).status).toBe(200);
+    expect((await own()).link?.status).toBe('refused');
+    const answer = await alice.client.put(approval, { approved: true });
+    expect(swapReferralBookResponse.parse(answer.body).people).toMatchObject([{ status: 'approved' }]);
+    expect((await own()).link?.status).toBe('approved');
+    expect(await audited('swap_referral.approved')).toMatchObject([{ target: asking?.id }]);
+    expect(await audited('swap_referral.refused')).toHaveLength(1);
+    const nobody = `${BOOK}/00000000-0000-4000-8000-000000000000/approval`;
+    expect((await alice.client.put(nobody, { approved: true })).status).toBe(404);
   });
 
   it('sees what they are owed, and the operator writes down what was paid', async () => {
     const code = (await own()).link?.code ?? '';
-    expect(await withUser(t.database.db, bob.me.user.id, (tx) => acceptSwapReferral(tx, code))).toBe('accepted');
     const swapId = await bobSwaps('10');
     expect(await own()).toMatchObject({ swaps: 1, owedUsd: '2.5', paidUsd: '0', dueUsd: '2.5' });
     const [first] = (await book()).people;
-    expect(first).toMatchObject({ code, invited: 1, swaps: 1, dueUsd: '2.5', lastPaidAt: null });
+    expect(first).toMatchObject({ code, status: 'approved', swaps: 1, dueUsd: '2.5', lastPaidAt: null });
     const line = `${BOOK}/${first?.id ?? ''}`;
     const { swaps } = swapReferralSwapsResponse.parse((await alice.client.get(`${line}/swaps`)).body);
     expect(swaps).toMatchObject([{ id: swapId, keptUsd: '10', shareBps: 2500, owedUsd: '2.5' }]);
@@ -170,7 +172,7 @@ describe('who brings people to Swap', () => {
     const answers = await Promise.all([
       bob.client.get(MINE),
       bob.client.put(MINE, { payoutAddress: EVM }),
-      bob.client.post(`${MINE}/accept`, { code: 'bobbobbo' }),
+      bob.client.put(`${BOOK}/${id}/approval`, { approved: true }),
       bob.client.get(BOOK),
       bob.client.get(`${BOOK}/${id}/swaps`),
       bob.client.put(SHARE, { shareBps: 0 }),

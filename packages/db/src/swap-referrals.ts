@@ -1,28 +1,24 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import type { DepositSwapRef } from './deposit-swaps.ts';
-import {
-  swapReferralEarnings,
-  swapReferralPayments,
-  swapReferrals,
-  swapReferralShares,
-  swapReferrers,
-} from './schema/index.ts';
+import { swapReferralEarnings, swapReferralPayments, swapReferralShares, swapReferrers } from './schema/index.ts';
 
 /** The account book of who brings people to Swap (docs/piani/fase-swap-3.md, S-3e). Dollars are decimals, as text. */
 type Executor = Database | Transaction;
 
-/** `already`: they came through a link before. `swapped`: they had swapped before coming. */
-export type AcceptedReferral = 'accepted' | 'already' | 'own' | 'swapped' | 'unknown';
+/** A link counts only once the operator approved it. */
+export type ReferrerStatus = 'waiting' | 'approved' | 'refused';
 /** `already`: that transaction is in the book. `over`: more than what is owed. */
 export type RecordedPayment = 'recorded' | 'already' | 'over' | 'unknown';
 
 /** What one person who invites sees of their own. */
 export interface OwnReferrals {
   /** Null until they ask for their link. */
-  readonly referrer: { readonly code: string; readonly payoutAddress: string } | null;
-  /** Whether they came through somebody's link. */
-  readonly invited: boolean;
+  readonly referrer: {
+    readonly code: string;
+    readonly payoutAddress: string;
+    readonly status: ReferrerStatus;
+  } | null;
   readonly swaps: number;
   readonly owedUsd: string;
   readonly payments: readonly {
@@ -38,7 +34,7 @@ export interface ReferralBookLine {
   readonly name: string;
   readonly code: string;
   readonly payoutAddress: string;
-  readonly people: number;
+  readonly status: ReferrerStatus;
   readonly swaps: number;
   readonly owedUsd: string;
   readonly paidUsd: string;
@@ -68,9 +64,8 @@ export async function swapReferralShare(db: Executor): Promise<number> {
 /** Inside `withUser`: only their own rows come back. */
 export async function ownSwapReferrals(tx: Transaction): Promise<OwnReferrals> {
   const [referrer] = await tx
-    .select({ code: swapReferrers.code, payoutAddress: swapReferrers.payoutAddress })
+    .select({ code: swapReferrers.code, payoutAddress: swapReferrers.payoutAddress, status: swapReferrers.status })
     .from(swapReferrers);
-  const invited = await tx.select({ at: swapReferrals.linkedAt }).from(swapReferrals);
   const [earned] = await tx
     .select({
       swaps: sql<number>`count(${swapReferralEarnings.id})::integer`,
@@ -80,8 +75,8 @@ export async function ownSwapReferrals(tx: Transaction): Promise<OwnReferrals> {
   const { usd, address, transaction, paidAt, id } = swapReferralPayments;
   const payments = await tx.select({ usd, address, transaction, paidAt }).from(swapReferralPayments).orderBy(desc(id));
   return {
-    referrer: referrer ?? null,
-    invited: invited.length > 0,
+    // Held to those three by the database.
+    referrer: referrer ? { ...referrer, status: referrer.status as ReferrerStatus } : null,
     swaps: earned?.swaps ?? 0,
     owedUsd: earned?.owedUsd ?? '0',
     payments,
@@ -107,15 +102,21 @@ export async function saveSwapReferrer(
   return added.length > 0;
 }
 
-/** Inside `withUser`: they came through the link with this code. */
-export async function acceptSwapReferral(tx: Transaction, code: string): Promise<AcceptedReferral> {
-  const result = await tx.execute<{ outcome: AcceptedReferral }>(
-    sql`SELECT app.accept_swap_referral(${code}) AS outcome`,
-  );
-  return result.rows[0]?.outcome ?? 'unknown';
+/** Whether a swap opened now counts for this link; never for the user of `withUser`, when there is one. */
+export async function swapReferralCounts(db: Executor, code: string): Promise<boolean> {
+  const result = await db.execute<{ counts: boolean }>(sql`SELECT app.swap_referral_counts(${code}) AS counts`);
+  return result.rows[0]?.counts ?? false;
 }
 
-/** Delivered swaps of who came through a link, not in the book yet; the oldest first. */
+/** Inside `withUser`; false when nobody has that link, or the user is not the platform's own account. */
+export async function decideSwapReferrer(tx: Transaction, referrerId: string, approved: boolean): Promise<boolean> {
+  const result = await tx.execute<{ decided: boolean }>(
+    sql`SELECT app.decide_swap_referrer(${referrerId}, ${approved}) AS decided`,
+  );
+  return result.rows[0]?.decided ?? false;
+}
+
+/** Delivered swaps that came through a link, not in the book yet; the oldest first. */
 export async function swapReferralsDue(db: Executor, limit: number): Promise<DepositSwapRef[]> {
   const result = await db.execute<{ tenant_id: string; swap_id: string }>(
     sql`SELECT tenant_id, swap_id FROM app.swap_referrals_due(${limit})`,
@@ -138,7 +139,7 @@ export async function swapReferralBook(tx: Transaction): Promise<ReferralBookLin
     name: string;
     code: string;
     payout_address: string;
-    people: number;
+    status: ReferrerStatus;
     swaps: number;
     owed_usd: string;
     paid_usd: string;
@@ -149,7 +150,7 @@ export async function swapReferralBook(tx: Transaction): Promise<ReferralBookLin
     name: row.name,
     code: row.code,
     payoutAddress: row.payout_address,
-    people: row.people,
+    status: row.status,
     swaps: row.swaps,
     owedUsd: row.owed_usd,
     paidUsd: row.paid_usd,

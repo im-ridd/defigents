@@ -6,9 +6,9 @@ import { AddressLine } from '@/components/agents/parts.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Empty, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { formatDate, formatUsd } from '@/lib/format.ts';
+import { formatDate, formatUsd, plural } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { activityText, dollarsTyped, paymentProblem, sharePercent } from '@/lib/swap-referrals.ts';
+import { dollarsTyped, paymentProblem, sharePercent } from '@/lib/swap-referrals.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
 /** Written down after the money was sent: the app moves none. */
@@ -94,24 +94,70 @@ function Swaps({ personId }: Readonly<{ personId: string }>): JSX.Element {
   );
 }
 
+const DECISIONS: Readonly<Record<SwapReferralPersonView['status'], string>> = {
+  waiting: 'Asks for a link. Until you approve it, the swaps made through it do not count.',
+  approved: 'Approved: the swaps made through their link count.',
+  refused: 'Not approved: the swaps made through their link do not count. What they earned before stays.',
+};
+
+/** Whether their link counts: the operator says so, and may change their mind. */
+function Approval({
+  person: { id, status },
+  onDecided,
+}: Readonly<{ person: SwapReferralPersonView; onDecided: () => void }>): JSX.Element {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const decide = async (approved: boolean): Promise<void> => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      // Only approving asks for the passkey.
+      await withReauth(() => api.decideSwapReferral(id, approved));
+      onDecided();
+    } catch (failure) {
+      setError(failure);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-sub">{DECISIONS[status]}</p>
+      <div className="flex gap-2">
+        {status === 'approved' ? null : (
+          <Button busy={busy} onClick={() => void decide(true)}>
+            Approve
+          </Button>
+        )}
+        {status === 'refused' ? null : (
+          <Button variant="secondary" disabled={busy} onClick={() => void decide(false)}>
+            {status === 'waiting' ? 'Refuse' : 'Stop this link'}
+          </Button>
+        )}
+      </div>
+      {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
+    </div>
+  );
+}
+
 /** One person who invites: where to pay them, what for, and the payment once it was made. */
 export function PersonSheet({
   person,
-  onPaid,
+  onChanged,
   onClose,
-}: Readonly<{ person: SwapReferralPersonView; onPaid: () => void; onClose: () => void }>): JSX.Element {
+}: Readonly<{ person: SwapReferralPersonView; onChanged: () => void; onClose: () => void }>): JSX.Element {
   return (
     <Sheet open onClose={onClose} title={person.name}>
       <div className="space-y-4">
         <div className="space-y-1">
           <p className="text-2xl font-semibold text-ink tabular-nums">{formatUsd(person.dueUsd)}</p>
           <p className="text-sm text-sub">
-            to pay, for {activityText(person.swaps, person.invited)}. Paid so far: {formatUsd(person.paidUsd)}.
+            to pay, for {plural(person.swaps, 'swap')}. Paid so far: {formatUsd(person.paidUsd)}.
           </p>
         </div>
+        <Approval person={person} onDecided={onChanged} />
         <AddressLine label="Pay to" address={person.payoutAddress} />
         <Swaps personId={person.id} />
-        {person.dueUsd === '0' ? null : <PaymentForm person={person} onPaid={onPaid} />}
+        {person.dueUsd === '0' ? null : <PaymentForm person={person} onPaid={onChanged} />}
       </div>
     </Sheet>
   );

@@ -1,6 +1,6 @@
-import type { AcceptSwapReferralResponse } from '@defigents/api-contract';
+import type { SwapReferralStatus } from '@defigents/api-contract';
 import { scaled } from './decimal-text.ts';
-import { formatPercent } from './format.ts';
+import { formatPercent, plural } from './format.ts';
 
 /** Who brings people to Swap gets a part of our fee: how their link and the book read. */
 
@@ -11,12 +11,11 @@ const STORED = 'defigents:swap-referral';
 
 export const referralLink = (origin: string, code: string): string => `${origin}/r/${code}`;
 
-/** The code of the link somebody came through, kept in this browser until they are signed in and open Swap. */
+/** The code of the last link somebody came through: this browser puts it on every swap it opens. */
 export function keepReferralCode(code: string): void {
   if (!CODE.test(code)) return;
   try {
-    // The first link counts.
-    if (window.localStorage.getItem(STORED) === null) window.localStorage.setItem(STORED, code);
+    window.localStorage.setItem(STORED, code);
   } catch {
     // Storage unavailable: the link is lost, and Swap works all the same.
   }
@@ -31,29 +30,23 @@ export function keptReferralCode(): string | null {
   }
 }
 
-export function forgetReferralCode(): void {
-  try {
-    window.localStorage.removeItem(STORED);
-  } catch {
-    // Storage unavailable: there is nothing to forget.
-  }
-}
-
 /** "25%" */
 export const sharePercent = (shareBps: number): string => formatPercent(String(shareBps / 100));
 
-/** What somebody who just came through a link is told; nothing when the link does not count for them. */
-export function arrivalText(outcome: AcceptSwapReferralResponse['outcome']): string | null {
-  if (outcome === 'accepted') {
-    return 'You came through an invitation: who invited you gets a part of our fee. Your price does not change.';
-  }
-  return outcome === 'own' ? 'This is your own link: share it with somebody else.' : null;
-}
+const STATUS_NOTES: Readonly<Record<SwapReferralStatus, string | null>> = {
+  waiting: 'Waiting for our approval: until then, the swaps made through your link do not count.',
+  approved: null,
+  refused: 'This link is not approved: the swaps made through it from now on do not count.',
+};
 
-/** "3 swaps by 2 people" */
-export function activityText(swaps: number, people: number): string {
-  const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-  return `${count(swaps, 'swap', 'swaps')} by ${count(people, 'person', 'people')}`;
+/** What to know of a link that does not count; nothing of one that does. */
+export const linkNote = (status: SwapReferralStatus): string | null => STATUS_NOTES[status];
+
+/** How somebody stands in the operator's book. */
+export function personText(status: SwapReferralStatus, swaps: number): string {
+  if (status === 'waiting') return 'Asks for a link';
+  const made = plural(swaps, 'swap');
+  return status === 'approved' ? made : `Not approved, ${made}`;
 }
 
 /** What is wrong with a payment as typed; null when it can be written in the book. */

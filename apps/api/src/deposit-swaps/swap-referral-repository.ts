@@ -1,6 +1,6 @@
 import {
-  acceptSwapReferral,
   chooseSwapReferralShare,
+  decideSwapReferrer,
   ownSwapReferrals,
   recordSwapReferralPayment,
   saveSwapReferrer,
@@ -8,7 +8,6 @@ import {
   swapReferralBookSwaps,
   swapReferralShare,
   withUser,
-  type AcceptedReferral,
   type Database,
   type OwnReferrals,
   type RecordedPayment,
@@ -38,8 +37,9 @@ export class SwapReferralRepository {
     return withUser(this.#db, userId, (tx) => saveSwapReferrer(tx, { userId, code, payoutAddress }));
   }
 
-  accept(userId: string, code: string): Promise<AcceptedReferral> {
-    return withUser(this.#db, userId, (tx) => acceptSwapReferral(tx, code));
+  /** False when nobody has that link, or the user is not the platform's own account. */
+  decide(userId: string, referrerId: string, approved: boolean): Promise<boolean> {
+    return withUser(this.#db, userId, (tx) => decideSwapReferrer(tx, referrerId, approved));
   }
 
   book(userId: string): Promise<ReferralBookLine[]> {

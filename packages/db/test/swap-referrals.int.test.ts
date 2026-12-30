@@ -8,31 +8,30 @@ import {
   depositSwaps,
   swapReferralEarnings,
   swapReferralPayments,
-  swapReferrals,
   swapReferralShares,
   swapReferrers,
 } from '../src/schema/index.ts';
 import {
-  acceptSwapReferral,
   bookSwapReferral,
   chooseSwapReferralShare,
+  decideSwapReferrer,
   ownSwapReferrals,
   recordSwapReferralPayment,
   saveSwapReferrer,
   swapReferralBook,
   swapReferralBookSwaps,
+  swapReferralCounts,
   swapReferralsDue,
   swapReferralShare,
 } from '../src/swap-referrals.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, ownerClient, type Workspace } from './helpers.ts';
 
 const ADDRESS = '0x52908400098527886E0F7030069857D2E4169EE7';
-const DAY = 86_400_000;
 
 let app: DatabaseHandle;
 let owner: pg.Client;
 let operator: Workspace;
-/** Invites; Bob came through their link, and Carol did not. */
+/** Invites; Bob comes through their link, and Carol does not. */
 let alice: Workspace;
 let bob: Workspace;
 let carol: Workspace;
@@ -60,19 +59,21 @@ afterAll(async () => {
 
 const enable = (ws: Workspace, code: string, payoutAddress = ADDRESS): Promise<boolean> =>
   withUser(app.db, ws.userId, (tx) => saveSwapReferrer(tx, { userId: ws.userId, code, payoutAddress }));
-const accept = (ws: Workspace, code: string) => withUser(app.db, ws.userId, (tx) => acceptSwapReferral(tx, code));
+const counts = (ws: Workspace, code: string) => withUser(app.db, ws.userId, (tx) => swapReferralCounts(tx, code));
+const decide = (ws: Workspace, approved: boolean, who = alice) =>
+  withUser(app.db, ws.userId, (tx) => decideSwapReferrer(tx, who.userId, approved));
 const own = (ws: Workspace) => withUser(app.db, ws.userId, ownSwapReferrals);
 const book = async (ws: Workspace) =>
   (await withUser(app.db, ws.userId, swapReferralBook)).find((line) => line.referrerId === alice.userId);
 
-async function swap(ws: Workspace, stage: string, createdAt = new Date()): Promise<string> {
+async function swap(ws: Workspace, stage: string, referralCode: string | null = 'alice222'): Promise<string> {
   return withTenant(app.db, ws, async (tx) => {
     const [row] = await tx
       .insert(depositSwaps)
       .values({
         tenantId: ws.tenantId,
         createdBy: ws.userId,
-        createdAt,
+        referralCode,
         provider: 'relay',
         sellAsset: 'BTC',
         buyAsset: 'ETH',
@@ -82,7 +83,7 @@ async function swap(ws: Workspace, stage: string, createdAt = new Date()): Promi
         recipient: 'to',
         refundTo: 'back',
         depositAddress: 'deposit',
-        depositBefore: createdAt,
+        depositBefore: new Date(),
         reference: 'ref',
         proof: '{}',
       })
@@ -102,6 +103,7 @@ describe('the link of who invites', () => {
     expect((await own(alice)).referrer).toEqual({
       code: 'alice222',
       payoutAddress: '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1',
+      status: 'waiting',
     });
     expect((await own(carol)).referrer).toBeNull();
     await expectDbRefusal(
@@ -115,45 +117,48 @@ describe('the link of who invites', () => {
     );
   });
 
-  it('counts once, before the first swap, and never for oneself', async () => {
-    expect(await accept(alice, 'alice222')).toBe('own');
-    expect(await accept(bob, 'nobody22')).toBe('unknown');
-    expect(await accept(bob, 'alice222')).toBe('accepted');
-    expect(await accept(bob, 'alice222')).toBe('already');
-    expect([(await own(bob)).invited, (await own(alice)).invited]).toEqual([true, false]);
-    await swap(carol, 'expired');
-    expect(await accept(carol, 'alice222')).toBe('swapped');
+  it('counts once the operator approved it, for anybody else, until it is turned down', async () => {
+    expect(await counts(bob, 'alice222')).toBe(false);
+    expect(await decide(alice, true)).toBe(false);
+    expect(await decide(operator, true, carol)).toBe(false);
+    expect(await decide(operator, true)).toBe(true);
+    expect((await own(alice)).referrer?.status).toBe('approved');
+    expect([await counts(bob, 'alice222'), await counts(alice, 'alice222'), await counts(bob, 'nobody22')]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    // Also for somebody without an account.
+    expect(await swapReferralCounts(app.db, 'alice222')).toBe(true);
+    expect(await decide(operator, false)).toBe(true);
+    expect((await own(alice)).referrer?.status).toBe('refused');
+    expect(await counts(bob, 'alice222')).toBe(false);
+  });
+
+  it('is never approved by who asked for it', async () => {
+    const approved = { userId: carol.userId, code: 'carol222', payoutAddress: ADDRESS, status: 'approved' };
     await expectDbRefusal(
-      withUser(app.db, alice.userId, (tx) =>
-        tx.insert(swapReferrals).values({ userId: alice.userId, referrerId: bob.userId }),
-      ),
-      /permission denied/,
+      withUser(app.db, carol.userId, (tx) => tx.insert(swapReferrers).values({ ...approved, decidedAt: new Date() })),
+      /row-level security/,
     );
     await expectDbRefusal(
-      withUser(app.db, bob.userId, (tx) => tx.select({ who: swapReferrals.referrerId }).from(swapReferrals)),
+      withUser(app.db, alice.userId, (tx) => tx.update(swapReferrers).set({ status: 'approved' })),
       /permission denied/,
     );
   });
 });
 
 describe('the book', () => {
-  it('has the delivered swaps of twelve months, once each, with the share of that moment', async () => {
-    const start = new Date(Date.now() - 400 * DAY);
-    const first = await swap(bob, 'delivered', start);
-    const [refunded, last, late] = [
-      await swap(bob, 'refunded', start),
-      await swap(bob, 'delivered', new Date(start.getTime() + 364 * DAY)),
-      await swap(bob, 'delivered', new Date(start.getTime() + 367 * DAY)),
-    ];
-    const others = await swap(carol, 'delivered');
-    expect(await due()).toEqual([first, last, late]);
+  it('has the delivered swaps that came through a link, once each, with the share of that moment', async () => {
+    const first = await swap(bob, 'delivered');
+    const last = await swap(bob, 'delivered');
+    const outside = [await swap(bob, 'refunded'), await swap(carol, 'delivered', null), randomUUID()];
+    expect(await due()).toEqual([first, last]);
     expect(await swapReferralShare(app.db)).toBe(2500);
     expect(await bookSwapReferral(app.db, first, '10')).toBe(true);
     expect(await bookSwapReferral(app.db, first, '10')).toBe(false);
     expect(await due()).toEqual([last]);
-    for (const outside of [refunded, late, others, randomUUID()]) {
-      expect(await bookSwapReferral(app.db, outside, '10')).toBe(false);
-    }
+    for (const id of outside) expect(await bookSwapReferral(app.db, id, '10')).toBe(false);
     const choose = (ws: Workspace) => withUser(app.db, ws.userId, (tx) => chooseSwapReferralShare(tx, 1000));
     expect(await choose(alice)).toBe(false);
     expect(await choose(operator)).toBe(true);
@@ -162,7 +167,7 @@ describe('the book', () => {
     expect(await own(alice)).toMatchObject({ swaps: 2, owedUsd: '2.501234' });
     expect(await own(bob)).toMatchObject({ swaps: 0, owedUsd: '0' });
     await expectDbRefusal(app.db.insert(swapReferralShares).values({ shareBps: 5 }), /permission denied/);
-    const loss = await swap(bob, 'delivered', new Date(Date.now() - 300 * DAY));
+    const loss = await swap(bob, 'delivered');
     await expectDbRefusal(bookSwapReferral(app.db, loss, '-1'), /check constraint/);
   });
 
@@ -182,7 +187,7 @@ describe('the book', () => {
     expect(await book(operator)).toMatchObject({
       name: 'Alice referrals owner',
       code: 'alice222',
-      people: 1,
+      status: 'refused',
       swaps: 2,
       owedUsd: '2.501234',
       paidUsd: '0',

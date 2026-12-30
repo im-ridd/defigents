@@ -5,7 +5,7 @@ import { use, type JSX } from 'react';
 import { Button, Card } from '@/components/ui.tsx';
 import { keepReferralCode } from '@/lib/swap-referrals.ts';
 
-/** An invitation to Swap. The code waits in this browser until whoever came is signed in and opens Swap. */
+/** An invitation to Swap. The code stays in this browser, for the swaps it opens. */
 export default function InvitationPage({ params }: Readonly<{ params: Promise<{ code: string }> }>): JSX.Element {
   const { code } = use(params);
   const router = useRouter();
