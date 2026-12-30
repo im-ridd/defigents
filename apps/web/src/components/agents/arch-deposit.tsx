@@ -21,6 +21,7 @@ import { useCall } from '@/lib/use-call.ts';
 import { depositable, depositProblem } from '@/lib/venue-funds.ts';
 import { ARCH_CHAIN_NAMES } from '@/lib/venues.ts';
 import { NetworkSelect, UsdcAmount } from './arch-parts.tsx';
+import { AddressLine } from './parts.tsx';
 import { AddressPanel } from './receive.tsx';
 
 /** The longest name an entry of the address book takes. */
@@ -158,6 +159,20 @@ function FromThisWallet({
   );
 }
 
+/** The wallet's address on Arch's own chain, apart from the deposit address: USDC sent to it would not arrive. */
+function OwnAddress({ address }: Readonly<{ address: string }>): JSX.Element {
+  return (
+    <section className="space-y-2 border-t border-line pt-4">
+      <h3 className="text-sm font-semibold text-ink">This wallet&apos;s address on the Arch chain</h3>
+      <p className="text-sm text-sub">
+        Use it only from a wallet on Arch, to send the ARCH that pays the fees of withdrawals. Not for USDC from other
+        networks: those go to the deposit address above.
+      </p>
+      <AddressLine label="On Arch" address={address} />
+    </section>
+  );
+}
+
 /** USDC into Arch: the address to send to, and the send from this wallet when it can. */
 export function ArchDepositSheet({
   tenantId,
@@ -224,6 +239,7 @@ export function ArchDepositSheet({
             }}
           />
         </section>
+        <OwnAddress address={account.address} />
       </div>
     </Sheet>
   );

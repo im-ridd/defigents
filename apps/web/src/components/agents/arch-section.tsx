@@ -124,7 +124,6 @@ function Notes({
           first, then Enable trading. Trading on Arch costs no gas.
         </Alert>
       ) : null}
-      {account.canPayFees ? <AddressLine label="On Arch" address={account.address} /> : null}
     </>
   );
 }

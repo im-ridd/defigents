@@ -462,6 +462,7 @@ function ManageSheet({
         <div className="space-y-1 pt-2">
           {wallet.evmAddress ? <AddressLine label="EVM" address={wallet.evmAddress} /> : null}
           {wallet.solanaAddress ? <AddressLine label="Solana" address={wallet.solanaAddress} /> : null}
+          {wallet.archAddress ? <AddressLine label="Arch" address={wallet.archAddress} /> : null}
           <p className="pt-1 text-xs text-mute">
             {wallet.origin === 'imported' ? 'Imported' : 'Created'} {formatDate(wallet.createdAt)}
             {wallet.lastExportedAt ? ` · exported ${formatDate(wallet.lastExportedAt)}` : ''}
