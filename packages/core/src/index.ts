@@ -825,7 +825,7 @@ export {
   type OwnSwapSpending,
   type OwnSwapSpent,
 } from './deposit-swaps/own-swap-spent.ts';
-export { ownSwapGas, type OwnSwapGas } from './deposit-swaps/own-swap-gas.ts';
+export { lacksOwnSwapGas, ownSwapGas, type OwnSwapGas } from './deposit-swaps/own-swap-gas.ts';
 export { keptShareBps, type OwnSwapKeep } from './deposit-swaps/own-swap-keep.ts';
 export { depositSwapAlert, type DepositSwapAlert, type ToldDepositSwap } from './alerts/deposit-swap-alert.ts';
 export {
