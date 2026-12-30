@@ -209,7 +209,7 @@ Partenza, confermata dall'utente il 2026-12-29:
 3. **A ogni scambio consegnato** l'app scrive quanto ci è rimasto in dollari, la percentuale valida in quel momento e quanto spetta a chi ha invitato.
    Un rimborso vale zero. Una riga scritta non cambia più.
 4. **Pagina dell'operatore:** persone, scambi, quanto spetta, quanto è stato pagato, indirizzo. *Mark as paid* salva importo, data e transazione.
-5. **Pagina di chi invita:** link, numero di scambi, quanto gli spetta, quanto ha ricevuto. Mai nomi né indirizzi di chi ha invitato.
+5. **Pagina di chi invita** (la percentuale non c'è: dal 2026-12-30 la vede solo l'operatore)**:** link, numero di scambi, quanto gli spetta, quanto ha ricevuto. Mai nomi né indirizzi di chi ha invitato.
 
 Finito quando i conti tornano su scambi di prova nei test e le pagine sono state guardate su telefono e PC. Con la commissione a zero tutti i conti veri
 segnano zero, e finché Swap è solo dell'operatore il link non apre la pagina a nessun altro: con persone vere si potrà provare solo dopo il parere legale.

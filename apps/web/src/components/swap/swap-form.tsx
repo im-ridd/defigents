@@ -54,7 +54,7 @@ function OutcomeNote({
   if (!quote) return null;
   const best = bestRoute(quote.routes);
   if (!best) return <Alert tone="warning">{noRouteText(quote.missing)}</Alert>;
-  const warning = priceWarning(best.cost, buy.symbol);
+  const warning = priceWarning(best, buy.symbol);
   return warning === null ? null : <Alert tone="warning">{warning}</Alert>;
 }
 
@@ -171,10 +171,8 @@ export function SwapForm({
           </div>
           {/* On a phone one item after the other; on a computer what the swap gives stands beside the addresses. */}
           <div className="contents lg:col-start-2 lg:block lg:space-y-4">
-            {amount !== null && best ? (
-              <QuoteSummary route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />
-            ) : null}
-            <QuotePanel route={best} amount={amount} sentUsd={sentUsd} sell={sell} buy={buy} money={money} />
+            {amount !== null && best ? <QuoteSummary route={best} amount={amount} sell={sell} buy={buy} /> : null}
+            <QuotePanel route={best} amount={amount} sell={sell} buy={buy} />
             {unsure === null ? null : <Alert tone="warning">{unsure}</Alert>}
             <OutcomeNote draft={draft} amount={amount} quoted={quoted} sell={sell} buy={buy} />
           </div>

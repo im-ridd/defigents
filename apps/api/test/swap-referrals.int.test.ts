@@ -87,7 +87,6 @@ describe('who brings people to Swap', () => {
   it('has no link until they say where to be paid, with a passkey', async () => {
     expect(await own()).toEqual({
       link: null,
-      shareBps: 2500,
       months: 12,
       invited: false,
       swaps: 0,
@@ -162,7 +161,7 @@ describe('who brings people to Swap', () => {
     for (const shareBps of [-1, 10_001, 0.5]) expect((await alice.client.put(SHARE, { shareBps })).status).toBe(400);
     expect((await alice.client.put(SHARE, { shareBps: 1000 })).body).toMatchObject({ shareBps: 1000 });
     await bobSwaps('10');
-    expect(await own()).toMatchObject({ shareBps: 1000, swaps: 2, owedUsd: '3.5' });
+    expect(await own()).toMatchObject({ swaps: 2, owedUsd: '3.5' });
     expect(await audited('swap_referral.share_chosen')).toMatchObject([{ data: { shareBps: 1000 } }]);
   });
 

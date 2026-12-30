@@ -21,8 +21,7 @@ export type SwapReferralPaymentView = z.infer<typeof swapReferralPayment>;
 export const ownSwapReferralsResponse = z.object({
   /** Null until they ask for their link. */
   link: z.object({ code: referralCode, payoutAddress: z.string() }).nullable(),
-  /** The part of our fee that goes to who invites, in basis points, and for how many months from the first swap. */
-  shareBps: z.number().int(),
+  /** For how many months from the first swap they get a part of our fee: how big a part, only the operator sees. */
   months: z.number().int(),
   /** Whether they came through somebody's link. */
   invited: z.boolean(),

@@ -56,7 +56,7 @@ export function OpenSwapSheet({
       setBusy(false);
     }
   };
-  const warning = route ? priceWarning(route.cost, buy.symbol) : null;
+  const warning = route ? priceWarning(route, buy.symbol) : null;
   return (
     <Sheet open onClose={onClose} title="Review the swap">
       <div className="space-y-4">

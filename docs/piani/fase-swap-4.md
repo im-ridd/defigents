@@ -59,6 +59,7 @@ Contate su NEAR Intents (senza le voci *deprecated*) e sull'elenco breve di Rela
   - Verso un exchange non si può: chiede un *tag* o un *memo*, che uno scambio non sa mandare. La pagina lo scrive sotto il campo.
 
 ### Pagina sul computer (chiesta dall'utente il 2026-12-29)
+- *Dal 2026-12-30, chiesto dall'utente:* il costo rispetto al mercato si vede solo nel pannello dell'operatore. L'avviso di prezzo cattivo non conta la nostra commissione.
 - Da 1024 px in su: *You send* e *You receive* affiancati; sotto, gli indirizzi a sinistra e tempo, cambio, minimo e costo sempre in vista a destra, con
   il pulsante. L'elenco delle coin è più largo, su due colonne. Sul telefono la pagina resta com'era.
 - Le reti stanno in una sola riga che scorre: con il dito sul telefono, con le frecce sul computer.

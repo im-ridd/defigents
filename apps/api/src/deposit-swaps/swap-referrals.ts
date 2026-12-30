@@ -70,12 +70,10 @@ export class SwapReferralService {
 
   async own(session: SessionContext): Promise<OwnSwapReferralsResponse> {
     await this.#allowed(session);
-    const { repository } = this.#deps;
-    const [mine, shareBps] = await Promise.all([repository.own(session.userId), repository.shareBps()]);
+    const mine = await this.#deps.repository.own(session.userId);
     const paid = mine.payments.reduce((sum, { usd }) => addDecimals(sum, decimal(usd)), ZERO);
     return {
       link: mine.referrer,
-      shareBps,
       months: SWAP_REFERRAL_MONTHS,
       invited: mine.invited,
       swaps: mine.swaps,

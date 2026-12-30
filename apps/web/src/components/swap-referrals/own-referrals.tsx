@@ -6,7 +6,7 @@ import { Alert, Button, Card, Empty, Field, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDate, formatUsd, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { paymentUrl, referralLink, sharePercent } from '@/lib/swap-referrals.ts';
+import { paymentUrl, referralLink } from '@/lib/swap-referrals.ts';
 
 /** Where they want to be paid: saving it the first time makes the link. */
 function AddressForm({
@@ -145,8 +145,8 @@ export function OwnReferrals({
   mine,
   onChanged,
 }: Readonly<{ mine: OwnSwapReferralsResponse; onChanged: () => void }>): JSX.Element {
-  const { link, shareBps, months, swaps, dueUsd, paidUsd, payments } = mine;
-  const terms = `You get ${sharePercent(shareBps)} of our fee on every swap of who comes through your link, for ${months} months from their first one. They pay the same price.`;
+  const { link, months, swaps, dueUsd, paidUsd, payments } = mine;
+  const terms = `You get a part of our fee on every swap of who comes through your link, for ${months} months from their first one. They pay the same price.`;
   return (
     <>
       <Card title="Your link" description={terms}>
