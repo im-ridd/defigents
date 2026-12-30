@@ -25,32 +25,35 @@
 
 ## Passo 3 — Portfolio
 **Overview**
-- [ ] Totale, variazione del periodo, grafico 1D / 7D / 30D / 90D / 1Y / All.
-- [ ] *Updated…* e *About this chart*, con il punto ambra quando c'è qualcosa da sapere; riga degli avvisi airdrop.
-- [ ] Riga gialla con le reti che hanno fondi e non si leggono da oltre 3 ore, e da quando. Nessuna data se ci sono solo saldi a mano.
-- [ ] Elenco coin: ricerca (trova anche le piccole), scelta **24h / P&L**, *Hide under $0.10 (n)*, prime 10 e *Show all*, token nascosti (spam, senza prezzo), coin senza prezzo ancora.
-- [ ] Clic sulla riga: pagina della coin. *Networks* (prime 6, poi tutte). *Wallets* (clic: solo quel wallet), *Manage*.
-- [ ] *Recent activity* con *See all*; ingresso ad *Analytics*.
-- [ ] Vista di un solo wallet: rete, etichette, indirizzo con *Copy*, ultimo controllo, *Show all wallets*.
-- [ ] Primo uso: *No wallets yet*, *Add a wallet*, primo controllo in corso.
+- [x] Totale, variazione del periodo, grafico 1D / 7D / 30D / 90D / 1Y / All.
+- [x] *Updated…* e *About this chart*, con il punto ambra quando c'è qualcosa da sapere; riga degli avvisi airdrop.
+- [x] Riga gialla con le reti che hanno fondi e non si leggono da oltre 3 ore, e da quando. Nessuna data se ci sono solo saldi a mano.
+- [x] Elenco coin: ricerca (trova anche le piccole), scelta **24h / P&L**, *Hide under $0.10 (n)*, prime 10 e *Show all*, token nascosti (spam, senza prezzo), coin senza prezzo ancora.
+- [x] Clic sulla riga: pagina della coin. *Networks* (prime 6, poi tutte). *Wallets* (clic: solo quel wallet), *Manage*.
+- [x] *Recent activity* con *See all*; ingresso ad *Analytics* (dal menu sul computer, dalle schede sul telefono: il pulsante a torta non serve più).
+- [x] Vista di un solo wallet: rete, etichette, indirizzo con *Copy*, ultimo controllo, *Show all wallets*.
+- [x] Primo uso: *No wallets yet*, *Add a wallet*, primo controllo in corso.
 
 **Analytics**
-- [ ] *Profit and loss*: valore, costo, realizzato; barre per coin; tabella di tutte le coin ordinabile (valore, P&L, realizzato), con prezzo medio e costo.
-- [ ] *Composition*: coin più grande, prime cinque, diversificazione, stablecoin, tipi di coin, dove sono, quanto lavora in Earn.
-- [ ] *Network fees*: totale, 30 giorni, per transazione, fallite, per rete, per mese.
+- [x] *Profit and loss*: valore, costo, realizzato; barre per coin, dentro la tabella; tabella di tutte le coin ordinabile (valore, P&L, realizzato), con prezzo medio e costo.
+- [x] *Composition*: coin più grande, prime cinque, diversificazione, stablecoin, tipi di coin, dove sono, quanto lavora in Earn.
+- [x] *Network fees*: totale, 30 giorni, per transazione, fallite, per rete, per mese.
 
 **Activity**
-- [ ] Filtro per rete, micro-transazioni, spam; giorni con il totale; *Load older*.
-- [ ] Clic su uno scambio: quanto vale oggi rispetto a non averlo fatto. Link *view*, commissione, importi non verificati.
+- [x] Filtro per rete, micro-transazioni, spam; giorni con il totale; *Load older*.
+- [x] Clic su uno scambio: quanto vale oggi rispetto a non averlo fatto. Link *view*, commissione, importi non verificati.
 
 **Pagina di una coin**
-- [ ] Linea o candele, periodi, *Live*, fonte, livelli dei propri prezzi, prezzo sotto il dito.
-- [ ] P&L (prezzo medio, costo, realizzato, parte senza storia), *Where you hold it*, attività, suggerimento Earn, *Smart money* sulla coin.
+- [x] Linea o candele, periodi, *Live*, fonte, livelli dei propri prezzi, prezzo sotto il dito.
+- [x] P&L (prezzo medio, costo, realizzato, parte senza storia), *Where you hold it*, attività, suggerimento Earn, *Smart money* sulla coin.
 
 **Wallets and exchanges**
-- [ ] *Add* con Wallet / Exchange / Manual: riconosce indirizzo, xpub, nome ENS o account, dice se c'è già, nome ed etichette.
-- [ ] Wallet seguiti: ricerca, *Edit*, *Delete*. Exchange con chiave di sola lettura e stato della chiave. Voci a mano con quantità e data.
-- [ ] Wallet gestiti con il rimando ad Agents.
+- [x] *Add* con Wallet / Exchange / Manual: riconosce indirizzo, xpub, nome ENS o account, dice se c'è già, nome ed etichette.
+- [x] Wallet seguiti: ricerca, *Edit*, *Delete*. Exchange con chiave di sola lettura e stato della chiave. Voci a mano con quantità e data.
+- [x] Wallet gestiti con il rimando ad Agents.
+
+**Spariti di proposito** (dal confronto dei testi prima e dopo): il link per tornare al Portfolio da Analytics, sostituito da menu e schede; le barre che affiancavano valore e costo, perché
+le due cifre sono scritte; il riquadro che compariva toccando una barra, perché quelle cifre ora sono nella riga.
 
 ## Passo 4 — Agents
 **Overview**

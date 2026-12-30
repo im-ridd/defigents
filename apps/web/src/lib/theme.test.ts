@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PAGE_COLOR, PART_COLORS, type ColorName } from './theme.ts';
+import { PAGE_COLOR, PART_FILLS, type ColorName } from './theme.ts';
 
 const css = readFileSync(new URL('../app/theme.css', import.meta.url), 'utf8');
 
@@ -30,7 +30,7 @@ describe('theme', () => {
   });
 
   it('has a colour behind each part of a whole', () => {
-    for (const part of PART_COLORS) expect(css).toContain(`${part.slice('var('.length, -1)}: #`);
+    for (const part of PART_FILLS) expect(css).toContain(`--color-${part.slice('bg-'.length)}: #`);
   });
 
   const texts: ColorName[] = ['ink', 'sub', 'mute', 'gain', 'loss', 'warn', 'accent'];

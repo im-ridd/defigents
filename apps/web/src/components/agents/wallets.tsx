@@ -233,6 +233,7 @@ export function ManagedWallets({
           count={wallets.length}
           hint="Their keys are kept by the platform, so bots can use them."
           actions={actions}
+          wideActions
         />
         {wallets.length === 0 ? (
           <p className={cn(GLASS, 'py-8 text-center text-sm text-mute')}>

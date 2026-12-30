@@ -60,3 +60,18 @@ export function signedPercent(value: number | null, places = 2): string {
   else if (rounded < 0) sign = '−';
   return `${sign}${percentFormat(places).format(Math.abs(rounded))}%`;
 }
+
+/** Where zero is and how long a unit is, in percent of the room for a bar. */
+export interface PnlScale {
+  readonly zero: number;
+  readonly perUnit: number;
+}
+
+/** One scale for bars either side of zero: in the middle with gains and losses, else at the edge. */
+export function pnlScale(values: readonly number[]): PnlScale {
+  const largest = Math.max(...values.map(Math.abs), 1e-12);
+  const hasLoss = values.some((v) => v < 0);
+  const hasGain = values.some((v) => v > 0);
+  if (hasLoss && hasGain) return { zero: 50, perUnit: 50 / largest };
+  return { zero: hasLoss ? 100 : 0, perUnit: 100 / largest };
+}

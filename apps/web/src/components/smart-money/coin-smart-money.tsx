@@ -7,7 +7,7 @@ import { shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { perpCoinName, shareText, sidesText, traderHref, tradersSides } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { Card } from '../ui.tsx';
+import { Section } from '../ui.tsx';
 import { SideBar } from './holders.tsx';
 
 /** Traders listed on the coin page. */
@@ -17,12 +17,12 @@ function Traders({ tenantId, coin }: Readonly<{ tenantId: string; coin: string }
   const money = useMoney();
   const load = useCallback(() => api.positioningCoin(tenantId, coin), [tenantId, coin]);
   const detail = useApiData(load, cacheKey('smart-positioning-coin', tenantId, coin));
-  // A coin without a perp, or a failed read: the card is a bonus, it just stays away.
+  // A coin without a perp, or a failed read: this part is a bonus, it just stays away.
   const traders = detail.data?.traders ?? [];
   if (traders.length === 0) return null;
   const sides = tradersSides(traders);
   return (
-    <Card title="Smart money" description={`On ${coin} perps: ${sidesText(sides)}`}>
+    <Section title="Smart money" hint={`On ${coin} perps: ${sidesText(sides)}`}>
       <SideBar side={sides} />
       <ul className="mt-3 divide-y divide-line">
         {traders.slice(0, SHOWN).map((t) => (
@@ -39,15 +39,15 @@ function Traders({ tenantId, coin }: Readonly<{ tenantId: string; coin: string }
           </li>
         ))}
       </ul>
-      <Link href="/smart-money?tab=coins" className="mt-3 inline-block text-xs text-sub hover:text-ink hover:underline">
+      <Link href="/smart-money?tab=coins" className="mt-3 inline-block text-sm text-accent hover:text-ink">
         All coins in Smart Money →
       </Link>
-    </Card>
+    </Section>
   );
 }
 
 /**
- * The coin page's smart money card (ADR 0033): which of the best traders and followed wallets hold
+ * The coin page's smart money (ADR 0033): which of the best traders and followed wallets hold
  * the coin on Hyperliquid, and on which side. Nothing for a coin without a perp.
  */
 export function CoinSmartMoney({

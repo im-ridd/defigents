@@ -366,8 +366,9 @@ nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, co
 - **Sistemazioni dopo l'analisi dell'app** ([piano](piani/fase-sistemazioni.md)): data della home, errori che non cancellano la pagina, Swap che conosce i
   wallet, Smart Money come pagina del mercato, notizie dai canali Telegram. Blocchi 1 e 2 (data e errori) pubblicati il 2026-12-29; il resto si fa insieme alla ristrutturazione grafica.
 - **Ristrutturazione grafica** ([piano](piani/ristrutturazione-grafica.md), [ADR 0067](adr/0067-regole-grafiche.md)): cinque passi. Il passo 1 (colori e carattere in un
-  file solo) è pubblicato dal 2026-12-30. Il passo 2 (menu a sinistra sui computer, pagine larghe) è scritto lo stesso giorno e aspetta l'ok dell'utente
-  sulle schermate per la pubblicazione. Poi il passo 3, Portfolio.
+  file solo) è pubblicato dal 2026-12-30. Il passo 2 (menu a sinistra sui computer, pagine larghe) lo stesso
+  giorno. Il passo 3 (Portfolio, con Analytics, Activity, Wallets e la pagina di una coin) è pubblicato lo stesso
+  giorno. Prossimo il passo 4, Agents e trading: piano e disegni mandati all'utente, da confermare.
 - **Smart moves** ([piano](piani/fase-agents-11.md)): un tasto che propone mosse in un click. Ferma dal 2026-12-28 per scelta dell'utente, finché le
   strategie non sono più affinate.
 

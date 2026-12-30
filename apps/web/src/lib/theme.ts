@@ -29,8 +29,8 @@ const variable = (name: ColorName): string => `--color-${name}`;
 /** For an SVG attribute or an inline style. */
 export const color = (name: ColorName): string => `var(${variable(name)})`;
 
-/** The parts of one whole, in the order they are given out. */
-export const PART_COLORS = [color('part-1'), color('part-2'), color('part-3'), color('part-4')] as const;
+/** The parts of one whole, in the order they are given out (classes for the background). */
+export const PART_FILLS = ['bg-part-1', 'bg-part-2', 'bg-part-3', 'bg-part-4'] as const;
 
 export interface Paint {
   readonly color: (name: ColorName) => string;

@@ -75,18 +75,26 @@ interface Section {
   readonly operator?: boolean;
 }
 
-const PORTFOLIO_TABS: readonly TabOption[] = [
+export type PortfolioTab = 'overview' | 'analytics' | 'activity';
+
+export const PORTFOLIO_TABS: readonly TabOption<PortfolioTab>[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'analytics', label: 'Analytics' },
   { value: 'activity', label: 'Activity' },
 ];
+/** Each tab of the portfolio is a page of its own. */
+export const PORTFOLIO_PAGES: Readonly<Record<PortfolioTab, string>> = {
+  overview: '/',
+  analytics: '/analytics',
+  activity: '/activity',
+};
 
 const SECTIONS: readonly Section[] = [
   {
     id: 'portfolio',
     label: 'Portfolio',
     href: '/',
-    pages: { overview: '/', analytics: '/analytics', activity: '/activity' },
+    pages: PORTFOLIO_PAGES,
     tabs: () => PORTFOLIO_TABS,
   },
   // Managed wallets and their bots (ADR 0040).

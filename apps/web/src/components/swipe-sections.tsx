@@ -160,7 +160,8 @@ export function SwipeSections<T extends string>({
       <div className="sticky top-[var(--app-header-h,0px)] z-[5] -mx-4 bg-page/95 px-4 backdrop-blur nav:hidden">
         <SectionTabs label={label} options={options} value={value} onChange={onChange} dragRef={dragTabs} />
       </div>
-      <div className="overflow-x-clip">
+      {/* Cut at the edges of the page, not of its text: a chart can fill the width of a phone. */}
+      <div className="-mx-4 overflow-x-clip px-4 nav:-mx-6 nav:px-6">
         {/* No slide-in animation on switching (Element.animate here): after a panel was used, Chrome
             sometimes left the animated element unable to take any click until the page was left. */}
         <div ref={swipe}>

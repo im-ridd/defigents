@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   browserSupportsWebAuthn,
   startAuthentication,
@@ -103,5 +104,7 @@ export async function withReauthIfAsked<T>(action: () => Promise<T>): Promise<T>
 }
 
 export function errorMessage(error: unknown): string {
+  // An answer that is not what the page expects (the app was just updated): its list of fields helps nobody.
+  if (error instanceof z.ZodError) return 'Unexpected response from the server';
   return error instanceof Error ? error.message : 'Unexpected error';
 }

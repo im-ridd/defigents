@@ -1,75 +1,25 @@
 'use client';
 
-import type { WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
-import { Suspense, useCallback, useState, type JSX } from 'react';
+import { Suspense, useCallback, type JSX } from 'react';
 import { AlertsBanner } from '@/components/airdrops/alerts.tsx';
-import { PortfolioView } from '@/components/portfolio-view.tsx';
+import { PortfolioTabs } from '@/components/portfolio/portfolio-tabs.tsx';
+import { PortfolioView } from '@/components/portfolio/portfolio-view.tsx';
+import { WalletDetails } from '@/components/portfolio/wallet-details.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
+import { Alert, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { familyLabel, formatDateTime } from '@/lib/format.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useSelectedWallet } from '@/lib/wallet-scope.ts';
 
 function EmptyState(): JSX.Element {
   return (
-    <Card title="No wallets yet" description="Add an address to see balances and net worth across every network.">
+    <Section title="No wallets yet" hint="Add an address to see balances and net worth across every network.">
       <Link href="/wallets" className="text-sm text-accent hover:underline">
         Add a wallet →
       </Link>
-    </Card>
-  );
-}
-
-/** The selected wallet: name, network family, full address with copy, freshness. */
-function WalletCard({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Element {
-  const [copied, setCopied] = useState(false);
-  const copy = (): void => {
-    navigator.clipboard.writeText(wallet.address).then(
-      () => {
-        setCopied(true);
-      },
-      () => {
-        setCopied(false);
-      },
-    );
-  };
-  return (
-    <Card
-      title={wallet.label}
-      actions={
-        <Link href="/" className="text-sm text-sub hover:text-ink">
-          All wallets
-        </Link>
-      }
-    >
-      <div className="flex flex-wrap gap-2">
-        <Badge>{familyLabel(wallet.family, wallet.address)}</Badge>
-        {wallet.managedWalletId === null ? null : (
-          <Link href="/agents?tab=wallets">
-            <Badge>Agents · not in the total</Badge>
-          </Link>
-        )}
-        {wallet.tags.map((tag) => (
-          <Badge key={tag} tone="good">
-            {tag}
-          </Badge>
-        ))}
-      </div>
-      <div className="mt-3 flex items-start gap-2">
-        <code className="min-w-0 flex-1 break-all font-mono text-xs text-sub">{wallet.address}</code>
-        <Button variant="ghost" className="shrink-0 px-2 py-0.5 text-xs" onClick={copy}>
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
-      </div>
-      <p className="mt-3 text-xs text-mute">
-        {wallet.lastSnapshotAt === null
-          ? 'First check in progress…'
-          : `Checked ${formatDateTime(wallet.lastSnapshotAt)} · ${String(wallet.activeChains.length)} active networks`}
-      </p>
-    </Card>
+    </Section>
   );
 }
 
@@ -109,7 +59,7 @@ function Home(): JSX.Element {
         tenantId={tenantId}
         walletId={selected}
         totalLabel={wallet ? `${wallet.label} · value` : 'Value'}
-        aside={wallet ? <WalletCard wallet={wallet} /> : <RefreshError requests={[wallets]} className="px-4 sm:px-6" />}
+        aside={wallet ? <WalletDetails wallet={wallet} /> : <RefreshError requests={[wallets]} />}
       />
     );
   }
@@ -125,7 +75,9 @@ function Home(): JSX.Element {
 export default function PortfolioPage(): JSX.Element {
   return (
     <Suspense fallback={<p className="text-sm text-mute">Loading…</p>}>
-      <Home />
+      <PortfolioTabs tab="overview">
+        <Home />
+      </PortfolioTabs>
     </Suspense>
   );
 }

@@ -1,0 +1,58 @@
+import Link from 'next/link';
+import type { JSX, ReactNode } from 'react';
+import { cn } from '@/components/ui.tsx';
+
+/**
+ * A table where there is room for its columns, a list where there is not. The room is the table's own,
+ * not the window's: next to a side column it folds sooner. `columns` are the grid's columns, given from
+ * the width that holds them (`@xl:grid-cols-[...]`); a cell for the wide version only says so itself
+ * (`hidden @xl:block`), as its title does.
+ */
+export function ListTable({
+  columns,
+  head,
+  children,
+}: Readonly<{
+  columns: string;
+  /** The titles of the columns, the first on the left and the others over their figures. */
+  head: readonly { readonly label: string; readonly className?: string }[];
+  children: ReactNode;
+}>): JSX.Element {
+  return (
+    <div className="@container">
+      <div className={cn('hidden items-end gap-3 border-b border-line pb-2 text-xs text-mute @xl:grid', columns)}>
+        {head.map((title, index) => (
+          <span key={title.label} className={cn(index === 0 ? '' : 'text-right', title.className)}>
+            {title.label}
+          </span>
+        ))}
+      </div>
+      <ul className="divide-y divide-line">{children}</ul>
+    </div>
+  );
+}
+
+/**
+ * One row, a link as a whole. A figure in it can be a button of its own, above the link (`relative z-10`):
+ * `isolate` keeps that inside the row, under menus and sticky bars.
+ */
+export function ListTableRow({
+  columns,
+  href,
+  label,
+  children,
+}: Readonly<{ columns: string; href: string; label: string; children: ReactNode }>): JSX.Element {
+  return (
+    <li
+      className={cn(
+        'relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 text-sm',
+        // A little wider than its text, so that the words do not touch the edge of the shade.
+        'before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg hover:before:bg-raised',
+        columns,
+      )}
+    >
+      <Link href={href} aria-label={label} className="absolute inset-0" />
+      {children}
+    </li>
+  );
+}

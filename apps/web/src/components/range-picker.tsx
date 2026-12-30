@@ -29,8 +29,17 @@ export function useRangePreference(chart: 'portfolio' | 'coin' | 'earn'): [Histo
 export function RangePicker({
   value,
   onChange,
-}: Readonly<{ value: HistoryRange; onChange: (r: HistoryRange) => void }>): JSX.Element {
-  return <Toggle label="Period" options={RANGES} value={value} onChange={onChange} />;
+  className,
+}: Readonly<{ value: HistoryRange; onChange: (r: HistoryRange) => void; className?: string }>): JSX.Element {
+  return (
+    <Toggle
+      label="Period"
+      options={RANGES}
+      value={value}
+      onChange={onChange}
+      {...(className === undefined ? {} : { className })}
+    />
+  );
 }
 
 const inDollars = (amount: number): string => formatUsdFine(String(amount));

@@ -2,7 +2,8 @@
 
 import type { ManualEntriesResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Button, Field } from '@/components/ui.tsx';
+import { Alert, Button, cn, Field } from '@/components/ui.tsx';
+import { WALLET_ROW } from '@/components/wallets/wallet-columns.ts';
 import { api } from '@/lib/api.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { formatAmount, formatDate } from '@/lib/format.ts';
@@ -39,7 +40,7 @@ export function AddEntry({
   };
   return (
     <form
-      className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_1fr_auto_auto] sm:items-end"
+      className="grid grid-cols-1 gap-3 @lg:grid-cols-[auto_1fr_auto_auto] @lg:items-end"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -52,7 +53,7 @@ export function AddEntry({
           onChange={(event) => {
             setAssetId(event.target.value);
           }}
-          className="mt-1.5 block rounded-lg border border-edge bg-page px-3 py-2 text-ink"
+          className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink"
         >
           {coins.map((c) => (
             <option key={c.assetId} value={c.assetId}>
@@ -83,7 +84,7 @@ export function AddEntry({
         Add
       </Button>
       {error ? (
-        <div className="sm:col-span-4">
+        <div className="@lg:col-span-4">
           <Alert tone="error">{error}</Alert>
         </div>
       ) : null}
@@ -124,27 +125,25 @@ export function ManualEntriesList({
       {error ? <Alert tone="error">{error}</Alert> : null}
       <ul className="divide-y divide-line text-sm">
         {data.entries.map((e) => (
-          <li key={e.id} className="flex items-center justify-between gap-3 py-2.5">
-            <span className="min-w-0">
+          <li key={e.id} className={cn(WALLET_ROW, 'items-center py-3')}>
+            <span className="min-w-0 @xl:col-span-3">
               <span className="font-medium text-ink">
                 {formatAmount(e.amount)} {e.symbol}
               </span>
               <span className="block text-xs text-mute">Acquired on {formatDate(e.acquiredAt)}</span>
             </span>
-            <span className="flex items-center gap-3">
-              <span className="tabular-nums text-sub">{money.format(e.valueUsd)}</span>
-              {canEdit ? (
-                <button
-                  type="button"
-                  className="text-xs text-mute hover:text-loss"
-                  onClick={() => {
-                    remove(e.id);
-                  }}
-                >
-                  Delete
-                </button>
-              ) : null}
-            </span>
+            <span className="text-right tabular-nums text-ink">{money.format(e.valueUsd)}</span>
+            {canEdit ? (
+              <button
+                type="button"
+                className="text-right text-xs text-sub hover:text-loss"
+                onClick={() => {
+                  remove(e.id);
+                }}
+              >
+                Delete
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>

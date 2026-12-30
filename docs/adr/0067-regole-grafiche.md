@@ -31,6 +31,10 @@ non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore signif
   controlla che sia uguale.
 - **Due larghezze contano** (passo 2, in `theme.css`): da 900 px (`nav`) il menu sta a sinistra, da 1200 px (`lg`) accanto al menu c'è posto per due colonne. Le pagine di schede
   e tabelle usano tutto lo schermo fino a 1720 px, quelle da leggere o compilare restano strette (`Page` in `components/ui.tsx`).
+- **Un intero con più di quattro parti** (le reti, i wallet), messe in ordine di grandezza, usa un colore solo, l'`accent`, dal più pieno al più tenue, e grigio per il resto: accanto c'è
+  sempre l'elenco con nomi e percentuali (`components/split-bar.tsx`, passo 3).
+- **Le tabelle guardano lo spazio che hanno, non lo schermo** (`components/list-table.tsx`, passo 3): dove è poco diventano un elenco.
+- **Le cifre grandi scorrono quando cambiano** (NumberFlow, licenza MIT, versione esatta); con "riduci movimento" restano ferme.
 - **ESLint rifiuta** un colore o una misura di testo scritti a mano.
 - **Swap, per ora, tiene i nomi vecchi**, dipinti con i colori nuovi da `app/swap-colors.css`: su quella pagina è in corso un altro lavoro. Quando si converte, il file e la sua
   eccezione in ESLint si tolgono.

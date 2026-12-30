@@ -40,13 +40,16 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
 ### 2 — Menu laterale e struttura della pagina
 - Menu a sinistra sopra i 900 px; sotto, barra in basso come oggi. Contenuto fino a circa 1700 px.
 - Componenti comuni: intestazione, tabella che su telefono diventa elenco, scelta a segmenti, cifre grandi, stati vuoti.
-- **Scritto il 2026-12-30.** Il menu e le schede di ogni sezione stanno in un solo file, `apps/web/src/lib/sections.ts`. Intestazione, scelta a segmenti e cifre grandi c'erano già in
+- **Pubblicato il 2026-12-30.** Il menu e le schede di ogni sezione stanno in un solo file, `apps/web/src/lib/sections.ts`. Intestazione, scelta a segmenti e cifre grandi c'erano già in
   `components/ui.tsx`; gli elenchi vuoti ora hanno un componente solo (`Empty`). La tabella si fa nel passo 3, insieme all'elenco delle coin, che è il primo a usarla.
 
 ### 3 — Portfolio
 - Overview come nel modello; poi Analytics, Activity, Wallets e la pagina di una coin.
 - Resta tutto quello che c'è oggi: euro e bitcoin con un tocco sul totale, profitto e perdita, monete piccole e spam nascosti, note sul grafico, avvisi degli airdrop.
 - Si aggiunge **NumberFlow** (gratuita, MIT, versione esatta) per le cifre che scorrono. È l'unica libreria nuova.
+- **Pubblicato il 2026-12-30.** Pezzi comuni nuovi, da usare nei passi 4 e 5: `components/list-table.tsx` (tabella che dove lo spazio è poco diventa
+  elenco), `components/figure.tsx` (cifra grande che scorre), `components/split-bar.tsx` (le parti di un intero), e in `components/ui.tsx` `Section`, `Columns`, `Facts`. I singoli movimenti
+  non hanno il valore in dollari: l'API non lo manda, e aggiungerlo è un lavoro sui dati, non sull'aspetto.
 
 ### 4 — Agents e trading
 - **Wallets è l'elenco dei wallet**, anche quando è uno solo. Dentro ogni wallet si sceglie **Spot** o **Perp**; in Perp si sceglie il DEX, con grafico e ordine affiancati.

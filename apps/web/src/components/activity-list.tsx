@@ -2,10 +2,10 @@
 
 import type { ActivityItem, ActivityKind, ActivityMovement, ActivityReward } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
+import { groupByDay, momentName } from '@/lib/days.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
-import { formatAmount, formatDateTime, formatPercent, shortAddress } from '@/lib/format.ts';
+import { formatAmount, formatPercent, formatTime, shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
-import { TokenLogo } from './token-logo.tsx';
 import { Badge, cn, Empty } from './ui.tsx';
 
 const KIND_LABEL: Readonly<Record<ActivityKind, string>> = {
@@ -18,18 +18,6 @@ const KIND_LABEL: Readonly<Record<ActivityKind, string>> = {
   stake: 'Staking',
   trade: 'Market trade',
   other: 'Other',
-};
-
-const KIND_ICON: Readonly<Record<ActivityKind, string>> = {
-  send: '↑',
-  receive: '↓',
-  swap: '⇄',
-  contract: '•',
-  failed: '✕',
-  reward: '+',
-  stake: '◆',
-  trade: '⇄',
-  other: '•',
 };
 
 const REWARD_LABEL: Readonly<Record<ActivityReward, string>> = {
@@ -57,17 +45,16 @@ function labelOf(item: ActivityItem): string {
   return KIND_LABEL[item.kind];
 }
 
-function MovementLine({ movement }: Readonly<{ movement: ActivityMovement }>): JSX.Element {
+/** What entered or left: what came in is a gain, what was given for it steps back. */
+function MovementLine({ movement, exchanged }: Readonly<{ movement: ActivityMovement; exchanged: boolean }>) {
   const out = movement.raw.startsWith('-');
-  const symbol = movement.symbol ?? '?';
   const amount = movement.amount === null ? '?' : formatAmount(movement.amount.replace('-', ''));
+  let tone = 'text-gain';
+  if (out) tone = exchanged ? 'text-sub' : 'text-ink';
   return (
-    <div className="flex items-center justify-end gap-2">
-      <span className={cn('text-sm tabular-nums', out ? 'text-ink' : 'text-gain')}>
-        {out ? '−' : '+'}
-        {amount} {symbol}
-      </span>
-      <TokenLogo url={movement.logoUrl} symbol={movement.symbol} load={!movement.spam} />
+    <div className={cn('tabular-nums', tone)}>
+      {out ? '−' : '+'}
+      {amount} {movement.symbol ?? '?'}
     </div>
   );
 }
@@ -77,11 +64,6 @@ function MovementLine({ movement }: Readonly<{ movement: ActivityMovement }>): J
  * transfers, NFT airdrops): marked when the spam is shown.
  */
 const isSpam = (item: ActivityItem): boolean => item.fee === null && item.movements.every((m) => m.spam);
-
-function iconTone(kind: ActivityKind): string {
-  if (kind === 'failed') return 'bg-loss/10 text-loss';
-  return kind === 'reward' ? 'bg-gain/10 text-gain' : 'bg-strong text-ink';
-}
 
 /**
  * A swap measured today: what was received is worth now against what was given had it been kept
@@ -107,14 +89,14 @@ function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | n
     .map((m) => m.symbol ?? '?')
     .join(' + ');
   return (
-    <div className="text-right text-xs tabular-nums">
+    <div className="col-span-2 mt-1 text-xs tabular-nums">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
         }}
-        className={cn('rounded px-1 transition hover:bg-strong', tone)}
+        className={cn('-mx-1 rounded px-1 text-left transition hover:bg-strong', tone)}
       >
         Today {sign}
         {money.format(swap.resultUsd.replace('-', ''), 'fine')}
@@ -143,65 +125,106 @@ function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | n
   );
 }
 
-function ActivityRow({ item, showWallet }: Readonly<{ item: ActivityItem; showWallet: boolean }>): JSX.Element {
+const PREPOSITION: Partial<Record<ActivityKind, string>> = { receive: 'from', reward: 'from' };
+
+/** Where, when, with whom and at what cost, on one line that wraps on phones. */
+function RowDetails({
+  item,
+  showWallet,
+  when,
+}: Readonly<{ item: ActivityItem; showWallet: boolean; when: string }>): JSX.Element {
   const url = explorerTxUrl(item.chainId, item.hash, item.block);
-  const preposition = item.kind === 'receive' || item.kind === 'reward' ? 'from' : 'with';
-  const other = item.counterparty ? ` · ${preposition} ${shortAddress(item.counterparty)}` : '';
+  const parts = [
+    ...(showWallet ? [item.walletLabel] : []),
+    item.chainName,
+    when,
+    ...(item.counterparty ? [`${PREPOSITION[item.kind] ?? 'with'} ${shortAddress(item.counterparty)}`] : []),
+    ...(item.fee ? [`fee ${formatAmount(item.fee.amount)} ${item.fee.symbol ?? ''}`.trimEnd()] : []),
+  ];
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-      <span
-        aria-hidden
-        className={cn('flex size-9 items-center justify-center rounded-full text-sm', iconTone(item.kind))}
-      >
-        {KIND_ICON[item.kind]}
-      </span>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-ink">{labelOf(item)}</span>
-          {item.reward ? <Badge>day total</Badge> : null}
-          {isSpam(item) ? <Badge tone="bad">spam</Badge> : null}
-          {item.complete ? null : <Badge>some amounts unverified</Badge>}
-        </div>
-        <div className="text-xs [overflow-wrap:anywhere] text-mute sm:truncate">
-          {formatDateTime(item.ts)} · {item.chainName}
-          {showWallet ? ` · ${item.walletLabel}` : ''}
-          {other}
-          {url ? (
-            <>
-              {' · '}
-              <a href={url} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
-                view
-              </a>
-            </>
-          ) : null}
-        </div>
+    <p className="mt-0.5 text-xs [overflow-wrap:anywhere] text-mute">
+      {parts.join(' · ')}
+      {url ? (
+        <>
+          {' · '}
+          <a href={url} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
+            view
+          </a>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+function ActivityRow({
+  item,
+  showWallet,
+  when,
+}: Readonly<{ item: ActivityItem; showWallet: boolean; when: string }>): JSX.Element {
+  const isOut = (m: ActivityMovement): boolean => m.raw.startsWith('-');
+  const exchanged = item.movements.some(isOut) && !item.movements.every(isOut);
+  const tall = item.movements.length > 1;
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_fit-content(60%)] gap-x-4 py-3 text-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className={cn('font-medium', item.kind === 'failed' ? 'text-loss' : 'text-ink')}>{labelOf(item)}</span>
+        {item.reward ? <Badge>day total</Badge> : null}
+        {isSpam(item) ? <Badge tone="bad">spam</Badge> : null}
+        {item.complete ? null : <Badge>some amounts unverified</Badge>}
       </div>
-      <div className="col-start-2 space-y-1 sm:col-start-auto">
+      <div className={cn('min-w-0 space-y-0.5 text-right [overflow-wrap:anywhere]', tall && 'row-span-2')}>
         {item.movements.map((m) => (
-          <MovementLine key={m.assetId} movement={m} />
+          <MovementLine key={m.assetId} movement={m} exchanged={exchanged} />
         ))}
-        <SwapResult item={item} />
-        {item.fee ? (
-          <div className="text-right text-xs tabular-nums text-mute">
-            fee {formatAmount(item.fee.amount)} {item.fee.symbol ?? ''}
-          </div>
-        ) : null}
       </div>
+      {/* Under one amount the details have the whole width; beside several, the column of the label. */}
+      <div className={tall ? '' : 'col-span-2'}>
+        <RowDetails item={item} showWallet={showWallet} when={when} />
+      </div>
+      <SwapResult item={item} />
     </li>
   );
 }
 
-/** Transactions, newest first: what each one moved in and out of the wallet. */
-export function ActivityList({
+function Rows({
   items,
   showWallet,
-}: Readonly<{ items: readonly ActivityItem[]; showWallet: boolean }>): JSX.Element {
-  if (items.length === 0) return <Empty>No transactions yet.</Empty>;
+  whenOf,
+}: Readonly<{ items: readonly ActivityItem[]; showWallet: boolean; whenOf: (ts: string) => string }>): JSX.Element {
   return (
     <ul className="divide-y divide-line">
       {items.map((item) => (
-        <ActivityRow key={`${item.walletId}-${item.chainId}-${item.hash}`} item={item} showWallet={showWallet} />
+        <ActivityRow
+          key={`${item.walletId}-${item.chainId}-${item.hash}`}
+          item={item}
+          showWallet={showWallet}
+          when={whenOf(item.ts)}
+        />
       ))}
     </ul>
+  );
+}
+
+/**
+ * Transactions, newest first: what each one moved in and out of the wallet. A long list goes under
+ * the names of its days (`byDay`), a short one says the day on each row.
+ */
+export function ActivityList({
+  items,
+  showWallet,
+  byDay = false,
+}: Readonly<{ items: readonly ActivityItem[]; showWallet: boolean; byDay?: boolean }>): JSX.Element {
+  const [now] = useState(() => new Date());
+  if (items.length === 0) return <Empty>No transactions yet.</Empty>;
+  if (!byDay) return <Rows items={items} showWallet={showWallet} whenOf={(ts) => momentName(ts, now)} />;
+  return (
+    <div className="space-y-6">
+      {groupByDay(items, now).map((day) => (
+        <section key={day.name}>
+          <h3 className="border-b border-line pb-2 text-sm text-sub">{day.name}</h3>
+          <Rows items={day.items} showWallet={showWallet} whenOf={formatTime} />
+        </section>
+      ))}
+    </div>
   );
 }

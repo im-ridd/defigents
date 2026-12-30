@@ -13,6 +13,8 @@ export const PAD = { top: 12, bottom: 24 };
 const TALL = 260;
 const SHORT = 200;
 const NARROW = 520;
+/** Room for the levels to the right of a line, where it does not cover them; on phones they stay inside. */
+export const LEVELS_GUTTER = 56;
 /** Labels keep this distance from the card's edges. */
 export const EDGE = 12;
 
@@ -115,6 +117,8 @@ export function usePointer(
   onIndex?: (index: number | null) => void,
   /** Candles: each point owns an equal band of the width (lines: points sit on the edges). */
   bands = false,
+  /** Pixels on the right without points: the levels are written there. */
+  gutter = 0,
 ): {
   index: number | null;
   set: (index: number | null) => void;
@@ -129,7 +133,7 @@ export function usePointer(
   };
   const pick = (event: PointerEvent<SVGSVGElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();
-    const ratio = (event.clientX - box.left) / box.width;
+    const ratio = (event.clientX - box.left) / (box.width - gutter);
     const at = bands ? Math.floor(ratio * count) : Math.round(ratio * last);
     set(Math.min(last, Math.max(0, at)));
   };
