@@ -389,7 +389,7 @@ export class SolanaTransfers implements TransferProvider, ChainCallProvider, Tra
   /** The network's fee, priority included; opening an account is not one, and does not count. */
   async paidFor(chain: ChainId, hash: string): Promise<bigint | undefined> {
     if (chain !== SOLANA_MAINNET) refuse('unsupported', 'Transfers are not available on this chain');
-    const options = { encoding: 'json', commitment: 'confirmed', maxSupportedTransactionVersion: 0 };
+    const options = { encoding: 'json', commitment: 'confirmed', maxSupportedTransactionVersion: 1 };
     return (await this.#call('getTransaction', [hash, options], Cost))?.meta.fee;
   }
 }
