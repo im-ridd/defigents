@@ -1317,6 +1317,20 @@
       "when": 1798586896755,
       "tag": "0187_deposit_swap_runs_security",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1798634101461,
+      "tag": "0188_swap_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1798634106095,
+      "tag": "0189_swap_referrals_security",
+      "breakpoints": true
     }
   ]
 }

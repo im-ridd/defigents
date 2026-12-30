@@ -68,6 +68,7 @@ import { recordSwapQuoteRound, type SwapQuoteStore } from './jobs/swap-quotes.ts
 import { refreshSwapCoins, type SwapCoinShelf } from './jobs/swap-coins.ts';
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresDepositSwapStore } from './deposit-swap-store.ts';
+import { PostgresReferralStore } from './swap-referral-store.ts';
 import { startDepositSwaps } from './deposit-swaps.ts';
 import { PostgresBacktestStore } from './backtest-store.ts';
 import { runStrategyBacktest } from './jobs/backtest.ts';
@@ -631,12 +632,20 @@ async function main(): Promise<void> {
         },
       })
     : undefined;
-  const stopDepositSwaps = startDepositSwaps(database.db, {
-    store: new PostgresDepositSwapStore(database.db),
-    followers: services.depositSwapFollowers,
-    coin: (asset) => services.swapCoins.book.coin(asset),
-    clock: systemClock,
-  });
+  const stopDepositSwaps = startDepositSwaps(
+    database.db,
+    {
+      store: new PostgresDepositSwapStore(database.db),
+      followers: services.depositSwapFollowers,
+      coin: (asset) => services.swapCoins.book.coin(asset),
+      clock: systemClock,
+    },
+    {
+      store: new PostgresReferralStore(database.db),
+      coin: (asset) => services.swapCoins.book.coin(asset),
+      prices: services.swapPrices,
+    },
+  );
   watchJobRuns(worker, QUEUE_NAME, database.db);
   watchJobRuns(history, HISTORY_QUEUE, database.db);
   history.on('failed', (job, error) => {

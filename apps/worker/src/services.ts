@@ -514,6 +514,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly depositSwapFollowers: readonly DepositSwapFollower[];
   /** The coins of the Swap page: what is known now, and the lists it comes from (ADR 0065). */
   readonly swapCoins: ReturnType<typeof swapCoinSources> & { readonly book: SwapCoinBook };
+  /** Dollars of any coin of the Swap page. */
+  readonly swapPrices: Pick<PriceProvider, 'getPrices'>;
   /** Accounts of managed wallets on venues (Agents 3-5), one per venue and network. */
   readonly venueAccounts: readonly VenueAccounts[];
   /** Venues reached through their own program: deposits, and on some all the account's moves (Agents 8-3, 9-4). */
@@ -1939,6 +1941,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     swapComparison: swapComparison(ctx),
     depositSwapFollowers: depositSwapFollowers(ctx, swapCoins),
     swapCoins: { book: swapCoins, ...swapCoinSources(ctx) },
+    swapPrices: pagePrices,
     history: [...historyAdapters(ctx), ...families.flatMap((f) => f.history ?? [])],
     // Chains that derive some prices come first: they pass the others through to DefiLlama.
     priceHistory: [...families.flatMap((f) => f.priceHistory ?? []), llamaHistory],
