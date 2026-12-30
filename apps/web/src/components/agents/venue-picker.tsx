@@ -43,7 +43,8 @@ function VenueLine({ venue, money }: Readonly<{ venue: PickableVenue; money: Mon
 
 /**
  * The exchange whose account shows, and the others behind a tap: one line each in a panel, so that
- * neither their number nor their values can outgrow a phone. Nothing to pick with a single one.
+ * neither their number nor their values can outgrow a phone. On a computer only its name, as the title
+ * of the account it opens. Nothing to pick with a single one.
  */
 export function VenuePicker({
   venues,
@@ -71,10 +72,17 @@ export function VenuePicker({
         }}
         className={cn(
           GLASS,
-          'flex w-full items-center gap-3 px-4 py-3 hover:border-edge sm:max-w-md focus-visible:outline-2 focus-visible:outline-accent',
+          'flex w-full items-center gap-3 px-4 py-3 hover:border-edge focus-visible:outline-2 focus-visible:outline-accent',
+          'nav:w-auto nav:border-edge nav:bg-transparent nav:py-1.5 nav:pr-3 nav:pl-2 nav:hover:border-mute',
         )}
       >
-        <VenueLine venue={current} money={money} />
+        <span className="contents nav:hidden">
+          <VenueLine venue={current} money={money} />
+        </span>
+        <span className="hidden items-center gap-3 text-lg font-semibold text-ink nav:flex">
+          <VenueLogo slug={current.slug} />
+          {current.name}
+        </span>
         <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-sub" aria-hidden="true">
           <path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
         </svg>

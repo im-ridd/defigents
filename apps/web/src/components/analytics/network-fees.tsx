@@ -70,16 +70,16 @@ function Fees({ data, money }: Readonly<{ data: FeesResponse; money: Money }>): 
     return <Empty>No network fees yet: they show once the history of your wallets is read.</Empty>;
   }
   return (
-    <div className="space-y-8">
+    <div className="@container space-y-8">
       <FeeFigures data={data} money={money} />
-      <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-8 @3xl:grid-cols-3">
         <div className="min-w-0">
           <SubTitle hint="Each network's share of the fees">By network</SubTitle>
           <ShareList
             parts={data.networks.map((n) => ({ key: n.chainId, label: n.name, valueUsd: n.valueUsd, share: n.share }))}
           />
         </div>
-        <div className="min-w-0 lg:col-span-2">
+        <div className="min-w-0 @3xl:col-span-2">
           <SubTitle hint="At the price of each fee's day">Per month</SubTitle>
           <DailyBars
             points={data.months.map((m) => ({ label: m.month, valueUsd: m.valueUsd }))}

@@ -1,6 +1,6 @@
 import type { TradeOrderView, VenueAccountResponse, VenuePositionView } from '@defigents/api-contract';
 import { alertPercent } from './emergency.ts';
-import { positionFigures, totalPnl, type LinkedExit } from './position.ts';
+import { exitSides, positionFigures, totalPnl, type ExitSides, type LinkedExit } from './position.ts';
 import { coinOf, isLive, isManaged, waitingPrice } from './trade.ts';
 import type { PerpVenue } from './venues.ts';
 import { perpValue } from './wallet-value.ts';
@@ -58,9 +58,6 @@ export interface OpenTotals {
   readonly missing: readonly string[];
 }
 
-const STOPS: ReadonlySet<LinkedExit['kind']> = new Set(['stop', 'trailing', 'breakeven']);
-const TARGETS: ReadonlySet<LinkedExit['kind']> = new Set(['take-profit', 'limit']);
-
 /** The price now, which the account tells only as the value of the coins. */
 function markOf({ value, size }: VenuePositionView): string | null {
   const mark = Number(value) / Number(size);
@@ -68,9 +65,14 @@ function markOf({ value, size }: VenuePositionView): string | null {
 }
 
 /** The first of these exits to come. */
-function firstOf(exits: readonly LinkedExit[], kinds: ReadonlySet<LinkedExit['kind']>): ExitMark {
-  const first = exits.find((e) => kinds.has(e.kind) && !e.idle);
+function firstOf(exits: readonly LinkedExit[]): ExitMark {
+  const first = exits.find((e) => !e.idle);
   return first === undefined ? 'none' : { price: first.price };
+}
+
+/** The prices the position runs between: its first stop and its first take profit. */
+export function exitMarks({ stops, targets }: ExitSides): NonNullable<OpenRow['exits']> {
+  return { stop: firstOf(stops), target: firstOf(targets) };
 }
 
 function rowOf({ wallet, venue, orders }: PerpRead, position: VenuePositionView): OpenRow {
@@ -88,7 +90,7 @@ function rowOf({ wallet, venue, orders }: PerpRead, position: VenuePositionView)
       liquidationDistance === null
         ? null
         : { distance: liquidationDistance, near: liquidationDistance < alertPercent(undefined, position) },
-    exits: orders === undefined ? undefined : { stop: firstOf(exits, STOPS), target: firstOf(exits, TARGETS) },
+    exits: orders === undefined ? undefined : exitMarks(exitSides(exits)),
   };
 }
 

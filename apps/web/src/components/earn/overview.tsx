@@ -96,7 +96,7 @@ function Totals({
   const { data } = earn;
   const summary = positions.data?.summary;
   return (
-    <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-end">
+    <div className="space-y-8">
       <div className="min-w-0">
         <p className="text-sm text-sub">In Earn now</p>
         <p className={cn('mt-1 text-ink', BIG_FIGURE)}>
@@ -224,18 +224,14 @@ function ByType({
 }
 
 /** The three ideas that would bring the most in a year, whatever their type. */
-function TopIdeas({
-  ideas,
-  onAll,
-}: Readonly<{ ideas: readonly YieldSuggestion[]; onAll: () => void }>): JSX.Element | null {
-  if (ideas.length === 0) return null;
+function TopIdeas({ ideas, onAll }: Readonly<{ ideas: readonly YieldSuggestion[]; onAll: () => void }>): JSX.Element {
   return (
     <Section
       title="Top ideas"
       hint="The ones that would bring the most in a year. Information, not advice."
       actions={<TextButton onClick={onAll}>All ideas</TextButton>}
     >
-      <PoolRows pools={distinctPools(ideas).slice(0, 3)} />
+      <PoolRows pools={ideas} />
     </Section>
   );
 }
@@ -262,18 +258,21 @@ export function Overview({
   const { data } = earn;
   const bars = data && toBars(data.days, data.from, new Date());
   const monthly = bars?.[0]?.label.length === 7;
+  const top = distinctPools(ideas.data?.suggestions ?? []).slice(0, 3);
   return (
     <div className="space-y-10">
       <RefreshError requests={[earn, positions, ideas]} />
-      <Totals earn={earn} positions={positions} ideas={ideas} onIdeas={onIdeas} onPositions={onPositions} />
-      <Columns side={<ByType earn={earn} positions={positions} onOpen={onOpen} />}>
+      <Columns
+        side={<ByType earn={earn} positions={positions} onOpen={onOpen} />}
+        {...(top.length > 0 && { last: <TopIdeas ideas={top} onAll={onIdeas} /> })}
+      >
+        <Totals earn={earn} positions={positions} ideas={ideas} onIdeas={onIdeas} onPositions={onPositions} />
         <Section title={monthly ? 'Earned per month' : 'Earned per day'}>
           {bars ? <DailyBars points={bars} /> : <NoBars earn={earn} />}
           {period}
           <p className="mt-3 text-xs text-mute">Valued at the price of the day it came in.</p>
         </Section>
       </Columns>
-      <TopIdeas ideas={ideas.data?.suggestions ?? []} onAll={onIdeas} />
     </div>
   );
 }

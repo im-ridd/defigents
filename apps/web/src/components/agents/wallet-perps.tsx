@@ -144,21 +144,23 @@ export function PerpAccounts({
   const shown = known ? chosen : (accounts[0]?.venue.slug ?? 'arch');
   const visited = useVisited(shown, VENUE_KEYS);
   const others = accounts.filter((a) => a !== onArch);
+  const picker = (
+    <VenuePicker
+      venues={[
+        ...accounts.map(({ venue: { slug, name }, account }) => ({
+          slug,
+          name,
+          summary: perpSummary([{ venue: name, account }]),
+        })),
+        ...(onArch ? [] : [{ slug: 'arch' as const, name: PERP_VENUES.arch.name, summary: archSummary(arch) }]),
+      ]}
+      value={shown}
+      money={money}
+      onChange={setChosen}
+    />
+  );
   return (
-    <div className="space-y-6">
-      <VenuePicker
-        venues={[
-          ...accounts.map(({ venue: { slug, name }, account }) => ({
-            slug,
-            name,
-            summary: perpSummary([{ venue: name, account }]),
-          })),
-          ...(onArch ? [] : [{ slug: 'arch' as const, name: PERP_VENUES.arch.name, summary: archSummary(arch) }]),
-        ]}
-        value={shown}
-        money={money}
-        onChange={setChosen}
-      />
+    <>
       {others.map(({ venue, account }) => (
         <KeptSection key={venue.slug} shown={shown === venue.slug} visited={visited.has(venue.slug)}>
           <PerpSection
@@ -169,6 +171,7 @@ export function PerpAccounts({
             account={account}
             live={live && shown === venue.slug}
             holdings={holdings}
+            picker={picker}
             onMoved={onMoved}
           />
         </KeptSection>
@@ -183,10 +186,11 @@ export function PerpAccounts({
           trading={onArch?.account}
           live={live && shown === 'arch'}
           holdings={holdings}
+          picker={picker}
           onMoved={onMoved}
           onOpened={onOpened}
         />
       </KeptSection>
-    </div>
+    </>
   );
 }

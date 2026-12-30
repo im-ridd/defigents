@@ -47,10 +47,10 @@ function Analytics(): JSX.Element {
               {composition.data === undefined && composition.error === undefined ? <Empty>Loading…</Empty> : null}
             </>
           }
+          last={<NetworkFees tenantId={tenantId} walletId={walletId} />}
         >
           {pnl.data ? <PnlTable coins={pnl.data.coins} money={money} walletId={walletId} totalUsd={totalUsd} /> : null}
         </Columns>
-        <NetworkFees tenantId={tenantId} walletId={walletId} />
       </div>
     </Page>
   );

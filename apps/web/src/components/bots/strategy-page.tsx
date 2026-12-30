@@ -143,22 +143,24 @@ function Detail({ tenantId, strategy }: Readonly<{ tenantId: string; strategy: C
           <>
             <HowItTrades strategy={strategy} />
             {status.data?.canManage ? (
-              <Button
-                className="w-full"
-                disabled={bots.data === undefined}
-                onClick={() => {
-                  setStarting(true);
-                }}
-              >
-                Start a bot
-              </Button>
+              <div>
+                <Button
+                  className="w-full"
+                  disabled={bots.data === undefined}
+                  onClick={() => {
+                    setStarting(true);
+                  }}
+                >
+                  Start a bot
+                </Button>
+              </div>
             ) : null}
           </>
         }
       >
         <Results strategy={strategy} />
+        {bots.error === undefined ? null : <Alert tone="error">{errorMessage(bots.error)}</Alert>}
       </Columns>
-      {bots.error === undefined ? null : <Alert tone="error">{errorMessage(bots.error)}</Alert>}
       <StartSheet
         open={starting}
         onClose={close}

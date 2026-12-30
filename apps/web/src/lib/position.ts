@@ -192,6 +192,22 @@ export function linkedExits(position: VenuePositionView, orders: readonly TradeO
   return [...pick(TARGETS, long), ...pick(STOPS, !long), ...pick(new Set(['time-exit']), true)];
 }
 
+/** The exits of a position by what they are for, each list first to come first. */
+export interface ExitSides {
+  readonly stops: readonly LinkedExit[];
+  readonly targets: readonly LinkedExit[];
+  /** Closes at a time, whatever the price. */
+  readonly timed: readonly LinkedExit[];
+}
+
+export function exitSides(exits: readonly LinkedExit[]): ExitSides {
+  return {
+    stops: exits.filter((e) => STOPS.has(e.kind)),
+    targets: exits.filter((e) => TARGETS.has(e.kind)),
+    timed: exits.filter((e) => e.kind === 'time-exit'),
+  };
+}
+
 /** What some exits give together, null without any, and the share of the position they close. */
 interface Closed {
   pnl: number | null;

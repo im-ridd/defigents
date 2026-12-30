@@ -209,7 +209,7 @@ export function TrialPage({
   /** What most visits do not need, at the bottom. */
   details?: ReactNode;
 }>): JSX.Element {
-  const last = details ? { last: <div className="space-y-10">{details}</div> } : {};
+  const last = details ? { last: details } : {};
   return (
     <BackPage href={LAB_HREF} label="Lab">
       {failure === null ? null : <Alert tone="error">{failure}</Alert>}

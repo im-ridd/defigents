@@ -2,7 +2,7 @@
 
 import type { AgentsStatusResponse, ManagedWalletView, VenueAccountResponse } from '@defigents/api-contract';
 import type { JSX, ReactNode } from 'react';
-import { Badge } from '@/components/ui.tsx';
+import { Badge, cn } from '@/components/ui.tsx';
 import { formatDate, formatUsd } from '@/lib/format.ts';
 import { idleSpot } from '@/lib/venue-funds.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
@@ -55,9 +55,13 @@ export function VenueTitle({
   );
 }
 
-function Figure({ label, value }: Readonly<{ label: string; value: string }>): JSX.Element {
+function Figure({
+  label,
+  value,
+  className,
+}: Readonly<{ label: string; value: string; className?: string }>): JSX.Element {
   return (
-    <div className="min-w-0">
+    <div className={cn('min-w-0 nav:px-6 nav:first:pl-0', className)}>
       <p className="truncate text-sm text-sub">{label}</p>
       <p className="mt-0.5 text-lg font-medium text-ink tabular-nums sm:text-xl">{value}</p>
     </div>
@@ -70,10 +74,15 @@ export function AccountFigures({
   account,
 }: Readonly<{ venue: PerpVenue; account: VenueAccountResponse }>): JSX.Element {
   return (
-    <div className="grid grid-cols-3 gap-3 sm:flex sm:gap-9">
-      {venue.spotBalance ? null : <Figure label="Value" value={formatUsd(String(perpValue(account)))} />}
-      <Figure label="Free" value={formatUsd(account.withdrawable)} />
-      <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
+    <div className="grid grid-cols-3 gap-3 sm:flex sm:gap-9 nav:gap-0 nav:divide-x nav:divide-line">
+      {/* On a phone the list of the exchanges says it, right above. */}
+      <Figure
+        label="In the account"
+        value={formatUsd(String(perpValue(account)))}
+        className={venue.spotBalance ? 'max-nav:hidden' : ''}
+      />
+      <Figure label="Free to use" value={formatUsd(account.withdrawable)} />
+      <Figure label="In positions" value={formatUsd(account.marginUsed)} />
       {venue.spotBalance ? <Figure label="Spot USDC" value={formatUsd(account.spotUsdc)} /> : null}
     </div>
   );
@@ -212,7 +221,7 @@ export function PerpActions({
   ];
   if (venue.spotBalance) money.push(transferButton(account, blocked('transfer'), actions.onOpen));
   return (
-    <div className="flex justify-center gap-4 max-nav:w-full sm:gap-6">
+    <div className="flex justify-center gap-4 max-nav:w-full sm:gap-6 nav:basis-full nav:justify-start nav:gap-2 nav:@2xl:ml-auto nav:@2xl:basis-auto">
       {[trade, ...money].map((button) => (
         <ActionButton
           key={button.label}

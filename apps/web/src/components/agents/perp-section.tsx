@@ -300,18 +300,30 @@ function MarketsProblem({ markets }: Readonly<{ markets: ApiData<VenueMarketsRes
   return <Alert tone="error">{errorMessage(markets.error)}</Alert>;
 }
 
-/** The account on the exchange: its name, whether it trades, its figures and its buttons. */
+/**
+ * The account on the exchange: the list that picks it, whether it trades, its figures and its buttons.
+ * On a computer the buttons end the first line; on a phone they come after the figures.
+ */
 function AccountHeader({
   venue,
   account,
+  picker,
   children,
-}: Readonly<{ venue: PerpVenue; account: VenueAccountResponse | undefined; children: ReactNode }>): JSX.Element {
+}: Readonly<{
+  venue: PerpVenue;
+  account: VenueAccountResponse | undefined;
+  picker: ReactNode;
+  children: ReactNode;
+}>): JSX.Element {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-      <div className="min-w-0 space-y-3 max-sm:w-full">
-        <VenueTitle venue={venue} account={account} />
-        {account ? <AccountFigures venue={venue} account={account} /> : null}
-      </div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
+      {picker}
+      <VenueTitle venue={venue} account={account} />
+      {account ? (
+        <div className="order-last basis-full max-nav:order-none">
+          <AccountFigures venue={venue} account={account} />
+        </div>
+      ) : null}
       {children}
     </div>
   );
@@ -362,6 +374,7 @@ export function PerpSection({
   live,
   holdings,
   own,
+  picker,
   onMoved,
 }: Readonly<{
   tenantId: string;
@@ -375,6 +388,8 @@ export function PerpSection({
   holdings: PortfolioResponse['assets'] | undefined;
   /** Where money goes in and out with sheets of the caller's. */
   own?: OwnMoney;
+  /** The list of the exchanges, which opens the account's first line. */
+  picker: ReactNode;
   /** A deposit or a withdrawal was recorded. */
   onMoved: () => void;
 }>): JSX.Element {
@@ -479,7 +494,7 @@ export function PerpSection({
   };
   return (
     <div className="space-y-6">
-      <AccountHeader venue={venue} account={data}>
+      <AccountHeader venue={venue} account={data} picker={picker}>
         <PerpActions
           venue={venue}
           account={data}

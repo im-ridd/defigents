@@ -173,8 +173,9 @@ export function SwipeSections<T extends string>({
       <div className="sticky top-[var(--app-header-h,0px)] z-[5] -mx-4 bg-page/95 px-4 backdrop-blur nav:hidden">
         <SectionTabs label={label} options={options} value={value} onChange={onChange} dragRef={dragTabs} />
       </div>
-      {/* Cut at the edges of the page, not of its text: a chart can fill the width of a phone. */}
-      <div className="-mx-4 overflow-x-clip px-4 nav:-mx-6 nav:px-6">
+      {/* Cut at the edges of the page, not of its text: a chart can fill the width of a phone. With a side
+          column the page itself cuts, at the window's edge. */}
+      <div className="-mx-4 overflow-x-clip px-4 nav:-mx-6 nav:px-6 lg:overflow-x-visible">
         <div ref={swipe}>
           <div ref={steady}>{children}</div>
         </div>

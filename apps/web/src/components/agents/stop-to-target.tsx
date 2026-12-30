@@ -19,7 +19,7 @@ export function ExitsLine({ exits }: Readonly<{ exits: NonNullable<OpenRow['exit
 }
 
 /** The way from the stop to the target: a tick where the position was opened, a dot where the price is. */
-function Track({ track }: Readonly<{ track: ExitTrack }>): JSX.Element {
+export function Track({ track }: Readonly<{ track: ExitTrack }>): JSX.Element {
   const { entry, now, ahead } = track;
   const fill = ahead ? 'bg-gain' : 'bg-loss';
   return (

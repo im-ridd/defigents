@@ -125,7 +125,7 @@ function Figures({
   const earned = earnedUsd(earn.data, filter);
   const loan = weakestLoan(filter === 'all' || filter === 'lending' ? (own ?? []) : []);
   return (
-    <div className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-8 gap-y-5 @2xl:grid-cols-4">
       <Stat
         bare
         label="At work"
@@ -211,9 +211,11 @@ function SmallToggle({
   if (count === 0) return null;
   const limit = formatUsd(String(SMALL_POSITION_USD));
   return (
-    <TextButton quiet onClick={onToggle}>
-      {shown ? `Hide positions under ${limit}` : `${plural(count, 'position')} under ${limit} hidden · Show`}
-    </TextButton>
+    <div>
+      <TextButton quiet onClick={onToggle}>
+        {shown ? `Hide positions under ${limit}` : `${plural(count, 'position')} under ${limit} hidden · Show`}
+      </TextButton>
+    </div>
   );
 }
 
@@ -272,8 +274,15 @@ export function Positions({
   const working = countOf(filter, own);
   const loaded = earn.data !== undefined && positions.data !== undefined;
   const side = rewards.length + income.length > 0;
-  const main = (
-    <>
+  return (
+    <Columns side={side ? <Side filter={filter} rewards={rewards} income={income} /> : null}>
+      <div className="@container space-y-6">
+        <FilterTabs label="Type" options={FILTERS} value={filter} onChange={onFilter} />
+        {filter === 'all' ? null : <p className="text-sm text-sub">{tabs[0]?.blurb}</p>}
+        <Figures filter={filter} earn={earn} positions={positions} />
+        {period}
+        <RefreshError requests={[earn, positions]} />
+      </div>
       {loaded && working === 0 && !side ? <Empty>Nothing here for these wallets yet.</Empty> : null}
       {tabs.map((tab) => (
         <Working key={tab.mechanism} tab={tab} positions={own} sources={sources} small={small} />
@@ -285,22 +294,6 @@ export function Positions({
           setSmall(!small);
         }}
       />
-    </>
-  );
-  return (
-    <div className="space-y-8">
-      <div className="space-y-6">
-        <FilterTabs label="Type" options={FILTERS} value={filter} onChange={onFilter} />
-        {filter === 'all' ? null : <p className="text-sm text-sub">{tabs[0]?.blurb}</p>}
-        <Figures filter={filter} earn={earn} positions={positions} />
-        {period}
-        <RefreshError requests={[earn, positions]} />
-      </div>
-      {side ? (
-        <Columns side={<Side filter={filter} rewards={rewards} income={income} />}>{main}</Columns>
-      ) : (
-        <div className="space-y-10">{main}</div>
-      )}
-    </div>
+    </Columns>
   );
 }

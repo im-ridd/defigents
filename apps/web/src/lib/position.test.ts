@@ -4,6 +4,7 @@ import {
   closedShares,
   closeShare,
   growing,
+  exitSides,
   linkedExits,
   openedBy,
   partOf,
@@ -148,6 +149,10 @@ describe('position figures (3-10)', () => {
     expect(exits[3]).toMatchObject({ idle: true, share: 100 });
     expect(exits[3]?.pnl).toBeCloseTo(-6);
     expect(exits[4]?.closeAt).toBe('2026-12-17T10:00:00.000Z');
+    const { stops, targets, timed } = exitSides(exits);
+    expect(targets.map((e) => e.price)).toEqual(['105000', '110000']);
+    expect(stops.map((e) => e.price)).toEqual(['98500', '92000']);
+    expect(timed).toEqual([exits[4]]);
   });
 
   it('weighs what the take profits aim for against what the stop would lose', () => {

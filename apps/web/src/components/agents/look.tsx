@@ -127,11 +127,15 @@ export function ActionButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="group flex min-w-16 flex-col items-center gap-1.5 text-xs whitespace-nowrap text-ink disabled:cursor-not-allowed disabled:opacity-40"
+      className={cn(
+        'group flex min-w-16 flex-col items-center gap-1.5 text-xs whitespace-nowrap text-ink disabled:cursor-not-allowed disabled:opacity-40',
+        'nav:min-h-10 nav:min-w-0 nav:flex-row nav:gap-2 nav:rounded-xl nav:px-4 nav:text-sm nav:font-medium',
+        primary ? 'nav:bg-ink nav:text-page nav:enabled:hover:bg-white' : 'nav:bg-strong nav:enabled:hover:bg-edge',
+      )}
     >
       <span
         className={cn(
-          'flex size-12 items-center justify-center rounded-full transition',
+          'flex size-12 items-center justify-center rounded-full transition nav:hidden',
           primary
             ? 'bg-ink text-page group-enabled:group-hover:bg-white'
             : 'border border-line bg-strong text-ink group-enabled:group-hover:bg-edge',

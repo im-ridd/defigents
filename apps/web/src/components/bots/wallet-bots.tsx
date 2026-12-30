@@ -48,7 +48,13 @@ export function WalletBots({
   tenantId,
   wallet,
   status,
-}: Readonly<{ tenantId: string; wallet: ManagedWalletView; status: AgentsStatusResponse }>): JSX.Element | null {
+  className,
+}: Readonly<{
+  tenantId: string;
+  wallet: ManagedWalletView;
+  status: AgentsStatusResponse;
+  className?: string;
+}>): JSX.Element | null {
   const { me } = useSession();
   const load = useCallback(() => api.bots(tenantId), [tenantId]);
   const { data, error, reload } = useApiData(load, cacheKey('bots', tenantId));
@@ -57,7 +63,7 @@ export function WalletBots({
   const bots = activeBots(data?.bots ?? [], wallet.id);
   if (data === undefined || bots.length === 0) return null;
   return (
-    <Section title="Bots" hint={note(bots)}>
+    <Section title="Bots" hint={note(bots)} {...(className !== undefined && { className })}>
       <PausedBots
         tenantId={tenantId}
         status={status}

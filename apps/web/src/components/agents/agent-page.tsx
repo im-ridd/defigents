@@ -18,7 +18,7 @@ import { Change, RangePicker, UNDER_CHART, useRangePreference } from '@/componen
 import { Sheet } from '@/components/sheet.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { KeptSection, SwipeTabs, useVisited } from '@/components/swipe-sections.tsx';
-import { Alert, Badge, Button, cn, Columns, Empty, Section as PageSection } from '@/components/ui.tsx';
+import { Alert, Badge, Button, cn, Columns, Empty, Section as PageSection, WorkArea } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { goalLabel } from '@/lib/agents.ts';
 import { avatarSeed, heldNetworks } from '@/lib/agents-view.ts';
@@ -114,7 +114,9 @@ function AccountTile({
       onClick={onPick}
       className={cn(
         'min-w-0 rounded-xl border px-4 py-3 text-left transition',
-        selected ? 'border-accent bg-panel ring-1 ring-accent' : 'border-line hover:border-edge hover:bg-panel',
+        selected
+          ? 'border-accent bg-panel ring-1 ring-accent'
+          : 'border-line hover:border-edge hover:bg-panel nav:bg-panel nav:hover:bg-raised',
       )}
     >
       <span className={cn('block truncate text-sm', selected ? 'text-ink' : 'text-sub')}>{label}</span>
@@ -149,7 +151,7 @@ function AccountTiles({
   const { value, text, pnl } = perps.summary;
   const only = perps.accounts.length === 1 ? perps.accounts[0] : undefined;
   return (
-    <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:max-w-md sm:min-w-88 sm:flex-1">
+    <div className="grid w-full grid-cols-2 gap-3 @2xl:w-104 @5xl:w-120">
       <AccountTile
         label="Spot"
         value={portfolio?.totalUsd ?? null}
@@ -240,8 +242,8 @@ function Worth({
 }>): JSX.Element {
   const networks = portfolio && tiles === null ? heldNetworks(portfolio) : [];
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+    <div className="@container space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
         <div>
           <button
             type="button"
@@ -293,8 +295,6 @@ function ValueOverTime({
   return (
     <PageSection
       title="Value"
-      // On a computer beside the total, whose story it tells; on a phone after the bots.
-      className="lg:order-first"
       actions={
         <Change
           points={points}
@@ -585,20 +585,38 @@ function OpenSheets({
   }
 }
 
+/** The networks the wallet holds something on, by their marks. */
+function NetworkDots({ portfolio }: Readonly<{ portfolio: PortfolioResponse | undefined }>): JSX.Element | null {
+  if (!portfolio) return null;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {heldNetworks(portfolio).map((c) => (
+        <ChainDot key={c.chainId} chainId={c.chainId} name={c.name} />
+      ))}
+    </span>
+  );
+}
+
 /** Send, Receive and Swap, under the hero while the spot section shows. */
 function SpotActions({
   wallet,
   status,
+  portfolio,
   onOpen,
 }: Readonly<{
   wallet: ManagedWalletView;
   status: AgentsStatusResponse;
+  portfolio: PortfolioResponse | undefined;
   onOpen: (open: Open) => void;
 }>): JSX.Element {
   const blocked = actionBlock(wallet, status, 'send');
   const swapBlocked = actionBlock(wallet, status, 'swap');
   return (
-    <div className="flex justify-center gap-6 nav:justify-start">
+    <div className="mb-6 flex justify-center gap-6 nav:mb-4 nav:items-center nav:gap-2">
+      <div className="mr-auto hidden min-w-0 items-center gap-3 nav:flex">
+        <h2 className="text-lg font-semibold text-ink">Spot</h2>
+        <NetworkDots portfolio={portfolio} />
+      </div>
       <ActionButton
         label="Send"
         icon={<SendIcon />}
@@ -788,9 +806,10 @@ export function AgentWallet({
       />
       <Columns
         side={
-          <div className="flex flex-col gap-10">
-            <WalletBots tenantId={tenantId} wallet={wallet} status={status} />
+          <div className="flex flex-col gap-10 lg:gap-7 lg:*:not-last:border-b lg:*:not-last:border-line lg:*:not-last:pb-7">
+            {/* On a computer beside the total, whose story it tells; on a phone after the bots. */}
             <ValueOverTime tenantId={tenantId} walletId={wallet.id} money={money} />
+            <WalletBots tenantId={tenantId} wallet={wallet} status={status} className="max-lg:order-first" />
           </div>
         }
       >
@@ -814,8 +833,8 @@ export function AgentWallet({
           />
           <StatusLines lines={[...venueMoves.moves, ...arrived]} />
           <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
-            <div className="space-y-6">
-              <SpotActions wallet={wallet} status={status} onOpen={setOpen} />
+            <WorkArea>
+              <SpotActions wallet={wallet} status={status} portfolio={portfolio.data} onOpen={setOpen} />
               <SpotSection
                 tenantId={tenantId}
                 wallet={wallet}
@@ -827,25 +846,27 @@ export function AgentWallet({
                 onTab={setTab}
                 onSettled={settled}
               />
-            </div>
+            </WorkArea>
           </KeptSection>
           {perps === null ? null : (
             <KeptSection shown={section === 'perp'} visited={sections.has('perp')}>
-              <PerpAccounts
-                tenantId={tenantId}
-                wallet={wallet}
-                wallets={wallets}
-                status={status}
-                perps={perps}
-                money={money}
-                live={section === 'perp'}
-                holdings={portfolio.data?.assets}
-                onMoved={() => {
-                  setTab('sends');
-                  venueMoves.reload().catch(() => undefined);
-                }}
-                onOpened={onChanged}
-              />
+              <WorkArea>
+                <PerpAccounts
+                  tenantId={tenantId}
+                  wallet={wallet}
+                  wallets={wallets}
+                  status={status}
+                  perps={perps}
+                  money={money}
+                  live={section === 'perp'}
+                  holdings={portfolio.data?.assets}
+                  onMoved={() => {
+                    setTab('sends');
+                    venueMoves.reload().catch(() => undefined);
+                  }}
+                  onOpened={onChanged}
+                />
+              </WorkArea>
             </KeptSection>
           )}
         </div>

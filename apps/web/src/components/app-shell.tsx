@@ -145,11 +145,14 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>): JSX.E
             </div>
             <ScanNotice className={CONTENT} />
           </header>
-          <main
-            className={cn('pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pt-8 nav:pt-2 nav:pb-12', CONTENT)}
-          >
-            {children}
-          </main>
+          {/* Cut at the window's edge and at the end of the page, down to which the side column's ground goes. */}
+          <div className="lg:min-h-[calc(100vh-var(--app-header-h,0px))] lg:overflow-clip">
+            <main
+              className={cn('pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pt-8 nav:pt-2 nav:pb-12', CONTENT)}
+            >
+              {children}
+            </main>
+          </div>
           <Suspense fallback={null}>
             <BottomNav />
           </Suspense>

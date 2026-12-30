@@ -7,7 +7,7 @@ import type {
   PortfolioResponse,
   VenueAccountResponse,
 } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import { Alert, Button } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { useArchApi } from '@/lib/arch-api.ts';
@@ -152,31 +152,37 @@ function NoAccount({
   blocked,
   opening,
   error,
+  picker,
   onOpen,
 }: Readonly<{
   arch: ApiData<ArchAccountResponse>;
   blocked: string | undefined;
   opening: boolean;
   error: string | null;
+  /** The list of the exchanges, on the first line. */
+  picker: ReactNode;
   onOpen: () => void;
 }>): JSX.Element {
   const { data } = arch;
   return (
     <div className="space-y-5">
-      {data?.possible ? (
-        <div className="flex justify-center nav:justify-start">
-          <ActionButton
-            label={opening ? 'Opening…' : 'Open account'}
-            icon={<TradeIcon />}
-            primary
-            disabled={blocked !== undefined || opening}
-            title={blocked}
-            onClick={onOpen}
-          />
-        </div>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
+        {picker}
+        {data?.possible ? (
+          <div className="mx-auto nav:mr-0">
+            <ActionButton
+              label={opening ? 'Opening…' : 'Open account'}
+              icon={<TradeIcon />}
+              primary
+              disabled={blocked !== undefined || opening}
+              title={blocked}
+              onClick={onOpen}
+            />
+          </div>
+        ) : null}
+      </div>
       <section className="max-w-2xl space-y-4">
-        <h2 className="text-lg font-semibold tracking-tight text-ink">Arch</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-ink nav:sr-only">Arch</h2>
         {arch.error === undefined ? null : <Alert tone="error">{errorMessage(arch.error)}</Alert>}
         {error ? <Alert tone="error">{error}</Alert> : null}
         {data === undefined && arch.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
@@ -205,6 +211,7 @@ export function ArchSection({
   trading,
   live,
   holdings,
+  picker,
   onMoved,
   onOpened,
 }: Readonly<{
@@ -219,6 +226,8 @@ export function ArchSection({
   /** The section shows: the account is read again every few seconds. */
   live: boolean;
   holdings: PortfolioResponse['assets'] | undefined;
+  /** The list of the exchanges, which opens the account's first line. */
+  picker: ReactNode;
   /** A deposit or a withdrawal was recorded. */
   onMoved: () => void;
   /** The account was opened: the wallet has one more address. */
@@ -249,7 +258,7 @@ export function ArchSection({
   };
   if (trading === undefined) {
     const blocked = blockOf('trading', wallet, status);
-    return <NoAccount arch={arch} blocked={blocked} opening={busy} error={error} onOpen={enable} />;
+    return <NoAccount arch={arch} blocked={blocked} opening={busy} error={error} picker={picker} onOpen={enable} />;
   }
   const own: OwnMoney = {
     deposit: {
@@ -286,6 +295,7 @@ export function ArchSection({
         live={live}
         holdings={holdings}
         own={own}
+        picker={picker}
         onMoved={onMoved}
       />
       {data && account && open === 'deposit' ? (

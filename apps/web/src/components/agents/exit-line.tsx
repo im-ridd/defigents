@@ -12,7 +12,8 @@ const EXIT_LABEL: Readonly<Record<LinkedExit['kind'], string>> = {
   'time-exit': 'Close',
 };
 
-function whereText(exit: LinkedExit): string {
+/** Where an exit fires: its price, or its moment. */
+export function whereText(exit: LinkedExit): string {
   if (exit.kind === 'time-exit') return `at ${formatDateTime(exit.closeAt)}`;
   return exit.price === null ? 'waiting for its stop' : formatPrice(exit.price);
 }

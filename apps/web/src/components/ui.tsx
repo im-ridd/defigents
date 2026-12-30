@@ -146,6 +146,7 @@ export function Alert({ tone = 'info', children }: AlertProps): JSX.Element {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
+      data-framed
       className={cn('rounded-lg border px-4 py-3 text-sm', ALERT_TONES[tone])}
     >
       {children}
@@ -294,13 +295,25 @@ export function Section({
   );
 }
 
-/** What a page is about on the left, what completes it on the right; one column where there is no room. */
+/** On a computer a thin line between the parts of a column, but over what has a frame of its own (`data-framed`); on a phone the space is enough. */
+const PARTS =
+  'space-y-10 nav:space-y-0 nav:*:not-last:pb-8 nav:[&>*:not(:first-child):not([data-framed])]:border-t nav:[&>*:not(:first-child):not([data-framed])]:border-line nav:[&>*:not(:first-child):not([data-framed])]:pt-7';
+
+/** The side column's ground: from its top to the right edge and the bottom of the page, where the shell cuts it. */
+const BAND =
+  'lg:relative lg:isolate lg:pt-6 lg:pl-8 lg:before:absolute lg:before:top-0 lg:before:-right-[100vw] lg:before:-bottom-[100vh] lg:before:left-0 lg:before:-z-10 lg:before:rounded-tl-2xl lg:before:border-t lg:before:border-l lg:before:border-line lg:before:bg-side';
+
+/**
+ * What a page is about on the left, on the page itself; what completes it on the right, on a darker
+ * band as the menu's. One column where there is no room, or nothing to put at the side.
+ */
 export function Columns({
   children,
   side,
   last,
 }: Readonly<{
   children: ReactNode;
+  /** null: nothing completes the page now. */
   side: ReactNode;
   /** Goes on under the main column; in one column, after the side. */
   last?: ReactNode;
@@ -308,17 +321,40 @@ export function Columns({
   return (
     <div
       className={cn(
-        'grid grid-cols-1 gap-x-12 gap-y-10',
-        'lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_25rem]',
-        last !== undefined && 'lg:grid-rows-[auto_1fr]',
+        'grid grid-cols-1 gap-x-8 gap-y-10 xl:gap-x-10',
+        side !== null &&
+          'lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]',
+        last !== undefined && 'lg:grid-rows-[auto_1fr] lg:gap-y-8',
       )}
     >
-      <div className="min-w-0 space-y-10">{children}</div>
+      <div className={cn('min-w-0', PARTS)}>{children}</div>
       {/* Beside both: its height must not leave a hole between the main column and what goes on under it. */}
-      <div className={cn('min-w-0 space-y-10', last !== undefined && 'lg:col-start-2 lg:row-span-2 lg:row-start-1')}>
-        {side}
-      </div>
-      {last === undefined ? null : <div className="min-w-0">{last}</div>}
+      {side === null ? null : (
+        <div
+          className={cn('min-w-0', PARTS, BAND, last !== undefined && 'lg:col-start-2 lg:row-span-2 lg:row-start-1')}
+        >
+          {side}
+        </div>
+      )}
+      {last === undefined ? null : (
+        <div
+          className={cn(
+            'min-w-0 lg:not-has-[>[data-framed]:first-child]:border-t lg:border-line lg:not-has-[>[data-framed]:first-child]:pt-7',
+            PARTS,
+          )}
+        >
+          {last}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The part of a page where things are done, on a computer: a soft ground that fades, without a border. */
+export function WorkArea({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
+  return (
+    <div className="@container min-w-0 nav:-mx-3 nav:rounded-2xl nav:bg-linear-to-b nav:from-raised nav:to-page nav:to-[30rem] nav:p-5">
+      {children}
     </div>
   );
 }
@@ -383,7 +419,11 @@ export function SectionTitle({
 
 /** Folded parts one under the other, a thin line between them: each one a `Fold` without its box. */
 export function Folds({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
-  return <div className="divide-y divide-line border-y border-line empty:hidden">{children}</div>;
+  return (
+    <div data-framed className="divide-y divide-line border-y border-line empty:hidden">
+      {children}
+    </div>
+  );
 }
 
 /** A card folded to its title: the details most visits do not need, mounted (and read) once it is opened. */
