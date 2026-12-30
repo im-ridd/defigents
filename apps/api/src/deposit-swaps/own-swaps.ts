@@ -1,4 +1,10 @@
-import type { ConfirmOwnSwapPhraseBody, OwnSwapPhraseResponse, OwnSwapsResponse } from '@defigents/api-contract';
+import type {
+  ConfirmOwnSwapPhraseBody,
+  OwnSwapCostsResponse,
+  OwnSwapCostView,
+  OwnSwapPhraseResponse,
+  OwnSwapsResponse,
+} from '@defigents/api-contract';
 import {
   addDecimals,
   compareDecimals,
@@ -9,12 +15,16 @@ import {
   OWN_SWAP_SHOWN_MS,
   OWN_SWAP_WATCHED_MS,
   ownSwapCoin,
+  ownSwapSpent,
   parseAssetId,
+  sumOwnSwapSpent,
   type AssetId,
   type ChainId,
   type DecimalString,
+  type OwnSwapSpent,
+  type SwapCoin,
 } from '@defigents/core';
-import type { AuditEvent } from '@defigents/db';
+import type { AuditEvent, OwnSwapLedgerLine } from '@defigents/db';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
 import { NotFoundError, PlatformLimitError, SignerRefusedError, SwapRefusedError } from '../errors.ts';
@@ -30,7 +40,7 @@ import type { DepositSwapSigner, OwnDepositsStatus, SwapTicketTerms } from './ow
 export interface OwnSwapsDeps {
   readonly signer: DepositSwapSigner;
   readonly gas: OwnSwapGasReader;
-  readonly repository: Pick<DepositSwapRepository, 'coins' | 'kept'>;
+  readonly repository: Pick<DepositSwapRepository, 'coins' | 'kept' | 'ledger'>;
   /** The workspaces of the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   readonly audit: (userId: string, tenantIds: readonly string[], event: AuditEvent) => Promise<void>;
@@ -58,6 +68,32 @@ const stateOf = ({ phrase, paused, gasWallet }: OwnDepositsStatus): OwnSwapsResp
   if (gasWallet === null) return 'locked';
   return paused ? 'paused' : 'ready';
 };
+
+/** One swap with its transactions, as the operator reads it. */
+function costView(
+  line: OwnSwapLedgerLine,
+  spent: OwnSwapSpent,
+  coins: ReadonlyMap<AssetId, SwapCoin>,
+): OwnSwapCostView {
+  const coin = (asset: AssetId): OwnSwapCostView['sell'] => {
+    const known = coins.get(asset);
+    return known === undefined ? null : { symbol: known.symbol, network: known.network, decimals: known.decimals };
+  };
+  return {
+    id: line.swapId,
+    createdAt: line.createdAt.toISOString(),
+    seenAt: line.seenAt?.toISOString() ?? null,
+    stage: line.stage,
+    chain: parseAssetId(line.sellAsset).chainId,
+    sell: coin(line.sellAsset),
+    buy: coin(line.buyAsset),
+    sellAmount: line.sellAmount,
+    fromGasWallet: line.fromGasWallet,
+    spent,
+    transactions: [...line.transactions],
+    hitches: [...line.hitches],
+  };
+}
 
 export class OwnSwapsService {
   readonly #deps: OwnSwapsDeps;
@@ -160,6 +196,19 @@ export class OwnSwapsService {
     const { gasWallet, limits } = status;
     const gas = gasWallet === null ? [] : await Promise.all(OWN_SWAP_CHAINS.map((c) => this.#gasOn(c, gasWallet)));
     return { state: stateOf(status), gas: gas.flat(), limits, kept };
+  }
+
+  /** What the last swaps cost, transaction by transaction, and what held them up. */
+  async costs(session: SessionContext): Promise<OwnSwapCostsResponse> {
+    await this.#operator(session, false);
+    const { repository } = this.#deps;
+    const [lines, coins] = await Promise.all([repository.ledger(session.userId), repository.coins()]);
+    const byAsset = new Map(coins.map((coin) => [coin.asset, coin]));
+    const read = lines.map((line) => ({ line, spent: ownSwapSpent(line.transactions) }));
+    return {
+      totals: sumOwnSwapSpent(read.map(({ spent }) => spent)),
+      swaps: read.map(({ line, spent }) => costView(line, spent, byAsset)),
+    };
   }
 
   async #kept(userId: string): Promise<OwnSwapsResponse['kept']> {

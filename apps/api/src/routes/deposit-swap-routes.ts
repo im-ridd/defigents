@@ -10,6 +10,7 @@ import {
   confirmOwnSwapPhraseBody,
   keepSwapTokenBody,
   openDepositSwapBody,
+  ownSwapCostsResponse,
   ownSwapPauseBody,
   ownSwapPhraseResponse,
   ownSwapsResponse,
@@ -75,6 +76,9 @@ export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsServic
     );
     app.get('/deposit-swaps/own', { schema: { tags, response: { 200: ownSwapsResponse } } }, (request) =>
       own.panel(requireSession(request)),
+    );
+    app.get('/deposit-swaps/own/costs', { schema: { tags, response: { 200: ownSwapCostsResponse } } }, (request) =>
+      own.costs(requireSession(request)),
     );
     app.put(
       '/deposit-swaps/own/pause',

@@ -1,6 +1,7 @@
 'use client';
 
 import type { OwnSwapPhraseResponse, OwnSwapsResponse } from '@defigents/api-contract';
+import Link from 'next/link';
 import { useState, type JSX } from 'react';
 import { ConfirmWords, ShowPhrase } from '@/components/agents/create-wallet.tsx';
 import { AddressLine } from '@/components/agents/parts.tsx';
@@ -181,6 +182,9 @@ export function OwnSwapsPanel({ onChanged }: Readonly<{ onChanged: () => void }>
       {text ? <p className={text.good ? 'text-emerald-300' : 'text-amber-200'}>{text.line}</p> : null}
       {data ? <Figures gas={data.gas} limits={data.limits} /> : null}
       {data ? <GasBack data={data} /> : null}
+      <Link href="/swap/costs" className="inline-block py-1 text-accent hover:underline">
+        Every transaction, and what it cost
+      </Link>
       {text?.needsPhrase ? (
         <Button busy={busy} onClick={() => void make()}>
           Make the recovery phrase

@@ -17,6 +17,7 @@ import type { PrepareOwnStepData, PrepareOwnStepResult } from '@defigents/jobs';
 import { errorText, log } from './log.ts';
 import type {
   NewTransaction,
+  OwnSwapHitch,
   OwnSwapRef,
   OwnSwapStore,
   StoredOwnSwap,
@@ -74,6 +75,8 @@ interface Outcome {
   readonly sending?: NewTransaction;
   /** Milliseconds; undefined for the usual pace. */
   readonly wait?: number;
+  /** What held it up, for the operator to read: nothing is decided on it. */
+  readonly hitch?: OwnSwapHitch;
 }
 
 const pendingOf = (run: StoredRun): StoredTransaction | undefined =>
@@ -86,6 +89,14 @@ const isOutage = (error: unknown): boolean =>
 
 /** Its transactions take their numbers one after the other. */
 const leavesGasWallet = (purpose: StoredTransaction['purpose']): boolean => purpose === 'gas' || purpose === 'fund';
+
+/** Why a whole look came to nothing. */
+function lookHitch(error: unknown): OwnSwapHitch {
+  const message = errorText(error);
+  if (error instanceof SignerUnavailableError) return { step: 'look', reason: 'signer-away', message };
+  if (error instanceof SwapNetworkUnavailableError) return { step: 'look', reason: 'worker-away', message };
+  return { step: 'look', reason: 'error', message };
+}
 
 /** Where a swap stands while a step is on its way. */
 function stageDuring(swap: StoredOwnSwap, purpose: StoredTransaction['purpose']): DepositSwapStage {
@@ -148,6 +159,16 @@ export class OwnSwaps {
         .later(ref, new Date(this.#deps.now().getTime() + RETRY_LATER_MS))
         // It comes back by itself, when the claim runs out.
         .catch(() => undefined);
+      await this.#note(ref, lookHitch(error));
+    }
+  }
+
+  /** Only there to be read: a swap never waits, nor stops, for it. */
+  async #note(ref: OwnSwapRef, hitch: OwnSwapHitch): Promise<void> {
+    try {
+      await this.#deps.store.note(ref, hitch, this.#deps.now());
+    } catch (error) {
+      log.warn('own swap hitch not written', { swapId: ref.swapId, reason: hitch.reason, error: errorText(error) });
     }
   }
 
@@ -167,6 +188,7 @@ export class OwnSwaps {
     const outcome = await this.#act({ ...swap, run }, step, held);
     const id = await this.#save(ref, swap, outcome, { run, held, step });
     if (outcome.sending !== undefined && id !== undefined) await this.#send(ref, run.chain, id, outcome.sending);
+    if (outcome.hitch !== undefined) await this.#note(ref, outcome.hitch);
   }
 
   /** Asks the network about what is on its way, and about what was given up not long ago. */
@@ -250,12 +272,12 @@ export class OwnSwaps {
     if (step.do !== 'swap' && this.#failedNow(swap.run, step.do)) return { ...idle, wait: MINUTE };
     const prepared = await this.#deps.network.prepareOwn(await this.#asks(swap, step));
     if (prepared.status === 'refused') {
-      if (step.do === 'fee' && prepared.reason !== 'no-gas') return this.#move(swap, BACK, held);
+      if (step.do === 'fee' && prepared.reason !== 'no-gas') return this.#givenBack(swap, held, prepared);
       return this.#refused(swap, step, prepared, held);
     }
     const { purpose } = prepared;
     const later = leavesGasWallet(purpose) ? this.#gasWait(swap.run) : undefined;
-    if (later !== undefined) return { ...idle, wait: later };
+    if (later !== undefined) return { ...idle, ...later };
     const sending = await this.#signed(swap, prepared, held);
     if ('refusal' in sending) return this.#notSigned(swap, step, { purpose, ...sending }, held);
     const stage = purpose === 'gas' ? idle.stage : stageDuring(swap, purpose);
@@ -264,14 +286,26 @@ export class OwnSwaps {
     return { stage, trouble: troubleOf(step), missedAt, sending, wait: LOOK_AGAIN_MS };
   }
 
-  /** How long to wait before gas can be sent; undefined when its turn is taken now. */
-  #gasWait(run: StoredRun): number | undefined {
+  /** Our part cannot come to us: it goes back with the rest. */
+  async #givenBack(
+    swap: StoredOwnSwap,
+    held: OwnHoldings,
+    { reason, message }: Omit<OwnSwapHitch, 'step'>,
+  ): Promise<Outcome> {
+    return { hitch: { step: 'fee', reason, message }, ...(await this.#move(swap, BACK, held)) };
+  }
+
+  /** How long to wait before gas can be sent, and why; undefined when its turn is taken now. */
+  #gasWait(run: StoredRun): Required<Pick<Outcome, 'wait' | 'hitch'>> | undefined {
     if (!canSendGas(run)) {
-      log.error('an address of ours keeps asking for gas', { chain: run.chain });
-      return RETRY_STUCK_MS;
+      const message = 'an address of ours keeps asking for gas';
+      log.error(message, { chain: run.chain });
+      return { wait: RETRY_STUCK_MS, hitch: { step: 'gas', reason: 'too-much-gas', message } };
     }
+    if (this.#takeGasTurn(run.chain)) return undefined;
     // The next transaction of the gas wallet would take the number of the one on its way.
-    return this.#takeGasTurn(run.chain) ? undefined : LOOK_AGAIN_MS;
+    const message = 'the gas wallet is sending something else';
+    return { wait: LOOK_AGAIN_MS, hitch: { step: 'gas', reason: 'gas-wallet-busy', message } };
   }
 
   /** The network took it a moment ago and undid it: each try costs gas. */
@@ -371,19 +405,21 @@ export class OwnSwaps {
     log.warn('own swap step not signed', { swapId: swap.run.id, step: step.do, code, message });
     const passing = PASSING.has(code);
     // It signs our part once: one that was lost before it was written down is not signed again.
-    if (step.do === 'fee' && !passing) return this.#move(swap, BACK, held);
+    if (step.do === 'fee' && !passing) return this.#givenBack(swap, held, { reason: code, message });
+    const hitch = { step: purpose, reason: code, message };
     const stage = idleStage(swap, step);
-    if (step.do !== 'swap' || passing) return { stage, wait: RETRY_LATER_MS };
-    return { stage, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };
+    if (step.do !== 'swap' || passing) return { stage, hitch, wait: RETRY_LATER_MS };
+    return { stage, hitch, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };
   }
 
   #refused(swap: StoredOwnSwap, step: Moving, { reason, message }: Refused, held: OwnHoldings): Outcome {
     const stage = idleStage(swap, step);
     if (reason === 'not-worth') return { stage, ignored: held.sell, wait: LOOK_AGAIN_MS };
     log.warn('own swap step refused', { swapId: swap.run.id, step: step.do, reason, message });
-    if (reason === 'no-gas') return { stage, wait: RETRY_LATER_MS };
-    if (step.do !== 'swap') return { stage, trouble: troubleOf(step), wait: RETRY_STUCK_MS };
-    return { stage, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };
+    const hitch = { step: step.do, reason, message };
+    if (reason === 'no-gas') return { stage, hitch, wait: RETRY_LATER_MS };
+    if (step.do !== 'swap') return { stage, hitch, trouble: troubleOf(step), wait: RETRY_STUCK_MS };
+    return { stage, hitch, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };
   }
 
   /** What the recipient got, once: only their balance tells it where the swap pays them itself. */
@@ -429,6 +465,7 @@ export class OwnSwaps {
     log.warn('own swap transaction refused by the network', { swapId: ref.swapId, purpose, message: answer.message });
     if (leavesGasWallet(purpose)) this.#gasTurn.delete(chain);
     await this.#deps.store.ended(ref, id, 'dropped', this.#deps.now());
+    await this.#note(ref, { step: purpose, reason: 'network-refused', message: answer.message });
   }
 }
 

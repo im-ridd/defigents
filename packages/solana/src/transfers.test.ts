@@ -172,6 +172,13 @@ describe('SolanaTransfers', () => {
     });
   });
 
+  it('reads what a transaction cost', async () => {
+    const read = (result: unknown) =>
+      transfers(rpcFetch({ getTransaction: { result } })).paidFor(SOLANA_MAINNET, statusSignature);
+    expect(await read({ slot: 1, meta: { fee: 13_026, err: null } })).toBe(13_026n);
+    expect(await read(null)).toBeUndefined();
+  });
+
   it('takes a signature nobody knows once its blockhash expired as dropped, and an error as failed', async () => {
     const clock = new ManualClock();
     const unknown = transfers(rpcFetch({ getSignatureStatuses: { result: { value: [null] } } }), clock);

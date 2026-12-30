@@ -89,6 +89,7 @@ export {
   depositSwapProgress,
   depositSwapRuns,
   depositSwaps,
+  depositSwapHitches,
   depositSwapTransactions,
   swapCoins,
   swapFeeChoices,

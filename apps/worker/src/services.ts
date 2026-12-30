@@ -67,6 +67,7 @@ import type {
   PerpAccountReader,
   SmartTraderListProvider,
   TraderLeaderboardProvider,
+  TransactionCostReader,
   TransferProvider,
   ChainCallProvider,
   SwapRouteProvider,
@@ -502,6 +503,8 @@ export interface WorkerServices extends PortfolioServices {
   readonly lookups: LookupServices;
   /** Transfers of managed wallets (Agents 2), in order of preference for each chain. */
   readonly transfers: readonly TransferProvider[];
+  /** What a transaction really cost: the same adapters again. */
+  readonly transactionCosts: readonly TransactionCostReader[];
   /** Calls of managed wallets to contracts and programs (Agents 3-8): the same adapters as the transfers. */
   readonly calls: readonly ChainCallProvider[];
   /** Swap routes (Agents 3-8): Jupiter on Solana, KyberSwap and Velora on the EVM chains. */
@@ -785,9 +788,9 @@ function evmAdapters(ctx: BuildContext): FamilyAdapters {
  * Transfers and calls of managed wallets (Agents 2, 3-8): Alchemy then dRPC for EVM, Helius then the
  * public RPC for Solana.
  */
-function transferProviders(ctx: BuildContext): (TransferProvider & ChainCallProvider)[] {
+function transferProviders(ctx: BuildContext): (TransferProvider & ChainCallProvider & TransactionCostReader)[] {
   const { keys } = ctx.config;
-  const providers: (TransferProvider & ChainCallProvider)[] = [];
+  const providers: (TransferProvider & ChainCallProvider & TransactionCostReader)[] = [];
   const evm = (id: string, service: string, url: RpcUrlResolver) =>
     new EvmTransfers({ id, http: ctx.http(service, { rpc: true }), url, clock: ctx.clock });
   if (keys.alchemy) providers.push(evm('alchemy-rpc', 'alchemy', alchemyRpcUrl(keys.alchemy)));
@@ -1936,6 +1939,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
     },
     transfers,
     calls: transfers,
+    transactionCosts: transfers,
     swapRoutes: swapRoutes(ctx),
     ownSwaps: ownSwapReads(ctx, swapCoins, pagePrices),
     swapComparison: swapComparison(ctx),

@@ -9,6 +9,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -168,6 +169,11 @@ export const depositSwapTransactions = pgTable(
     /** Base units of what it moves, and of the network's coin for its cost. */
     amount: numeric('amount', { precision: 78, scale: 0 }).notNull(),
     fee: numeric('fee', { precision: 78, scale: 0 }).notNull(),
+    /** What the network really took, read from the chain once it is over; `fee` is what was expected. */
+    paid: numeric('paid', { precision: 78, scale: 0 }),
+    /** Dollars, at the price of those minutes: of the cost, and of what goes to or comes from the gas wallet. */
+    paidUsd: numeric('paid_usd', { precision: 30, scale: 12 }),
+    amountUsd: numeric('amount_usd', { precision: 30, scale: 12 }),
     /** What whoever is paid held just before, in base units of what they are paid. */
     beforeUnits: numeric('before_units', { precision: 78, scale: 0 }),
     hash: text('hash').notNull(),
@@ -196,6 +202,38 @@ export const depositSwapTransactions = pgTable(
       'deposit_swap_transactions_status',
       sql`${t.status} IN ('pending', 'confirmed', 'failed', 'dropped') AND (${t.status} = 'pending') = (${t.endedAt} IS NULL)`,
     ),
+    // Only what reached the chain cost something.
+    check(
+      'deposit_swap_transactions_paid',
+      sql`${t.paid} IS NULL OR (${t.paid} >= 0 AND ${t.status} IN ('confirmed', 'failed'))`,
+    ),
+  ],
+);
+
+/**
+ * Why a swap through an address of ours had to wait, for the operator to read: a line for each step and reason, with how
+ * many times and when. Nothing depends on it.
+ */
+export const depositSwapHitches = pgTable(
+  'deposit_swap_hitches',
+  {
+    tenantId: uuid('tenant_id').notNull(),
+    swapId: uuid('swap_id').notNull(),
+    step: text('step').notNull(),
+    reason: text('reason').notNull(),
+    /** As it was told the last time. */
+    message: text('message').notNull(),
+    times: integer('times').notNull().default(1),
+    firstAt: timestamp('first_at', { withTimezone: true }).notNull(),
+    lastAt: timestamp('last_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.swapId, t.step, t.reason] }),
+    foreignKey({
+      name: 'deposit_swap_hitches_swap_fk',
+      columns: [t.tenantId, t.swapId],
+      foreignColumns: [depositSwaps.tenantId, depositSwaps.id],
+    }).onDelete('cascade'),
   ],
 );
 

@@ -12,9 +12,10 @@ import {
   type SwapCoin,
 } from '@defigents/core';
 import { claimOwnSwaps, raiseAlert, savedSwapCoins, schema, withTenant, type Database } from '@defigents/db';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type {
   NewTransaction,
+  OwnSwapHitch,
   OwnSwapLook,
   OwnSwapRef,
   OwnSwapStore,
@@ -23,6 +24,7 @@ import type {
 } from './own-swap-store.ts';
 
 const {
+  depositSwapHitches: hitches,
   depositSwapProgress: progressTable,
   depositSwapRuns: runs,
   depositSwaps,
@@ -35,6 +37,9 @@ const LEASE_SECONDS = 300;
 const ONCE_SECONDS = (2 * OWN_SWAP_WATCHED_MS) / 1000;
 /** The names of the coins are read again this often: only messages use them. */
 const COINS_MS = 10 * 60_000;
+
+/** Of a message only the beginning is worth keeping. */
+const MESSAGE_LENGTH = 300;
 
 const units = (value: string | null): bigint | null => (value === null ? null : BigInt(value));
 const text = (value: bigint | null): string | null => value?.toString() ?? null;
@@ -197,6 +202,19 @@ export class PostgresOwnSwapStore implements OwnSwapStore {
   async later({ tenantId, swapId }: OwnSwapRef, at: Date): Promise<void> {
     await withTenant(this.#db, { tenantId }, (tx) =>
       tx.update(runs).set({ nextStepAt: at }).where(eq(runs.swapId, swapId)),
+    );
+  }
+
+  async note({ tenantId, swapId }: OwnSwapRef, { step, reason, message }: OwnSwapHitch, at: Date): Promise<void> {
+    const told = message.slice(0, MESSAGE_LENGTH);
+    await withTenant(this.#db, { tenantId }, (tx) =>
+      tx
+        .insert(hitches)
+        .values({ tenantId, swapId, step, reason, message: told, firstAt: at, lastAt: at })
+        .onConflictDoUpdate({
+          target: [hitches.swapId, hitches.step, hitches.reason],
+          set: { message: told, times: sql`${hitches.times} + 1`, lastAt: at },
+        }),
     );
   }
 }

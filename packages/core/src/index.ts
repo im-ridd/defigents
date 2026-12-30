@@ -418,6 +418,7 @@ export {
   type TransferDraft,
   type TransferProvider,
   type TransferRefusal,
+  type TransactionCostReader,
   type TransferStatus,
   type UnsignedTransfer,
 } from './agents/transfers.ts';
@@ -818,6 +819,12 @@ export {
   type OwnTransactionStatus,
 } from './deposit-swaps/own-swap.ts';
 export { ownSwapProgress, type OwnSwapNow } from './deposit-swaps/own-swap-progress.ts';
+export {
+  ownSwapSpent,
+  sumOwnSwapSpent,
+  type OwnSwapSpending,
+  type OwnSwapSpent,
+} from './deposit-swaps/own-swap-spent.ts';
 export { ownSwapGas, type OwnSwapGas } from './deposit-swaps/own-swap-gas.ts';
 export { keptShareBps, type OwnSwapKeep } from './deposit-swaps/own-swap-keep.ts';
 export { depositSwapAlert, type DepositSwapAlert, type ToldDepositSwap } from './alerts/deposit-swap-alert.ts';

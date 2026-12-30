@@ -334,6 +334,20 @@ momento. Controllo completo, perché muove soldi. Resta la prova vera, quando il
 - Relay ha accettato fino al 20%. Sulle strade firmate da noi non c'è un limite del fornitore.
 - **Più teniamo, meno siamo convenienti:** con lo 0,3% costiamo meno di FixedFloat in 193 casi su 228, con lo 0,5% in 80, con l'1% in nessuno.
 
+## S-3f — Quanto spendiamo e cosa si blocca (2026-12-30)
+Chiesto dall'utente: segnare bene tutte le transazioni del nostro wallet, per vedere se spendiamo troppo o se qualcosa si blocca. Il signer non cambia.
+
+- **C'era già:** ogni transazione scritta prima di mandarla, con tipo, importo, codice, esito e orari. Il costo però era solo la previsione.
+- **Costo vero:** ogni minuto il worker legge dalla rete quanto è costata ogni transazione finita, anche quelle annullate dalla rete, e lo scrive in dollari al
+  prezzo di quel momento. Se la rete o il prezzo non rispondono riprova, per 30 giorni. Nessuno scambio aspetta questa lettura.
+- **Attese:** quando un passo non riesce il motore scrive perché (prezzo cambiato, signer bloccato, wallet del gas occupato o vuoto, rifiuto della rete), quante
+  volte e da quando a quando. Se la nota non si riesce a scrivere, lo scambio va avanti lo stesso.
+- **Pagina:** *Swap* → parte dell'operatore → *Every transaction, and what it cost* (`/swap/costs`). In alto i totali degli ultimi 100 scambi, sotto ogni scambio con
+  le sue transazioni, i tempi e i costi. In giallo quello che ha impiegato più di un minuto o è andato male.
+- **Gas wallet** è quanto è tornato meno quanto ha speso: se resta sotto zero, chiediamo troppo poco gas nel preventivo o ne mandiamo troppo agli indirizzi.
+- **Non contato:** il deposito dell'utente, che paga da sé, e su Solana l'apertura dei conti (circa 0,002 SOL), che finisce in *Gas sent and not used*.
+- Solo operatore. Migrazioni 0195 e 0196.
+
 ## Valutato e messo da parte: tutto in una transazione (2026-12-30)
 L'utente ha chiesto se servono davvero 5 transazioni per uno scambio da un token (deposito, gas all'indirizzo, permesso, scambio, centesimi che tornano), e se non basta
 ricevere direttamente sul wallet del gas. Ricevere lì no: depositi uguali non si distinguono, e un errore toccherebbe i soldi di tutti.

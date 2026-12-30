@@ -47,6 +47,12 @@ export interface TransferProvider extends ChainScopedProvider {
   status(chain: ChainId, hash: string, sentAt: Date): Promise<TransferStatus>;
 }
 
+/** What a transaction really cost, once it is in a block. */
+export interface TransactionCostReader extends ChainScopedProvider {
+  /** Base units of the coin that pays the network; undefined when it is not (yet) in a block this node knows. */
+  paidFor(chain: ChainId, hash: string): Promise<bigint | undefined>;
+}
+
 export type TransferRefusal =
   /** The chain, the coin or the token cannot be sent from here. */
   | 'unsupported'

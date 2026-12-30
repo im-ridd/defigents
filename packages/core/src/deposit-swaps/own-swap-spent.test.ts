@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { decimal } from '../decimal.ts';
+import { ownSwapSpent, sumOwnSwapSpent, type OwnSwapSpending } from './own-swap-spent.ts';
+
+const t = (
+  purpose: OwnSwapSpending['purpose'],
+  paidUsd: string | null,
+  amountUsd: string | null = null,
+  status: OwnSwapSpending['status'] = 'confirmed',
+): OwnSwapSpending => ({
+  purpose,
+  status,
+  paidUsd: paidUsd === null ? null : decimal(paidUsd),
+  amountUsd: amountUsd === null ? null : decimal(amountUsd),
+});
+
+describe('what a swap through an address of ours cost', () => {
+  it('counts the gas sent and its fee against what came back', () => {
+    const token = [t('gas', '0.01', '0.3'), t('approve', '0.02'), t('swap', '0.15'), t('fee', '0.03', '0.35')];
+    expect(ownSwapSpent(token)).toEqual({
+      networkUsd: '0.21',
+      // 0.30 sent, 0.20 used by the approval, the swap and our part.
+      unusedUsd: '0.1',
+      backUsd: '0.35',
+      walletUsd: '0.04',
+      complete: true,
+    });
+  });
+
+  it('takes nothing from the gas wallet when the deposit pays for itself', () => {
+    expect(ownSwapSpent([t('swap', '0.15')])).toMatchObject({ networkUsd: '0.15', walletUsd: '0', unusedUsd: '0' });
+  });
+
+  it('counts what failed, not what never reached the chain', () => {
+    const tried = [t('swap', '0.1', null, 'failed'), t('swap', null, null, 'dropped'), t('refund', '0.05')];
+    expect(ownSwapSpent(tried)).toMatchObject({ networkUsd: '0.15', complete: true });
+    // Gas that did not arrive is still in the wallet, less what trying cost.
+    expect(ownSwapSpent([t('gas', '0.01', '0.3', 'failed')])).toMatchObject({ walletUsd: '-0.01', unusedUsd: '0' });
+  });
+
+  it('says when something is still to be known', () => {
+    expect(ownSwapSpent([t('swap', null, null, 'pending')]).complete).toBe(false);
+    expect(ownSwapSpent([t('swap', null)]).complete).toBe(false);
+    expect(ownSwapSpent([t('fee', '0.01')]).complete).toBe(false);
+  });
+
+  it('adds several swaps up', () => {
+    const [one, other] = [ownSwapSpent([t('swap', '0.15')]), ownSwapSpent([t('gas', '0.01', '0.3')])];
+    expect(sumOwnSwapSpent([one, other])).toEqual({
+      networkUsd: '0.16',
+      unusedUsd: '0.3',
+      backUsd: '0',
+      walletUsd: '-0.31',
+      complete: true,
+    });
+    expect(sumOwnSwapSpent([])).toMatchObject({ networkUsd: '0', complete: true });
+  });
+});

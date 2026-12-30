@@ -69,6 +69,7 @@ import { refreshSwapCoins, type SwapCoinShelf } from './jobs/swap-coins.ts';
 import { PostgresCandleStore } from './candle-store.ts';
 import { PostgresDepositSwapStore } from './deposit-swap-store.ts';
 import { PostgresReferralStore } from './swap-referral-store.ts';
+import { PostgresOwnSwapCostStore } from './own-swap-cost-store.ts';
 import { startDepositSwaps } from './deposit-swaps.ts';
 import { PostgresBacktestStore } from './backtest-store.ts';
 import { runStrategyBacktest } from './jobs/backtest.ts';
@@ -642,6 +643,12 @@ async function main(): Promise<void> {
     },
     {
       store: new PostgresReferralStore(database.db),
+      coin: (asset) => services.swapCoins.book.coin(asset),
+      prices: services.swapPrices,
+    },
+    {
+      store: new PostgresOwnSwapCostStore(database.db),
+      readers: services.transactionCosts,
       coin: (asset) => services.swapCoins.book.coin(asset),
       prices: services.swapPrices,
     },
