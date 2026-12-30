@@ -78,7 +78,7 @@ export function CombinedBlock({
       )
     : null;
   return (
-    <div className="rounded-lg bg-page/60 px-3 py-2 text-sm">
+    <div className="border-t border-line pt-3 text-sm">
       <p className="text-xs text-sub">{CHANGE[combined.change]}</p>
       {combined.change === 'closed' ? null : (
         <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1">

@@ -8,7 +8,7 @@ import type {
   VenueAccountResponse,
 } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Button, cn } from '@/components/ui.tsx';
+import { Alert, Button } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { useArchApi } from '@/lib/arch-api.ts';
 import { archFree, USDC_DECIMALS, type ArchAccount } from '@/lib/arch.ts';
@@ -21,7 +21,7 @@ import { PERP_VENUES } from '@/lib/venues.ts';
 import { perpValue } from '@/lib/wallet-value.ts';
 import { ArchDepositSheet } from './arch-deposit.tsx';
 import { ArchWithdrawSheet } from './arch-withdraw.tsx';
-import { ActionButton, GLASS, TradeIcon } from './look.tsx';
+import { ActionButton, TradeIcon } from './look.tsx';
 import { AddressLine } from './parts.tsx';
 import { blockOf, type OwnMoney } from './perp-account.tsx';
 import { PerpSection } from './perp-section.tsx';
@@ -165,7 +165,7 @@ function NoAccount({
   return (
     <div className="space-y-5">
       {data?.possible ? (
-        <div className="flex justify-center">
+        <div className="flex justify-center nav:justify-start">
           <ActionButton
             label={opening ? 'Opening…' : 'Open account'}
             icon={<TradeIcon />}
@@ -176,8 +176,8 @@ function NoAccount({
           />
         </div>
       ) : null}
-      <section className={cn(GLASS, 'space-y-4 p-4 sm:p-6')}>
-        <h2 className="flex min-h-9 items-center text-base font-semibold text-ink">Arch</h2>
+      <section className="max-w-2xl space-y-4">
+        <h2 className="text-lg font-semibold tracking-tight text-ink">Arch</h2>
         {arch.error === undefined ? null : <Alert tone="error">{errorMessage(arch.error)}</Alert>}
         {error ? <Alert tone="error">{error}</Alert> : null}
         {data === undefined && arch.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}

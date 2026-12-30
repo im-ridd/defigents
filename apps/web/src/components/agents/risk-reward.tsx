@@ -23,6 +23,17 @@ function RiskText({ stopPnl, stopShare }: Readonly<Pick<RiskReward, 'stopPnl' | 
   return <span className={locked ? 'text-gain' : 'text-sub'}>{text}</span>;
 }
 
+/** The two sides of the trade as one bar, risk then reward: as long as the money in each. */
+function BalanceBar({ ratio }: Readonly<{ ratio: number }>): JSX.Element {
+  const reward = Math.min(95, Math.max(5, (ratio / (1 + ratio)) * 100));
+  return (
+    <span aria-hidden className="mb-2 flex h-2 gap-0.5">
+      <span className="flex-1 rounded-sm bg-loss" />
+      <span className="rounded-sm bg-gain" style={{ width: `${String(reward)}%` }} />
+    </span>
+  );
+}
+
 /** Reward over risk from the entry, with what the stops lose and the take profits gain. Fees and funding are left out. */
 export function RiskRewardBlock({
   figures,
@@ -31,7 +42,8 @@ export function RiskRewardBlock({
   const { stopPnl, stopShare, targetPnl, targetShare, ratio } = figures;
   const part = targetShare < 100 ? ` on ${String(targetShare)}%` : '';
   return (
-    <div className={cn('space-y-0.5 border-t border-line pt-2 tabular-nums', className)}>
+    <div className={cn('space-y-0.5 tabular-nums', className)}>
+      {ratio === null ? null : <BalanceBar ratio={ratio} />}
       <p className="flex justify-between gap-3">
         <span className="text-sub">Reward / risk</span>
         <span className="font-medium text-ink">{ratio === null ? '—' : `1 : ${ratio.toFixed(2)}`}</span>

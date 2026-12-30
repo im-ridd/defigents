@@ -208,7 +208,7 @@ function Overview({
 
 /** The bars' place while they load, or when they could not (the line at the top says why). */
 function NoBars({ earn }: Readonly<{ earn: Request<EarnResponse> }>): JSX.Element {
-  if (earn.error === undefined) return <ChartSkeleton short />;
+  if (earn.error === undefined) return <ChartSkeleton size="short" />;
   return <p className="py-12 text-center text-sm text-mute">—</p>;
 }
 

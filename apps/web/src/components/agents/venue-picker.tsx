@@ -71,7 +71,7 @@ export function VenuePicker({
         }}
         className={cn(
           GLASS,
-          'flex w-full items-center gap-3 px-4 py-3 hover:border-edge focus-visible:outline-2 focus-visible:outline-accent',
+          'flex w-full items-center gap-3 px-4 py-3 hover:border-edge sm:max-w-md focus-visible:outline-2 focus-visible:outline-accent',
         )}
       >
         <VenueLine venue={current} money={money} />

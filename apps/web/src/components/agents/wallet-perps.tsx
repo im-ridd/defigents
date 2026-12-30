@@ -145,7 +145,7 @@ export function PerpAccounts({
   const visited = useVisited(shown, VENUE_KEYS);
   const others = accounts.filter((a) => a !== onArch);
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <VenuePicker
         venues={[
           ...accounts.map(({ venue: { slug, name }, account }) => ({

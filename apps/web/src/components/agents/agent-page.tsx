@@ -680,8 +680,8 @@ function SpotSection({
  * its two sides (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
  * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its
  * transactions on chain, what was sent and swapped from here. Perp: its accounts on the venues, one
- * at a time. The section chosen is kept, both stay mounted once opened; beside them the bots that use
- * the wallet, and its value over time.
+ * at a time. The section chosen is kept, both stay mounted once opened; the bots that use the wallet
+ * and its value over time are beside the first and under the second.
  */
 export function AgentWallet({
   tenantId,
@@ -793,6 +793,8 @@ export function AgentWallet({
       />
       <StatusLines lines={[...venueMoves.moves, ...arrived]} />
       <Columns
+        // The order ticket takes the right of the page there.
+        sideUnder={section === 'perp'}
         side={
           <>
             <WalletBots tenantId={tenantId} wallet={wallet} status={status} />

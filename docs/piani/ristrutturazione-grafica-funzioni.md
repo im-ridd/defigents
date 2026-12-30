@@ -83,18 +83,18 @@ selettore dei wallet e nel menu dell'account).
 - [x] Schede *Holdings*, *Activity*, *Sends*, *Swaps* (con *Cancel* per quelli in attesa).
 
 **Perp**
-- [ ] Scelta del DEX con il valore su ognuno; si ricorda. Su Arch: *Open account*, deposito da cinque reti, prelievo e i suoi avvisi.
-- [ ] *Trade* / *Enable trading*, *Deposit*, *Withdraw*, *Spot ↔ Perp* (Hyperliquid). Valore o *Spot USDC*, libero, margine usato, *Testnet*.
-- [ ] *Positions (n)*: dimensione, ingresso, prezzo ora, PnL in USDC e %, liquidazione, uscite, *TP / SL*, *Close* (tutto o una parte, a mercato o limite).
-- [ ] *TP / SL*: aggiungere, spostare, togliere; quota di posizione per ognuno; trailing stop, pareggio, orario di chiusura.
-- [ ] *Orders (n)*: *Edit*, *Cancel*, ordini passati. *History*: realizzato, commissioni, funding, % sul margine, durata.
-- [ ] *Liquidation guard*: avviso, riduzione, quanto chiudere. *Flatten* con conferma.
+- [x] Scelta del DEX con il valore su ognuno; si ricorda. Su Arch: *Open account*, deposito da cinque reti, prelievo e i suoi avvisi.
+- [x] *Trade* / *Enable trading*, *Deposit*, *Withdraw*, *Spot ↔ Perp* (Hyperliquid). Valore o *Spot USDC*, libero, margine usato, *Testnet*.
+- [x] *Positions (n)*: dimensione, ingresso, prezzo ora, PnL in USDC e %, liquidazione, uscite, *TP / SL*, *Close* (tutto o una parte, a mercato o limite).
+- [x] *TP / SL*: aggiungere, spostare, togliere; quota di posizione per ognuno; trailing stop, pareggio, orario di chiusura.
+- [x] *Orders (n)*: *Edit*, *Cancel*, ordini passati. *History*: realizzato, commissioni, funding, % sul margine, durata.
+- [x] *Liquidation guard*: avviso, riduzione, quanto chiudere. *Flatten* con conferma.
 
 **Ordine**
-- [ ] Tutti i mercati del DEX, prezzo dal vivo, grafico con i periodi e le linee di ingresso, uscite e liquidazione.
-- [ ] *Long / Short*, *Market / Limit*, *Post only*, dimensione in USDC o in coin, 25 / 50 / 75 / *Max*, leva.
-- [ ] Più obiettivi e più stop, a prezzo o in %, ognuno per una parte; trailing stop in % o USD con partenza; pareggio; orario di chiusura.
-- [ ] Rischio e guadagno, margine, liquidazione, prezzo peggiore, avvisi, posizione già aperta sommata al nuovo ordine.
+- [x] Tutti i mercati del DEX, prezzo dal vivo, grafico con i periodi e le linee di ingresso, uscite e liquidazione.
+- [x] *Long / Short*, *Market / Limit*, *Post only*, dimensione in USDC o in coin, 25 / 50 / 75 / *Max*, leva.
+- [x] Più obiettivi e più stop, a prezzo o in %, ognuno per una parte; trailing stop in % o USD con partenza; pareggio; orario di chiusura.
+- [x] Rischio e guadagno, margine, liquidazione, prezzo peggiore, avvisi, posizione già aperta sommata al nuovo ordine.
 
 **Bots**
 - [ ] *Your bots* attivi e fermati; catalogo con risultati e *Start a bot*; tre fasi *Backtest / Paper / Live*; ingresso al Lab **(op)**.

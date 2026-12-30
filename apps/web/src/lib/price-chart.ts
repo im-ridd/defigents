@@ -5,7 +5,7 @@
  */
 
 export type LevelKind =
-  'entry' | 'entry-long' | 'entry-short' | 'take-profit' | 'stop' | 'exit' | 'liquidation' | 'range';
+  'now' | 'held' | 'entry' | 'entry-long' | 'entry-short' | 'take-profit' | 'stop' | 'exit' | 'liquidation' | 'range';
 
 export interface ChartLevel {
   kind: LevelKind;

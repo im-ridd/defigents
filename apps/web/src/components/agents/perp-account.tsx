@@ -2,7 +2,7 @@
 
 import type { AgentsStatusResponse, ManagedWalletView, VenueAccountResponse } from '@defigents/api-contract';
 import type { JSX, ReactNode } from 'react';
-import { Badge } from '@/components/ui.tsx';
+import { Badge, Button } from '@/components/ui.tsx';
 import { formatDate, formatUsd } from '@/lib/format.ts';
 import { idleSpot } from '@/lib/venue-funds.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
@@ -41,36 +41,36 @@ function TradingBadge({ venue, account }: Readonly<{ venue: PerpVenue; account: 
   return <Badge>Trading off</Badge>;
 }
 
-/** The card's title: the venue, its testnet, and whether trading is on. */
+/** The account's title: its testnet, and whether trading is on; the venue's name is read right above, in the list. */
 export function VenueTitle({
   venue,
   account,
 }: Readonly<{ venue: PerpVenue; account: VenueAccountResponse | undefined }>): JSX.Element {
   return (
-    <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-      {venue.name}
+    <h2 className="flex items-center gap-2">
+      <span className="sr-only">{venue.name}</span>
       {account?.network === 'testnet' ? <Badge tone="warn">Testnet</Badge> : null}
       {account ? <TradingBadge venue={venue} account={account} /> : null}
     </h2>
   );
 }
 
-export function Figure({ label, value }: Readonly<{ label: string; value: string }>): JSX.Element {
+function Figure({ label, value }: Readonly<{ label: string; value: string }>): JSX.Element {
   return (
     <div className="min-w-0">
-      <p className="text-xs text-sub">{label}</p>
-      <p className="mt-0.5 text-sm font-medium text-ink tabular-nums">{value}</p>
+      <p className="truncate text-sm text-sub">{label}</p>
+      <p className="mt-0.5 text-lg font-medium text-ink tabular-nums sm:text-xl">{value}</p>
     </div>
   );
 }
 
-/** The account in figures under the card's title: what is free, in use, and on the spot balance where there is one. */
+/** The account in figures under its title: what is free, in use, and on the spot balance where there is one. */
 export function AccountFigures({
   venue,
   account,
 }: Readonly<{ venue: PerpVenue; account: VenueAccountResponse }>): JSX.Element {
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-3 gap-3 sm:flex sm:gap-9">
       {venue.spotBalance ? null : <Figure label="Value" value={formatUsd(String(perpValue(account)))} />}
       <Figure label="Free" value={formatUsd(account.withdrawable)} />
       <Figure label="Margin used" value={formatUsd(account.marginUsed)} />
@@ -102,64 +102,56 @@ export interface AccountActions {
   onOpen: (move: Move) => void;
 }
 
+/** A button of the account: round under the figures on a phone, plain beside them on a computer. */
+interface AccountButton {
+  readonly label: string;
+  readonly icon: ReactNode;
+  /** Why it is off, or nothing. */
+  readonly blocked: string | undefined;
+  readonly title?: string | undefined;
+  readonly onClick: () => void;
+}
+
+/** What enabling trading does, under the button's name. */
+export function enableHint(venue: PerpVenue): string {
+  return `Enable trading: the signer gets a key for the orders. ${venue.tradingKey}`;
+}
+
 /** Trade, or Enable trading first. */
-function TradeAction({
-  venue,
-  account,
-  blocked,
-  actions,
-}: Readonly<{
-  venue: PerpVenue;
-  account: VenueAccountResponse | undefined;
-  blocked: string | undefined;
-  actions: AccountActions;
-}>): JSX.Element {
+function tradeButton(
+  venue: PerpVenue,
+  account: VenueAccountResponse | undefined,
+  blocked: string | undefined,
+  actions: AccountActions,
+): AccountButton {
   if (account !== undefined && account.trading !== 'enabled') {
-    return (
-      <ActionButton
-        label={actions.busy ? 'Enabling…' : 'Enable'}
-        icon={<TradeIcon />}
-        primary
-        disabled={blocked !== undefined || actions.busy}
-        title={blocked ?? `Enable trading: the signer gets a key for the orders. ${venue.tradingKey}`}
-        onClick={actions.onEnable}
-      />
-    );
+    return {
+      label: actions.busy ? 'Enabling…' : 'Enable',
+      icon: <TradeIcon />,
+      blocked: blocked ?? (actions.busy ? 'Enabling…' : undefined),
+      title: enableHint(venue),
+      onClick: actions.onEnable,
+    };
   }
-  return (
-    <ActionButton
-      label="Trade"
-      icon={<TradeIcon />}
-      primary
-      disabled={blocked !== undefined}
-      title={blocked}
-      onClick={actions.onTrade}
-    />
-  );
+  return { label: 'Trade', icon: <TradeIcon />, blocked, onClick: actions.onTrade };
 }
 
 /** Spot ↔ Perp: USDC between the account's two balances. */
-function TransferAction({
-  account,
-  blocked,
-  onOpen,
-}: Readonly<{
-  account: VenueAccountResponse | undefined;
-  blocked: string | undefined;
-  onOpen: (move: Move) => void;
-}>): JSX.Element {
+function transferButton(
+  account: VenueAccountResponse | undefined,
+  blocked: string | undefined,
+  onOpen: (move: Move) => void,
+): AccountButton {
   const nothingToMove = account !== undefined && !idleSpot(account) && Number(account.withdrawable) <= 0;
-  return (
-    <ActionButton
-      label="Spot ↔ Perp"
-      icon={<TransferIcon />}
-      disabled={blocked !== undefined || nothingToMove}
-      title={blocked ?? (nothingToMove ? 'Nothing to move' : 'Move USDC between the spot and perp balances')}
-      onClick={() => {
-        onOpen('transfer');
-      }}
-    />
-  );
+  return {
+    label: 'Spot ↔ Perp',
+    icon: <TransferIcon />,
+    blocked: blocked ?? (nothingToMove ? 'Nothing to move' : undefined),
+    title: 'Move USDC between the spot and perp balances',
+    onClick: () => {
+      onOpen('transfer');
+    },
+  };
 }
 
 /** Deposit and Withdraw where the wallet sends USDC on the exchange's own chain. */
@@ -188,10 +180,10 @@ function usualMoves(
 }
 
 /**
- * The round buttons of an account on a venue, under the hero: Trade (or Enable trading first),
- * Deposit, Withdraw, and Spot ↔ Perp where the account has two balances. The liquidation guard is
- * set from its line in the card; pausing, editing, exporting and deleting are the wallet's own,
- * under the hero's menu.
+ * The buttons of an account on a venue: Trade (or Enable trading first), Deposit, Withdraw, and
+ * Spot ↔ Perp where the account has two balances. On a computer the order ticket is always open
+ * beside the chart, so Trade is not among them. The liquidation guard is set from its line under the
+ * positions; pausing, editing, exporting and deleting are the wallet's own, under the hero's menu.
  */
 export function PerpActions({
   venue,
@@ -211,26 +203,40 @@ export function PerpActions({
   const blocked = (move: Move | 'trading'): string | undefined =>
     account ? blockOf(move, wallet, status) : 'Reading the account…';
   const { deposit, withdraw } = own ?? usualMoves(account, wallet, status, actions.onOpen);
+  const trade = tradeButton(venue, account, blocked('trading'), actions);
+  const money: AccountButton[] = [
+    { label: 'Deposit', icon: <DepositIcon />, blocked: deposit.blocked, onClick: deposit.open },
+    { label: 'Withdraw', icon: <WithdrawIcon />, blocked: withdraw.blocked, onClick: withdraw.open },
+  ];
+  if (venue.spotBalance) money.push(transferButton(account, blocked('transfer'), actions.onOpen));
   return (
-    <div className="flex justify-center gap-4 sm:gap-6">
-      <TradeAction venue={venue} account={account} blocked={blocked('trading')} actions={actions} />
-      <ActionButton
-        label="Deposit"
-        icon={<DepositIcon />}
-        disabled={deposit.blocked !== undefined}
-        title={deposit.blocked}
-        onClick={deposit.open}
-      />
-      <ActionButton
-        label="Withdraw"
-        icon={<WithdrawIcon />}
-        disabled={withdraw.blocked !== undefined}
-        title={withdraw.blocked}
-        onClick={withdraw.open}
-      />
-      {venue.spotBalance ? (
-        <TransferAction account={account} blocked={blocked('transfer')} onOpen={actions.onOpen} />
-      ) : null}
-    </div>
+    <>
+      <div className="flex w-full justify-center gap-4 sm:gap-6 nav:justify-start lg:hidden">
+        {[trade, ...money].map((button) => (
+          <ActionButton
+            key={button.label}
+            label={button.label}
+            icon={button.icon}
+            primary={button === trade}
+            disabled={button.blocked !== undefined}
+            title={button.blocked ?? button.title}
+            onClick={button.onClick}
+          />
+        ))}
+      </div>
+      <div className="hidden gap-2 lg:flex">
+        {money.map((button) => (
+          <Button
+            key={button.label}
+            variant="secondary"
+            disabled={button.blocked !== undefined}
+            title={button.blocked ?? button.title}
+            onClick={button.onClick}
+          >
+            {button.label}
+          </Button>
+        ))}
+      </div>
+    </>
   );
 }
