@@ -2,15 +2,21 @@
 
 import type { AgentsStatusResponse, WithdrawalAddressView, WithdrawalFamily } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
+import { Picker, type Choice } from '@/components/picker.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, Field, Fold } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { AddressLine, SELECT } from './parts.tsx';
+import { AddressLine } from './parts.tsx';
 
 const FAMILY_LABEL: Readonly<Record<WithdrawalFamily, string>> = { eip155: 'EVM', solana: 'Solana' };
+
+const FAMILIES: readonly Choice<WithdrawalFamily>[] = [
+  { value: 'eip155', label: 'EVM', note: 'Ethereum, Arbitrum, Base…' },
+  { value: 'solana', label: 'Solana' },
+];
 
 /** A new address for withdrawals, after a passkey check; usable 24 hours later. */
 function AddAddress({
@@ -51,19 +57,7 @@ function AddAddress({
           submit();
         }}
       >
-        <label className="block text-sm">
-          <span className="font-medium text-ink">Network</span>
-          <select
-            value={family}
-            onChange={(event) => {
-              setFamily(event.target.value as WithdrawalFamily);
-            }}
-            className={SELECT}
-          >
-            <option value="eip155">EVM (Ethereum, Arbitrum, Base…)</option>
-            <option value="solana">Solana</option>
-          </select>
-        </label>
+        <Picker label="Network" value={family} options={FAMILIES} onChange={setFamily} />
         <Field
           label="Address"
           value={address}

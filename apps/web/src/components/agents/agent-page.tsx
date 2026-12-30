@@ -149,7 +149,7 @@ function AccountTiles({
   const { value, text, pnl } = perps.summary;
   const only = perps.accounts.length === 1 ? perps.accounts[0] : undefined;
   return (
-    <div className="grid w-full grid-cols-2 gap-3 sm:w-md">
+    <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:max-w-md sm:min-w-88 sm:flex-1">
       <AccountTile
         label="Spot"
         value={portfolio?.totalUsd ?? null}
@@ -191,49 +191,56 @@ function MenuButton({ onOpen }: Readonly<{ onOpen: () => void }>): JSX.Element {
   );
 }
 
-/**
- * Name, goal, the wallet's whole value (on chain and on the perp accounts), the day's change and the
- * profit; beside them, or under them on a phone, its two sides, which pick the section. The wallet's
- * menu (pause, edit, export, delete) sits at its top right (3-10h).
- */
-function Hero({
+/** Who it is, across the page: name, goal, state, and the wallet's menu (pause, edit, export, delete; 3-10h). */
+function WalletHeader({
   wallet,
+  live,
+  onMenu,
+}: Readonly<{
+  wallet: ManagedWalletView;
+  live: LiveState;
+  /** Opens the wallet's menu; absent for members who cannot manage it. */
+  onMenu: (() => void) | undefined;
+}>): JSX.Element {
+  return (
+    <header className="flex items-center gap-3">
+      <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} />
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="max-w-full truncate text-xl font-semibold tracking-tight text-ink">{wallet.name}</h1>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge>{goalLabel(wallet.goal)}</Badge>
+          {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
+          {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : <Badge tone="good">Running</Badge>}
+          <LiveBadge state={live} />
+        </div>
+      </div>
+      {onMenu ? <MenuButton onOpen={onMenu} /> : null}
+    </header>
+  );
+}
+
+/**
+ * The wallet's whole value (on chain and on the perp accounts), the day's change and the profit;
+ * beside them, or under them where there is no room, its two sides, which pick the section.
+ */
+function Worth({
   portfolio,
   total,
   profit,
   money,
-  live,
   tiles,
-  onMenu,
 }: Readonly<{
-  wallet: ManagedWalletView;
   portfolio: PortfolioResponse | undefined;
   /** In dollars: on chain plus the perp accounts; null while any is read. */
   total: string | null;
   profit: number | null | undefined;
   money: Money;
-  live: LiveState;
   /** The tiles of its two sides, for a wallet with a perp account. */
   tiles: ReactNode;
-  /** Opens the wallet's menu; absent for members who cannot manage it. */
-  onMenu: (() => void) | undefined;
 }>): JSX.Element {
   const networks = portfolio && tiles === null ? heldNetworks(portfolio) : [];
   return (
-    <header className="space-y-5">
-      <div className="flex items-center gap-3">
-        <AgentAvatar seed={avatarSeed(wallet)} name={wallet.name} />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="max-w-full truncate text-xl font-semibold tracking-tight text-ink">{wallet.name}</h1>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge>{goalLabel(wallet.goal)}</Badge>
-            {wallet.origin === 'imported' ? <Badge>Imported</Badge> : null}
-            {wallet.pausedAt ? <Badge tone="warn">Paused</Badge> : <Badge tone="good">Running</Badge>}
-            <LiveBadge state={live} />
-          </div>
-        </div>
-        {onMenu ? <MenuButton onOpen={onMenu} /> : null}
-      </div>
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div>
           <button
@@ -263,7 +270,7 @@ function Hero({
           ))}
         </div>
       ) : null}
-    </header>
+    </div>
   );
 }
 
@@ -286,6 +293,8 @@ function ValueOverTime({
   return (
     <PageSection
       title="Value"
+      // On a computer beside the total, whose story it tells; on a phone after the bots.
+      className="lg:order-first"
       actions={
         <Change
           points={points}
@@ -680,8 +689,8 @@ function SpotSection({
  * its two sides (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
  * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its
  * transactions on chain, what was sent and swapped from here. Perp: its accounts on the venues, one
- * at a time. The section chosen is kept, both stay mounted once opened; the bots that use the wallet
- * and its value over time are beside the first and under the second.
+ * at a time. The section chosen is kept, both stay mounted once opened; the wallet's value over time
+ * and the bots that use it are beside both, under them on a phone.
  */
 export function AgentWallet({
   tenantId,
@@ -765,24 +774,9 @@ export function AgentWallet({
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       {portfolio.error === undefined ? null : <Alert tone="error">{errorMessage(portfolio.error)}</Alert>}
-      <Hero
+      <WalletHeader
         wallet={wallet}
-        portfolio={portfolio.data}
-        total={walletTotal(portfolio.data?.totalUsd, perps === null ? null : perps.summary.value)}
-        profit={profit}
-        money={money}
         live={live.state}
-        tiles={
-          perps === null ? null : (
-            <AccountTiles
-              portfolio={portfolio.data}
-              perps={perps}
-              section={section}
-              money={money}
-              onPick={setSection}
-            />
-          )
-        }
         onMenu={
           status.canManage
             ? () => {
@@ -791,52 +785,69 @@ export function AgentWallet({
             : undefined
         }
       />
-      <StatusLines lines={[...venueMoves.moves, ...arrived]} />
       <Columns
-        // The order ticket takes the right of the page there.
-        sideUnder={section === 'perp'}
         side={
-          <>
+          <div className="flex flex-col gap-10">
             <WalletBots tenantId={tenantId} wallet={wallet} status={status} />
             <ValueOverTime tenantId={tenantId} walletId={wallet.id} money={money} />
-          </>
+          </div>
         }
       >
-        <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
-          <div className="space-y-6">
-            <SpotActions wallet={wallet} status={status} onOpen={setOpen} />
-            <SpotSection
-              tenantId={tenantId}
-              wallet={wallet}
-              wallets={wallets}
-              portfolio={portfolio.data}
-              money={money}
-              tab={tab}
-              canManage={status.canManage}
-              onTab={setTab}
-              onSettled={settled}
-            />
-          </div>
-        </KeptSection>
-        {perps === null ? null : (
-          <KeptSection shown={section === 'perp'} visited={sections.has('perp')}>
-            <PerpAccounts
-              tenantId={tenantId}
-              wallet={wallet}
-              wallets={wallets}
-              status={status}
-              perps={perps}
-              money={money}
-              live={section === 'perp'}
-              holdings={portfolio.data?.assets}
-              onMoved={() => {
-                setTab('sends');
-                venueMoves.reload().catch(() => undefined);
-              }}
-              onOpened={onChanged}
-            />
+        <div className="space-y-6">
+          <Worth
+            portfolio={portfolio.data}
+            total={walletTotal(portfolio.data?.totalUsd, perps === null ? null : perps.summary.value)}
+            profit={profit}
+            money={money}
+            tiles={
+              perps === null ? null : (
+                <AccountTiles
+                  portfolio={portfolio.data}
+                  perps={perps}
+                  section={section}
+                  money={money}
+                  onPick={setSection}
+                />
+              )
+            }
+          />
+          <StatusLines lines={[...venueMoves.moves, ...arrived]} />
+          <KeptSection shown={section === 'spot'} visited={sections.has('spot')}>
+            <div className="space-y-6">
+              <SpotActions wallet={wallet} status={status} onOpen={setOpen} />
+              <SpotSection
+                tenantId={tenantId}
+                wallet={wallet}
+                wallets={wallets}
+                portfolio={portfolio.data}
+                money={money}
+                tab={tab}
+                canManage={status.canManage}
+                onTab={setTab}
+                onSettled={settled}
+              />
+            </div>
           </KeptSection>
-        )}
+          {perps === null ? null : (
+            <KeptSection shown={section === 'perp'} visited={sections.has('perp')}>
+              <PerpAccounts
+                tenantId={tenantId}
+                wallet={wallet}
+                wallets={wallets}
+                status={status}
+                perps={perps}
+                money={money}
+                live={section === 'perp'}
+                holdings={portfolio.data?.assets}
+                onMoved={() => {
+                  setTab('sends');
+                  venueMoves.reload().catch(() => undefined);
+                }}
+                onOpened={onChanged}
+              />
+            </KeptSection>
+          )}
+        </div>
       </Columns>
       <OpenSheets
         open={open}

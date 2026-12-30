@@ -10,6 +10,7 @@ import type {
   MarketPhase,
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useState, type JSX, type SubmitEvent } from 'react';
+import { Picker } from '@/components/picker.tsx';
 import { Alert, Badge, Button, Field, Stat } from '@/components/ui.tsx';
 import { ValueChart } from '@/components/value-chart.tsx';
 import { api } from '@/lib/api.ts';
@@ -17,7 +18,6 @@ import { formatAgo, formatDate, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { percent, ratio } from '@/lib/ratios.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { Select } from './select.tsx';
 
 /** While a run is going, the list reads again this often. */
 const RUNNING_POLL_MS = 5_000;
@@ -97,19 +97,19 @@ function LaunchForm({
   return (
     <form onSubmit={submit} className="space-y-3">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Select
+        <Picker
           label="Market"
           value={draft.market}
           options={strategy.markets.map((m) => ({ value: m, label: m }))}
           onChange={set('market')}
         />
-        <Select
+        <Picker
           label="Risk"
           value={draft.risk}
           options={['low', 'medium', 'high'].map((r) => ({ value: r, label: r }))}
           onChange={set('risk')}
         />
-        <Select
+        <Picker
           label="Sides"
           value={draft.sides}
           options={strategy.sides.map((s) => ({ value: s, label: s }))}

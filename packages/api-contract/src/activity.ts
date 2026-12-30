@@ -126,6 +126,7 @@ export const activityCoin = z.object({
   key: z.string(),
   name: z.string(),
   symbol: z.string().nullable(),
+  logoUrl: z.string().nullable(),
   /** Its tokens on every network, for `activityQuery.assetIds`. */
   assetIds: z.array(z.string()),
 });

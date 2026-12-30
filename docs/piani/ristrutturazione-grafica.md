@@ -73,6 +73,12 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     Le pagine delle prove hanno le cifre in alto e a destra *Where it is* e *How it works*. *Trade ideas* e la pagina di un'idea usano tutta la larghezza; il modulo dell'ordine è lo stesso.
     Nella pagina di una coin linea e candele sono due simboli, sotto il grafico accanto al periodo (`chart-kind.tsx`).
     Nei grafici la linea e le candele si fermano prima delle cifre a destra, anche sul telefono (`lib/chart-gutter.ts`): segnalato dall'utente, corretto dopo la pubblicazione.
+  - **Correzioni chieste dall'utente il 2026-12-30, dopo la 4c** (scritte, aspettano l'ok per la pubblicazione):
+    - **Un solo menu a tendina in tutta l'app,** quello di Swap: un pannello con loghi, nome, riga piccola e ricerca da otto voci in su (`components/picker.tsx`). L'elenco del browser non si usa
+      più, e il linter lo rifiuta.
+    - *Send* ha lo stesso riquadro degli swap: quantità e coin insieme, destinazione scelta dallo stesso elenco. Anche il mercato del perp si sceglie così, con il prezzo di ognuno.
+    - **Il grafico del perp sta solo dentro *Trade*,** anche sui computer, dove la scheda si apre larga: grafico a sinistra, ordine a destra. Annulla l'ordine sempre aperto della 4b.
+    - Pagina di un wallet sui computer nello stesso ordine del telefono: a sinistra totale, Spot e Perp, conto, pulsanti ed elenchi; a destra, uguali per i due lati, il valore nel tempo e i bot.
 
 ### 5 — Earn, Smart Money, Swap e pagine dell'account
 - Swap per ultima, quando il lavoro in corso su quella pagina è finito.

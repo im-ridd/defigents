@@ -1,11 +1,13 @@
 'use client';
 
 import type { VenueCandlesRange, VenueCandlesResponse, VenueMarketsResponse } from '@defigents/api-contract';
-import { useCallback, useMemo, type JSX } from 'react';
+import { useCallback, useMemo, useState, type JSX } from 'react';
 import { CandleChart } from '@/components/candle-chart.tsx';
+import { PickButton, PickSheet } from '@/components/picker.tsx';
 import { UNDER_CHART } from '@/components/range-picker.tsx';
+import { TokenLogo } from '@/components/token-logo.tsx';
 import { Toggle } from '@/components/ui.tsx';
-import { formatPrice, formatUsd } from '@/lib/format.ts';
+import { formatPrice } from '@/lib/format.ts';
 import { useChoicePreference } from '@/lib/preferences.ts';
 import { withLiveClose, type ChartLevel } from '@/lib/price-chart.ts';
 import { openMarkets } from '@/lib/ticket-form.ts';
@@ -26,8 +28,8 @@ const RANGE_KEYS = RANGES.map((r) => r.value);
 /** New candles come by themselves; between two readings the last one follows the mark. */
 const CANDLES_POLL_MS = 60_000;
 
-/** The market's name as a button, over the system's own list: the list tells the price of each, too. */
-function MarketSelect({
+/** The market, as a coin of Swap: its name opens the list, searched by typing, with the price of each. */
+function MarketPicker({
   markets,
   value,
   onChange,
@@ -36,27 +38,39 @@ function MarketSelect({
   value: string;
   onChange: (market: string) => void;
 }>): JSX.Element {
+  const [open, setOpen] = useState(false);
   return (
-    <span className="relative inline-flex items-center gap-2 rounded-lg bg-strong px-3.5 py-2.5 text-sm font-semibold text-ink focus-within:outline-2 focus-within:outline-accent hover:bg-edge">
-      <span aria-hidden>{coinOf(value)}-USD</span>
-      <svg viewBox="0 0 16 16" className="size-3.5 text-sub" aria-hidden="true">
-        <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
-      <select
-        aria-label="Market"
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
+    <>
+      <PickButton
+        mark={<TokenLogo url={null} symbol={coinOf(value)} />}
+        name={coinOf(value)}
+        note="USD perp"
+        label="Change market"
+        onClick={() => {
+          setOpen(true);
         }}
-        className="absolute inset-0 w-full cursor-pointer bg-page text-ink opacity-0"
-      >
-        {openMarkets(markets).map((m) => (
-          <option key={m.market} value={m.market} disabled={m.mark === null}>
-            {m.symbol}-USD {m.mark === null ? '(no price)' : `· ${formatUsd(m.mark)}`}
-          </option>
-        ))}
-      </select>
-    </span>
+      />
+      {open ? (
+        <PickSheet
+          title="Which market?"
+          search="Search a coin"
+          value={value}
+          options={openMarkets(markets).map((m) => ({
+            value: m.market,
+            label: m.symbol,
+            note: `Up to ${String(m.maxLeverage)}x`,
+            find: m.market,
+            mark: <TokenLogo url={null} symbol={m.symbol} />,
+            aside: m.mark === null ? 'No price' : formatPrice(m.mark),
+            disabled: m.mark === null,
+          }))}
+          onPick={onChange}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -89,7 +103,7 @@ export function MarketBar({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <MarketSelect markets={markets} value={value} onChange={onChange} />
+        <MarketPicker markets={markets} value={value} onChange={onChange} />
         <span className="text-3xl font-medium tracking-tight text-ink tabular-nums">
           {mark === null ? '—' : formatPrice(mark)}
         </span>
@@ -112,15 +126,12 @@ export function MarketChart({
   market,
   mark,
   levels,
-  tall = false,
   loadCandles,
 }: Readonly<{
   market: string;
   /** The live mark: the chart's last candle closes at it. */
   mark: string | null;
   levels: readonly ChartLevel[];
-  /** The chart of the page, not of a sheet: taller, and as wide as a phone. */
-  tall?: boolean;
   loadCandles: LoadCandles;
 }>): JSX.Element {
   const [range, setRange] = useChoicePreference<VenueCandlesRange>('agents-perp-range', RANGE_KEYS, '1d');
@@ -138,23 +149,17 @@ export function MarketChart({
       {data === undefined && error !== undefined ? (
         <p className="py-12 text-center text-sm text-mute">No chart right now.</p>
       ) : (
-        <div className={tall ? '-mx-4 nav:mx-0' : undefined}>
+        <div className="-mx-4 lg:mx-0">
           <CandleChart
             candles={candles}
             busy={data?.market !== market || data.range !== range}
             format={(value) => formatPrice(String(value))}
             levels={current ? levels : undefined}
-            tall={tall}
+            tall
           />
         </div>
       )}
-      <Toggle
-        label="Chart range"
-        options={RANGES}
-        value={range}
-        onChange={setRange}
-        className={tall ? UNDER_CHART : 'mt-2 w-fit'}
-      />
+      <Toggle label="Chart range" options={RANGES} value={range} onChange={setRange} className={UNDER_CHART} />
     </div>
   );
 }

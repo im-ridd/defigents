@@ -299,12 +299,9 @@ export function Columns({
   children,
   side,
   last,
-  sideUnder = false,
 }: Readonly<{
   children: ReactNode;
   side: ReactNode;
-  /** The main column fills the page: the side goes under it, its parts next to each other. */
-  sideUnder?: boolean;
   /** Goes on under the main column; in one column, after the side. */
   last?: ReactNode;
 }>): JSX.Element {
@@ -312,20 +309,13 @@ export function Columns({
     <div
       className={cn(
         'grid grid-cols-1 gap-x-12 gap-y-10',
-        !sideUnder &&
-          'lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_25rem]',
+        'lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_25rem]',
         last !== undefined && 'lg:grid-rows-[auto_1fr]',
       )}
     >
       <div className="min-w-0 space-y-10">{children}</div>
       {/* Beside both: its height must not leave a hole between the main column and what goes on under it. */}
-      <div
-        className={cn(
-          'min-w-0',
-          sideUnder ? 'grid gap-x-12 gap-y-10 lg:grid-cols-2' : 'space-y-10',
-          last !== undefined && 'lg:col-start-2 lg:row-span-2 lg:row-start-1',
-        )}
-      >
+      <div className={cn('min-w-0 space-y-10', last !== undefined && 'lg:col-start-2 lg:row-span-2 lg:row-start-1')}>
         {side}
       </div>
       {last === undefined ? null : <div className="min-w-0">{last}</div>}

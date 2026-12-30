@@ -3,34 +3,22 @@
 import type { SignerAvailability, WalletGoal } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useState, type JSX } from 'react';
+import { Picker } from '@/components/picker.tsx';
 import { Alert, Button, cn } from '@/components/ui.tsx';
 import { backupFileName, backupText, CLIPBOARD_CLEAR_MS, GOALS, phraseLine, phraseWords } from '@/lib/agents.ts';
 import { shortAddress } from '@/lib/format.ts';
-
-export const SELECT =
-  'mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink focus:border-accent focus:outline-none';
 
 export function GoalSelect({
   value,
   onChange,
 }: Readonly<{ value: WalletGoal; onChange: (goal: WalletGoal) => void }>): JSX.Element {
   return (
-    <label className="block text-sm">
-      <span className="font-medium text-ink">Goal</span>
-      <select
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value as WalletGoal);
-        }}
-        className={SELECT}
-      >
-        {GOALS.map((g) => (
-          <option key={g.value} value={g.value}>
-            {g.label} — {g.hint}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Picker
+      label="Goal"
+      value={value}
+      options={GOALS.map((g) => ({ value: g.value, label: g.label, note: g.hint }))}
+      onChange={onChange}
+    />
   );
 }
 

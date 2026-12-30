@@ -9,8 +9,8 @@ import type {
   WithdrawalAddressView,
 } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
+import { Picker, PickButton, PickSheet, type Choice } from '@/components/picker.tsx';
 import { Sheet } from '@/components/sheet.tsx';
-import { TokenLogo } from '@/components/token-logo.tsx';
 import { Alert, Button, cn } from '@/components/ui.tsx';
 import {
   allowedDestinations,
@@ -28,7 +28,8 @@ import { fundsProblem, spendOf } from '@/lib/funds.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { AgentAvatar, ChainDot } from './look.tsx';
+import { AgentAvatar } from './look.tsx';
+import { BOX, TokenMark } from './swap-parts.tsx';
 import { useAgentsPortfolio } from './values.tsx';
 
 /** What the form holds: any change throws the quote away. */
@@ -59,137 +60,43 @@ function maxHint(asset: SendableAsset | undefined): string {
   return asset?.asset.includes('/slip44:') === true ? 'All of it, less the fee' : 'All of it';
 }
 
-/** One coin of the picker: logo, symbol, network and contract; what is held and its value. */
-function AssetOption({
-  asset,
-  chosen,
-  money,
-  onPick,
-}: Readonly<{ asset: SendableAsset; chosen: boolean; money: Money; onPick: () => void }>): JSX.Element {
-  return (
-    <button
-      type="button"
-      aria-pressed={chosen}
-      onClick={onPick}
-      className={cn(
-        'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition',
-        chosen ? 'border-accent/60 bg-accent/10' : 'border-line bg-raised hover:border-edge',
-      )}
-    >
-      <span className="relative">
-        <TokenLogo url={asset.logoUrl} symbol={asset.symbol} />
-        <span className="absolute -right-1 -bottom-1">
-          <ChainDot chainId={asset.chain} name={asset.chainName} />
-        </span>
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-ink">{asset.symbol}</span>
-        <span className="block truncate text-xs text-sub">
-          {asset.chainName}
-          {asset.contract === null ? ' · native coin' : ` · ${shortAddress(asset.contract)}`}
-        </span>
-      </span>
-      <span className="shrink-0 text-right">
-        <span className="block text-sm text-ink tabular-nums">{formatAmount(asset.amount)}</span>
-        <span className="block text-xs text-sub tabular-nums">
-          {asset.valueUsd === null ? '' : money.format(asset.valueUsd)}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/** The coins the wallet can send; once one is picked, only it shows, with a way to change it. */
-function AssetPicker({
-  assets,
-  value,
-  money,
-  onChange,
-}: Readonly<{
-  assets: readonly SendableAsset[];
-  value: string;
-  money: Money;
-  onChange: (asset: string) => void;
-}>): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const chosen = assets.find((a) => a.asset === value);
-  const shown = open || !chosen ? assets : [chosen];
-  return (
-    <fieldset className="space-y-2">
-      <legend className="flex w-full items-center justify-between text-sm font-medium text-ink">
-        Coin
-        {assets.length > 1 ? (
-          <button
-            type="button"
-            className="text-xs font-normal text-accent hover:text-ink"
-            onClick={() => {
-              setOpen(!open);
-            }}
-          >
-            {open ? 'Close' : `Change (${String(assets.length)})`}
-          </button>
-        ) : null}
-      </legend>
-      <div className={cn('space-y-1.5', open ? 'max-h-72 overflow-y-auto pr-1' : '')}>
-        {shown.map((a) => (
-          <AssetOption
-            key={a.asset}
-            asset={a}
-            chosen={a.asset === value}
-            money={money}
-            onPick={() => {
-              onChange(a.asset);
-              setOpen(false);
-            }}
-          />
-        ))}
-      </div>
-    </fieldset>
-  );
+/** A coin the wallet can send, in the list: its network and contract; what is held and its value. */
+function assetChoice(asset: SendableAsset, money: Money): Choice {
+  const { contract, chainName, valueUsd } = asset;
+  return {
+    value: asset.asset,
+    label: asset.symbol,
+    note: `${chainName} · ${contract === null ? 'native coin' : shortAddress(contract)}`,
+    find: contract ?? undefined,
+    mark: <TokenMark row={asset} />,
+    aside: formatAmount(asset.amount),
+    asideNote: valueUsd === null ? undefined : money.format(valueUsd),
+  };
 }
 
 /** One destination: a managed wallet with its avatar, or an address of the book. */
-function DestinationOption({
-  destination,
-  chosen,
-  onPick,
-}: Readonly<{ destination: Destination; chosen: boolean; onPick: () => void }>): JSX.Element {
-  return (
-    <button
-      type="button"
-      aria-pressed={chosen}
-      onClick={onPick}
-      className={cn(
-        'flex w-full min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition',
-        chosen ? 'border-accent/60 bg-accent/10' : 'border-line bg-raised hover:border-edge',
-      )}
-    >
-      {destination.kind === 'wallet' ? (
-        <AgentAvatar seed={destination.address} name={destination.label} />
-      ) : (
-        <span
-          aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-strong text-sub"
-        >
-          ⌂
-        </span>
-      )}
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-medium text-ink">{destination.label}</span>
-        <span className="block truncate font-mono text-xs text-sub">
-          {destination.kind === 'wallet' ? 'Managed wallet · ' : ''}
-          {shortAddress(destination.address)}
-        </span>
+function destinationChoice({ kind, address, label }: Destination): Choice {
+  const managed = kind === 'wallet';
+  return {
+    value: address,
+    label,
+    note: `${managed ? 'Managed wallet' : 'Withdrawal address'} · ${shortAddress(address)}`,
+    find: address,
+    mark: managed ? (
+      <AgentAvatar seed={address} name={label} />
+    ) : (
+      <span
+        aria-hidden
+        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-strong text-sub"
+      >
+        ⌂
       </span>
-    </button>
-  );
+    ),
+  };
 }
 
-/**
- * Where to send: the other managed wallets and the addresses of the book, in a list that opens on
- * demand; once one is picked, only it shows, with a way to change it.
- */
-export function DestinationList({
+/** Where to send: the other managed wallets and the addresses of the book. */
+export function DestinationPicker({
   destinations,
   value,
   onChange,
@@ -198,63 +105,17 @@ export function DestinationList({
   value: string;
   onChange: (address: string) => void;
 }>): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const chosen = destinations.find((d) => d.address === value);
-  const count = String(destinations.length);
   return (
-    <fieldset className="space-y-2">
-      <legend className="flex w-full items-center justify-between text-sm font-medium text-ink">
-        To
-        {chosen || open ? (
-          <button
-            type="button"
-            className="text-xs font-normal text-accent hover:text-ink"
-            onClick={() => {
-              setOpen(!open);
-            }}
-          >
-            {open ? 'Close' : `Change (${count})`}
-          </button>
-        ) : null}
-      </legend>
-      {open ? (
-        <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
-          {destinations.map((d) => (
-            <DestinationOption
-              key={d.address}
-              destination={d}
-              chosen={d.address === value}
-              onPick={() => {
-                onChange(d.address);
-                setOpen(false);
-              }}
-            />
-          ))}
-        </div>
-      ) : null}
-      {!open && chosen ? (
-        <DestinationOption
-          destination={chosen}
-          chosen
-          onPick={() => {
-            setOpen(true);
-          }}
-        />
-      ) : null}
-      {!open && !chosen ? (
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(true);
-          }}
-          className="flex w-full items-center justify-between rounded-xl border border-dashed border-edge bg-raised px-3 py-3 text-left text-sm text-sub transition hover:border-mute"
-        >
-          Choose where to send
-          <span className="text-xs text-mute">{count === '1' ? '1 destination' : `${count} destinations`} ▾</span>
-        </button>
-      ) : null}
-      <p className="text-xs text-mute">Your other managed wallets and the withdrawal addresses that are ready.</p>
-    </fieldset>
+    <Picker
+      label="To"
+      title="Where do you send it?"
+      search="Search a name or an address"
+      placeholder="Choose where to send"
+      hint="Your other managed wallets and the withdrawal addresses that are ready."
+      value={value}
+      options={destinations.map(destinationChoice)}
+      onChange={onChange}
+    />
   );
 }
 
@@ -264,28 +125,43 @@ function typedValue(typed: string, asset: SendableAsset | undefined): string | n
   return multiplyDecimals(typed.trim().replace(',', '.'), asset.priceUsd);
 }
 
-function AmountField({
+/** How much, and of which coin: the same box as a swap's. */
+function SendBox({
+  assets,
   asset,
   draft,
   money,
-  onTyped,
-  onMax,
+  onChange,
 }: Readonly<{
+  assets: readonly SendableAsset[];
   asset: SendableAsset | undefined;
   draft: Draft;
   money: Money;
-  onTyped: (typed: string) => void;
-  onMax: (max: boolean) => void;
+  onChange: (next: Partial<Draft>) => void;
 }>): JSX.Element {
+  const [picking, setPicking] = useState(false);
   const value = draft.max ? (asset?.valueUsd ?? null) : typedValue(draft.typed, asset);
   return (
-    <div className="rounded-xl border border-line bg-raised p-3">
+    <div className={BOX}>
       <div className="flex items-center justify-between text-sm">
         <label htmlFor="send-amount" className="font-medium text-ink">
-          Amount
+          You send
         </label>
-        <span className="text-xs text-sub tabular-nums">
-          {asset ? `${formatAmount(asset.amount)} ${asset.symbol} held` : ''}
+        <span className="flex items-center gap-2 text-xs text-sub tabular-nums">
+          {asset ? `${formatAmount(asset.amount)} held` : ''}
+          <button
+            type="button"
+            aria-pressed={draft.max}
+            onClick={() => {
+              onChange({ max: !draft.max });
+            }}
+            className={cn(
+              'rounded-full px-2.5 py-0.5 font-semibold transition',
+              draft.max ? 'bg-ink text-page' : 'bg-strong text-ink hover:bg-edge',
+            )}
+          >
+            Max
+          </button>
         </span>
       </div>
       <div className="mt-1 flex items-center gap-2">
@@ -297,26 +173,35 @@ function AmountField({
           disabled={draft.max}
           placeholder={draft.max ? maxHint(asset) : '0.0'}
           onChange={(event) => {
-            onTyped(event.target.value);
+            onChange({ typed: event.target.value });
           }}
           className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-ink tabular-nums placeholder:text-mute focus:outline-none disabled:placeholder:text-base disabled:placeholder:text-sub"
         />
-        <span className="shrink-0 text-sm text-sub">{asset?.symbol}</span>
-        <button
-          type="button"
-          aria-pressed={draft.max}
+        <PickButton
+          mark={asset ? <TokenMark row={asset} /> : null}
+          name={asset?.symbol ?? 'Choose'}
+          note={asset?.chainName ?? 'a coin'}
+          label="Choose what to send"
           onClick={() => {
-            onMax(!draft.max);
+            setPicking(true);
           }}
-          className={cn(
-            'shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition',
-            draft.max ? 'bg-ink text-page' : 'bg-strong text-ink hover:bg-edge',
-          )}
-        >
-          Max
-        </button>
+        />
       </div>
       <p className="mt-1 min-h-4 text-xs text-sub tabular-nums">{value === null ? '' : `≈ ${money.format(value)}`}</p>
+      {picking ? (
+        <PickSheet
+          title="What do you send?"
+          search="Search a coin or a network"
+          value={draft.asset}
+          options={assets.map((held) => assetChoice(held, money))}
+          onPick={(next) => {
+            onChange({ asset: next, destination: '' });
+          }}
+          onClose={() => {
+            setPicking(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -526,32 +411,14 @@ function SendForm({
         else form.review();
       }}
     >
-      <AssetPicker
-        assets={assets}
-        value={draft.asset}
-        money={money}
-        onChange={(next) => {
-          form.change({ asset: next, destination: '' });
-        }}
-      />
-      <AmountField
-        asset={asset}
-        draft={draft}
-        money={money}
-        onTyped={(typed) => {
-          form.change({ typed });
-        }}
-        onMax={(max) => {
-          form.change({ max });
-        }}
-      />
+      <SendBox assets={assets} asset={asset} draft={draft} money={money} onChange={form.change} />
       {book && destinations.length === 0 ? (
         <Alert tone="info">
           No destination yet on this network: add a withdrawal address in Wallets (ready 24 hours later) or create
           another managed wallet.
         </Alert>
       ) : (
-        <DestinationList
+        <DestinationPicker
           destinations={destinations}
           value={draft.destination}
           onChange={(destination) => {

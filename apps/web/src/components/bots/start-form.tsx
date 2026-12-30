@@ -3,6 +3,7 @@
 import type { AccountVenueSlug, BotMode, BotsResponse, BotStrategy } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useState, type JSX, type SubmitEvent } from 'react';
+import { Picker } from '@/components/picker.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Field, Toggle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
@@ -24,7 +25,6 @@ import {
 import { strategyKey, type StartChoice } from '@/lib/strategies.ts';
 import { PERP_VENUES } from '@/lib/venues.ts';
 import { Choices, WIDE } from './choices.tsx';
-import { Select } from './select.tsx';
 import { useAction } from './use-action.ts';
 import { WalletFunds } from './wallet-funds.tsx';
 
@@ -134,7 +134,7 @@ function WalletChoice({
   }
   return (
     <div className="space-y-1.5">
-      <Select
+      <Picker
         label="Wallet"
         value={value}
         options={wallets.map((w) => ({ value: w.id, label: w.name }))}
@@ -234,7 +234,7 @@ function StartForm({ tenantId, data, choice, lab, onWallets, onChanged, onStarte
   return (
     <form onSubmit={submit} className="space-y-4">
       {lab ? (
-        <Select
+        <Picker
           label="Strategy"
           value={draft.strategy}
           options={strategies.map((s) => ({ value: strategyKey(s), label: `${s.name} v${String(s.version)}` }))}

@@ -5,8 +5,11 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { ActivityList } from '@/components/activity-list.tsx';
+import { ChainDot } from '@/components/agents/look.tsx';
+import { FilterPicker, type Choice } from '@/components/picker.tsx';
 import { BackToPortfolio } from '@/components/portfolio/back-to-portfolio.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
+import { TokenLogo } from '@/components/token-logo.tsx';
 import { Alert, Button, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -115,45 +118,13 @@ function SpamToggle({ shown, onToggle }: Readonly<{ shown: boolean; onToggle: ()
   );
 }
 
-/** A filter of the list: one value of many, or all of them (an empty value). */
-function Filter({
-  label,
-  all,
-  options,
-  value,
-  onChange,
-}: Readonly<{
-  label: string;
-  all: string;
-  options: readonly { value: string; label: string }[];
-  value: string;
-  onChange: (value: string) => void;
-}>): JSX.Element {
-  return (
-    <label className="flex min-w-0 items-center gap-2 text-sub max-sm:flex-1">
-      {/* On phones the two filters share a line, and the value picked says what each is about. */}
-      <span className="max-sm:sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        className="min-w-0 rounded-md border border-line bg-page px-2 py-1 text-ink max-sm:min-h-10 max-sm:w-full sm:max-w-56"
-      >
-        <option value="">{all}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/** Its name and ticker, or one of them when they are the same. */
-const coinLabel = ({ name, symbol }: ActivityCoin): string =>
-  symbol === null || symbol.toLowerCase() === name.toLowerCase() ? name : `${name} (${symbol})`;
+/** A coin of the filter: its name, and its ticker unless they are the same. */
+const coinChoice = ({ key, name, symbol, logoUrl }: ActivityCoin): Choice => ({
+  value: key,
+  label: name,
+  note: symbol === null || symbol.toLowerCase() === name.toLowerCase() ? undefined : symbol,
+  mark: <TokenLogo url={logoUrl} symbol={symbol ?? name} />,
+});
 
 /**
  * A link on one coin (its page's "See all"): it becomes the filter, on every network, and leaves the
@@ -228,20 +199,31 @@ function Activity(): JSX.Element {
       description="Every transaction of your wallets, newest first, with exactly what entered and left the wallet: rewards and staking included."
     >
       <div className="flex flex-wrap items-center gap-4 text-sm">
-        <div className="flex gap-2 max-sm:w-full sm:gap-4">
-          <Filter
+        <div className="flex gap-2 max-sm:w-full">
+          <FilterPicker
             label="Network"
-            all="All networks"
-            options={networks.map((n) => ({ value: n.chainId, label: n.name }))}
+            search="Search a network"
+            usual=""
+            options={[
+              { value: '', label: 'All networks', short: 'All' },
+              ...networks.map((n) => ({
+                value: n.chainId,
+                label: n.name,
+                mark: <ChainDot chainId={n.chainId} name={n.name} size="lg" />,
+              })),
+            ]}
             value={chainId}
             onChange={setChainId}
+            className="max-sm:flex-1 sm:max-w-64"
           />
-          <Filter
+          <FilterPicker
             label="Coin"
-            all="All coins"
-            options={coin.coins.map((c) => ({ value: c.key, label: coinLabel(c) }))}
+            search="Search a coin"
+            usual=""
+            options={[{ value: '', label: 'All coins', short: 'All' }, ...coin.coins.map(coinChoice)]}
             value={coin.picked?.key ?? ''}
             onChange={coin.setKey}
+            className="max-sm:flex-1 sm:max-w-64"
           />
         </div>
         <label className="flex items-center gap-2 text-sub">

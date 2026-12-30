@@ -30,6 +30,8 @@ non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore signif
 - **Testo da 13 px in su.** I 12 px (`text-tiny`) sono solo per assi ed etichette dei grafici, menu in basso del telefono ed etichette minime.
 - **Grafici e canvas leggono gli stessi nomi** da `lib/theme.ts`, mai un valore. L'unico valore ripetuto è il fondo della pagina, che il browser vuole prima degli stili: un test
   controlla che sia uguale.
+- **Un solo menu a tendina** (`components/picker.tsx`, 2026-12-30): `Picker` nei moduli, `FilterPicker` fra i filtri. Apre un pannello dell'app con la ricerca, mai l'elenco del browser: lo
+  controlla il linter.
 - **Due larghezze contano** (passo 2, in `theme.css`): da 900 px (`nav`) il menu sta a sinistra, da 1200 px (`lg`) accanto al menu c'è posto per due colonne. Le pagine di schede
   e tabelle usano tutto lo schermo fino a 1720 px, quelle da leggere o compilare restano strette (`Page` in `components/ui.tsx`).
 - **I wallet e le reti di "Where it is":** le sei parti più grandi con sei colori diversi, il resto in grigio; accanto c'è sempre l'elenco con nomi e percentuali

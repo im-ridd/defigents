@@ -34,6 +34,10 @@ export default [
         'error',
         { selector: `Literal[value=/${BY_HAND}/]`, message },
         { selector: `TemplateElement[value.raw=/${BY_HAND}/]`, message },
+        {
+          selector: 'JSXOpeningElement[name.name="select"]',
+          message: 'Use Picker or FilterPicker (components/picker.tsx), not the list of the browser.',
+        },
       ],
     },
   },

@@ -15,6 +15,7 @@ import type {
   TradingGoal,
 } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
+import { Picker } from '@/components/picker.tsx';
 import { Alert, Button, Card, Field } from '@/components/ui.tsx';
 import { EMPTY_TASK, type CardDraft, type GoalDraft } from '@/lib/airdrop-draft.ts';
 import {
@@ -38,62 +39,6 @@ const INPUT =
 interface Option<T extends string> {
   value: T;
   label: string;
-}
-
-function Select<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: Readonly<{
-  label: string;
-  value: T;
-  options: readonly Option<T>[];
-  onChange: (value: T) => void;
-}>) {
-  return (
-    <label className="block text-sm">
-      <span className="font-medium text-ink">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value as T);
-        }}
-        className={`mt-1.5 ${INPUT}`}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/** A select without a label of its own, inside a row. */
-function RowSelect<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: Readonly<{ label: string; value: T; options: readonly Option<T>[]; onChange: (value: T) => void }>) {
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(event) => {
-        onChange(event.target.value as T);
-      }}
-      className={INPUT}
-    >
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-  );
 }
 
 const entries = <T extends string>(labels: Readonly<Record<T, string>>): Option<T>[] =>
@@ -243,7 +188,7 @@ function Basics(section: Section): JSX.Element {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name" required maxLength={80} {...bind(section, 'name')} />
         <Field label="Ticker" placeholder="Once announced" maxLength={20} {...bind(section, 'ticker')} />
-        <Select
+        <Picker
           label="Status"
           value={draft.status}
           options={STATUSES}
@@ -251,7 +196,7 @@ function Basics(section: Section): JSX.Element {
             set({ status });
           }}
         />
-        <Select
+        <Picker
           label="Category"
           value={draft.category}
           options={CATEGORIES}
@@ -285,7 +230,7 @@ function Judgement(section: Section): JSX.Element {
   return (
     <Card title="Our take">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Select
+        <Picker
           label="Priority"
           value={draft.priority}
           options={PRIORITIES}
@@ -352,7 +297,7 @@ function Farming(section: Section): JSX.Element {
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <Field label="Capital" placeholder="$100-500 deposit" maxLength={80} {...bind(section, 'capital')} />
         <Field label="Time" placeholder="10 minutes a day" maxLength={80} {...bind(section, 'timeNeeded')} />
-        <Select
+        <Picker
           label="Cost"
           value={draft.cost}
           options={COSTS}
@@ -432,7 +377,7 @@ function AutomaticReading({ draft, set }: Section): JSX.Element {
         </span>
       </label>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Select
+        <Picker
           label="Trading venue"
           value={draft.venue}
           options={VENUES}
@@ -443,7 +388,7 @@ function AutomaticReading({ draft, set }: Section): JSX.Element {
         <p className="text-xs text-mute sm:pt-7">
           Each workspace sees the volume, fees and PnL of its wallets there, read by their addresses.
         </p>
-        <Select
+        <Picker
           label="Points read from"
           value={draft.pointsSource}
           options={POINT_SOURCES}
@@ -554,7 +499,7 @@ function GoalFields({ goal, set }: Readonly<{ goal: GoalDraft; set: (goal: GoalD
       <Field label="Volume (USD)" placeholder="None" inputMode="decimal" {...typed('volume')} />
       <Field label="Every (days)" inputMode="numeric" {...typed('everyDays')} />
       <Field label="Last day" type="date" {...typed('until')} />
-      <Select
+      <Picker
         label="Who asks for it"
         value={goal.askedBy}
         options={ASKED_BY}
@@ -562,7 +507,7 @@ function GoalFields({ goal, set }: Readonly<{ goal: GoalDraft; set: (goal: GoalD
           set({ ...goal, askedBy });
         }}
       />
-      <Select
+      <Picker
         label="Points plan"
         value={goal.campaign}
         options={PLANS}
@@ -604,7 +549,8 @@ function Tasks({ draft, set }: Section): JSX.Element {
             'Link (optional)',
             'url',
           )}
-          <RowSelect
+          <Picker
+            hideLabel
             label="Repeat"
             value={row.repeat}
             options={REPEATS}
@@ -612,7 +558,8 @@ function Tasks({ draft, set }: Section): JSX.Element {
               setRow({ ...row, repeat });
             }}
           />
-          <RowSelect
+          <Picker
+            hideLabel
             label="How"
             value={row.kind}
             options={TASK_KINDS}
@@ -664,7 +611,8 @@ function Links({ draft, set }: Section): JSX.Element {
             'https://…',
             'url',
           )}
-          <RowSelect
+          <Picker
+            hideLabel
             label="Kind"
             value={row.kind}
             options={LINK_KINDS}

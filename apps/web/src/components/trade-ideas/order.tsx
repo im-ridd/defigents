@@ -10,7 +10,8 @@ import type {
 } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useMemo, useState, type JSX } from 'react';
-import { SELECT } from '@/components/agents/parts.tsx';
+import { VenueLogo } from '@/components/agents/look.tsx';
+import { Picker } from '@/components/picker.tsx';
 import { blockOf } from '@/components/agents/perp-account.tsx';
 import { TradeSheet } from '@/components/agents/trade.tsx';
 import { Alert, Button, Field, Section } from '@/components/ui.tsx';
@@ -141,22 +142,17 @@ function OrderForm({
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-        <label className="block text-sm">
-          <span className="font-medium text-ink">Exchange</span>
-          <select
-            value={place.key}
-            onChange={(event) => {
-              setChosen(event.target.value);
-            }}
-            className={SELECT}
-          >
-            {offers.map(({ place: { key: id, venue, wallet, account } }) => (
-              <option key={id} value={id}>
-                {venue.name} · {wallet.name} · {formatUsd(account.withdrawable)} free
-              </option>
-            ))}
-          </select>
-        </label>
+        <Picker
+          label="Exchange"
+          value={place.key}
+          options={offers.map(({ place: { key: id, venue, wallet, account } }) => ({
+            value: id,
+            label: venue.name,
+            note: `${wallet.name} · ${formatUsd(account.withdrawable)} free`,
+            mark: <VenueLogo slug={venue.slug} />,
+          }))}
+          onChange={setChosen}
+        />
         <Field
           label="Risk (USD)"
           inputMode="decimal"

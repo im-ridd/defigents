@@ -3,6 +3,7 @@
 import type { ExchangeAccountView, ExchangeId } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useState, type JSX } from 'react';
+import { Picker } from '@/components/picker.tsx';
 import { Alert, Badge, Button, cn, Field } from '@/components/ui.tsx';
 import { WALLET_ROW } from '@/components/wallets/wallet-columns.ts';
 import { api } from '@/lib/api.ts';
@@ -76,22 +77,12 @@ export function AddExchangeAccount({
         submit();
       }}
     >
-      <label className="block text-sm">
-        <span className="font-medium text-ink">Exchange</span>
-        <select
-          value={exchange}
-          onChange={(event) => {
-            setExchange(event.target.value as ExchangeId);
-          }}
-          className="mt-1.5 block w-full rounded-lg border border-edge bg-page px-3 py-2 text-ink"
-        >
-          {EXCHANGES.map((id) => (
-            <option key={id} value={id}>
-              {EXCHANGE_NAMES[id]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Picker
+        label="Exchange"
+        value={exchange}
+        options={EXCHANGES.map((id) => ({ value: id, label: EXCHANGE_NAMES[id] }))}
+        onChange={setExchange}
+      />
       <Field
         label="Name"
         placeholder={EXCHANGE_NAMES[exchange]}

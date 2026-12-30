@@ -2,6 +2,7 @@
 
 import type { ComparedSwap, OperatorSwapComparisonResponse, SwapWayView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
+import { Picker } from '@/components/picker.tsx';
 import { Alert, cn, Page, Section, Toggle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime, formatPercent } from '@/lib/format.ts';
@@ -19,7 +20,6 @@ import {
 } from '@/lib/swap-comparison.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
-import { Select } from './select.tsx';
 import { TrialPage } from './trial-parts.tsx';
 
 /** There is a new round every hour at most. */
@@ -166,7 +166,7 @@ function Comparison({ data }: Readonly<{ data: OperatorSwapComparisonResponse }>
       <Section title="Every way, side by side" hint={`Last quotes: ${formatDateTime(last)}`}>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 grow sm:max-w-sm">
-            <Select
+            <Picker
               label="Swap"
               value={shown}
               options={names.map((name) => ({ value: name, label: name }))}

@@ -2,7 +2,7 @@
 
 import type { AgentsStatusResponse, ManagedWalletView, VenueAccountResponse } from '@defigents/api-contract';
 import type { JSX, ReactNode } from 'react';
-import { Badge, Button } from '@/components/ui.tsx';
+import { Badge } from '@/components/ui.tsx';
 import { formatDate, formatUsd } from '@/lib/format.ts';
 import { idleSpot } from '@/lib/venue-funds.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
@@ -95,6 +95,8 @@ export interface OwnMoney {
 }
 
 export interface AccountActions {
+  /** The markets are known: an order can be written. */
+  marketsRead: boolean;
   /** The trading key is being made and approved. */
   busy: boolean;
   onEnable: () => void;
@@ -102,7 +104,7 @@ export interface AccountActions {
   onOpen: (move: Move) => void;
 }
 
-/** A button of the account: round under the figures on a phone, plain beside them on a computer. */
+/** A round button of the account, under its figures or beside them. */
 interface AccountButton {
   readonly label: string;
   readonly icon: ReactNode;
@@ -113,7 +115,7 @@ interface AccountButton {
 }
 
 /** What enabling trading does, under the button's name. */
-export function enableHint(venue: PerpVenue): string {
+function enableHint(venue: PerpVenue): string {
   return `Enable trading: the signer gets a key for the orders. ${venue.tradingKey}`;
 }
 
@@ -133,7 +135,8 @@ function tradeButton(
       onClick: actions.onEnable,
     };
   }
-  return { label: 'Trade', icon: <TradeIcon />, blocked, onClick: actions.onTrade };
+  const waiting = actions.marketsRead ? undefined : 'Reading the markets…';
+  return { label: 'Trade', icon: <TradeIcon />, blocked: blocked ?? waiting, onClick: actions.onTrade };
 }
 
 /** Spot ↔ Perp: USDC between the account's two balances. */
@@ -181,8 +184,7 @@ function usualMoves(
 
 /**
  * The buttons of an account on a venue: Trade (or Enable trading first), Deposit, Withdraw, and
- * Spot ↔ Perp where the account has two balances. On a computer the order ticket is always open
- * beside the chart, so Trade is not among them. The liquidation guard is set from its line under the
+ * Spot ↔ Perp where the account has two balances. The liquidation guard is set from its line under the
  * positions; pausing, editing, exporting and deleting are the wallet's own, under the hero's menu.
  */
 export function PerpActions({
@@ -210,33 +212,18 @@ export function PerpActions({
   ];
   if (venue.spotBalance) money.push(transferButton(account, blocked('transfer'), actions.onOpen));
   return (
-    <>
-      <div className="flex w-full justify-center gap-4 sm:gap-6 nav:justify-start lg:hidden">
-        {[trade, ...money].map((button) => (
-          <ActionButton
-            key={button.label}
-            label={button.label}
-            icon={button.icon}
-            primary={button === trade}
-            disabled={button.blocked !== undefined}
-            title={button.blocked ?? button.title}
-            onClick={button.onClick}
-          />
-        ))}
-      </div>
-      <div className="hidden gap-2 lg:flex">
-        {money.map((button) => (
-          <Button
-            key={button.label}
-            variant="secondary"
-            disabled={button.blocked !== undefined}
-            title={button.blocked ?? button.title}
-            onClick={button.onClick}
-          >
-            {button.label}
-          </Button>
-        ))}
-      </div>
-    </>
+    <div className="flex justify-center gap-4 max-nav:w-full sm:gap-6">
+      {[trade, ...money].map((button) => (
+        <ActionButton
+          key={button.label}
+          label={button.label}
+          icon={button.icon}
+          primary={button === trade}
+          disabled={button.blocked !== undefined}
+          title={button.blocked ?? button.title}
+          onClick={button.onClick}
+        />
+      ))}
+    </div>
   );
 }

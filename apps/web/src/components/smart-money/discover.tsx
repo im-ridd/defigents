@@ -25,6 +25,7 @@ import {
   traderName,
 } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { Picker, type Choice } from '../picker.tsx';
 import { FilterButton, InfoButton } from '../sheet.tsx';
 import { Alert, Badge, cn, Toggle } from '../ui.tsx';
 import { FollowButton } from './follow-button.tsx';
@@ -49,13 +50,17 @@ const SIZES: readonly { value: AccountSize; label: string }[] = [
   { value: 'large', label: '$1M+' },
 ];
 
-const STYLES = Object.entries(STYLE_LABELS) as [TraderStyle, string][];
-const DIRECTIONS = Object.entries(DIRECTION_LABELS) as [TraderDirection, string][];
+const STYLES: readonly Choice<TraderStyle | ''>[] = [
+  { value: '', label: 'Every style' },
+  ...(Object.entries(STYLE_LABELS) as [TraderStyle, string][]).map(([value, label]) => ({ value, label })),
+];
+const DIRECTIONS: readonly Choice<TraderDirection | ''>[] = [
+  { value: '', label: 'Any direction' },
+  ...(Object.entries(DIRECTION_LABELS) as [TraderDirection, string][]).map(([value, label]) => ({ value, label })),
+];
 
 /** Below this many analysed traders, an empty Steady list means "not yet", not "none". */
 const EARLY_ANALYSIS = 50;
-
-const SELECT = 'w-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink';
 
 function Metric({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
@@ -246,40 +251,22 @@ function Filters({
           className="w-fit max-w-full"
         />
       </div>
-      <label className="block space-y-1.5">
-        <span className="block text-sub">Style</span>
-        <select
-          value={value.style}
-          onChange={(event) => {
-            set('style', STYLES.find(([style]) => style === event.target.value)?.[0] ?? '');
-          }}
-          className={SELECT}
-        >
-          <option value="">Every style</option>
-          {STYLES.map(([style, label]) => (
-            <option key={style} value={style}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block space-y-1.5">
-        <span className="block text-sub">Direction</span>
-        <select
-          value={value.direction}
-          onChange={(event) => {
-            set('direction', DIRECTIONS.find(([direction]) => direction === event.target.value)?.[0] ?? '');
-          }}
-          className={SELECT}
-        >
-          <option value="">Any direction</option>
-          {DIRECTIONS.map(([direction, label]) => (
-            <option key={direction} value={direction}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Picker
+        label="Style"
+        value={value.style}
+        options={STYLES}
+        onChange={(next) => {
+          set('style', next);
+        }}
+      />
+      <Picker
+        label="Direction"
+        value={value.direction}
+        options={DIRECTIONS}
+        onChange={(next) => {
+          set('direction', next);
+        }}
+      />
       <Check
         label="Show bots and market makers"
         checked={value.showAll}
