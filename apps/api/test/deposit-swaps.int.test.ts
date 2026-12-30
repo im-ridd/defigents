@@ -116,11 +116,12 @@ class FakeDepositSigner implements DepositSwapSigner {
 
   createDepositPhrase(): Promise<{ phrase: string; confirmPositions: number[] }> {
     this.status = { ...this.status, phrase: 'unconfirmed' };
-    return Promise.resolve({ phrase: 'one two three', confirmPositions: [2] });
+    return Promise.resolve({ phrase: 'one two three', confirmPositions: [1, 2] });
   }
 
   confirmDepositPhrase(answers: readonly { position: number; word: string }[]): Promise<boolean> {
-    const right = answers.every((a) => a.word === 'two');
+    const words = ['one', 'two', 'three'];
+    const right = answers.every((a) => a.word === words[a.position - 1]);
     if (right) this.status = { ...this.status, phrase: 'confirmed', gasWallet: { evm: EVM, solana: OUR_ADDRESS } };
     return Promise.resolve(right);
   }
@@ -494,9 +495,15 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     expect(errorCode(await later.post(`${OWN}/phrase`, {}))).toBe('REAUTH_REQUIRED');
     const created = await alice.client.post(`${OWN}/phrase`, {});
     expect(created.status).toBe(201);
-    expect(ownSwapPhraseResponse.parse(created.body).confirmPositions).toEqual([2]);
+    expect(ownSwapPhraseResponse.parse(created.body).confirmPositions).toEqual([1, 2]);
     expect(ownSwapsResponse.parse((await alice.client.get(OWN)).body).state).toBe('unconfirmed');
-    const confirm = (word: string) => alice.client.post(`${OWN}/phrase/confirm`, { answers: [{ position: 2, word }] });
+    const confirm = (second: string) => {
+      const answers = [
+        { position: 1, word: 'one' },
+        { position: 2, word: second },
+      ];
+      return alice.client.post(`${OWN}/phrase/confirm`, { answers });
+    };
     expect(errorCode(await confirm('three'))).toBe('SWAP_REFUSED');
     const panel = ownSwapsResponse.parse((await confirm('two')).body);
     expect(panel).toMatchObject({ state: 'ready', limits: { perSwap: '500' } });

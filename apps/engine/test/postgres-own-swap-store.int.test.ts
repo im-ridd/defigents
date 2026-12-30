@@ -108,7 +108,14 @@ describe('the swaps through addresses of ours in the database', () => {
     const swap = await store.read(ref);
     // Nothing of the second look was kept.
     expect(swap?.known.stage).toBe('swapping');
-    expect(swap?.run).toMatchObject({ seenAt: NOW, transactions: [{ ...SWAP, status: 'pending', sentAt: NOW }] });
+    // Who swapped is written down for the records: the next step does not need it.
+    const { provider, ...read } = SWAP;
+    expect(swap?.run).toMatchObject({ seenAt: NOW, transactions: [{ ...read, status: 'pending', sentAt: NOW }] });
+    const { depositSwapTransactions: sent } = schema;
+    const rows = await withTenant(handle.db, { tenantId }, (tx) =>
+      tx.select({ provider: sent.provider }).from(sent).where(eq(sent.swapId, swapId)),
+    );
+    expect(rows).toEqual([{ provider }]);
     await store.ended(ref, id ?? 0, 'confirmed', NOW);
     expect((await store.read(ref))?.run.transactions).toMatchObject([{ id, status: 'confirmed', endedAt: NOW }]);
     expect(await member.told()).toHaveLength(1);

@@ -196,3 +196,14 @@ ace05e576e4435ca0bff3130dadd9eddb8bc32bc:packages/core/src/trading/imperial.ts:g
 93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/src/mayan.ts:generic-api-key:33
 93c33ed5b7ac558410f0ee62e2d207f32a50365e:packages/adapters-deposit-swaps/src/mayan.ts:generic-api-key:35
 4ac8de31908cdbc6cc2de555e19d377b7689469a:packages/core/src/deposit-swaps/coin-list.ts:generic-api-key:108
+
+# Swaps through our own address (checked 2026-12-30, one by one): the public USDC, USDT and JUP contracts,
+# Jupiter's event authority and three public pools. No secrets.
+4a21e0cece4e0975ee543e16b6a9266ced07b92b:apps/signer/test/solana-message.ts:generic-api-key:113
+4a21e0cece4e0975ee543e16b6a9266ced07b92b:packages/adapters-swaps/fixtures/jupiter.json:generic-api-key:25
+4a21e0cece4e0975ee543e16b6a9266ced07b92b:packages/adapters-swaps/fixtures/jupiter.json:generic-api-key:37
+4a21e0cece4e0975ee543e16b6a9266ced07b92b:packages/adapters-swaps/fixtures/jupiter.json:generic-api-key:49
+ed397591e813c81668369399b297e2e075aea183:apps/worker/src/jobs/deposit-swap-quotes.test.ts:generic-api-key:320
+ed397591e813c81668369399b297e2e075aea183:apps/worker/src/jobs/own-swap-jobs.test.ts:generic-api-key:22
+85debe2842f017963a255142f153d1f4829f8e11:apps/signer/src/deposits/deposit-signer.test.ts:generic-api-key:43
+85debe2842f017963a255142f153d1f4829f8e11:apps/signer/src/deposits/deposit-signer.test.ts:generic-api-key:44
