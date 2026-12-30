@@ -156,6 +156,8 @@ export function Alert({ tone = 'info', children }: AlertProps): JSX.Element {
 
 const BADGE_TONES = {
   neutral: 'bg-strong text-sub',
+  /** Ours to point out: neither a gain nor a warning. */
+  info: 'bg-accent/15 text-accent',
   good: 'bg-gain/15 text-gain',
   warn: 'bg-warn/15 text-warn',
   bad: 'bg-loss/15 text-loss',

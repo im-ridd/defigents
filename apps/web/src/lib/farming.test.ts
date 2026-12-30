@@ -1,5 +1,6 @@
+import type { AirdropSummary } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { lastFarmedAt, parsePoints, pointsAreRead, stalePoints, weekChange } from './farming.ts';
+import { lastFarmedAt, parsePoints, pointsAreRead, pointsToNote, stalePoints, weekChange } from './farming.ts';
 
 const NOW = new Date('2026-12-10T15:00:00Z');
 const farmed = {
@@ -35,6 +36,15 @@ describe('farming', () => {
     expect(stalePoints({ ...farmed, pointsDay: '2026-12-01' }, NOW)).toBe(9);
     expect(stalePoints({ ...farmed, pointsDay: '2026-12-01', tracking: 'watching' }, NOW)).toBeNull();
     expect(stalePoints({ ...farmed, pointsDay: null }, NOW)).toBeNull();
+  });
+
+  it('lists the cards whose points wait, those forgotten for longer first', () => {
+    const card = (id: string, pointsDay: string) => ({ ...farmed, id, pointsDay }) as unknown as AirdropSummary;
+    const cards = [card('a', '2026-12-01'), card('b', '2026-12-09'), card('c', '2026-11-20')];
+    expect(pointsToNote(cards, NOW).map(({ project, days }) => [project.id, days])).toEqual([
+      ['c', 20],
+      ['a', 9],
+    ]);
   });
 
   it('does not ask to note points read from the program (A10)', () => {

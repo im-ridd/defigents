@@ -7,6 +7,7 @@ import type {
   AirdropRequirement,
   AirdropStatus,
   AirdropPointSource,
+  AirdropTrackingBody,
   AirdropVenue,
   LinkKind,
   PlanCampaign,
@@ -35,10 +36,13 @@ export const POST_KIND_LABELS: Readonly<Record<PostKind, string>> = {
   other: 'Other',
 };
 
-/** A proposal of the inbox, opened for review. */
 /** The list of the airdrops: a tab of Earn. A card's page and the curator's ones stay under `/airdrops`. */
 export const AIRDROPS_HREF = '/earn?tab=airdrops';
 
+/** A card opened. */
+export const projectHref = (id: string): string => `/airdrops/project?id=${id}`;
+
+/** A proposal of the inbox, opened for review. */
 export const reviewHref = (id: string): string => `/airdrops/review?id=${id}`;
 
 /** The campaigns a points plan can make volume for (Agents 6-2). */
@@ -51,8 +55,8 @@ export const CAMPAIGN_LABELS: Readonly<Record<PlanCampaign, string>> = {
 /** The order of the list: what needs doing now first. */
 export const STATUS_ORDER: readonly AirdropStatus[] = ['claim', 'snapshot', 'farming', 'ended'];
 
-export const STATUS_TONE: Readonly<Record<AirdropStatus, 'good' | 'warn' | 'bad' | 'neutral'>> = {
-  claim: 'good',
+export const STATUS_TONE: Readonly<Record<AirdropStatus, 'info' | 'warn' | 'neutral'>> = {
+  claim: 'info',
   snapshot: 'warn',
   farming: 'neutral',
   ended: 'neutral',
@@ -99,6 +103,16 @@ export const REPEAT_LABELS: Readonly<Record<TaskRepeat, string>> = {
   weekly: 'Weekly',
 };
 
+/** A card tracked from the list: farmed, with nothing chosen yet. */
+export const NEW_TRACKING: AirdropTrackingBody = {
+  state: 'farming',
+  walletIds: [],
+  tasksDone: [],
+  spentUsd: null,
+  points: null,
+  notes: null,
+};
+
 /** Our judgement of a card (A8). */
 export const PRIORITY_LABELS: Readonly<Record<AirdropPriority, string>> = {
   high: 'Top pick',
@@ -106,9 +120,9 @@ export const PRIORITY_LABELS: Readonly<Record<AirdropPriority, string>> = {
   watch: 'Watch',
 };
 
-export const PRIORITY_TONE: Readonly<Record<AirdropPriority, 'good' | 'warn' | 'neutral'>> = {
-  high: 'good',
-  medium: 'warn',
+export const PRIORITY_TONE: Readonly<Record<AirdropPriority, 'info' | 'neutral'>> = {
+  high: 'info',
+  medium: 'info',
   watch: 'neutral',
 };
 

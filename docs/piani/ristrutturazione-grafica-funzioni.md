@@ -114,9 +114,9 @@ selettore dei wallet e nel menu dell'account).
 - [x] *Overview*: in Earn ora, guadagnato, idea migliore, per tipo, guadagno al giorno, idee migliori.
 - [x] *Positions*: filtro per tipo, piccole nascoste, entrate del periodo, rendimento, *Health factor*, premi da ritirare, power down.
 - [x] *Ideas*: per coin, *Your networks* / *Other networks* / *Similar coins*, importo, *Trust*, *Hide*, *Manage*; *Find a pool* con tutti i filtri e l'ordinamento; campagne.
-- [ ] *Airdrops*: i miei, opportunità, finiti, avvisi con *Dismiss*, premi su Merkl.
-- [ ] Scheda di un airdrop: giudizio, rischi, compiti, link con referral, *My farming* (punti, costo per punto, storico), *My trading*, *My activity*, *My setup*, dati del progetto, scadenze, cronologia, piano punti.
-- [ ] **(op)** *Radar*, candidato, revisione dei post, unione dei doppioni, *Add from text*, *New card*, modifica, logo, *Publish*, *Back to draft*.
+- [x] *Airdrops*: i miei, opportunità, finiti, avvisi con *Dismiss*, premi su Merkl.
+- [x] Scheda di un airdrop: giudizio, rischi, compiti, link con referral, *My farming* (punti, costo per punto, storico), *My trading*, *My activity*, *My setup*, dati del progetto, scadenze, cronologia, piano punti.
+- [x] **(op)** *Radar*, candidato, revisione dei post, unione dei doppioni, *Add from text*, *New card*, modifica, logo, *Publish*, *Back to draft*.
 
 ## Passo 5 — Smart Money, poi Market
 Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Qui c'è quello che oggi esiste: ciò che si toglie lo decide quel piano, non la grafica.

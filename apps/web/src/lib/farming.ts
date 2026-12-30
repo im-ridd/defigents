@@ -55,6 +55,19 @@ export function stalePoints(project: Farmed, now: Date): number | null {
   return days > STALE_POINTS_DAYS ? days : null;
 }
 
+/** The cards whose points wait to be noted, those forgotten for longer first. */
+export function pointsToNote(
+  projects: readonly AirdropSummary[],
+  now: Date,
+): { readonly project: AirdropSummary; readonly days: number }[] {
+  return projects
+    .flatMap((project) => {
+      const days = stalePoints(project, now);
+      return days === null ? [] : [{ project, days }];
+    })
+    .sort((a, b) => b.days - a.days);
+}
+
 /** Points as typed (`1,200.5`) as the API takes them; null when it is not a non-negative number. */
 export function parsePoints(text: string): string | null {
   const clean = text.trim().replaceAll(',', '');

@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { Picker } from '@/components/picker.tsx';
-import { Alert, Badge, Button, Card, Page, Toggle } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Alert, Badge, Button, Columns, Page, Section, Toggle } from '@/components/ui.tsx';
 import { ageLabel, CATEGORY_LABELS, POST_KIND_LABELS, STATUS_LABELS, STATUS_TONE } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
@@ -82,7 +83,7 @@ function Decision({
     void run(() => api.updateAirdropCandidate(candidate.id, body)).then((done) => (done ? onSaved() : undefined));
   };
   return (
-    <Card title="Decision" description="To analyze: we research it and write the card together.">
+    <Section title="Decision" hint="To analyze: we research it and write the card together.">
       <div className="space-y-4">
         {candidate.state === 'card' ? (
           <p className="text-sm text-sub">A card was written from it.</p>
@@ -121,7 +122,7 @@ function Decision({
         </Button>
         {failure ? <Alert tone="error">{failure}</Alert> : null}
       </div>
-    </Card>
+    </Section>
   );
 }
 
@@ -131,7 +132,7 @@ function WhatTheChannelSays({ candidate }: Readonly<{ candidate: AirdropCandidat
   const links = [...new Set(candidate.signals.flatMap((signal) => signal.project.links))];
   if (candidate.why === null && tasks.length === 0 && links.length === 0) return null;
   return (
-    <Card title="What the channel says" description="Read by the model from the posts: check it in the posts below.">
+    <Section title="What the channel says" hint="Read by the model from the posts: check it in the posts below.">
       <div className="space-y-3 text-sm">
         {candidate.why ? <p className="text-sub">{candidate.why}</p> : null}
         {tasks.length > 0 ? (
@@ -153,7 +154,7 @@ function WhatTheChannelSays({ candidate }: Readonly<{ candidate: AirdropCandidat
           </ul>
         ) : null}
       </div>
-    </Card>
+    </Section>
   );
 }
 
@@ -176,7 +177,7 @@ function PostItem({ signal }: Readonly<{ signal: AirdropProposalView }>): JSX.El
       {signal.summary ? <p className="text-sm text-sub">{signal.summary}</p> : null}
       <details>
         <summary className="cursor-pointer text-xs text-sub">Post text</summary>
-        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-page p-3 text-sm break-words whitespace-pre-wrap text-sub">
+        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-raised p-3 text-sm break-words whitespace-pre-wrap text-sub">
           {signal.postText}
         </p>
       </details>
@@ -200,7 +201,7 @@ function Merge({ candidate }: Readonly<{ candidate: AirdropCandidateResponse }>)
     });
   };
   return (
-    <Card title="Same project as…" description="A duplicate, or news about a card we have: merge it there.">
+    <Section title="Same project as…" hint="A duplicate, or news about a card we have: merge it there.">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <Picker
@@ -225,36 +226,42 @@ function Merge({ candidate }: Readonly<{ candidate: AirdropCandidateResponse }>)
           <Alert tone="error">{failure}</Alert>
         </div>
       ) : null}
-    </Card>
+    </Section>
   );
 }
 
 function Candidate({ id }: Readonly<{ id: string }>): JSX.Element {
   const load = useCallback(() => api.airdropCandidate(id), [id]);
-  const { data, error, reload } = useApiData(load, cacheKey('airdrop-candidate', id));
+  const candidate = useApiData(load, cacheKey('airdrop-candidate', id));
+  const { data, reload } = candidate;
   const [now] = useState(() => new Date());
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-mute">Loading…</p>;
+  if (!data) {
+    if (candidate.error !== undefined) return <RefreshError requests={[candidate]} />;
+    return <p className="text-sm text-mute">Loading…</p>;
+  }
   return (
-    <Page
-      title={data.name}
-      actions={
-        <Link href={RADAR} className="text-sm text-sub hover:text-ink">
-          Back to the radar
-        </Link>
-      }
-    >
+    <Page width="full" back={{ href: RADAR, label: 'Radar' }} title={data.name}>
+      <RefreshError requests={[candidate]} />
       <Header candidate={data} now={now} />
-      <Decision key={data.note} candidate={data} onSaved={reload} />
-      <WhatTheChannelSays candidate={data} />
-      <Card title={`Posts (${String(data.signals.length)})`} description="Newest first.">
-        <ul className="divide-y divide-line">
-          {data.signals.map((signal) => (
-            <PostItem key={signal.id} signal={signal} />
-          ))}
-        </ul>
-      </Card>
-      <Merge candidate={data} />
+      <Columns
+        side={
+          <>
+            <Decision key={data.note} candidate={data} onSaved={reload} />
+            <Merge candidate={data} />
+          </>
+        }
+        last={
+          <Section title="Posts" count={data.signals.length} hint="Newest first.">
+            <ul className="divide-y divide-line">
+              {data.signals.map((signal) => (
+                <PostItem key={signal.id} signal={signal} />
+              ))}
+            </ul>
+          </Section>
+        }
+      >
+        <WhatTheChannelSays candidate={data} />
+      </Columns>
     </Page>
   );
 }

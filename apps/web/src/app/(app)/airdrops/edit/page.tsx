@@ -3,12 +3,12 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CardForm } from '@/components/airdrops/card-form.tsx';
-import { projectHref } from '@/components/airdrops/airdrop-tile.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { LogoEditor } from '@/components/airdrops/logo.tsx';
-import { Alert, Button, Page } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Button, Page } from '@/components/ui.tsx';
 import { bodyOf, draftOf, EMPTY_DRAFT, type CardDraft } from '@/lib/airdrop-draft.ts';
-import { AIRDROPS_HREF } from '@/lib/airdrops.ts';
+import { AIRDROPS_HREF, projectHref } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
@@ -68,17 +68,25 @@ function Editor({ id }: Readonly<{ id: string | undefined }>): JSX.Element {
     [tenantId, id],
   );
   // Read fresh, not from the cache: the form starts from what is saved now.
-  const { data, error: loadError, reload } = useApiData(load);
+  const request = useApiData(load);
+  const { data, reload } = request;
   const { busy, error, save, remove } = useSave(id);
-  if (loadError !== undefined) return <Alert tone="error">{errorMessage(loadError)}</Alert>;
+  if (!data && request.error !== undefined) {
+    return (
+      <Page back={{ href: AIRDROPS_HREF, label: 'Airdrops' }} title="Edit card">
+        <RefreshError requests={[request]} />
+      </Page>
+    );
+  }
   if (id !== undefined && !data) return <p className="text-sm text-mute">Loading…</p>;
   return (
     <Page
+      back={data ? { href: projectHref(data.id), label: data.name } : { href: AIRDROPS_HREF, label: 'Airdrops' }}
       title={data ? `Edit ${data.name}` : 'New card'}
       description="The card is the same for every workspace. Tasks kept here keep what workspaces checked on them."
     >
       {data ? (
-        <div className="mb-6">
+        <div className="border-b border-line pb-8">
           <LogoEditor card={data} onSaved={() => void reload()} />
         </div>
       ) : null}

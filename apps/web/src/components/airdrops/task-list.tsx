@@ -2,7 +2,7 @@
 
 import type { AirdropCardResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, Card, cn, Empty } from '@/components/ui.tsx';
+import { Alert, Badge, cn, Empty, Section } from '@/components/ui.tsx';
 import { REPEAT_LABELS, TASK_KIND_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -44,14 +44,20 @@ export function TaskList({
       });
   };
   return (
-    <Card
+    <Section
       title="Tasks"
-      description={card.tasks > 0 ? `${String(card.tasksDone)} of ${String(card.tasks)} done` : undefined}
+      actions={
+        card.tasks > 0 ? (
+          <span className="text-sm text-sub tabular-nums">
+            {card.tasksDone} of {card.tasks} done
+          </span>
+        ) : null
+      }
     >
       {card.taskList.length === 0 ? <Empty>No tasks listed.</Empty> : null}
-      <ul className="space-y-1">
+      <ul className="divide-y divide-line">
         {card.taskList.map((task) => (
-          <li key={task.id} className="flex items-start gap-3 rounded-lg px-1 py-1.5">
+          <li key={task.id} className="flex items-start gap-3 py-3">
             <input
               type="checkbox"
               aria-label={task.title}
@@ -60,7 +66,7 @@ export function TaskList({
               onChange={(event) => {
                 toggle(task.id, event.target.checked);
               }}
-              className="mt-0.5 size-4 shrink-0 accent-accent"
+              className="mt-px size-[1.125rem] shrink-0 accent-accent"
             />
             <div className="min-w-0 flex-1 text-sm">
               <span className={cn('break-words', task.done ? 'text-mute line-through' : 'text-ink')}>
@@ -86,6 +92,6 @@ export function TaskList({
           <Alert tone="error">{error}</Alert>
         </div>
       ) : null}
-    </Card>
+    </Section>
   );
 }

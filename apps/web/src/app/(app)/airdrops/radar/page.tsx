@@ -10,11 +10,11 @@ import { useState, type JSX } from 'react';
 import { AddFromText } from '@/components/airdrops/add-from-text.tsx';
 import { CandidateRow } from '@/components/airdrops/candidate-row.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
-import { Alert, Card, Page, ShowMore } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Columns, Empty, Fold, Folds, Page, Section } from '@/components/ui.tsx';
 import { AIRDROPS_HREF, POST_KIND_LABELS, reviewHref, STATUS_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { radarSections, RECENT_DAYS } from '@/lib/radar.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
@@ -35,7 +35,10 @@ function postsOf(group: AirdropProposalGroupSummary): string {
 function UpdateRow({ group }: Readonly<{ group: AirdropProposalGroupSummary }>): JSX.Element {
   return (
     <li>
-      <Link href={reviewHref(group.id)} className="flex items-start justify-between gap-3 py-3">
+      <Link
+        href={reviewHref(group.id)}
+        className="flex flex-col gap-x-4 gap-y-1 py-3 hover:opacity-80 sm:flex-row sm:justify-between"
+      >
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
             <span className="truncate font-medium text-ink">{group.projectName ?? group.name}</span>
@@ -43,7 +46,7 @@ function UpdateRow({ group }: Readonly<{ group: AirdropProposalGroupSummary }>):
           </span>
           {group.summary ? <span className="mt-1 block text-xs text-sub">{group.summary}</span> : null}
         </span>
-        <span className="shrink-0 text-right text-xs text-mute">
+        <span className="flex shrink-0 gap-3 text-xs text-mute sm:block sm:text-right">
           <span className="block">{spanOf(group)}</span>
           <span className="block">
             {postsOf(group)}
@@ -70,60 +73,46 @@ interface ListProps {
   readonly description: string;
   readonly candidates: readonly AirdropCandidateSummary[];
   readonly now: Date;
-  readonly showState?: boolean;
   readonly onChanged: () => Promise<void>;
   /** Shown when there are none; the list is left out without it. */
   readonly empty?: string;
 }
 
-function CandidateList({ title, description, candidates, now, showState, onChanged, empty }: ListProps) {
+function CandidateList({ title, description, candidates, now, onChanged, empty }: ListProps) {
   if (candidates.length === 0 && empty === undefined) return null;
   return (
-    <Card title={`${title} (${String(candidates.length)})`} description={description}>
+    <Section title={title} count={candidates.length} hint={description}>
       {candidates.length === 0 ? (
-        <p className="text-sm text-mute">{empty}</p>
+        <Empty>{empty}</Empty>
       ) : (
         <ul className="divide-y divide-line text-sm">
           {candidates.map((candidate) => (
-            <CandidateRow
-              key={candidate.id}
-              candidate={candidate}
-              now={now}
-              showState={showState ?? false}
-              onChanged={onChanged}
-            />
+            <CandidateRow key={candidate.id} candidate={candidate} now={now} onChanged={onChanged} />
           ))}
         </ul>
       )}
-    </Card>
+    </Section>
   );
 }
 
 /** The candidates out of the way: quiet for a while, ignored, or already a card. Folded. */
-function Rest({ candidates, now, onChanged }: Omit<ListProps, 'title' | 'description' | 'empty'>): JSX.Element | null {
-  const [open, setOpen] = useState(false);
+function Rest({ candidates, now, onChanged }: Pick<ListProps, 'candidates' | 'now' | 'onChanged'>): JSX.Element | null {
   if (candidates.length === 0) return null;
   return (
-    <div>
-      <ShowMore
-        hidden={candidates.length}
-        open={open}
-        what="quiet, ignored or done"
-        onToggle={() => {
-          setOpen((was) => !was);
-        }}
-      />
-      {open ? (
-        <CandidateList
-          title="Quiet, ignored or done"
-          description={`New ones the channel has not named for ${String(RECENT_DAYS)} days, the ignored ones and those with a card.`}
-          candidates={candidates}
-          now={now}
-          showState
-          onChanged={onChanged}
-        />
-      ) : null}
-    </div>
+    <Folds>
+      <Fold
+        bare
+        title="Quiet, ignored or done"
+        count={candidates.length}
+        hint={`New ones the channel has not named for ${String(RECENT_DAYS)} days, the ignored ones and those with a card.`}
+      >
+        <ul className="divide-y divide-line text-sm">
+          {candidates.map((candidate) => (
+            <CandidateRow key={candidate.id} candidate={candidate} now={now} showState onChanged={onChanged} />
+          ))}
+        </ul>
+      </Fold>
+    </Folds>
   );
 }
 
@@ -131,57 +120,61 @@ function Radar(): JSX.Element {
   const updates = useApiData(api.airdropProposals, cacheKey('airdrop-proposals'));
   const radar = useApiData(api.airdropCandidates, cacheKey('airdrop-candidates'));
   const [now] = useState(() => new Date());
-  const error = updates.error ?? radar.error;
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!updates.data || !radar.data) return <p className="text-sm text-mute">Loading…</p>;
+  if (!updates.data || !radar.data) {
+    const failed = updates.error !== undefined || radar.error !== undefined;
+    return failed ? <RefreshError requests={[updates, radar]} /> : <p className="text-sm text-mute">Loading…</p>;
+  }
   const sections = radarSections(radar.data.candidates, now);
   const reload = async (): Promise<void> => {
     await Promise.all([updates.reload(), radar.reload()]);
   };
   return (
     <Page
+      width="full"
+      back={{ href: AIRDROPS_HREF, label: 'Airdrops' }}
       title="Radar"
       description="Projects the channel names as opportunities, without a card yet. Mark the ones worth a card to analyze: we research them and write the card together."
-      actions={
-        <Link href={AIRDROPS_HREF} className="text-sm text-sub hover:text-ink">
-          Back to airdrops
-        </Link>
-      }
     >
+      <RefreshError requests={[updates, radar]} />
       <Backlog data={updates.data} />
-      {updates.data.groups.length > 0 ? (
-        <Card title="News for the cards" description="Posts about cards we already have: review them and add them.">
-          <ul className="divide-y divide-line text-sm">
-            {updates.data.groups.map((group) => (
-              <UpdateRow key={group.id} group={group} />
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-      <CandidateList
-        title="To analyze"
-        description="The next cards to write."
-        candidates={sections.analyze}
-        now={now}
-        onChanged={reload}
-      />
-      <CandidateList
-        title="New"
-        description={`Named in the last ${String(RECENT_DAYS)} days, those the channel just found first. Old ones are mostly farmed out.`}
-        candidates={sections.fresh}
-        now={now}
-        onChanged={reload}
-        empty="Nothing new."
-      />
-      <CandidateList
-        title="Watching"
-        description="Not now, maybe later: those with posts since first."
-        candidates={sections.watch}
-        now={now}
-        onChanged={reload}
-      />
-      <Rest candidates={sections.rest} now={now} onChanged={reload} />
-      <AddFromText onSaved={reload} />
+      <Columns side={<AddFromText onSaved={reload} />}>
+        {updates.data.groups.length > 0 ? (
+          <Section
+            title="News for the cards"
+            count={updates.data.groups.length}
+            hint="Posts about cards we already have: review them and add them."
+          >
+            <ul className="divide-y divide-line text-sm">
+              {updates.data.groups.map((group) => (
+                <UpdateRow key={group.id} group={group} />
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+        <CandidateList
+          title="To analyze"
+          description="The next cards to write."
+          candidates={sections.analyze}
+          now={now}
+          onChanged={reload}
+        />
+        <CandidateList
+          title="New"
+          description={`Named in the last ${String(RECENT_DAYS)} days, those the channel just found first. Old ones are mostly farmed out.`}
+          candidates={sections.fresh}
+          now={now}
+          onChanged={reload}
+          empty="Nothing new."
+        />
+        <CandidateList
+          title="Watching"
+          description="Not now, maybe later: those with posts since first."
+          candidates={sections.watch}
+          now={now}
+          onChanged={reload}
+        />
+        <Rest candidates={sections.rest} now={now} onChanged={reload} />
+      </Columns>
     </Page>
   );
 }

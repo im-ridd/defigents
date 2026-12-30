@@ -1,9 +1,9 @@
 import type { AirdropCardResponse, AirdropTradingView } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { Alert, Card } from '@/components/ui.tsx';
+import { Alert, Section } from '@/components/ui.tsx';
 import { idleDays, VENUE_LABELS } from '@/lib/airdrops.ts';
 import { formatAgo, formatDate, formatUsd } from '@/lib/format.ts';
-import { agoLabel, Row } from './rows.tsx';
+import { agoLabel, Row, RowList, Under } from './rows.tsx';
 
 const pnlTone = (value: string | null): string => {
   if (value === null || Number(value) === 0) return 'text-ink';
@@ -24,25 +24,25 @@ function emptyText(trading: AirdropTradingView, venue: string, scope: string): s
 function Figures({ trading, now }: Readonly<{ trading: AirdropTradingView; now: Date }>): JSX.Element | null {
   if (trading.fills === 0 || trading.lastAt === null || trading.firstAt === null) return null;
   return (
-    <dl className="divide-y divide-line text-sm">
+    <RowList>
       <Row label="Last trade">
         {agoLabel(trading.lastAt, now)}
-        <span className="block text-xs text-mute">{formatDate(trading.lastAt)}</span>
+        <Under>{formatDate(trading.lastAt)}</Under>
       </Row>
       <Row label="Volume">
         {formatUsd(trading.volumeUsd)}
-        <span className="block text-xs text-mute">{formatUsd(trading.volume7dUsd)} in the last 7 days</span>
+        <Under>{formatUsd(trading.volume7dUsd)} in the last 7 days</Under>
       </Row>
       <Row label="Trades">
         {trading.fills.toLocaleString('en-US')}
-        <span className="block text-xs text-mute">since {formatDate(trading.firstAt)}</span>
+        <Under>since {formatDate(trading.firstAt)}</Under>
       </Row>
       <Row label="Fees paid">{formatUsd(trading.feesUsd)}</Row>
       <Row label="Realized PnL">
         <Pnl value={trading.realizedPnlUsd} />
-        <span className="block text-xs text-mute">closed trades, after fees</span>
+        <Under>closed trades, after fees</Under>
       </Row>
-    </dl>
+    </RowList>
   );
 }
 
@@ -58,7 +58,7 @@ export function TradingCard({ card, now }: Readonly<{ card: AirdropCardResponse;
   const scope = card.mine && card.mine.walletIds.length > 0 ? 'the wallets you use for it' : 'your wallets';
   const idle = card.activity === null ? idleDays(card.tracking, card.lastActivityAt, now) : null;
   return (
-    <Card title={`My trading on ${venue}`} description={`Trades of ${scope} on ${venue}.`}>
+    <Section title={`My trading on ${venue}`} hint={`Trades of ${scope} on ${venue}.`}>
       {idle === null ? null : (
         <div className="mb-3">
           <Alert tone="warning">No trades for {idle} days.</Alert>
@@ -67,13 +67,15 @@ export function TradingCard({ card, now }: Readonly<{ card: AirdropCardResponse;
       {trading.fills === 0 ? <p className="text-sm text-sub">{emptyText(trading, venue, scope)}</p> : null}
       <Figures trading={trading} now={now} />
       {trading.accounts > 0 ? (
-        <dl className="mt-1 divide-y divide-line border-t border-line text-sm">
-          <Row label="Equity">{formatUsd(trading.equityUsd)}</Row>
-          <Row label="Account PnL">
-            <Pnl value={trading.pnlUsd} />
-            <span className="block text-xs text-mute">since opened, open positions included</span>
-          </Row>
-        </dl>
+        <div className="border-t border-line first:border-t-0">
+          <RowList>
+            <Row label="Equity">{formatUsd(trading.equityUsd)}</Row>
+            <Row label="Account PnL">
+              <Pnl value={trading.pnlUsd} />
+              <Under>since opened, open positions included</Under>
+            </Row>
+          </RowList>
+        </div>
       ) : null}
       {trading.checkedAt === null ? null : (
         <p className="mt-2 text-xs text-mute">
@@ -81,6 +83,6 @@ export function TradingCard({ card, now }: Readonly<{ card: AirdropCardResponse;
           {formatAgo(trading.checkedAt, now.getTime())}.
         </p>
       )}
-    </Card>
+    </Section>
   );
 }

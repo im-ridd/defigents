@@ -3,7 +3,7 @@
 import type { ProtocolChoice } from '@defigents/api-contract';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
-import { AirdropsSection } from '@/components/airdrops/airdrops-section.tsx';
+import { AirdropsSection, CuratorLinks } from '@/components/airdrops/airdrops-section.tsx';
 import { Explore } from '@/components/earn/explore.tsx';
 import { YieldSuggestions } from '@/components/earn/ideas.tsx';
 import { Overview } from '@/components/earn/overview.tsx';
@@ -150,13 +150,18 @@ function WalletTab({
 }
 
 function Earn(): JSX.Element {
-  const { tenant } = useSession();
+  const { me, tenant } = useSession();
   const [range, setRange] = useRangePreference('earn');
   const [place, go] = useEarnPlace();
   const data = useEarnData(tenant, range);
   const airdrops = place.tab === 'airdrops';
   return (
-    <Page title="Earn" width="full" description={airdrops ? AIRDROPS_INTRO : undefined}>
+    <Page
+      title="Earn"
+      width="full"
+      description={airdrops ? AIRDROPS_INTRO : undefined}
+      actions={airdrops && me.operator ? <CuratorLinks /> : undefined}
+    >
       <SwipeSections
         label="Section"
         options={EARN_TABS}

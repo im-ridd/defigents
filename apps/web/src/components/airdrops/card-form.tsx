@@ -16,7 +16,7 @@ import type {
 } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
 import { Picker } from '@/components/picker.tsx';
-import { Alert, Button, Card, Field } from '@/components/ui.tsx';
+import { Alert, Button, Columns, Field, Section as Part } from '@/components/ui.tsx';
 import { EMPTY_TASK, type CardDraft, type GoalDraft } from '@/lib/airdrop-draft.ts';
 import {
   CAMPAIGN_LABELS,
@@ -83,8 +83,7 @@ function Rows<T>({
   // (only this list adds or removes them).
   const [keys, setKeys] = useState(() => rows.map(() => crypto.randomUUID()));
   return (
-    <Card title={title}>
-      {hint ? <p className="mb-3 text-xs text-mute">{hint}</p> : null}
+    <Part title={title} hint={hint}>
       <ul className="space-y-3">
         {rows.map((row, index) => (
           <li key={keys[index]} className="flex items-start gap-2">
@@ -117,7 +116,7 @@ function Rows<T>({
       >
         + Add
       </Button>
-    </Card>
+    </Part>
   );
 }
 
@@ -184,7 +183,7 @@ const bind = ({ draft, set }: Section, key: TextKey) => ({
 function Basics(section: Section): JSX.Element {
   const { draft, set } = section;
   return (
-    <Card title="Card">
+    <Part title="Card">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name" required maxLength={80} {...bind(section, 'name')} />
         <Field label="Ticker" placeholder="Once announced" maxLength={20} {...bind(section, 'ticker')} />
@@ -221,14 +220,14 @@ function Basics(section: Section): JSX.Element {
         />
         Published: every workspace sees it (a draft is seen only by you)
       </label>
-    </Card>
+    </Part>
   );
 }
 
 function Judgement(section: Section): JSX.Element {
   const { draft, set } = section;
   return (
-    <Card title="Our take">
+    <Part title="Our take">
       <div className="grid gap-4 sm:grid-cols-2">
         <Picker
           label="Priority"
@@ -259,7 +258,7 @@ function Judgement(section: Section): JSX.Element {
           }}
         />
       </div>
-    </Card>
+    </Part>
   );
 }
 
@@ -292,7 +291,7 @@ function Requirements({ draft, set }: Section): JSX.Element {
 function Farming(section: Section): JSX.Element {
   const { draft, set } = section;
   return (
-    <Card title="How to farm it">
+    <Part title="How to farm it">
       <Requirements {...section} />
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <Field label="Capital" placeholder="$100-500 deposit" maxLength={80} {...bind(section, 'capital')} />
@@ -307,7 +306,7 @@ function Farming(section: Section): JSX.Element {
         />
       </div>
       <Referral {...section} />
-    </Card>
+    </Part>
   );
 }
 
@@ -330,7 +329,7 @@ function Referral({ draft, set }: Section): JSX.Element {
 
 function ProjectSources(section: Section): JSX.Element {
   return (
-    <Card title="Project">
+    <Part title="Project">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Raised (USD)" placeholder="12.5M" {...bind(section, 'raised')} />
         <Field label="Backers" placeholder="Fund A, Fund B" {...bind(section, 'backers')} />
@@ -352,14 +351,14 @@ function ProjectSources(section: Section): JSX.Element {
           {...bind(section, 'coingecko')}
         />
       </div>
-    </Card>
+    </Part>
   );
 }
 
 /** What the app reads by itself: on chain, on a venue or a points program with a public API. */
 function AutomaticReading({ draft, set }: Section): JSX.Element {
   return (
-    <Card title="Read automatically (optional)">
+    <Part title="Read automatically (optional)">
       <label className="block text-sm">
         <span className="font-medium text-ink">Contracts and programs</span>
         <textarea
@@ -401,7 +400,7 @@ function AutomaticReading({ draft, set }: Section): JSX.Element {
           them.
         </p>
       </div>
-    </Card>
+    </Part>
   );
 }
 
@@ -495,7 +494,7 @@ function GoalFields({ goal, set }: Readonly<{ goal: GoalDraft; set: (goal: GoalD
     },
   });
   return (
-    <div className="grid gap-2 rounded-lg bg-page/40 p-2 sm:col-span-full sm:grid-cols-3">
+    <div className="grid gap-2 rounded-lg bg-raised p-3 sm:col-span-full sm:grid-cols-3">
       <Field label="Volume (USD)" placeholder="None" inputMode="decimal" {...typed('volume')} />
       <Field label="Every (days)" inputMode="numeric" {...typed('everyDays')} />
       <Field label="Last day" type="date" {...typed('until')} />
@@ -651,22 +650,24 @@ export function CardForm({
   const section = { draft, set };
   return (
     <form
-      className="space-y-6"
+      className="space-y-8"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(draft);
       }}
     >
-      <Basics {...section} />
-      <Judgement {...section} />
-      <Farming {...section} />
-      <Tasks {...section} />
-      <KeyFacts {...section} />
-      <Deadlines {...section} />
-      <Links {...section} />
-      <ProjectSources {...section} />
-      <AutomaticReading {...section} />
-      {children}
+      <Columns side={null}>
+        <Basics {...section} />
+        <Judgement {...section} />
+        <Farming {...section} />
+        <Tasks {...section} />
+        <KeyFacts {...section} />
+        <Deadlines {...section} />
+        <Links {...section} />
+        <ProjectSources {...section} />
+        <AutomaticReading {...section} />
+        {children}
+      </Columns>
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="submit" busy={busy}>

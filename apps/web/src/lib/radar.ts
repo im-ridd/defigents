@@ -14,12 +14,12 @@ export const CANDIDATE_STATE_LABELS: Readonly<Record<CandidateState, string>> = 
   card: 'Card written',
 };
 
-export const CANDIDATE_STATE_TONE: Readonly<Record<CandidateState, 'good' | 'warn' | 'bad' | 'neutral'>> = {
-  new: 'good',
+export const CANDIDATE_STATE_TONE: Readonly<Record<CandidateState, 'info' | 'warn' | 'neutral'>> = {
+  new: 'info',
   analyze: 'warn',
   watch: 'neutral',
   ignored: 'neutral',
-  card: 'good',
+  card: 'info',
 };
 
 /** The decisions the operator takes on a candidate; `card` comes with the card written from it. */

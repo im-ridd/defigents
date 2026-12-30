@@ -3,10 +3,10 @@
 import type { AirdropStatus, AirdropSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useCallback, useState, type JSX } from 'react';
-import { AirdropTile, type TileActions } from '@/components/airdrops/airdrop-tile.tsx';
-import { AlertsCard, RewardsCard } from '@/components/airdrops/alerts.tsx';
+import { ForYou } from '@/components/airdrops/for-you.tsx';
+import { MineRows, OtherRows, type ListActions } from '@/components/airdrops/project-rows.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { Empty, SectionTitle, ShowMore } from '@/components/ui.tsx';
+import { Columns, Empty, Fold, Folds, Section } from '@/components/ui.tsx';
 import { sectionsOf, STATUS_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { waitingCount } from '@/lib/radar.ts';
@@ -20,115 +20,53 @@ const STATUS_HINTS: Readonly<Record<AirdropStatus, string>> = {
   ended: 'Over.',
 };
 
-/** Ended or skipped cards shown before "Show more". */
-const PAST_SHOWN = 3;
-
-function Tiles({
-  projects,
-  now,
-  actions,
-}: Readonly<{ projects: readonly AirdropSummary[]; now: Date; actions?: TileActions | undefined }>): JSX.Element {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {projects.map((p) => (
-        <AirdropTile key={p.id} project={p} now={now} actions={actions} />
-      ))}
-    </div>
-  );
-}
-
 /** What the section does and does not do, in a few lines (A7). */
 function HowItWorks(): JSX.Element {
   return (
-    <details className="rounded-2xl border border-line bg-panel px-4 py-3 text-sm text-sub">
-      <summary className="cursor-pointer font-medium text-ink">How this section works</summary>
-      <ul className="mt-3 list-disc space-y-1.5 pl-5">
-        <li>
-          A card is a project where there is something to do: farm points or claim tokens. We pick it from a curated
-          channel, research it and write the card ourselves, with our take and its risks; news about it goes in its
-          timeline. Where we have a referral, the card&apos;s join button uses it and says so.
-        </li>
-        <li>
-          Track a card to note your tasks day by day and your points (from the list too), your wallets and the accounts
-          the project gave you, and what you spent, also for airdrops farmed off chain. Where the project allows it, the
-          app reads by itself your activity on its contracts or trading venue, and it warns you about claims, snapshots
-          and deadlines.
-        </li>
-        <li>
-          It cannot know whether you are eligible nor how much you will get: projects do not publish that in advance. It
-          never claims for you: claims are signed with your own wallet on the project&apos;s site.
-        </li>
-      </ul>
-    </details>
-  );
-}
-
-function Mine({
-  projects,
-  now,
-  actions,
-}: Readonly<{ projects: readonly AirdropSummary[]; now: Date; actions: TileActions | undefined }>): JSX.Element {
-  return (
-    <section>
-      <SectionTitle title="My airdrops" count={projects.length} hint="The cards you track." />
-      {projects.length === 0 ? (
-        <Empty>Nothing tracked yet: open an opportunity below and track it.</Empty>
-      ) : (
-        <Tiles projects={projects} now={now} actions={actions} />
-      )}
-    </section>
+    <ul className="max-w-3xl list-disc space-y-1.5 pl-5 text-sm text-sub">
+      <li>
+        A card is a project where there is something to do: farm points or claim tokens. We pick it from a curated
+        channel, research it and write the card ourselves, with our take and its risks; news about it goes in its
+        timeline. Where we have a referral, the card&apos;s join button uses it and says so.
+      </li>
+      <li>
+        Track a card to note your tasks day by day and your points (from the list too), your wallets and the accounts
+        the project gave you, and what you spent, also for airdrops farmed off chain. Where the project allows it, the
+        app reads by itself your activity on its contracts or trading venue, and it warns you about claims, snapshots
+        and deadlines.
+      </li>
+      <li>
+        It cannot know whether you are eligible nor how much you will get: projects do not publish that in advance. It
+        never claims for you: claims are signed with your own wallet on the project&apos;s site.
+      </li>
+    </ul>
   );
 }
 
 function Opportunities({
   groups,
   now,
-}: Readonly<{ groups: readonly [AirdropStatus, AirdropSummary[]][]; now: Date }>): JSX.Element {
+  actions,
+}: Readonly<{
+  groups: readonly [AirdropStatus, AirdropSummary[]][];
+  now: Date;
+  actions: ListActions | undefined;
+}>): JSX.Element {
+  const count = groups.reduce((sum, [, list]) => sum + list.length, 0);
   return (
-    <section className="space-y-6">
-      <SectionTitle title="Opportunities" hint="Picked from the channel, not tracked yet." />
+    <Section title="Opportunities" count={count} hint="Picked from the channel, not tracked yet.">
       {groups.length === 0 ? <Empty>No new opportunity right now.</Empty> : null}
-      {groups.map(([status, list]) => (
-        <div key={status}>
-          <h3 className="mb-1 text-sm font-semibold text-ink">
-            {STATUS_LABELS[status]} <span className="font-normal text-mute">· {list.length}</span>
-          </h3>
-          <p className="mb-3 text-xs text-mute">{STATUS_HINTS[status]}</p>
-          <Tiles projects={list} now={now} />
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function Past({ projects, now }: Readonly<{ projects: readonly AirdropSummary[]; now: Date }>): JSX.Element | null {
-  const [open, setOpen] = useState(false);
-  if (projects.length === 0) return null;
-  return (
-    <section>
-      <SectionTitle title="Ended or skipped" count={projects.length} hint="Kept for the record." />
-      <Tiles projects={open ? projects : projects.slice(0, PAST_SHOWN)} now={now} />
-      <ShowMore
-        hidden={projects.length - PAST_SHOWN}
-        open={open}
-        onToggle={() => {
-          setOpen(!open);
-        }}
-      />
-    </section>
-  );
-}
-
-/** The workspace's alerts and the rewards its wallets can claim (A6); nothing while they load. */
-function MyAlerts({ tenantId, canDismiss }: Readonly<{ tenantId: string; canDismiss: boolean }>): JSX.Element | null {
-  const load = useCallback(() => api.airdropAlerts(tenantId), [tenantId]);
-  const { data, reload } = useApiData(load, cacheKey('airdrop-alerts', tenantId));
-  if (!data) return null;
-  return (
-    <>
-      <AlertsCard tenantId={tenantId} alerts={data.alerts} canDismiss={canDismiss} onChanged={reload} />
-      <RewardsCard data={data} />
-    </>
+      <div className="space-y-6">
+        {groups.map(([status, list]) => (
+          <div key={status}>
+            <h3 className="mb-2 text-sm font-medium text-ink">
+              {STATUS_LABELS[status]} <span className="font-normal text-mute">· {STATUS_HINTS[status]}</span>
+            </h3>
+            <OtherRows projects={list} now={now} actions={actions} />
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -151,10 +89,10 @@ function RadarLink(): JSX.Element {
   );
 }
 
-/** The curator's own buttons: the radar and a new card. */
-function CuratorLinks(): JSX.Element {
+/** The curator's own buttons, beside the page's title: the radar and a new card. */
+export function CuratorLinks(): JSX.Element {
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div className="flex flex-wrap gap-2">
       <RadarLink />
       <Link href="/airdrops/edit" className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-page hover:bg-white">
         New card
@@ -164,11 +102,11 @@ function CuratorLinks(): JSX.Element {
 }
 
 /**
- * Airdrops (Fase 2, ADR 0037; sections since A7), a tab of Earn: what the workspace farms, the opportunities
- * picked from a curated channel and the same for every workspace, and the past ones.
+ * Airdrops (Fase 2, ADR 0037; sections since A7), a tab of Earn: what waits for the user, what the workspace
+ * farms, the opportunities picked from a curated channel and the same for every workspace, and the past ones.
  */
 export function AirdropsSection(): JSX.Element {
-  const { me, tenant } = useSession();
+  const { tenant } = useSession();
   const load = useCallback(() => (tenant ? api.airdrops(tenant.id) : Promise.resolve(undefined)), [tenant]);
   const airdrops = useApiData(load, cacheKey('airdrops', tenant?.id));
   const { data, error, reload } = airdrops;
@@ -177,18 +115,33 @@ export function AirdropsSection(): JSX.Element {
     if (error !== undefined) return <RefreshError requests={[airdrops]} />;
     return <p className="text-sm text-mute">Loading…</p>;
   }
-  const sections = sectionsOf(data.projects);
+  const { mine, opportunities, past } = sectionsOf(data.projects);
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
   const actions = tenant && canEdit ? { tenantId: tenant.id, onSaved: reload } : undefined;
   return (
-    <div className="space-y-6">
-      {me.operator ? <CuratorLinks /> : null}
+    <div className="space-y-4">
       <RefreshError requests={[airdrops]} />
-      <HowItWorks />
-      {tenant ? <MyAlerts tenantId={tenant.id} canDismiss={canEdit} /> : null}
-      <Mine projects={sections.mine} now={now} actions={actions} />
-      <Opportunities groups={sections.opportunities} now={now} />
-      <Past projects={sections.past} now={now} />
+      <Columns side={null}>
+        {tenant ? <ForYou tenantId={tenant.id} projects={mine} now={now} actions={actions} /> : null}
+        <Section title="My airdrops" count={mine.length} hint="The cards you track.">
+          {mine.length === 0 ? (
+            <Empty>Nothing tracked yet: track an opportunity below.</Empty>
+          ) : (
+            <MineRows projects={mine} now={now} actions={actions} />
+          )}
+        </Section>
+        <Opportunities groups={opportunities} now={now} actions={actions} />
+        <Folds>
+          {past.length === 0 ? null : (
+            <Fold bare title="Ended or skipped" count={past.length} hint="Kept for the record.">
+              <OtherRows projects={past} now={now} />
+            </Fold>
+          )}
+          <Fold bare title="How this section works">
+            <HowItWorks />
+          </Fold>
+        </Folds>
+      </Columns>
     </div>
   );
 }
