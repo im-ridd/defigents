@@ -127,6 +127,19 @@ function SectionTabs<T extends string>({
   );
 }
 
+/** The same row of tabs over a list it filters: nothing to swipe, the page is the same. */
+export function FilterTabs<T extends string>(
+  props: Readonly<{
+    label: string;
+    options: readonly { value: T; label: string }[];
+    value: T;
+    onChange: (value: T) => void;
+  }>,
+): JSX.Element {
+  const still = useRef<((share: number) => void) | null>(null);
+  return <SectionTabs {...props} dragRef={still} />;
+}
+
 /**
  * Sections of a page behind tabs that stick under the header while the page scrolls, so the
  * section in view is always named; beside the side menu, which holds the same tabs, the row is not

@@ -111,9 +111,9 @@ selettore dei wallet e nel menu dell'account).
 - [x] *Eye test*: mazzi, domanda, linee sul grafico, *Long / Short / Pass*, motivo, esito, risultati.
 
 ## Passo 5 — Earn e airdrop
-- [ ] *Overview*: in Earn ora, guadagnato, idea migliore, per tipo, guadagno al giorno, idee migliori.
-- [ ] *Positions*: filtro per tipo, piccole nascoste, entrate del periodo, rendimento, *Health factor*, premi da ritirare, power down.
-- [ ] *Ideas*: per coin, *Your networks* / *Other networks* / *Similar coins*, importo, *Trust*, *Hide*, *Manage*; *Find a pool* con tutti i filtri e l'ordinamento; campagne.
+- [x] *Overview*: in Earn ora, guadagnato, idea migliore, per tipo, guadagno al giorno, idee migliori.
+- [x] *Positions*: filtro per tipo, piccole nascoste, entrate del periodo, rendimento, *Health factor*, premi da ritirare, power down.
+- [x] *Ideas*: per coin, *Your networks* / *Other networks* / *Similar coins*, importo, *Trust*, *Hide*, *Manage*; *Find a pool* con tutti i filtri e l'ordinamento; campagne.
 - [ ] *Airdrops*: i miei, opportunità, finiti, avvisi con *Dismiss*, premi su Merkl.
 - [ ] Scheda di un airdrop: giudizio, rischi, compiti, link con referral, *My farming* (punti, costo per punto, storico), *My trading*, *My activity*, *My setup*, dati del progetto, scadenze, cronologia, piano punti.
 - [ ] **(op)** *Radar*, candidato, revisione dei post, unione dei doppioni, *Add from text*, *New card*, modifica, logo, *Publish*, *Back to draft*.

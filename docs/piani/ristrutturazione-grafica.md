@@ -73,7 +73,7 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     Le pagine delle prove hanno le cifre in alto e a destra *Where it is* e *How it works*. *Trade ideas* e la pagina di un'idea usano tutta la larghezza; il modulo dell'ordine è lo stesso.
     Nella pagina di una coin linea e candele sono due simboli, sotto il grafico accanto al periodo (`chart-kind.tsx`).
     Nei grafici la linea e le candele si fermano prima delle cifre a destra, anche sul telefono (`lib/chart-gutter.ts`): segnalato dall'utente, corretto dopo la pubblicazione.
-  - **Correzioni chieste dall'utente il 2026-12-30, dopo la 4c** (scritte, aspettano l'ok per la pubblicazione):
+  - **Correzioni chieste dall'utente il 2026-12-30, dopo la 4c** (pubblicate lo stesso giorno):
     - **Un solo menu a tendina in tutta l'app,** quello di Swap: un pannello con loghi, nome, riga piccola e ricerca da otto voci in su (`components/picker.tsx`). L'elenco del browser non si usa
       più, e il linter lo rifiuta.
     - *Send* ha lo stesso riquadro degli swap: quantità e coin insieme, destinazione scelta dallo stesso elenco. Anche il mercato del perp si sceglie così, con il prezzo di ognuno.
@@ -82,9 +82,12 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
 
 ### 5 — Earn, Smart Money, Swap e pagine dell'account
 - Swap per ultima, quando il lavoro in corso su quella pagina è finito.
-- **Piano proposto il 2026-12-30, da confermare.** Tre parti, ognuna con le schermate e l'ok dell'utente; poi *Market* e Swap, con un piano loro.
+- **Piano del 2026-12-30: la parte 1 è confermata dall'utente.** Tre parti, ognuna con le schermate e l'ok dell'utente; poi *Market* e Swap, con un piano loro.
   - **Parte 1, Earn (Overview, Positions, Ideas):** totale grande, guadagno al giorno e divisione per tipo; posizioni e idee in righe che si aprono con tutti i dettagli di oggi;
     premi da ritirare ed entrate del periodo di lato; filtri di *Find a pool* su una riga.
+    **Scritta il 2026-12-30, aspetta l'ok per la pubblicazione.** Rispetto ai disegni: *Earned* ha una colonna solo nelle deleghe (per le altre posizioni non si sa quanto ha reso ognuna, sarebbe stata
+    vuota); in *Find a pool* si vedono le prime 10 pool e le prime 5 campagne, il resto con *Show more*; il segno di una posizione è quello della sua rete. Le barre con cifre e date valgono anche per le
+    commissioni in *Analytics*. Le regole delle righe stanno in `lib/position-view.ts` e `lib/pool-view.ts`, con i test.
   - **Parte 2, Airdrops:** elenco in righe, con tutto quello che aspetta l'utente in alto; scheda in due colonne, con *My setup* in lettura e il modulo dietro *Edit*; pagine dell'operatore
     (*Radar*, candidato, revisione, modifica della scheda).
   - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso.

@@ -1,5 +1,7 @@
+'use client';
+
 import Link from 'next/link';
-import type { JSX, ReactNode } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import { cn } from '@/components/ui.tsx';
 
 /**
@@ -8,7 +10,11 @@ import { cn } from '@/components/ui.tsx';
  * the width that holds them (`@xl:grid-cols-[...]`); a cell for the wide version only says so itself
  * (`hidden @xl:block`), as its title does.
  */
-const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 text-sm';
+const CELLS = 'grid items-center gap-x-3 gap-y-2 py-3 text-sm';
+const ROW = `${CELLS} grid-cols-[minmax(0,1fr)_auto]`;
+/** A little wider than its text, so that the words do not touch the edge of the shade. */
+const SHADE =
+  'relative isolate before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg hover:before:bg-raised';
 
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const;
 
@@ -64,15 +70,7 @@ export function ListTableRow({
   children: ReactNode;
 }>): JSX.Element {
   return (
-    <li
-      className={cn(
-        'relative isolate',
-        ROW,
-        // A little wider than its text, so that the words do not touch the edge of the shade.
-        'before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg hover:before:bg-raised',
-        columns,
-      )}
-    >
+    <li className={cn(SHADE, ROW, columns)}>
       <Link href={href} aria-label={label} onClick={() => onOpen?.()} className="absolute inset-0" />
       {children}
     </li>
@@ -82,4 +80,47 @@ export function ListTableRow({
 /** One row that opens nothing: what can be done to it are buttons among its cells. */
 export function ListTableItem({ columns, children }: Readonly<{ columns: string; children: ReactNode }>): JSX.Element {
   return <li className={cn(ROW, columns)}>{children}</li>;
+}
+
+/** One row that opens in place: the rest of what there is to know, under it. */
+export function ListTableFold({
+  columns,
+  label,
+  details,
+  children,
+}: Readonly<{
+  /** Ending with a column of 0.75rem for the arrow. */
+  columns: string;
+  label: string;
+  details: ReactNode;
+  children: ReactNode;
+}>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <li>
+      <div className={cn(SHADE, CELLS, 'grid-cols-[minmax(0,1fr)_auto_0.75rem]', columns)}>
+        <button
+          type="button"
+          aria-label={label}
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open);
+          }}
+          className="absolute inset-0 rounded-lg"
+        />
+        {children}
+        <svg
+          aria-hidden
+          viewBox="0 0 16 16"
+          className={cn('size-3 text-mute transition', open && 'rotate-180')}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </div>
+      {open ? <div className="mb-4 rounded-xl bg-raised p-4 text-sm">{details}</div> : null}
+    </li>
+  );
 }

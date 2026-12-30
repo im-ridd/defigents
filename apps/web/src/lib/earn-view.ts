@@ -2,7 +2,7 @@ import type { EarnMechanism, EarnSource, PositionView, YieldSuggestion } from '@
 
 /**
  * How the Earn page splits what earns: by mechanism (Fase 3, block 3d), which are filters of one
- * Positions tab since the reorder of 2026-12-23, and inside each one group per ecosystem.
+ * Positions tab since the reorder of 2026-12-23.
  */
 export interface MechanismTab {
   readonly mechanism: EarnMechanism;
@@ -94,30 +94,6 @@ const KINDS: Readonly<Record<EarnMechanism, readonly string[]>> = {
   liquidity: ['liquidity'],
 };
 
-const ECOSYSTEMS: readonly { prefix: string; label: string }[] = [
-  { prefix: 'eip155:', label: 'EVM' },
-  { prefix: 'solana:', label: 'Solana' },
-  { prefix: 'steem:', label: 'Steem & Hive' },
-  { prefix: 'hive:', label: 'Steem & Hive' },
-  { prefix: 'bip122:', label: 'Bitcoin' },
-  { prefix: 'tron:', label: 'Tron' },
-  { prefix: 'ton:', label: 'TON' },
-];
-
-export function ecosystemOf(chainId: string): string {
-  return ECOSYSTEMS.find((e) => chainId.startsWith(e.prefix))?.label ?? 'Other';
-}
-
-/** Items grouped by ecosystem, groups in a fixed order (EVM, Solana, Steem & Hive, …). */
-export function byEcosystem<T extends { chainId: string }>(items: readonly T[]): { ecosystem: string; items: T[] }[] {
-  const order = [...new Set([...ECOSYSTEMS.map((e) => e.label), 'Other'])];
-  const groups = Map.groupBy(items, (i) => ecosystemOf(i.chainId));
-  return order.flatMap((ecosystem) => {
-    const group = groups.get(ecosystem);
-    return group ? [{ ecosystem, items: group }] : [];
-  });
-}
-
 export function positionsOf(mechanism: EarnMechanism, positions: readonly PositionView[]): PositionView[] {
   return positions.filter((p) => KINDS[mechanism].includes(p.kind));
 }
@@ -175,6 +151,22 @@ export function delegationsOf(positions: readonly PositionView[], sources: reado
 /** How many positions, or accounts delegated to, a mechanism has at work. */
 export function workingCount(mechanism: EarnMechanism, positions: readonly PositionView[]): number {
   return mechanism === 'delegation' ? delegationsOf(positions, []).length : positionsOf(mechanism, positions).length;
+}
+
+const total = (values: readonly (string | null)[]): number => values.reduce((sum, v) => sum + Number(v ?? '0'), 0);
+
+/** The power lent to others, which its staking position still counts as owned. */
+const lentUsd = (positions: readonly PositionView[]): number =>
+  total(positions.flatMap((p) => p.lines.filter((l) => l.role === 'delegated-out').map((l) => l.valueUsd)));
+
+/**
+ * What a mechanism holds today, in USD. Power lent to others counts among the delegations and not in
+ * staking, so the mechanisms add up to the total of Earn. Display only: the exact values are the API's.
+ */
+export function workingUsd(mechanism: EarnMechanism, positions: readonly PositionView[]): number {
+  if (mechanism === 'delegation') return lentUsd(positions);
+  const held = total(positionsOf(mechanism, positions).map((p) => p.valueUsd));
+  return mechanism === 'staking' ? held - lentUsd(positions) : held;
 }
 
 /** The ideas for one coin held. */

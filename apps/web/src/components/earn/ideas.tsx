@@ -1,12 +1,12 @@
 import type { ProtocolPreference, SuggestionDistance, YieldSuggestion } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { IdeaCard, ideaKey, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
-import { Alert, Card, ShowMore, Toggle } from '@/components/ui.tsx';
-import { bestApy, firstOf, ideasByCoin, mechanismTab, type IdeaGroup } from '@/lib/earn-view.ts';
-import { formatPercent } from '@/lib/format.ts';
+import { PoolRows, type ChooseProtocol } from '@/components/earn/pool-rows.tsx';
+import { TokenLogo } from '@/components/token-logo.tsx';
+import { Alert, Empty, Section, ShowMore, TextButton, Toggle } from '@/components/ui.tsx';
+import { bestApy, firstOf, ideasByCoin, type IdeaGroup } from '@/lib/earn-view.ts';
+import { formatPercent, plural } from '@/lib/format.ts';
+import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
-
-export type { ChooseProtocol } from '@/components/earn/idea-card.tsx';
 
 type Filter = 'all' | SuggestionDistance;
 
@@ -17,7 +17,7 @@ const FILTERS: readonly { value: Filter; label: string }[] = [
   { value: 'similar-coin', label: 'Similar coins' },
 ];
 
-/** Ideas shown per coin before "Show more": the three paying the most, one row on a wide screen. */
+/** Ideas shown per coin before "Show more": the three paying the most. */
 const PER_COIN = 3;
 
 /** Coins shown before "Show more": those that would bring the most in a year. */
@@ -30,20 +30,23 @@ function CoinIdeas({
 }: Readonly<{ group: IdeaGroup; onChoose: ChooseProtocol | undefined }>): JSX.Element {
   const [all, setAll] = useState(false);
   const { shown, hidden } = firstOf(group.ideas, PER_COIN, all);
-  const count = group.ideas.length;
+  const money = useMoney();
+  // An idea near counts what is on its network, one from afar all of the coin.
+  const held = Math.max(...group.ideas.map((idea) => Number(idea.heldUsd)));
+  const logo = group.ideas.find((idea) => idea.tokenSymbol === group.symbol)?.logoUrl ?? null;
   return (
-    <section className="border-t border-line pt-5 first:border-t-0 first:pt-0">
-      <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 className="font-semibold text-ink">Your {group.symbol ?? 'coin'}</h3>
-        <p className="text-xs text-sub">
-          {count === 1 ? '1 idea' : `${String(count)} ideas`} · up to {formatPercent(bestApy(group.ideas))} APR
+    <section>
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h3 className="flex items-center gap-3 font-semibold text-ink">
+          <TokenLogo url={logo} symbol={group.symbol} />
+          Your {group.symbol ?? 'coin'}
+        </h3>
+        <p className="text-sm tabular-nums text-sub">
+          {money.format(String(held))} · {plural(group.ideas.length, 'idea')} · up to{' '}
+          {formatPercent(bestApy(group.ideas))} APR
         </p>
       </header>
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((s) => (
-          <IdeaCard key={ideaKey(s)} suggestion={s} mechanism={mechanismTab(s.mechanism)} onChoose={onChoose} />
-        ))}
-      </div>
+      <PoolRows pools={shown} onChoose={onChoose} />
       <ShowMore
         hidden={hidden}
         open={all}
@@ -69,24 +72,27 @@ function Choices({
     .filter(Boolean)
     .join(', ');
   return (
-    <div className="mt-6 border-t border-line pt-4 text-xs text-mute">
-      <button
-        type="button"
-        className="hover:text-sub"
+    <div className="mt-4 text-sm text-mute">
+      <TextButton
+        quiet
         onClick={() => {
           setOpen(!open);
         }}
       >
         Protocols: {summary} · {open ? 'Close' : 'Manage'}
-      </button>
+      </TextButton>
       {open ? (
-        <ul className="mt-2 space-y-1">
+        <ul className="mt-2 max-w-md divide-y divide-line">
           {preferences.map((p) => (
-            <li key={p.protocol} className="flex items-center gap-3">
-              <span className="text-sub">{p.name}</span>
+            <li key={p.protocol} className="flex items-center gap-3 py-2">
+              <span className="min-w-0 flex-1 truncate text-ink">{p.name}</span>
               <span>{p.choice === 'hidden' ? 'hidden' : 'trusted'}</span>
               {onChoose ? (
-                <button type="button" className="hover:text-ink" onClick={() => void onChoose(p.protocol, null)}>
+                <button
+                  type="button"
+                  className="min-w-28 text-right font-medium text-accent hover:text-ink"
+                  onClick={() => void onChoose(p.protocol, null)}
+                >
                   {p.choice === 'hidden' ? 'Show again' : 'Stop trusting'}
                 </button>
               ) : null}
@@ -104,7 +110,7 @@ export interface YieldIdeas {
   readonly onChoose?: ChooseProtocol | undefined;
 }
 
-/** Wraps the choice so a failure shows in the card instead of being lost. */
+/** Wraps the choice so a failure shows on the page instead of being lost. */
 function useGuardedChoose(onChoose: ChooseProtocol | undefined): [ChooseProtocol | undefined, unknown] {
   const [error, setError] = useState<unknown>(undefined);
   if (!onChoose) return [undefined, error];
@@ -133,18 +139,25 @@ export function YieldSuggestions({ suggestions, preferences, onChoose }: YieldId
   const matching = filter === 'all' ? suggestions : suggestions.filter((s) => s.distance === filter);
   const { shown, hidden } = firstOf(ideasByCoin(matching), COINS, all);
   return (
-    <Card
+    <Section
       title="Ideas for your coins"
-      description="Large pools, ranked by the lower of today's rate and the 30-day average. Open a card for the details and links. Information, not advice."
+      hint="Large pools, ranked by the lower of today's rate and the 30-day average. Open a row for the details and links. Information, not advice."
+      wideActions
       actions={
         options.length > 2 ? (
-          <Toggle label="Where" options={options} value={filter} onChange={setFilter} className="overflow-x-auto" />
+          <Toggle
+            label="Where"
+            options={options}
+            value={filter}
+            onChange={setFilter}
+            className="max-w-full overflow-x-auto sm:w-fit"
+          />
         ) : null
       }
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {shown.length === 0 ? <p className="text-sm text-mute">None for your coins now.</p> : null}
-      <div className="space-y-6">
+      {shown.length === 0 ? <Empty>None for your coins now.</Empty> : null}
+      <div className="mt-6 space-y-10">
         {shown.map((group) => (
           <CoinIdeas key={`${filter}|${group.coinKey}`} group={group} onChoose={choose} />
         ))}
@@ -158,6 +171,6 @@ export function YieldSuggestions({ suggestions, preferences, onChoose }: YieldId
         what={hidden === 1 ? 'coin' : 'coins'}
       />
       <Choices preferences={preferences} onChoose={choose} />
-    </Card>
+    </Section>
   );
 }

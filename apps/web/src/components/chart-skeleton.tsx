@@ -7,7 +7,7 @@ import { color } from '@/lib/theme.ts';
  * chart's height, instead of an empty-state message that would be wrong for a moment.
  */
 const HEIGHTS = {
-  short: 'h-40',
+  short: 'h-48',
   usual: 'h-[200px] sm:h-[260px]',
   tall: 'h-[260px] sm:h-[400px]',
 } as const;

@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, type JSX, type PointerEvent } from 'react';
-import { formatDate, formatMonth } from '@/lib/format.ts';
+import { levelLabels } from '@/components/chart-frame.tsx';
+import { cn } from '@/components/ui.tsx';
+import { formatDate, formatDay, formatMonth } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
-import { color } from '@/lib/theme.ts';
 
 /**
  * A value per day (or per month on long periods), such as the income in Earn or the fees paid: one
- * series of thin bars, so no legend (the card title names it). Same rules as the value chart: one validated hue on the dark surface,
- * hairline baseline, tooltip with the exact value under the pointer or the finger (sliding along
+ * series of thin bars, so no legend (the card title names it). One hue,
+ * two levels with their figure, tooltip with the exact value under the pointer or the finger (sliding along
  * the bars moves it, as on the value chart), and a table for screen readers.
  */
 export interface BarPoint {
@@ -17,11 +18,15 @@ export interface BarPoint {
   valueUsd: string;
 }
 
-const HEIGHT = 160;
-const SERIES = color('accent');
-const GRID = color('line');
+/** Few bars stay thin instead of filling the width. */
+const BAR_REM = 3.5;
+/** Room on the right for the levels, on top for the highest one's figure. */
+const PLOT = 'mr-14';
+const TOP = '1.25rem';
 /** Over this many days the bars are months. */
 const MAX_DAILY_BARS = 120;
+/** From here the space between two bars is a hair. */
+const MANY_BARS = 45;
 
 /** Days as they are, or summed per month when there are too many to read. */
 export function toBars(days: readonly { day: string; valueUsd: string }[], from: string, to: Date): BarPoint[] {
@@ -33,8 +38,63 @@ export function toBars(days: readonly { day: string; valueUsd: string }[], from:
   return [...months].map(([label, value]) => ({ label, valueUsd: value.toFixed(2) }));
 }
 
+/** Days are UTC: read at noon, they keep their date in most time zones. */
+const momentOf = (label: string): string => (label.length === 7 ? `${label}-01T12:00:00Z` : `${label}T12:00:00Z`);
+
 function describe(label: string): string {
-  return label.length === 7 ? formatMonth(`${label}-01T00:00:00Z`) : formatDate(`${label}T00:00:00Z`);
+  return label.length === 7 ? formatMonth(momentOf(label)) : formatDate(momentOf(label));
+}
+
+const axisLabel = (label: string): string =>
+  label.length === 7 ? formatMonth(momentOf(label)) : formatDay(momentOf(label));
+
+/** The highest bar and half of it, as thin lines with their figure on the right. */
+function Levels({ max }: Readonly<{ max: number }>): JSX.Element {
+  const money = useMoney();
+  const levels = [max, max / 2];
+  const labels = levelLabels(levels, (value, style) => money.format(String(value), style));
+  return (
+    <>
+      {levels.map((level, index) => (
+        <div
+          key={level}
+          aria-hidden
+          className="absolute inset-x-0 border-t border-line text-right text-tiny tabular-nums text-mute"
+          style={{ top: index === 0 ? TOP : `calc(${TOP} + (100% - ${TOP}) / 2)` }}
+        >
+          <span className="absolute right-0 bottom-0.5">{labels[index]}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Under the bars: the first, the middle and the last date. */
+function Dates({ points }: Readonly<{ points: readonly BarPoint[] }>): JSX.Element {
+  const last = points.length - 1;
+  const marks = [...new Set([0, Math.round(last / 2), last])];
+  return (
+    <div className="mt-1.5 flex justify-between text-tiny text-mute">
+      {marks.map((index) => (
+        <span key={index}>{axisLabel(points[index]?.label ?? '')}</span>
+      ))}
+    </div>
+  );
+}
+
+/** The bar pointed at: its figure and its date, over it and never past the edges. */
+function Pointed({ point, at }: Readonly<{ point: BarPoint; at: number }>): JSX.Element {
+  const money = useMoney();
+  const share = `${String(at * 100)}%`;
+  return (
+    <div
+      className="pointer-events-none absolute top-0 z-10 rounded-md border border-line bg-page px-2 py-1 text-xs whitespace-nowrap"
+      style={{ left: share, transform: `translateX(-${share})` }}
+    >
+      <div className="font-semibold text-ink">{money.format(point.valueUsd)}</div>
+      <div className="text-sub">{describe(point.label)}</div>
+    </div>
+  );
 }
 
 export function DailyBars({
@@ -55,50 +115,47 @@ export function DailyBars({
   const shown = active === null ? undefined : points[active];
   // The bar under the pointer, from its position across the chart: a finger sliding while pressed
   // stays captured by the chart, so the bars themselves would never hear it.
-  const pick = (event: PointerEvent<SVGSVGElement>): void => {
+  const pick = (event: PointerEvent<HTMLDivElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();
     const at = Math.floor(((event.clientX - box.left) / box.width) * points.length);
     setActive(Math.min(points.length - 1, Math.max(0, at)));
   };
+  const width = { maxWidth: `${String(points.length * BAR_REM)}rem` };
   return (
     <div>
-      <div className="relative">
-        <svg
-          viewBox={`0 0 ${String(points.length * 10)} ${String(HEIGHT)}`}
-          preserveAspectRatio="none"
-          className="h-40 w-full touch-pan-y"
-          role="img"
-          aria-label={`${what} per ${points[0]?.label.length === 7 ? 'month' : 'day'}`}
-          onPointerDown={pick}
-          onPointerMove={pick}
-          // A finger lifted keeps its day in view; a mouse leaving clears it.
-          onPointerLeave={(event) => {
-            if (event.pointerType === 'mouse') setActive(null);
-          }}
-        >
-          <line x1={0} x2={points.length * 10} y1={HEIGHT - 0.5} y2={HEIGHT - 0.5} stroke={GRID} strokeWidth={1} />
-          {points.map((p, i) => {
-            const h = Math.max(1, (Number(p.valueUsd) / max) * (HEIGHT - 8));
-            return (
-              <rect
+      <div className="relative h-44 border-b border-line sm:h-52">
+        <Levels max={max} />
+        <div className={cn('relative h-full', PLOT)}>
+          <div
+            role="img"
+            aria-label={`${what} per ${points[0]?.label.length === 7 ? 'month' : 'day'}`}
+            className={cn(
+              'flex h-full touch-pan-y items-end',
+              points.length > MANY_BARS ? 'gap-px' : 'gap-0.5 sm:gap-1',
+            )}
+            style={{ ...width, paddingTop: TOP }}
+            onPointerDown={pick}
+            onPointerMove={pick}
+            // A finger lifted keeps its day in view; a mouse leaving clears it.
+            onPointerLeave={(event) => {
+              if (event.pointerType === 'mouse') setActive(null);
+            }}
+          >
+            {points.map((p, i) => (
+              <div
                 key={p.label}
-                x={i * 10 + 2}
-                y={HEIGHT - h}
-                width={6}
-                height={h}
-                rx={1}
-                fill={SERIES}
-                opacity={active === i ? 1 : 0.8}
+                className={cn('min-h-px min-w-0 flex-1 rounded-t-sm bg-accent', active === i ? '' : 'opacity-80')}
+                style={{ height: `${String((Number(p.valueUsd) / max) * 100)}%` }}
               />
-            );
-          })}
-        </svg>
-        {shown ? (
-          <div className="pointer-events-none absolute top-0 right-0 rounded-md border border-line bg-page px-2 py-1 text-xs">
-            <div className="font-semibold text-ink">{money.format(shown.valueUsd)}</div>
-            <div className="text-sub">{describe(shown.label)}</div>
+            ))}
           </div>
-        ) : null}
+          {shown && active !== null ? <Pointed point={shown} at={active / Math.max(1, points.length - 1)} /> : null}
+        </div>
+      </div>
+      <div className={PLOT}>
+        <div style={width}>
+          <Dates points={points} />
+        </div>
       </div>
       {/* For screen readers: every bar's exact value. In a div: a table ignores the 1px width of
           `sr-only` and would widen the page on phones. */}

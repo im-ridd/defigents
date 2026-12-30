@@ -3,17 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
   bestApy,
   bestRateIdea,
-  byEcosystem,
   delegationsOf,
   distinctPools,
   earnPlace,
   earnQuery,
-  ecosystemOf,
   firstOf,
   ideasByCoin,
   isSmall,
   positionsOf,
   workingCount,
+  workingUsd,
 } from './earn-view.ts';
 
 const STEEM = 'steem:00000000000000000000000000000000';
@@ -63,16 +62,6 @@ describe('the address of Earn', () => {
 });
 
 describe('earn view', () => {
-  it('groups by ecosystem in a fixed order, Steem and Hive together', () => {
-    expect(ecosystemOf('hive:beeab0de000000000000000000000000')).toBe('Steem & Hive');
-    expect(ecosystemOf('eip155:8453')).toBe('EVM');
-    const groups = byEcosystem([{ chainId: STEEM }, { chainId: 'eip155:1' }, { chainId: 'hive:x' }]);
-    expect(groups.map((g) => [g.ecosystem, g.items.length])).toEqual([
-      ['EVM', 1],
-      ['Steem & Hive', 2],
-    ]);
-  });
-
   it('puts positions under their mechanism and hides crumbs', () => {
     const pool = position({
       kind: 'liquidity',
@@ -95,6 +84,10 @@ describe('earn view', () => {
       entries: [{ name: 'cur8', assetId: SP, symbol: 'SP', amount: '90', valueUsd: '4.5', apr: '9.2' }],
     });
     expect(workingCount('delegation', [power, position({})])).toBe(1);
+    // Of the two powers of 5, 4.5 is lent: counted once, among the delegations.
+    expect(workingUsd('delegation', [power, position({})])).toBe(4.5);
+    expect(workingUsd('staking', [power, position({})])).toBe(5.5);
+    expect(workingUsd('lending', [power])).toBe(0);
     const paid: EarnSource = {
       mechanism: 'delegation',
       chainId: STEEM,

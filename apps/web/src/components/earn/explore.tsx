@@ -5,20 +5,18 @@ import type {
   EarnMechanism,
   ExploreKind,
   ExploreMinTvl,
-  ExplorePool,
   ExploreRisk,
   IncentiveCampaign,
 } from '@defigents/api-contract';
 import { useCallback, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { ChainDot } from '@/components/agents/look.tsx';
-import { PoolCard, poolKey, tokensLabel, type ChooseProtocol } from '@/components/earn/idea-card.tsx';
+import { Cut } from '@/components/earn/cut-list.tsx';
+import { CampaignRows, PoolRows, type ChooseProtocol } from '@/components/earn/pool-rows.tsx';
 import { FilterPicker, type Choice } from '@/components/picker.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { Card, cn, Empty, SectionTitle, Toggle } from '@/components/ui.tsx';
-import { CampaignCard } from '@/components/earn/campaign-card.tsx';
+import { cn, Empty, Section, Toggle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
-import { useMoney } from '@/lib/money.tsx';
 import { MECHANISM_TABS } from '@/lib/earn-view.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
@@ -42,20 +40,6 @@ const RISKS: readonly Choice<ExploreRisk>[] = [
 
 /** Pools take coins through these: delegations are paid by accounts, not pools. */
 const MECHANISMS = MECHANISM_TABS.filter((t) => t.mechanism !== 'delegation');
-
-function ExploreCard({ pool, onChoose }: Readonly<{ pool: ExplorePool; onChoose: ChooseProtocol | undefined }>) {
-  const money = useMoney();
-  const mechanism = MECHANISM_TABS.find((t) => t.mechanism === pool.mechanism);
-  return (
-    <PoolCard
-      pool={pool}
-      subtitle={`${tokensLabel(pool)} · ${pool.chainName}`}
-      aside={`${money.format(pool.tvlUsd, 'compact')} deposited`}
-      onChoose={onChoose}
-      mechanism={mechanism}
-    />
-  );
-}
 
 interface Filters {
   readonly kind: ExploreKind;
@@ -105,11 +89,11 @@ function SymbolSearch({ value, onSearch }: Readonly<{ value: string; onSearch: (
         placeholder="Any coin: BTC, CAKE, ARB…"
         aria-label="Token symbol"
         maxLength={20}
-        className="w-full min-w-0 rounded-md border border-line bg-page px-2 py-1 text-sm text-ink placeholder:text-mute sm:w-40"
+        className="w-full min-w-0 rounded-lg border border-edge bg-page px-3 py-1.5 text-sm text-ink placeholder:text-mute focus:border-accent focus:outline-none sm:w-52"
       />
       <button
         type="submit"
-        className="shrink-0 rounded-md bg-strong px-2 py-1 text-xs font-medium text-ink hover:bg-edge"
+        className="shrink-0 rounded-lg bg-strong px-3 py-1.5 text-sm font-medium text-ink hover:bg-edge"
       >
         Search
       </button>
@@ -171,8 +155,8 @@ function ExploreFilters({
   ];
   const changed = changedFilters(filters);
   return (
-    <Card>
-      <div className="space-y-3">
+    <div className="mb-4 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
         {kinds.length > 0 ? (
           <Toggle
             label="Coin"
@@ -185,7 +169,7 @@ function ExploreFilters({
             className={cn('max-w-full overflow-x-auto', filters.symbol ? 'opacity-50' : '')}
           />
         ) : null}
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 grow items-center gap-2 sm:grow-0">
           <div className="min-w-0 flex-1 sm:flex-none">
             <SymbolSearch
               // A kind chosen clears the search box too.
@@ -204,79 +188,77 @@ function ExploreFilters({
               setOpen(!open);
             }}
             className={cn(
-              'shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium sm:hidden',
+              'shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium sm:hidden',
               changed > 0 ? 'border-accent text-accent' : 'border-line text-sub',
             )}
           >
             Filters{changed > 0 ? ` · ${String(changed)}` : ''} {open ? '▴' : '▾'}
           </button>
         </div>
-        <div
-          className={cn('grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center', open ? '' : 'hidden sm:flex')}
-        >
-          <FilterPicker
-            label="Network"
-            search="Search a network"
-            usual={START.chainId}
-            value={filters.chainId}
-            options={networkOptions}
-            onChange={(chainId) => {
-              onChange({ chainId });
-            }}
-          />
-          <FilterPicker
-            label="How"
-            usual={START.mechanism}
-            value={filters.mechanism}
-            options={mechanisms}
-            onChange={(mechanism) => {
-              onChange({ mechanism });
-            }}
-          />
-          <FilterPicker
-            label="Risk"
-            usual={START.risk}
-            value={filters.risk}
-            options={RISKS}
-            onChange={(risk) => {
-              onChange({ risk });
-            }}
-          />
-          <FilterPicker
-            label="Sort"
-            usual={START.sort}
-            value={filters.sort}
-            options={SORTS}
-            onChange={(sort) => {
-              onChange({ sort });
-            }}
-          />
-          <FilterPicker
-            label="Pools"
-            usual={START.minTvl}
-            value={filters.minTvl}
-            options={SIZES}
-            onChange={(minTvl) => {
-              onChange({ minTvl });
-            }}
-          />
-          <label
-            className="col-span-2 flex items-center gap-2 text-xs text-sub"
-            title="Pools of two tokens that can drift apart in price: you can get back less than holding them would be worth."
-          >
-            <input
-              type="checkbox"
-              checked={filters.priceRisk}
-              onChange={(event) => {
-                onChange({ priceRisk: event.target.checked });
-              }}
-              className="size-4 accent-accent"
-            />
-            Farms with impermanent loss
-          </label>
-        </div>
       </div>
-    </Card>
+      <div className={cn('grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center', open ? '' : 'hidden sm:flex')}>
+        <FilterPicker
+          label="Network"
+          search="Search a network"
+          usual={START.chainId}
+          value={filters.chainId}
+          options={networkOptions}
+          onChange={(chainId) => {
+            onChange({ chainId });
+          }}
+        />
+        <FilterPicker
+          label="How"
+          usual={START.mechanism}
+          value={filters.mechanism}
+          options={mechanisms}
+          onChange={(mechanism) => {
+            onChange({ mechanism });
+          }}
+        />
+        <FilterPicker
+          label="Risk"
+          usual={START.risk}
+          value={filters.risk}
+          options={RISKS}
+          onChange={(risk) => {
+            onChange({ risk });
+          }}
+        />
+        <FilterPicker
+          label="Sort"
+          usual={START.sort}
+          value={filters.sort}
+          options={SORTS}
+          onChange={(sort) => {
+            onChange({ sort });
+          }}
+        />
+        <FilterPicker
+          label="Pools"
+          usual={START.minTvl}
+          value={filters.minTvl}
+          options={SIZES}
+          onChange={(minTvl) => {
+            onChange({ minTvl });
+          }}
+        />
+        <label
+          className="col-span-2 flex items-center gap-2 text-xs text-sub"
+          title="Pools of two tokens that can drift apart in price: you can get back less than holding them would be worth."
+        >
+          <input
+            type="checkbox"
+            checked={filters.priceRisk}
+            onChange={(event) => {
+              onChange({ priceRisk: event.target.checked });
+            }}
+            className="size-4 accent-accent"
+          />
+          Farms with impermanent loss
+        </label>
+      </div>
+    </div>
   );
 }
 
@@ -330,11 +312,10 @@ export function Explore({
       }
     : undefined;
   return (
-    <section className="space-y-4">
-      <SectionTitle
-        title="Find a pool"
-        hint="The best pools for a kind of coin, or for any token you search, held or not. Information, not advice."
-      />
+    <Section
+      title="Find a pool"
+      hint="The best pools for a kind of coin, or for any token you search, held or not. Information, not advice."
+    >
       <ExploreFilters
         filters={filters}
         kinds={kinds}
@@ -344,17 +325,22 @@ export function Explore({
         }}
       />
       <RefreshError requests={[explore]} />
-      {explore.data === undefined && explore.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
+      {explore.data === undefined && explore.error === undefined ? <Empty>Loading…</Empty> : null}
       {explore.data?.pools.length === 0 ? <Empty>No pool of this kind with these filters.</Empty> : null}
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {(explore.data?.pools ?? []).map((pool) => (
-          <ExploreCard key={poolKey(pool)} pool={pool} onChoose={choose} />
-        ))}
-      </div>
+      {explore.data && explore.data.pools.length > 0 ? (
+        // Other filters start from the first pools again.
+        <Cut key={JSON.stringify(filters)} items={explore.data.pools} count={POOLS} what="pools">
+          {(shown) => <PoolRows pools={shown} onChoose={choose} />}
+        </Cut>
+      ) : null}
       <Campaigns campaigns={explore.data?.campaigns ?? []} />
-    </section>
+    </Section>
   );
 }
+
+/** Rows shown before "Show more". */
+const POOLS = 10;
+const CAMPAIGNS = 5;
 
 /** Incentive campaigns for the same coins (block 3h), apart from the pools: they end. */
 function Campaigns({ campaigns }: Readonly<{ campaigns: readonly IncentiveCampaign[] }>): JSX.Element | null {
@@ -362,17 +348,15 @@ function Campaigns({ campaigns }: Readonly<{ campaigns: readonly IncentiveCampai
   const [now] = useState(() => Date.now());
   if (campaigns.length === 0) return null;
   return (
-    <section className="pt-4">
-      <SectionTitle
-        title="Incentive campaigns"
-        count={campaigns.length}
-        hint="Rewards in tokens that a protocol or its partners pay for a limited time, on top of the pool's own rate. From Merkl; campaigns paying points are left for the airdrops."
-      />
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {campaigns.map((c) => (
-          <CampaignCard key={c.id} campaign={c} now={now} />
-        ))}
-      </div>
-    </section>
+    <Section
+      className="mt-10"
+      title="Incentive campaigns"
+      count={campaigns.length}
+      hint="Rewards in tokens that a protocol or its partners pay for a limited time, on top of the pool's own rate. From Merkl; campaigns paying points are left for the airdrops."
+    >
+      <Cut items={campaigns} count={CAMPAIGNS} what="campaigns">
+        {(shown) => <CampaignRows campaigns={shown} now={now} />}
+      </Cut>
+    </Section>
   );
 }

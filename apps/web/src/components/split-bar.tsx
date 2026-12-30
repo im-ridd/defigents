@@ -29,6 +29,28 @@ function PartName({ part }: Readonly<{ part: SplitPart }>): JSX.Element {
   );
 }
 
+/** The bar of the pieces, each as wide as its share; the names and the figures are the caller's. */
+export function SplitLine({ label, parts }: Readonly<{ label: string; parts: readonly SplitPart[] }>): JSX.Element {
+  const money = useMoney();
+  const drawn = parts.filter((p) => p.share > 0);
+  return (
+    <div
+      role="img"
+      aria-label={[label, ...drawn.map((p) => `${p.label} ${shareText(p.share)}`)].join(', ')}
+      className="flex h-3.5 gap-0.5 overflow-hidden rounded bg-strong"
+    >
+      {drawn.map((part) => (
+        <div
+          key={part.key}
+          title={`${part.label}: ${shareText(part.share)} · ${money.format(String(part.valueUsd))}`}
+          className={part.fill}
+          style={{ flexBasis: `${String(part.share)}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /**
  * One whole split into its parts, at a glance: a bar of pieces, and a list that names every part with
  * its share and value (colour is never the only way to tell them apart). `listed` when the list says
@@ -40,24 +62,10 @@ export function SplitBar({
   listed = parts,
 }: Readonly<{ label: string; parts: readonly SplitPart[]; listed?: readonly SplitPart[] }>): JSX.Element {
   const money = useMoney();
-  const drawn = parts.filter((p) => p.share > 0);
-  if (drawn.length === 0) return <Empty>Nothing valued yet.</Empty>;
+  if (!parts.some((p) => p.share > 0)) return <Empty>Nothing valued yet.</Empty>;
   return (
     <>
-      <div
-        role="img"
-        aria-label={[label, ...drawn.map((p) => `${p.label} ${shareText(p.share)}`)].join(', ')}
-        className="flex h-3.5 gap-0.5 overflow-hidden rounded"
-      >
-        {drawn.map((part) => (
-          <div
-            key={part.key}
-            title={`${part.label}: ${shareText(part.share)} · ${money.format(String(part.valueUsd))}`}
-            className={part.fill}
-            style={{ flexBasis: `${String(part.share)}%` }}
-          />
-        ))}
-      </div>
+      <SplitLine label={label} parts={parts} />
       <ul className="mt-2 text-sm">
         {listed.map((part) => (
           <li key={part.key} className="flex items-center gap-3 py-2">

@@ -335,8 +335,9 @@ export interface Fact {
 export function Facts({ rows }: Readonly<{ rows: readonly Fact[] }>): JSX.Element {
   return (
     <dl className="divide-y divide-line text-sm">
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-baseline justify-between gap-4 py-2.5">
+      {rows.map((row, index) => (
+        // Two can have the same name: the two coins supplied to a pool.
+        <div key={`${row.label}|${String(index)}`} className="flex items-baseline justify-between gap-4 py-2.5">
           <dt className="shrink-0 text-sub">
             {row.label}
             {row.hint ? <span className="block max-w-48 text-xs text-mute">{row.hint}</span> : null}
