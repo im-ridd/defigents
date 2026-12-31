@@ -11,7 +11,7 @@ import type {
 import { useCallback, useState, type JSX } from 'react';
 import { usePageState } from '@/lib/preferences.ts';
 import { ChainDot } from '@/components/agents/look.tsx';
-import { Cut } from '@/components/earn/cut-list.tsx';
+import { Cut } from '@/components/cut-list.tsx';
 import { CampaignRows, PoolRows, type ChooseProtocol } from '@/components/earn/pool-rows.tsx';
 import { FilterPicker, type Choice } from '@/components/picker.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';

@@ -108,6 +108,8 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     1. **News:** in alto l'umore del mercato (cinque cifre, le altre con un tocco) sul fondo chiaro; notizie al centro, segnali di lato. Chi non è operatore vede *Overview*, con umore e segnali senza notizie.
        **Pubblicata il 2026-12-31.** Fino alle parti 2 e 3 le schede sono quattro: *News*, *Coins* (con il confronto trader e folla di lato), *Following* (con le ultime 24 ore), *Discover*.
     2. **Coins:** elenco in righe con prezzo, variazione, funding e da che parte stanno i trader; qui passa anche il confronto fra trader e folla. Il pannello della coin tiene tutto quello di oggi.
+       **Scritta il 2026-12-31, aspetta l'ok dell'utente.** Sui computer ogni coin è una riga con trader, scommessa netta, funding di Hyperliquid e prezzo; il pannello è in due colonne. Sul telefono la
+       scommessa netta sta sotto il prezzo e il funding nel pannello.
     3. **Traders:** le ultime 24 ore dei wallet seguiti, le loro mosse con i filtri di oggi, la ricerca di altri trader sotto, chiusa; pagina del trader in due colonne. *Best traders* diventa
        *Analysed traders*, con una riga sull'esito della misura. **Dopo la seconda misura** (verso il 2027-01-02): se ribalta la prima, questa parte si ridiscute.
     4. **Sources** (blocco 5c delle [sistemazioni](fase-sistemazioni.md)): aggiungere e togliere un canale con la prova di lettura, accendere e spegnere le fonti, quante notizie tenute e scartate. Tocca
@@ -116,7 +118,7 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
   - **Earn sul telefono in una pagina sola (scelta dall'utente il 2026-12-31, variante A di tre disegni):** le schede non funzionavano. Sotto i 900 px non ci sono: totale, guadagno al
     giorno e premi da ritirare; *What you have*, con ogni tipo che si apre sul posto (posizioni ed entrate del periodo); *Earn more*, con *Ideas* e *Airdrops* come pagine loro e *← Earn* per
     tornare. Gli indirizzi non cambiano: `?type=lending` apre quel tipo. Sul computer restano le voci del menu.
-    **Approvata il 2026-12-31**, insieme a:
+    **Pubblicata il 2026-12-31**, insieme a:
     - **niente sottotitoli che spiegano una pagina o una sezione** (chiesto dall'utente): restano avvertenze, istruzioni dei moduli e dati; le regole utili di *Trade ideas*, *Eye test*, *Radar* e schede stanno dietro una *i*;
     - ***Ideas* su due colonne sui computer** (chiesto dall'utente), con le campagne di lato a *Find a pool*, che ha il fondo chiaro;
     - **nella pagina di un wallet di Agents** ciò che sta sotto le schede (Bots) segue l'altezza della scheda aperta: prima restava uno spazio vuoto.

@@ -77,6 +77,21 @@ export function ListTableRow({
   );
 }
 
+/** One row that opens a panel over the page. */
+export function ListTableButton({
+  columns,
+  label,
+  onOpen,
+  children,
+}: Readonly<{ columns: string; label: string; onOpen: () => void; children: ReactNode }>): JSX.Element {
+  return (
+    <li className={cn(SHADE, ROW, columns)}>
+      <button type="button" aria-label={label} onClick={onOpen} className="absolute inset-0 rounded-lg" />
+      {children}
+    </li>
+  );
+}
+
 /** One row that opens nothing: what can be done to it are buttons among its cells. */
 export function ListTableItem({ columns, children }: Readonly<{ columns: string; children: ReactNode }>): JSX.Element {
   return <li className={cn(ROW, columns)}>{children}</li>;

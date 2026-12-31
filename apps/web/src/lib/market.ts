@@ -63,6 +63,10 @@ export function venueName(venue: string): string {
   return VENUE_NAMES[venue] ?? venue;
 }
 
+/** What longs pay a year on a venue (a fraction), null where the coin is not listed. */
+export const fundingOn = (coin: Pick<MarketCoinView, 'funding'> | null, venue: string): string | null =>
+  coin?.funding.find((f) => f.venue === venue)?.yearly ?? null;
+
 /**
  * The widest funding gap between two venues (the list comes highest first): a short where funding
  * is highest is paid the most, a long where it is lowest pays the least. Undefined with fewer than

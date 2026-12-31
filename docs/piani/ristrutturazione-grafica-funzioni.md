@@ -127,10 +127,10 @@ Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Q
       pannello di una notizia con i link ai post; *Left out* con il motivo; riga dei post in attesa; pulsante delle informazioni.
 - [x] Umore: Fear & Greed, dominanza, volatilità, liquidazioni, stablecoin, domanda USA, Fed, opzioni, con la spiegazione di ognuno.
 - [x] Segnali ora e "Do the signals work?".
-- [ ] Trader contro folla (spostato in *Coins*).
+- [x] Trader contro folla (spostato in *Coins*).
 - [ ] *Following*: *Follow a wallet*, elenco, mosse con filtri (importanza, fonte, tipo, dimensione), *Load older*.
 - [ ] *Discover*: stile, direzione, dimensione, solo Nansen, solo vault, bot, ordinamento.
-- [ ] *Coins* e pannello della coin: funding, open interest, chi è long, liquidazioni, chi la tiene.
+- [x] *Coins* e pannello della coin: funding, open interest, chi è long, liquidazioni, chi la tiene.
 - [ ] Pagina del trader: PnL e conto nel tempo, posizioni, storie, statistiche, vault, nome e nota, *Follow* / *Stop following*.
 
 ## Passo 5 — Swap (per ultima)

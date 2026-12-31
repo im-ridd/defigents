@@ -1,6 +1,6 @@
 import type { EarnResponse, EarnSource, PositionsResponse, PositionView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { CutList } from '@/components/earn/cut-list.tsx';
+import { CutList } from '@/components/cut-list.tsx';
 import {
   cameIn,
   countLabel,

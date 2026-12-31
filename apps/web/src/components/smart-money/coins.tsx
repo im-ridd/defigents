@@ -4,14 +4,18 @@ import { useCallback, useState, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
 import { betWords, byBets, coinItems, type CoinItem } from '@/lib/coins.ts';
 import { formatAgo } from '@/lib/format.ts';
+import { fundingOn } from '@/lib/market.ts';
 import { useMoney } from '@/lib/money.tsx';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { signed, tone } from '@/lib/pnl.ts';
+import { fractionPercent } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { Cut } from '../cut-list.tsx';
+import { ListTable, ListTableButton, type ColumnTitle } from '../list-table.tsx';
 import { Crowd } from '../market/crowd.tsx';
+import { RefreshError } from '../refresh-error.tsx';
 import { InfoButton } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
-import { Alert, Card, cn, Columns, ShowMore } from '../ui.tsx';
+import { cn, Columns, Empty, Section } from '../ui.tsx';
 import { CoinSheet } from './coin-sheet.tsx';
 import { Change, SignalMark } from './figures.tsx';
 import { SideBar } from './holders.tsx';
@@ -19,52 +23,107 @@ import { SideBar } from './holders.tsx';
 /** Coins shown before "Show more". */
 const FIRST_COINS = 20;
 
-/** The best traders' net bet, the figure the list is sorted on, under the price. */
-function NetBet({ item }: Readonly<{ item: CoinItem }>): JSX.Element | null {
+/** Without room for every column, the net bet goes under the price and the funding waits in the panel. */
+const COLUMNS =
+  '@xl:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_9rem] @2xl:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_5.5rem_6.5rem_7rem]';
+const WIDE = 'hidden @2xl:block';
+const HEAD: readonly ColumnTitle[] = [
+  { label: 'Coin' },
+  { label: 'Best traders', align: 'left' },
+  { label: 'Net bet', className: WIDE },
+  { label: 'Funding a year', className: WIDE },
+  { label: 'Price' },
+];
+
+/** The best traders' net bet, the figure the list is sorted on. */
+function NetBet({ item }: Readonly<{ item: CoinItem }>): JSX.Element {
   const money = useMoney();
   const net = item.positioning?.top?.netUsd;
-  if (net === undefined) return null;
+  if (net === undefined) return <span className="text-mute">—</span>;
   const value = money.convert(net);
-  return <span className={tone(value)}>Net {signed(value, money, 'compact')}</span>;
+  return <span className={tone(value)}>{signed(value, money, 'compact')}</span>;
+}
+
+/** Which side the best traders take, in words and as a bar. */
+function Traders({ item }: Readonly<{ item: CoinItem }>): JSX.Element {
+  const top = item.positioning?.top;
+  const bet = betWords(top);
+  if (!bet || !top) return <p className="text-xs text-mute">No best trader holds it</p>;
+  return (
+    <div className="space-y-1.5">
+      <p className={cn('truncate text-xs', bet.side === 'long' ? 'text-gain' : 'text-loss')}>{bet.text}</p>
+      <SideBar side={top} />
+    </div>
+  );
 }
 
 function CoinRow({ item, onOpen }: Readonly<{ item: CoinItem; onOpen: () => void }>): JSX.Element {
   const money = useMoney();
-  const top = item.positioning?.top;
-  const bet = betWords(top);
+  const { market } = item;
+  const funding = fundingOn(market, 'hyperliquid');
   return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="grid w-full grid-cols-[auto_minmax(0,1fr)_8.5rem] items-center gap-x-3 py-3 text-left sm:grid-cols-[auto_minmax(0,1fr)_11rem]"
-      >
+    <ListTableButton columns={COLUMNS} label={`${item.coin}: the market and who holds it`} onOpen={onOpen}>
+      <div className="flex min-w-0 items-center gap-3">
         <TokenLogo url={item.logoUrl} symbol={item.coin} />
-        <div className="min-w-0 space-y-1">
-          <p className="flex items-center gap-2 text-sm font-medium text-ink">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 font-medium text-ink">
             <span className="truncate">{item.coin}</span>
             <SignalMark signals={item.signals} />
           </p>
-          {bet && top ? (
-            <>
-              <p className={cn('text-xs', bet.side === 'long' ? 'text-gain' : 'text-loss')}>{bet.text}</p>
-              <SideBar side={top} />
-            </>
-          ) : (
-            <p className="text-xs text-mute">No best trader holds it</p>
-          )}
+          <div className="mt-1 @xl:hidden">
+            <Traders item={item} />
+          </div>
         </div>
-        <div className="text-right tabular-nums">
-          <p className="text-sm text-ink">
-            {item.market ? money.format(item.market.price, 'fine') : '—'}{' '}
-            <Change value={item.market?.change24h ?? null} />
-          </p>
-          <p className="text-xs text-sub">
-            <NetBet item={item} />
-          </p>
-        </div>
-      </button>
-    </li>
+      </div>
+      <div className="hidden @xl:block">
+        <Traders item={item} />
+      </div>
+      <div className={cn(WIDE, 'text-right tabular-nums')}>
+        <NetBet item={item} />
+      </div>
+      <div className={cn(WIDE, 'text-right tabular-nums', funding === null ? 'text-mute' : 'text-ink')}>
+        {funding === null ? '—' : fractionPercent(funding)}
+      </div>
+      <div className="w-30 text-right tabular-nums @xl:w-auto">
+        {market ? (
+          <p className="text-ink">{money.format(market.price, 'fine')}</p>
+        ) : (
+          <p className={cn(WIDE, 'text-mute')}>—</p>
+        )}
+        <p className="text-xs text-sub">
+          <Change value={market?.change24h ?? null} />
+          <span className="@2xl:hidden">
+            {(market?.change24h ?? null) === null ? '' : ' · '}Net <NetBet item={item} />
+          </span>
+        </p>
+      </div>
+    </ListTableButton>
+  );
+}
+
+/** What the list says, behind the "i" beside its title. */
+function AboutCoins(): JSX.Element {
+  return (
+    <InfoButton title="Reading the list">
+      <p>
+        Which coins the best analysed traders on Hyperliquid bet on, and which way. The list holds the most traded perps
+        and every other coin they hold. Tap a coin to see who holds it (and follow them), the crowd on Binance and
+        Bybit, funding and the signals on it.
+      </p>
+      <p>
+        &quot;80% short · 12 traders&quot;: of the money the 12 best traders holding the coin have on it, 80% is short.
+        The bar says the same: <span className="text-gain">green long</span>,{' '}
+        <span className="text-loss">red short</span>.
+      </p>
+      <p>
+        The chip counts the signals firing on the coin: <span className="text-gain">▲ up</span>,{' '}
+        <span className="text-loss">▼ down</span>, ◆ both ways.
+      </p>
+      <p>
+        The biggest bets come first: where they have the most money on one side (net bet: long minus short). Funding is
+        what longs pay shorts in a year on Hyperliquid; negative, shorts pay longs.
+      </p>
+    </InfoButton>
   );
 }
 
@@ -82,7 +141,6 @@ export function Coins({
   const loadPositioning = useCallback(() => api.positioning(tenantId), [tenantId]);
   const positioning = useApiData(loadPositioning, cacheKey('smart-positioning', tenantId));
   const [openAsset, setOpenAsset] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
   const reloadPositioning = positioning.reload;
   const followed = useCallback(async () => {
     await Promise.all([reloadPositioning(), onFollowed()]);
@@ -91,76 +149,52 @@ export function Coins({
     setOpenAsset(null);
   }, []);
 
-  const failure = market.error ?? positioning.error;
-  if (failure !== undefined) return <Alert tone="error">{errorMessage(failure)}</Alert>;
-  if (!market.data || !positioning.data) return <p className="text-sm text-mute">Loading…</p>;
-  const items = byBets(coinItems(market.data.coins, positioning.data.coins, market.data.signals));
-  const shown = all ? items : items.slice(0, FIRST_COINS);
+  const coins = market.data?.coins ?? [];
+  const items = byBets(coinItems(coins, positioning.data?.coins ?? [], market.data?.signals ?? []));
+  const loading = (!market.data && !market.error) || (!positioning.data && !positioning.error);
   const openCoin = (coin: string): void => {
     setOpenAsset(items.find((i) => i.coin === coin)?.asset ?? null);
   };
-  const updated = market.data.updatedAt ?? positioning.data.updatedAt;
+  const updated = market.data?.updatedAt ?? positioning.data?.updatedAt;
   return (
-    <Columns side={<Crowd coins={market.data.coins} onCoin={openCoin} />}>
-      <Card
-        title="Where the best traders bet"
-        description={updated ? `On Hyperliquid · read ${formatAgo(updated)}` : 'On Hyperliquid'}
-        actions={
-          <InfoButton title="Reading the list">
-            <p>
-              Which coins the best analysed traders on Hyperliquid bet on, and which way. The list holds the most traded
-              perps and every other coin they hold. Tap a coin to see who holds it (and follow them), the crowd on
-              Binance and Bybit, funding and the signals on it.
-            </p>
-            <p>
-              &quot;80% short · 12 traders&quot;: of the money the 12 best traders holding the coin have on it, 80% is
-              short. The bar says the same: <span className="text-gain">green long</span>,{' '}
-              <span className="text-loss">red short</span>.
-            </p>
-            <p>
-              The chip counts the signals firing on the coin: <span className="text-gain">▲ up</span>,{' '}
-              <span className="text-loss">▼ down</span>, ◆ both ways.
-            </p>
-            <p>
-              The biggest bets come first: where they have the most money on one side (Net, long minus short, under the
-              price).
-            </p>
-          </InfoButton>
-        }
-      >
-        {items.length === 0 ? (
-          <p className="py-3 text-sm text-sub">
-            The market is read every hour: the coins show up after the first reading.
-          </p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {shown.map((item) => (
-              <CoinRow
-                key={item.asset}
-                item={item}
-                onOpen={() => {
-                  setOpenAsset(item.asset);
-                }}
-              />
-            ))}
-          </ul>
-        )}
-        <ShowMore
-          hidden={items.length - shown.length}
-          open={all}
-          onToggle={() => {
-            setAll(!all);
-          }}
-          what="coins"
-        />
-        <CoinSheet
-          item={items.find((i) => i.asset === openAsset) ?? null}
-          tenantId={tenantId}
-          canEdit={canEdit}
-          onFollowed={followed}
-          onClose={close}
-        />
-      </Card>
-    </Columns>
+    <div className="space-y-4">
+      <RefreshError requests={[market, positioning]} />
+      <Columns side={coins.some((c) => c.crowd !== null) ? <Crowd coins={coins} onCoin={openCoin} /> : null}>
+        <Section
+          title="Where the best traders bet"
+          hint={updated ? `Hyperliquid, read ${formatAgo(updated)}` : undefined}
+          actions={<AboutCoins />}
+        >
+          {loading ? <Empty>Loading…</Empty> : null}
+          {market.data && positioning.data && items.length === 0 ? (
+            <Empty>The market is read every hour: the coins show up after the first reading.</Empty>
+          ) : null}
+          {!loading && items.length > 0 ? (
+            <Cut items={items} count={FIRST_COINS} what="coins">
+              {(shown) => (
+                <ListTable columns={COLUMNS} head={HEAD}>
+                  {shown.map((item) => (
+                    <CoinRow
+                      key={item.asset}
+                      item={item}
+                      onOpen={() => {
+                        setOpenAsset(item.asset);
+                      }}
+                    />
+                  ))}
+                </ListTable>
+              )}
+            </Cut>
+          ) : null}
+        </Section>
+      </Columns>
+      <CoinSheet
+        item={items.find((i) => i.asset === openAsset) ?? null}
+        tenantId={tenantId}
+        canEdit={canEdit}
+        onFollowed={followed}
+        onClose={close}
+      />
+    </div>
   );
 }

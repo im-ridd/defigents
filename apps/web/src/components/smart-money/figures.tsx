@@ -8,7 +8,7 @@ import { fractionPercent, plainPercent } from '@/lib/smart-money.ts';
 import { cn } from '../ui.tsx';
 
 /**
- * Small figures shared by the Smart Money tabs (SM-2e), with one colour code: green long or up,
+ * Small figures shared by the tabs of Market (SM-2e), with one colour code: green long or up,
  * red short or down, amber a warning.
  */
 
@@ -18,15 +18,33 @@ export function Change({ value, places = 1 }: Readonly<{ value: string | null; p
   return <span className={tone(Number(value))}>{fractionPercent(value, places)}</span>;
 }
 
+/** Two sides of one whole as a bar: `percent` is the first one's part, 0 to 100. */
+export function TwoSides({
+  percent,
+  first = 'long',
+  thin = false,
+}: Readonly<{
+  percent: number;
+  /** The side the bar starts from: green for the longs, unless they are the ones who lost. */
+  first?: 'long' | 'loser';
+  thin?: boolean;
+}>): JSX.Element {
+  const [left, right] = first === 'long' ? ['bg-gain/70', 'bg-loss/70'] : ['bg-loss/70', 'bg-gain/70'];
+  return (
+    <div className={cn('flex gap-0.5 overflow-hidden rounded-full', thin ? 'h-1.5' : 'h-2')} aria-hidden="true">
+      {percent > 0 ? <div className={left} style={{ width: `${String(percent)}%` }} /> : null}
+      {percent < 100 ? <div className={cn('flex-1', right)} /> : null}
+    </div>
+  );
+}
+
 /** A share of accounts long as a bar, green for the longs and red for the shorts. */
 export function ShareBar({ label, share }: Readonly<{ label: string; share: string | null }>): JSX.Element | null {
   if (share === null) return null;
   return (
     <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-xs">
       <span className="truncate text-sub">{label}</span>
-      <div className="flex h-2 overflow-hidden rounded-full bg-loss/70" aria-hidden="true">
-        <div className="h-2 bg-gain/70" style={{ width: `${String(sharePercent(share))}%` }} />
-      </div>
+      <TwoSides percent={sharePercent(share)} />
       <span className="text-right text-sub tabular-nums">{plainPercent(share)}</span>
     </li>
   );
@@ -48,9 +66,7 @@ export function LiquidationSplit({
           <span className="text-loss">{format(longUsd)}</span> · <span className="text-gain">{format(shortUsd)}</span>
         </span>
       </p>
-      <div className="flex h-1.5 overflow-hidden rounded-full bg-gain/70" aria-hidden="true">
-        <div className="h-1.5 bg-loss/70" style={{ width: `${String(long)}%` }} />
-      </div>
+      <TwoSides percent={long} first="loser" thin />
     </li>
   );
 }

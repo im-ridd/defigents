@@ -6,20 +6,17 @@ import { useCallback, useId, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
 import { shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
-import { errorMessage } from '@/lib/passkeys.ts';
 import { signed, tone } from '@/lib/pnl.ts';
 import { longPercent, shareText, traderHref } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { Alert, Badge } from '../ui.tsx';
+import { RefreshError } from '../refresh-error.tsx';
+import { Badge } from '../ui.tsx';
+import { TwoSides } from './figures.tsx';
 import { FollowButton } from './follow-button.tsx';
 
 /** The money held long (green) against short (red). */
 export function SideBar({ side }: Readonly<{ side: Pick<PositioningSideView, 'longUsd' | 'shortUsd'> }>): JSX.Element {
-  return (
-    <div className="flex h-1.5 overflow-hidden rounded-full bg-loss/70" aria-hidden="true">
-      <div className="h-1.5 bg-gain/70" style={{ width: `${String(longPercent(side))}%` }} />
-    </div>
-  );
+  return <TwoSides percent={longPercent(side)} thin />;
 }
 
 /** "Net short $17.2M": a net exposure in words, coloured by its side. */
@@ -167,7 +164,7 @@ export function CoinTraders({
 }: Readonly<{ tenantId: string; symbol: string; canEdit: boolean; onFollowed: () => Promise<void> }>): JSX.Element {
   const load = useCallback(() => api.positioningCoin(tenantId, symbol), [tenantId, symbol]);
   const detail = useApiData(load, cacheKey('smart-positioning-coin', tenantId, symbol));
-  if (detail.error !== undefined) return <Alert tone="error">{errorMessage(detail.error)}</Alert>;
+  if (!detail.data && detail.error !== undefined) return <RefreshError requests={[detail]} />;
   if (!detail.data) return <p className="text-sm text-mute">Loading…</p>;
   const followed = async (): Promise<void> => {
     await Promise.all([detail.reload(), onFollowed()]);
