@@ -1380,6 +1380,13 @@
       "when": 1798656328617,
       "tag": "0196_swap_costs_security",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1798686463652,
+      "tag": "0197_swap_gas_sweep",
+      "breakpoints": true
     }
   ]
 }

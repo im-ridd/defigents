@@ -31,6 +31,7 @@ import {
   nativeAssetOf,
   refundRefusals,
   swapRefusals,
+  sweepRefusals,
   termsRefusals,
   TICKET_CAPS,
   type Moved,
@@ -92,6 +93,8 @@ export interface DepositSigner {
   gas(request: TicketTransaction): Promise<SignedStep>;
   /** The deposit itself, when what is sold are the tokens of the gas wallet. */
   fund(request: TicketTransaction): Promise<SignedStep>;
+  /** The gas that was left on the ticket's address, back to the gas wallet. */
+  sweep(request: TicketTransaction): Promise<SignedStep>;
 }
 
 export interface DepositDeps {
@@ -234,7 +237,7 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
   /** Signs a transfer to where the ticket says, once `refusals` finds nothing against it. */
   const transfer = async (
     request: TicketTransaction,
-    purpose: 'deliver' | 'refund' | 'fee',
+    purpose: 'deliver' | 'refund' | 'fee' | 'sweep',
     destinationOf: (ticket: Ticket) => string | null,
     refusals: (ticket: Ticket, moved: Moved, signed: readonly TicketSignature[]) => string[],
   ): Promise<SignedStep> => {
@@ -403,5 +406,12 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
       }),
     gas: (request) => inTurn(() => gas(request)),
     fund: (request) => inTurn(() => fund(request)),
+    sweep: (request) =>
+      inTurn(async () => {
+        await requireReady();
+        const wallet = await gasWallet();
+        if (wallet === null) throw new SignerLockedError('the signer is locked');
+        return transfer(request, 'sweep', ({ chain }) => wallet[familyOf(chain)], sweepRefusals);
+      }),
   };
 }

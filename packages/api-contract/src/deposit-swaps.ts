@@ -362,7 +362,7 @@ export const ownSwapCostsResponse = z.object({
       spent: ownSwapSpentView,
       transactions: z.array(
         z.object({
-          purpose: z.enum(['fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund']),
+          purpose: z.enum(['fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep']),
           provider: z.string().nullable(),
           status: z.enum(['pending', 'confirmed', 'failed', 'dropped']),
           hash: z.string(),

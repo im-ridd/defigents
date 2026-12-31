@@ -425,6 +425,54 @@ describe('the gas wallet', () => {
   });
 });
 
+describe('taking back the gas that was left', () => {
+  const at = { ticketId: ticketId(1) };
+  const sweep = (transaction: string) => vault.deposits.sweep({ ...at, transaction });
+  const wallet = async (): Promise<string> => (await vault.deposits.status()).gasWallet?.evm ?? '';
+  const refunded = () => vault.deposits.refund({ ...at, transaction: tokenTransfer(REFUND, 1n) });
+
+  it('sends it to the gas wallet alone, once the swap or the refund is signed', async () => {
+    const { address } = await vault.deposits.open(terms());
+    await vault.deposits.gas({ ...at, transaction: coinTransfer(address, 1000n) });
+    const ours = await wallet();
+    await expect(sweep(coinTransfer(ours, 900n))).rejects.toThrow(/not-over/u);
+    await refunded();
+    for (const other of [THIEF, REFUND, RECIPIENT, address]) {
+      await expect(sweep(coinTransfer(other, 900n))).rejects.toBeInstanceOf(TransactionRefusedError);
+    }
+    const signed = await sweep(coinTransfer(ours, 900n, { nonce: 1 }));
+    expect(await signerOf(signed.signed)).toBe(address);
+    expect(purposes()).toEqual(['gas', 'refund', 'sweep']);
+    // Again with a better fee, but never a second one.
+    await expect(sweep(coinTransfer(ours, 800n, { nonce: 1 }))).resolves.toBeDefined();
+    await expect(sweep(coinTransfer(ours, 100n, { nonce: 2 }))).rejects.toThrow(/twice/u);
+  });
+
+  it('never takes more than was sent, nor a token', async () => {
+    const { address } = await vault.deposits.open(terms());
+    const ours = await wallet();
+    await refunded();
+    await expect(sweep(coinTransfer(ours, 1n))).rejects.toThrow(/amount/u);
+    await vault.deposits.gas({ ...at, transaction: coinTransfer(address, 600n) });
+    await vault.deposits.gas({ ...at, transaction: coinTransfer(address, 400n) });
+    await expect(sweep(coinTransfer(ours, 1001n))).rejects.toThrow(/amount/u);
+    await expect(sweep(tokenTransfer(ours, 1n))).rejects.toThrow(/pair/u);
+    await expect(sweep(coinTransfer(ours, 1000n))).resolves.toBeDefined();
+  });
+
+  it('takes nothing where the coin of the network was the deposit, and nothing while paused or locked', async () => {
+    await vault.deposits.open(terms({ sellAsset: ETH, buyAsset: USDC, sellAmount: 10n ** 16n, minBuy: 29_000_000n }));
+    const ours = await wallet();
+    await vault.deposits.refund({ ...at, transaction: coinTransfer(REFUND, 1n) });
+    await expect(sweep(coinTransfer(ours, 1n))).rejects.toThrow(/pair/u);
+    await vault.deposits.pause();
+    await expect(sweep(coinTransfer(ours, 1n))).rejects.toThrow(/paused/u);
+    await vault.deposits.resume();
+    vault.lock();
+    await expect(sweep(coinTransfer(ours, 1n))).rejects.toThrow(/locked/u);
+  });
+});
+
 describe('selling what came back to the gas wallet', () => {
   const FUNDS = { sellAmount: 40_000_000n, minBuy: 13n * 10n ** 15n, feeBps: 100 };
   const fund = (transaction: string, n = 1) => vault.deposits.fund({ ticketId: ticketId(n), transaction });
@@ -662,10 +710,18 @@ describe('swapping from a deposit address on Solana', () => {
 
     const deliver = (to: string, lamports: bigint) =>
       vault.deposits.deliver({ ticketId: ticketId(1), transaction: solTransfer(address, to, lamports) });
+    // The gas that is left is not told from the SOL bought until that was delivered.
+    const wallet = (await vault.deposits.status()).gasWallet?.solana ?? '';
+    await vault.deposits.gas({ ticketId: ticketId(1), transaction: solTransfer(wallet, address, 3_000_000n) });
+    const sweep = (lamports: bigint) =>
+      vault.deposits.sweep({ ticketId: ticketId(1), transaction: solTransfer(address, wallet, lamports) });
+    await expect(sweep(1_000_000n)).rejects.toThrow(/not-over/u);
     await expect(deliver(SOL_THIEF, 990_000_000n)).rejects.toBeInstanceOf(TransactionRefusedError);
     await expect(deliver(SOL_REFUND, 990_000_000n)).rejects.toBeInstanceOf(TransactionRefusedError);
     await expect(deliver(SOL_RECIPIENT, 989_999_999n)).rejects.toThrow(/amount/u);
     await expect(deliver(SOL_RECIPIENT, 990_000_000n)).resolves.toBeDefined();
+    await expect(sweep(3_000_001n)).rejects.toThrow(/amount/u);
+    await expect(sweep(1_000_000n)).resolves.toBeDefined();
     // What was bought is not a refund.
     await expect(
       vault.deposits.refund({ ticketId: ticketId(1), transaction: solTransfer(address, SOL_REFUND, 1n) }),

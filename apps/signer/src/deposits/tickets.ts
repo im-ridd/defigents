@@ -35,7 +35,7 @@ export interface Ticket extends TicketTerms {
   value: bigint;
 }
 
-export type TicketPurpose = 'swap' | 'approve' | 'deliver' | 'refund' | 'fee' | 'gas' | 'fund';
+export type TicketPurpose = 'swap' | 'approve' | 'deliver' | 'refund' | 'fee' | 'gas' | 'fund' | 'sweep';
 
 /** One signature, written before it leaves the signer. */
 export interface TicketSignature {

@@ -64,7 +64,7 @@ const PASSING = new Set(['DEPOSITS_PAUSED', 'DEPOSITS_NOT_READY', 'PLATFORM_LIMI
 
 type Refused = Extract<PrepareOwnStepResult, { status: 'refused' }>;
 type Ready = Extract<PrepareOwnStepResult, { status: 'ready' }>;
-type Moving = Extract<OwnSwapStep, { do: 'fund' | 'swap' | 'deliver' | 'fee' | 'refund' }>;
+type Moving = Extract<OwnSwapStep, { do: 'fund' | 'swap' | 'deliver' | 'fee' | 'refund' | 'sweep' }>;
 
 /** What a look found or did, to be written down. */
 interface Outcome {
@@ -103,6 +103,7 @@ function stageDuring(swap: StoredOwnSwap, purpose: StoredTransaction['purpose'])
   if (leavesGasWallet(purpose)) return swap.known.stage;
   // Whoever receives was paid already.
   if (purpose === 'fee') return 'delivered';
+  if (purpose === 'sweep') return isSwapped(swap.run) ? 'delivered' : 'refunded';
   if (purpose !== 'refund') return 'swapping';
   // What goes back after a swap is what was left of it.
   return isSwapped(swap.run) ? 'delivered' : 'refunding';
@@ -255,6 +256,7 @@ export class OwnSwaps {
       case 'deliver':
       case 'fee':
       case 'refund':
+      case 'sweep':
         return this.#move(swap, step, held);
       case 'wait':
         return { stage: step.stage };
@@ -344,6 +346,8 @@ export class OwnSwaps {
         return { ...asked, step: 'fee', amount: step.amount.toString(), to: step.to };
       case 'refund':
         return { ...asked, step: 'refund', amount: 'max', to: swap.refundTo };
+      case 'sweep':
+        return { ...asked, step: 'sweep', amount: step.amount?.toString() ?? 'max', to: wallet };
     }
   }
 
@@ -408,12 +412,22 @@ export class OwnSwaps {
     if (step.do === 'fee' && !passing) return this.#givenBack(swap, held, { reason: code, message });
     const hitch = { step: purpose, reason: code, message };
     const stage = idleStage(swap, step);
+    if (step.do === 'sweep') return { stage, hitch, wait: this.#restWait(swap.run, stage) };
     if (step.do !== 'swap' || passing) return { stage, hitch, wait: RETRY_LATER_MS };
     return { stage, hitch, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };
   }
 
+  /** The swap is over: a few cents of gas are asked for again at the pace of whatever may still arrive there. */
+  #restWait(run: StoredRun, stage: DepositSwapStage): number {
+    return lookAtOwnSwapIn(run, { do: 'rest', stage }, this.#deps.now()) ?? RETRY_STUCK_MS;
+  }
+
   #refused(swap: StoredOwnSwap, step: Moving, { reason, message }: Refused, held: OwnHoldings): Outcome {
     const stage = idleStage(swap, step);
+    if (step.do === 'sweep') {
+      const wait = this.#restWait(swap.run, stage);
+      return reason === 'not-worth' ? { stage, wait } : { stage, wait, hitch: { step: step.do, reason, message } };
+    }
     if (reason === 'not-worth') return { stage, ignored: held.sell, wait: LOOK_AGAIN_MS };
     log.warn('own swap step refused', { swapId: swap.run.id, step: step.do, reason, message });
     const hitch = { step: step.do, reason, message };

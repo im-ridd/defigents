@@ -170,6 +170,26 @@ export function gasRefusals(ticket: Ticket, moved: Moved): string[] {
   return ticket.sellAsset === native || moved.asset !== native ? ['pair'] : [];
 }
 
+/** Whether nothing of the user can still be on the address in the network's own coin. */
+function isServed({ chain, buyAsset }: Ticket, signed: readonly TicketSignature[]): boolean {
+  const did = (wanted: TicketSignature['purpose']): boolean => signed.some(({ purpose }) => purpose === wanted);
+  // On Solana what was bought stays there until it is delivered.
+  if (chain === SOLANA_CHAIN && buyAsset === SOL_ASSET && did('swap')) return did('deliver');
+  return did('swap') || did('refund');
+}
+
+/** The gas that was left, back to the gas wallet: at the end, never more than was sent, and once. */
+export function sweepRefusals(ticket: Ticket, moved: Moved, signed: readonly TicketSignature[]): string[] {
+  const native = nativeAssetOf(ticket.chain);
+  const reasons: string[] = [];
+  if (ticket.sellAsset === native || moved.asset !== native) reasons.push('pair');
+  const sent = signed.filter(({ purpose }) => purpose === 'gas').reduce((sum, { amount }) => sum + amount, 0n);
+  if (moved.amount > sent) reasons.push('amount');
+  if (!isServed(ticket, signed)) reasons.push('not-over');
+  if (signed.some(({ purpose, slot }) => purpose === 'sweep' && slot !== moved.slot)) reasons.push('twice');
+  return reasons;
+}
+
 /** What a deposit from the gas wallet is held against, besides its ticket. */
 export interface Funding {
   /** The gas wallet, on the chain of the ticket. */

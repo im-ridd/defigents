@@ -83,7 +83,7 @@ poi non più modificabile:
 - **Prezzi:** il signer valuta uno scambio con i prezzi del database, e rifiuta una coppia di cui non conosce nessuna delle due coin. Il
   worker deve quindi tenere aggiornati i prezzi delle coin che si scambiano da noi.
 - **Una coin sbagliata** mandata all'indirizzo non si rimborsa da sola: il signer rende solo la coin attesa. Si recupera con la frase.
-- **Il gas avanzato** resta sull'indirizzo di deposito. Farlo tornare al wallet del gas è una firma in più da ammettere: da decidere con i costi veri.
+- **Il gas avanzato** resta sull'indirizzo di deposito. Dal blocco S-3g torna al wallet del gas.
 - **Il gas di un deposito in ETH o SOL** esce dal deposito stesso: l'importo da scambiare va calcolato togliendolo.
 
 ### S-3c — Il giro completo, stessa rete
@@ -264,7 +264,7 @@ percentuale fissata all'apertura (al massimo 10%). Oggi lo ferma solo un vincolo
 **Non in questo blocco:**
 - La commissione sulle strade dei servizi (NEAR Intents e Relay): si raccoglie in conti da cui poi va ritirata. È il blocco dopo, **S-3e-3**, e va fatto prima
   di accendere la commissione, perché deve valere uguale su tutte le strade.
-- Il gas avanzato sugli indirizzi, soprattutto su Solana, che torna al wallet del gas: cambia il signer. Si decide dopo le prime prove vere.
+- Il gas avanzato sugli indirizzi, che torna al wallet del gas: blocco S-3g.
 
 **Prove:** riavvio simulato in ogni punto, prezzo che cambia, rimborsi, deposito in eccesso, invio della commissione che fallisce, tentativi di farsi mandare più del
 dovuto. Controllo completo, perché muove soldi. Poi uno scambio vero da 20–30 $ in USDC su Arbitrum: al wallet del gas devono arrivare pochi centesimi.
@@ -364,6 +364,21 @@ Chiesto dall'utente: segnare bene tutte le transazioni del nostro wallet, per ve
 - 4 transazioni (gas, approvazione, swap con Velora, restituzione), **0,0134 $** di rete in tutto.
 - Wallet del gas: usciti 0,0467 $, rientrati 0,0346 $, quindi **-0,012 $**. Sull'indirizzo sono rimasti circa **0,033 $** di gas non usato:
   è la perdita più grande, più delle commissioni. Da decidere dopo 3-4 swap (mandare meno gas, o recuperarlo).
+
+## S-3g — Il gas avanzato torna indietro (2026-12-31)
+
+Chiesto e confermato dall'utente dopo il primo scambio riuscito. Mandiamo gas con un margine, perché la rete lo pretende prima di accettare la
+transazione: quello che avanza (0,033 $ su 0,046) restava sull'indirizzo, più di tutte le commissioni insieme. Riportarlo costa 0,0007 $ su Arbitrum e
+circa 0,004 $ su Ethereum.
+
+- **Quando:** come ultimo passo, dopo uno scambio o un rimborso, se il gas l'abbiamo mandato noi. Chi riceve è già stato pagato: la pagina e i messaggi non cambiano.
+- **Quanto:** quello che abbiamo mandato meno quello che è stato speso. Se sull'indirizzo c'è di più, il resto non è nostro e resta lì.
+- **Solo se conviene:** almeno tre volte il costo dell'invio. Si prova per tre giorni dalla scadenza dello scambio, quindi rientrano anche i due già fatti.
+- **Il signer** impara una firma, `sweep`: la coin della rete, dall'indirizzo di uno scambio al wallet del gas e a nessun altro, mai più del gas firmato per quello
+  scambio, una volta sola, dopo lo scambio o il rimborso. Se si comprano SOL, solo dopo la consegna: fino ad allora stanno sullo stesso indirizzo. Mai mentre è in pausa.
+- **Nel registro dei costi** compare come *Gas left, back to the gas wallet* e conta tra ciò che è tornato.
+- **Resta fuori:** l'affitto dei conti dei token aperti su Solana. E se il motore si ferma proprio tra la firma e il salvataggio, su Solana quell'avanzo resta lì.
+- **Dopo 3-4 scambi:** con l'avanzo che torna, la parte di gas chiesta all'utente (circa 0,035 $) può scendere verso il costo vero (circa 0,014 $).
 
 ## Valutato e messo da parte: tutto in una transazione (2026-12-30)
 L'utente ha chiesto se servono davvero 5 transazioni per uno scambio da un token (deposito, gas all'indirizzo, permesso, scambio, centesimi che tornano), e se non basta

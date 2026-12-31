@@ -68,9 +68,9 @@ async function paidFor(readers: OwnSwapCostDeps['readers'], { chain, hash }: End
   throw new Error(why);
 }
 
-/** The coin whose dollars are worth knowing: the gas we send, and what comes back to us. */
+/** The coin whose dollars are worth knowing: the gas we send, what comes back of it, and our part. */
 const movedCoin = ({ purpose, sell }: EndedOwnTransaction, native: AssetId): AssetId | undefined => {
-  if (purpose === 'gas') return native;
+  if (purpose === 'gas' || purpose === 'sweep') return native;
   return purpose === 'fee' ? sell : undefined;
 };
 

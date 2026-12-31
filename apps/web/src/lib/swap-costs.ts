@@ -16,6 +16,7 @@ const PURPOSES: Readonly<Record<Sent['purpose'], string>> = {
   deliver: 'Sent to the recipient',
   fee: 'Our part to the gas wallet',
   refund: 'Sent back',
+  sweep: 'Gas left, back to the gas wallet',
 };
 
 const STAGES: Readonly<Record<OwnSwapCostView['stage'], string>> = {
