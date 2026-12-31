@@ -3,6 +3,7 @@
 import type { WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import type { JSX } from 'react';
+import { CopyButton } from '@/components/copy-button.tsx';
 import { Badge, Section } from '@/components/ui.tsx';
 import { formatAgo, formatDateTime, plural, shortAddress } from '@/lib/format.ts';
 import { sumUsd } from '@/lib/wallet-list.ts';
@@ -27,6 +28,7 @@ function ManagedRow({ wallet, value }: Readonly<{ wallet: WalletSummary; value: 
           <span className="font-mono text-sub" title={wallet.address}>
             {shortAddress(wallet.address)}
           </span>{' '}
+          <CopyButton text={wallet.address} className="-my-0.5" />{' '}
           {wallet.lastSnapshotAt === null ? (
             '· first check in progress…'
           ) : (
@@ -53,11 +55,11 @@ export function ManagedWallets({
   format: (usd: string) => string;
 }>): JSX.Element {
   const total = sumUsd(wallets.map((w) => values.get(w.id)));
-  const sum = total === null ? '' : `: ${format(total)}`;
+  const sum = total === null ? '' : `${format(total)} · `;
   return (
     <Section
       title="Managed wallets"
-      hint={`The platform holds their keys and can move their funds. Not in the total above${sum}.`}
+      hint={`${sum}The platform holds their keys and can move their funds.`}
       actions={
         <Link href="/agents?tab=wallets" className="text-sm text-accent hover:text-ink">
           Open Agents

@@ -6,23 +6,13 @@ import { QrCode } from '@/components/qr-code.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Toggle } from '@/components/ui.tsx';
 import { receiveAddresses, type ReceiveAddress } from '@/lib/agents-view.ts';
+import { useCopy } from '@/lib/use-copy.ts';
 import type { LiveState } from '@/lib/use-live-wallet.ts';
 import type { StatusLine } from '@/lib/venue-progress.ts';
 import { StatusLines } from './status-lines.tsx';
 
 function CopyAddress({ address }: Readonly<{ address: string }>): JSX.Element {
-  const [copied, setCopied] = useState(false);
-  const copy = (): void => {
-    navigator.clipboard.writeText(address).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => {
-          setCopied(false);
-        }, 1500);
-      },
-      () => undefined,
-    );
-  };
+  const { copied, copy } = useCopy(address);
   return (
     <Button variant={copied ? 'primary' : 'secondary'} onClick={copy} className="w-full">
       {copied ? 'Copied' : 'Copy address'}

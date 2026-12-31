@@ -4,7 +4,7 @@ import type { ActivityItem, ManagedWalletView, PortfolioResponse, SwapOrderView 
 import { useCallback, useState, type JSX } from 'react';
 import { ActivityRow } from '@/components/activity-list.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { Alert, Button, Empty } from '@/components/ui.tsx';
+import { Alert, Button, cn, Empty, ShowMore } from '@/components/ui.tsx';
 import type { KnownAsset } from '@/lib/agents-swap.ts';
 import { api } from '@/lib/api.ts';
 import { momentName } from '@/lib/days.ts';
@@ -18,6 +18,8 @@ import { SendNotes, SendRow, type SendNames } from './send-row.tsx';
 import { SwapNotes, SwapRow, type SwapNames } from './swap-row.tsx';
 
 const PAGE = 25;
+/** On a phone the bots and the value are under the list: only the first ones, until asked (as `nth-child` below says). */
+const FIRST_SHOWN = 5;
 /** Once something finished, the worker reads its transaction a few seconds later. */
 const AFTER_CHANGE_MS = [15_000, 45_000] as const;
 
@@ -155,6 +157,7 @@ export function WalletActivity({
   onSettled: () => Promise<void>;
 }>): JSX.Element {
   const [now] = useState(() => new Date());
+  const [all, setAll] = useState(false);
   const { read, items, next, loadOlder, older, refresh } = useTransactions(tenantId, walletId);
   const refreshSoon = useReloadSoon(refresh, AFTER_CHANGE_MS);
   const settled = useCallback(() => {
@@ -194,26 +197,38 @@ export function WalletActivity({
     ...(swaps.swaps ?? []).map((swap): OwnMove => ({ kind: 'swap', swap })),
   ];
   const { underWay, past } = walletActivity(items, next === null, own);
+  const folded = !all && past.length > FIRST_SHOWN;
   return (
     <div className="space-y-4">
       {failed}
       {swaps.cancelError === null ? null : <Alert tone="error">{swaps.cancelError}</Alert>}
       <UnderWay moves={underWay} names={names} now={now} onCancel={canManage ? swaps.cancel : undefined} />
       {past.length === 0 && underWay.length === 0 ? <Empty>Nothing yet.</Empty> : null}
-      <ul className="divide-y divide-line">
+      <ul className={cn('divide-y divide-line', folded && 'max-lg:[&>*:nth-child(n+6)]:hidden')}>
         {past.map((entry) => (
           <Entry key={entryKey(entry)} entry={entry} names={names} now={now} />
         ))}
       </ul>
-      {read.data?.syncing ? <p className="text-xs text-mute">Older transactions are still being read.</p> : null}
-      {loadOlder.error === null ? null : <Alert tone="error">{loadOlder.error}</Alert>}
-      {next === null ? null : (
-        <div className="flex justify-center">
-          <Button variant="ghost" busy={loadOlder.busy} onClick={older}>
-            Load older
-          </Button>
-        </div>
-      )}
+      <div className={cn('space-y-4', folded && 'max-lg:hidden')}>
+        {read.data?.syncing ? <p className="text-xs text-mute">Older transactions are still being read.</p> : null}
+        {loadOlder.error === null ? null : <Alert tone="error">{loadOlder.error}</Alert>}
+        {next === null ? null : (
+          <div className="flex justify-center">
+            <Button variant="ghost" busy={loadOlder.busy} onClick={older}>
+              Load older
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className="lg:hidden">
+        <ShowMore
+          hidden={past.length - FIRST_SHOWN}
+          open={all}
+          onToggle={() => {
+            setAll(!all);
+          }}
+        />
+      </div>
     </div>
   );
 }

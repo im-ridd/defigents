@@ -15,7 +15,7 @@ import type { VenueApi } from '@/lib/venue-api.ts';
 import { SideBadge } from './perp-row.tsx';
 
 /** Closed positions shown before "Show more". */
-const FIRST_SHOWN = 10;
+const FIRST_SHOWN = 5;
 
 function signedUsd(value: string): string {
   const amount = Number(value);

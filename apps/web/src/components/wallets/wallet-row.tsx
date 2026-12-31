@@ -3,6 +3,7 @@
 import type { WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useState, type JSX } from 'react';
+import { CopyButton } from '@/components/copy-button.tsx';
 import { Alert, Badge, Button, cn, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo, formatDateTime, plural, shortAddress } from '@/lib/format.ts';
@@ -77,10 +78,11 @@ export function WalletRow({
             ))}
           </div>
           {/* Wraps where there is no room for the columns, instead of cutting the networks off. */}
-          <p className="flex flex-wrap gap-x-1.5 text-xs text-mute">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-mute">
             <span className="font-mono text-sub" title={wallet.address}>
               {shortAddress(wallet.address)}
             </span>
+            <CopyButton text={wallet.address} className="-my-0.5" />
             {wallet.lastSnapshotAt === null ? null : <span className="@xl:hidden">· {networks}</span>}
             <span className="@xl:hidden" title={formatDateTime(wallet.lastSnapshotAt)}>
               · {checked}

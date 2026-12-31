@@ -10,6 +10,7 @@ import { useMoney } from '@/lib/money.tsx';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useNavWallet, walletHref } from '@/lib/wallet-scope.ts';
+import { CopyButton } from './copy-button.tsx';
 import { Popover } from './popover.tsx';
 import { cn } from './ui.tsx';
 
@@ -34,6 +35,7 @@ function Row({
   avatar,
   title,
   detail,
+  address,
   value,
 }: Readonly<{
   href: string;
@@ -42,28 +44,32 @@ function Row({
   avatar: JSX.Element;
   title: string;
   detail?: string;
+  /** To copy, where there is one. */
+  address?: string | undefined;
   value: string | undefined;
 }>): JSX.Element {
   return (
-    <Link
-      href={href}
-      onClick={onPick}
-      aria-current={selected ? 'true' : undefined}
-      className={cn(
-        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-raised',
-        selected ? 'bg-raised' : '',
-      )}
-    >
-      {avatar}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-ink">{title}</span>
-        {detail ? <span className="block truncate text-xs text-mute">{detail}</span> : null}
+    <div className={cn('flex items-center rounded-lg hover:bg-raised', selected ? 'bg-raised' : '')}>
+      <Link
+        href={href}
+        onClick={onPick}
+        aria-current={selected ? 'true' : undefined}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pl-3 text-sm"
+      >
+        {avatar}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium text-ink">{title}</span>
+          {detail ? <span className="block truncate text-xs text-mute">{detail}</span> : null}
+        </span>
+        <span className="tabular-nums text-sub">{value ?? '…'}</span>
+        <span aria-hidden className={cn('w-3 text-accent', selected ? '' : 'invisible')}>
+          ✓
+        </span>
+      </Link>
+      <span className="flex w-9 shrink-0 justify-center">
+        {address === undefined ? null : <CopyButton text={address} />}
       </span>
-      <span className="tabular-nums text-sub">{value ?? '…'}</span>
-      <span aria-hidden className={cn('w-3 text-accent', selected ? '' : 'invisible')}>
-        ✓
-      </span>
-    </Link>
+    </div>
   );
 }
 
@@ -71,10 +77,14 @@ function GroupLabel({ children }: Readonly<{ children: string }>): JSX.Element {
   return <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-mute uppercase">{children}</p>;
 }
 
+/** Entries by hand and exchange accounts have none. */
+const addressOf = (wallet: WalletSummary): string | undefined =>
+  wallet.family === 'manual' || wallet.family === 'cex' ? undefined : wallet.address;
+
 function walletDetail(wallet: WalletSummary): string {
-  // Entries by hand and exchange accounts have no address worth showing.
-  if (wallet.family === 'manual' || wallet.family === 'cex') return familyLabel(wallet.family, wallet.address);
-  return `${familyLabel(wallet.family, wallet.address)} · ${shortAddress(wallet.address)}`;
+  const address = addressOf(wallet);
+  const family = familyLabel(wallet.family, wallet.address);
+  return address === undefined ? family : `${family} · ${shortAddress(address)}`;
 }
 
 /**
@@ -127,6 +137,7 @@ export function WalletSwitcher(): JSX.Element | null {
       avatar={<Avatar text={wallet.label} />}
       title={wallet.label}
       detail={walletDetail(wallet)}
+      address={addressOf(wallet)}
       value={values ? (byWallet.get(wallet.id) ?? money.format('0')) : undefined}
     />
   );
@@ -135,7 +146,7 @@ export function WalletSwitcher(): JSX.Element | null {
     <Popover
       label="Choose the wallets to show"
       onOpen={loadValues}
-      panelClassName="sm:w-80"
+      panelClassName="sm:w-96"
       trigger={
         <>
           <Avatar text={current?.label ?? 'All'} all={current === undefined} />

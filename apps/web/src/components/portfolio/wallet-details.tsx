@@ -2,23 +2,13 @@
 
 import type { WalletSummary } from '@defigents/api-contract';
 import Link from 'next/link';
-import { useState, type JSX } from 'react';
-import { Badge, Button, Section } from '@/components/ui.tsx';
+import type { JSX } from 'react';
+import { CopyButton } from '@/components/copy-button.tsx';
+import { Badge, Section } from '@/components/ui.tsx';
 import { familyLabel, formatDateTime, plural } from '@/lib/format.ts';
 
 /** The selected wallet: name, network family, full address with copy, freshness. */
 export function WalletDetails({ wallet }: Readonly<{ wallet: WalletSummary }>): JSX.Element {
-  const [copied, setCopied] = useState(false);
-  const copy = (): void => {
-    navigator.clipboard.writeText(wallet.address).then(
-      () => {
-        setCopied(true);
-      },
-      () => {
-        setCopied(false);
-      },
-    );
-  };
   return (
     <Section
       title={wallet.label}
@@ -41,9 +31,7 @@ export function WalletDetails({ wallet }: Readonly<{ wallet: WalletSummary }>): 
       </div>
       <div className="mt-3 flex items-start gap-2">
         <code className="min-w-0 flex-1 break-all font-mono text-xs text-sub">{wallet.address}</code>
-        <Button variant="ghost" className="shrink-0 px-2 py-0.5 text-xs" onClick={copy}>
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
+        <CopyButton text={wallet.address} />
       </div>
       <p className="mt-3 text-xs text-mute">
         {wallet.lastSnapshotAt === null

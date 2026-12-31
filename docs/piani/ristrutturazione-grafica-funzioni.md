@@ -21,7 +21,7 @@
 - [x] Sul computer le schede della sezione aperta stanno nel menu a sinistra; sul telefono restano in alto e si scorrono col dito.
 - [x] Selettore dei wallet: *All wallets*, i seguiti con il valore, quelli gestiti in Agents ("not in the total"), *+ Add or manage wallets*.
 - [x] Rotella di aggiornamento **(op)**: ambra mentre legge, con cosa sta leggendo; riga di avanzamento che sparisce da sola.
-- [x] Menu dell'account: Wallets and exchanges, Telegram alerts, Security, Invite people, Admin **(op)**, Sign out.
+- [x] Menu dell'account: Wallets, Telegram alerts, Security, Invite people, Admin **(op)**, Sign out.
 
 ## Passo 3 — Portfolio
 **Overview**
@@ -47,7 +47,8 @@
 - [x] Linea o candele, periodi, *Live*, fonte, livelli dei propri prezzi, prezzo sotto il dito.
 - [x] P&L (prezzo medio, costo, realizzato, parte senza storia), *Where you hold it*, attività (con *See all*: Activity già filtrata su quella coin), suggerimento Earn, *Smart money* sulla coin.
 
-**Wallets and exchanges**
+**Wallets** (fino al 2026-12-31 *Wallets and exchanges*; il totale in alto tolto su richiesta dell'utente, restano i totali dei gruppi)
+- [x] Copia dell'indirizzo accanto a ogni wallet, e nel selettore dei wallet in alto.
 - [x] *Add* con Wallet / Exchange / Manual: riconosce indirizzo, xpub, nome ENS o account, dice se c'è già, nome ed etichette.
 - [x] Wallet seguiti: ricerca, *Edit*, *Delete*. Exchange con chiave di sola lettura e stato della chiave. Voci a mano con quantità e data.
 - [x] Wallet gestiti con il rimando ad Agents.
@@ -80,7 +81,7 @@ selettore dei wallet e nel menu dell'account).
 **Spot**
 - [x] *Send* (coin, destinazione fra i propri wallet e gli indirizzi pronti, *Max*, commissione), *Receive* (rete, QR, copia), *Swap*.
 - [x] *Swap*: *Now* / *Limit* / *Stop loss*, inverti, *Max slippage*, prezzo minimo, attesa massima, percorso, commissione, aggiornamento del prezzo.
-- [x] Schede *Holdings* e *Activity*. Dal 2026-12-31 *Activity* contiene anche ciò che stava in *Sends* e *Swaps*: in alto *Under way* con ciò che non è finito e gli ordini in attesa (con *Cancel*), sotto tutto il resto in ordine di data, con destinatario, prezzo atteso e minimo, exchange usato e motivo di un errore.
+- [x] Schede *Holdings* e *Activity*. Dal 2026-12-31 *Activity* contiene anche ciò che stava in *Sends* e *Swaps*: in alto *Under way* con ciò che non è finito e gli ordini in attesa (con *Cancel*), sotto tutto il resto in ordine di data, con destinatario, prezzo atteso e minimo, exchange usato e motivo di un errore. Sul telefono se ne vedono 5, il resto con *Show more*.
 
 **Perp**
 - [x] Scelta del DEX con il valore su ognuno; si ricorda. Su Arch: *Open account*, deposito da cinque reti, prelievo e i suoi avvisi; l'indirizzo del wallet su Arch sta in *Deposit* e nel menu ⋯.

@@ -3,6 +3,7 @@
 import type { SignerAvailability, WalletGoal } from '@defigents/api-contract';
 import Link from 'next/link';
 import { useState, type JSX } from 'react';
+import { CopyButton } from '@/components/copy-button.tsx';
 import { Picker } from '@/components/picker.tsx';
 import { Alert, Button, cn } from '@/components/ui.tsx';
 import { backupFileName, backupText, CLIPBOARD_CLEAR_MS, GOALS, phraseLine, phraseWords } from '@/lib/agents.ts';
@@ -133,27 +134,13 @@ export function AddressLine({
   /** Its portfolio (balances, history), once the app reads it (Agents 1b). */
   href?: string | undefined;
 }>): JSX.Element {
-  const [copied, setCopied] = useState(false);
-  const copy = (): void => {
-    navigator.clipboard.writeText(address).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => {
-          setCopied(false);
-        }, 1500);
-      },
-      () => undefined,
-    );
-  };
   return (
     <span className="flex items-center gap-2 text-xs">
       <span className="w-14 shrink-0 text-mute">{label}</span>
       <span className="truncate font-mono text-sub" title={address}>
         {shortAddress(address)}
       </span>
-      <button type="button" onClick={copy} className="shrink-0 text-mute hover:text-ink">
-        {copied ? 'Copied' : 'Copy'}
-      </button>
+      <CopyButton text={address} />
       {href ? (
         <Link href={href} className="shrink-0 text-accent hover:underline">
           Portfolio

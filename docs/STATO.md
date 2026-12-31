@@ -33,7 +33,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   rifiuta la chiave che può prelevare e avvisa se può fare trading. Le coin degli exchange prendono nome e logo da
   CoinGecko e si uniscono alle stesse coin dei wallet.
 - **Saldi inseriti a mano** (Monero; [ADR 0022](adr/0022-saldi-manuali.md)): quantità e giorno di acquisto in
-  "Wallets and exchanges"; formano il wallet "Manual entries" e il valore nel tempo li conta da quel giorno.
+  "Wallets"; formano il wallet "Manual entries" e il valore nel tempo li conta da quel giorno.
 - **Aggiornamento manuale** (freccia nell'intestazione, 2026-12-03; dal 2026-12-25 solo per l'operatore): chiede subito al worker saldi, prezzi e nuove
   transazioni del workspace (o del wallet scelto), poi la pagina ricarica i dati dopo 15 e 45 secondi. Al massimo
   una richiesta al minuto per workspace. Restano ai loro tempi le letture pesanti o a quota: rendimenti dei pool,
@@ -59,7 +59,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   `managed_wallet_id`: il worker lo legge come gli altri (saldi, storico, posizioni). Le letture dell'API prendono
   `group=portfolio|agents` oltre a `walletId`: la home e le altre viste contano solo i wallet che non sono di Agents.
   In Agents: valore totale con la variazione di 24 ore, valore per wallet, link al portafoglio di
-  ogni rete; nel selettore e in "Wallets and exchanges" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
+  ogni rete; nel selettore e in "Wallets" un gruppo a parte, in sola lettura (si rinominano ed eliminano da
   Agents). Il riquadro Agents della home è stato tolto il 2026-12-17.
 - **Wallet dal vivo ([ADR 0052](adr/0052-wallet-di-agents-dal-vivo.md), in produzione dal 2026-12-25, provato con un deposito vero):**
   mentre la pagina di un wallet è aperta il worker confronta ogni 10 secondi le sue reti con i saldi salvati e rilegge subito

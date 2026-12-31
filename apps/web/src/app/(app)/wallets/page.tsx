@@ -1,26 +1,23 @@
 'use client';
 
-import type { PortfolioResponse } from '@defigents/api-contract';
-import { useCallback, useState, type JSX, type ReactNode } from 'react';
+import { useCallback, useState, type JSX } from 'react';
 import { useAgentsPortfolio } from '@/components/agents/values.tsx';
-import { BIG_FIGURE, Figure } from '@/components/figure.tsx';
-import { noFigure, RefreshError, type Refreshable } from '@/components/refresh-error.tsx';
+import { RefreshError, type Refreshable } from '@/components/refresh-error.tsx';
 import { Sheet } from '@/components/sheet.tsx';
-import { Button, Card, cn, Columns, Empty, Page, Section } from '@/components/ui.tsx';
+import { Button, Card, Columns, Empty, Page, Section } from '@/components/ui.tsx';
 import { AddForms, type AddFormsProps } from '@/components/wallets/add-forms.tsx';
 import { FollowedWallets } from '@/components/wallets/followed-wallets.tsx';
 import { ManagedWallets } from '@/components/wallets/managed-wallets.tsx';
 import { api } from '@/lib/api.ts';
-import { plural } from '@/lib/format.ts';
-import { useMoney, type Money } from '@/lib/money.tsx';
+import { useMoney } from '@/lib/money.tsx';
 import { useSession } from '@/lib/session.tsx';
-import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { walletList } from '@/lib/wallet-list.ts';
 
 /** Over this many wallets the list has a search. */
 const SEARCH_FROM = 6;
 
-/** Adding from a phone: a button by the total, the forms in a panel over the list. */
+/** Adding from a phone: a button by the title, the forms in a panel over the list. */
 function AddButton({ forms }: Readonly<{ forms: AddFormsProps }>): JSX.Element {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => {
@@ -67,41 +64,6 @@ function WalletSearch({ value, onChange }: Readonly<{ value: string; onChange: (
 const Loading = ({ request }: Readonly<{ request: Refreshable }>): JSX.Element | null =>
   request.error === undefined ? <Empty>Loading…</Empty> : null;
 
-/** How many are followed and what they are worth together. */
-function Total({
-  counts,
-  portfolio,
-  money,
-  children,
-}: Readonly<{
-  /** Undefined until they are read. */
-  counts: readonly string[] | undefined;
-  portfolio: ApiData<PortfolioResponse | undefined>;
-  money: Money;
-  children: ReactNode;
-}>): JSX.Element {
-  return (
-    <section className="flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <p className="text-sm text-sub">
-          {counts === undefined ? 'Total' : new Intl.ListFormat('en-US').format(counts)}
-        </p>
-        <p className={cn('mt-1', BIG_FIGURE)}>
-          {portfolio.data ? (
-            <Figure amount={money.convert(portfolio.data.totalUsd)} money={money} />
-          ) : (
-            noFigure(portfolio)
-          )}
-        </p>
-        <p className="mt-2 max-w-2xl text-sm text-mute">
-          Read-only: the app sees what they hold and cannot move it. Addresses stay private to your workspace.
-        </p>
-      </div>
-      {children}
-    </section>
-  );
-}
-
 /** Everything the page reads: what is followed, what it is worth, and how to read it again after a change. */
 function useFollowed(tenantId: string | undefined) {
   const load = useCallback(() => (tenantId ? api.wallets(tenantId) : Promise.resolve(undefined)), [tenantId]);
@@ -140,7 +102,6 @@ function useFollowed(tenantId: string | undefined) {
     listed: wallets.data?.wallets ?? [],
     accounts: exchanges.data?.accounts ?? [],
     exchangesEnabled: exchanges.data?.enabled ?? false,
-    entries: manual.data?.entries.length ?? 0,
     coins: manual.data?.coins ?? [],
     values,
     reloadAll,
@@ -151,69 +112,55 @@ export default function WalletsPage(): JSX.Element {
   const { tenant } = useSession();
   const tenantId = tenant?.id;
   const canEdit = tenant?.role === 'owner' || tenant?.role === 'admin';
-  const { requests, listed, accounts, exchangesEnabled, entries, coins, values, reloadAll } = useFollowed(tenantId);
+  const { requests, listed, accounts, exchangesEnabled, coins, values, reloadAll } = useFollowed(tenantId);
   const { wallets, manual, portfolio } = requests;
   const money = useMoney(portfolio.data);
   const [search, setSearch] = useState('');
   const { followed, groups, managed } = walletList(listed, values, search);
-  const onChain = followed.filter((w) => w.family !== 'cex' && w.family !== 'manual').length;
   const none = wallets.data !== undefined && followed.length === 0;
   const forms: AddFormsProps | undefined =
     tenantId && canEdit ? { tenantId, wallets: listed, coins, exchangesEnabled, onAdded: reloadAll } : undefined;
 
   return (
-    <Page width="full" title="Wallets and exchanges">
-      <div className="space-y-10">
-        <Total
-          counts={
-            wallets.data && [
-              plural(onChain, 'wallet'),
-              ...(accounts.length > 0 ? [plural(accounts.length, 'exchange')] : []),
-              ...(entries > 0 ? [`${String(entries)} manual`] : []),
-            ]
-          }
-          portfolio={portfolio}
-          money={money}
-        >
-          {forms && !none ? <AddButton forms={forms} /> : null}
-        </Total>
-        <Columns
-          side={
-            <>
-              {forms ? (
-                <Card title="Add" className={none ? '' : 'max-lg:hidden'}>
+    <Page width="full" title="Wallets" actions={forms && !none ? <AddButton forms={forms} /> : null}>
+      <Columns
+        side={
+          <>
+            {forms ? (
+              <div className={none ? '' : 'max-lg:hidden'}>
+                <Card title="Add">
                   <AddForms {...forms} />
                 </Card>
-              ) : null}
-              {managed.length > 0 ? <ManagedWallets wallets={managed} values={values} format={money.format} /> : null}
-            </>
-          }
+              </div>
+            ) : null}
+            {managed.length > 0 ? <ManagedWallets wallets={managed} values={values} format={money.format} /> : null}
+          </>
+        }
+      >
+        <Section
+          title="Followed wallets"
+          actions={followed.length > SEARCH_FROM ? <WalletSearch value={search} onChange={setSearch} /> : null}
+          wideActions
         >
-          <Section
-            title="Followed wallets"
-            actions={followed.length > SEARCH_FROM ? <WalletSearch value={search} onChange={setSearch} /> : null}
-            wideActions
-          >
-            <RefreshError requests={Object.values(requests)} className="mb-3" />
-            {tenantId && wallets.data ? (
-              <FollowedWallets
-                tenantId={tenantId}
-                groups={groups}
-                searching={search.trim() !== ''}
-                accounts={accounts}
-                manual={manual.data}
-                manualWallet={followed.find((w) => w.family === 'manual')}
-                values={values}
-                format={money.format}
-                canEdit={canEdit}
-                onChanged={reloadAll}
-              />
-            ) : (
-              <Loading request={wallets} />
-            )}
-          </Section>
-        </Columns>
-      </div>
+          <RefreshError requests={Object.values(requests)} className="mb-3" />
+          {tenantId && wallets.data ? (
+            <FollowedWallets
+              tenantId={tenantId}
+              groups={groups}
+              searching={search.trim() !== ''}
+              accounts={accounts}
+              manual={manual.data}
+              manualWallet={followed.find((w) => w.family === 'manual')}
+              values={values}
+              format={money.format}
+              canEdit={canEdit}
+              onChanged={reloadAll}
+            />
+          ) : (
+            <Loading request={wallets} />
+          )}
+        </Section>
+      </Columns>
     </Page>
   );
 }
