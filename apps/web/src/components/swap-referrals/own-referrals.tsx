@@ -2,7 +2,8 @@
 
 import type { OwnSwapReferralsResponse, SwapReferralPaymentView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Button, Card, Empty, Field, Stat } from '@/components/ui.tsx';
+import { ListTable, ListTableItem } from '@/components/list-table.tsx';
+import { Alert, Button, Empty, Field, Section, Stat, WorkArea } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDate, formatUsd, shortAddress } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
@@ -88,26 +89,55 @@ function LinkLine({ code }: Readonly<{ code: string }>): JSX.Element {
   );
 }
 
+const COLUMNS = '@xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_7rem]';
+
 function Payment({ payment }: Readonly<{ payment: SwapReferralPaymentView }>): JSX.Element {
+  const when = formatDate(payment.paidAt);
+  const where = shortAddress(payment.address);
   return (
-    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
-      <span className="font-medium text-ink tabular-nums">{formatUsd(payment.usd)}</span>
-      <span className="text-sub">
-        {formatDate(payment.paidAt)} to {shortAddress(payment.address)}
-      </span>
+    <ListTableItem columns={COLUMNS}>
+      <div className="min-w-0">
+        <p className="font-medium text-ink tabular-nums">{formatUsd(payment.usd)}</p>
+        <p className="text-xs text-sub @xl:hidden">
+          {when} to {where}
+        </p>
+      </div>
+      <p className="hidden text-ink @xl:block">{when}</p>
+      <p className="hidden font-mono text-xs text-sub @xl:block">{where}</p>
       <a
         href={paymentUrl(payment.transaction)}
         target="_blank"
-        rel="noreferrer"
-        className="text-accent hover:underline"
+        rel="noopener noreferrer"
+        className="text-right text-accent hover:text-ink"
       >
-        Transaction
+        Transaction ↗
       </a>
-    </li>
+    </ListTableItem>
   );
 }
 
-function Address({ address, onChanged }: Readonly<{ address: string; onChanged: () => void }>): JSX.Element {
+function Payments({ payments }: Readonly<Pick<OwnSwapReferralsResponse, 'payments'>>): JSX.Element {
+  return (
+    <Section title="Payments">
+      {payments.length === 0 ? (
+        <Empty>Nothing was paid yet. We pay by hand, and each payment shows here.</Empty>
+      ) : (
+        <ListTable
+          columns={COLUMNS}
+          head={[{ label: 'Paid' }, { label: 'When', align: 'left' }, { label: 'To', align: 'left' }, { label: '' }]}
+        >
+          {payments.map((payment) => (
+            <Payment key={payment.transaction} payment={payment} />
+          ))}
+        </ListTable>
+      )}
+    </Section>
+  );
+}
+
+type Changed = Readonly<{ onChanged: () => void }>;
+
+function Address({ address, onChanged }: Changed & Readonly<{ address: string }>): JSX.Element {
   const [editing, setEditing] = useState(false);
   const close = (): void => {
     setEditing(false);
@@ -140,49 +170,42 @@ function Address({ address, onChanged }: Readonly<{ address: string; onChanged: 
   );
 }
 
-/** Their link, what they are owed and what was paid: how many swaps, never whose. */
-export function OwnReferrals({
-  mine,
-  onChanged,
-}: Readonly<{ mine: OwnSwapReferralsResponse; onChanged: () => void }>): JSX.Element {
-  const { link, swaps, dueUsd, paidUsd, payments } = mine;
-  const note = link && linkNote(link.status);
+function YourLink({ link, onChanged }: Pick<OwnSwapReferralsResponse, 'link'> & Changed): JSX.Element {
+  if (link === null) return <AddressForm saved={undefined} onSaved={onChanged} />;
+  const note = linkNote(link.status);
   return (
-    <>
-      <Card
-        title="Your link"
-        description="You get a part of our fee on every swap made through your link, your own aside. The price stays the same."
-      >
-        {link === null ? (
-          <AddressForm saved={undefined} onSaved={onChanged} />
-        ) : (
-          <div className="space-y-4">
-            <LinkLine code={link.code} />
-            {note === null ? null : <Alert tone="warning">{note}</Alert>}
-            <Address address={link.payoutAddress} onChanged={onChanged} />
-          </div>
-        )}
-      </Card>
-      {link === null ? null : (
-        <>
-          <div className="grid grid-cols-3 gap-3">
-            <Stat label="Swaps" value={swaps} />
-            <Stat label="To receive" value={formatUsd(dueUsd)} />
-            <Stat label="Received" value={formatUsd(paidUsd)} />
-          </div>
-          <Card title="Payments">
-            {payments.length === 0 ? (
-              <Empty>Nothing was paid yet. We pay by hand, and each payment shows here.</Empty>
-            ) : (
-              <ul className="divide-y divide-line">
-                {payments.map((payment) => (
-                  <Payment key={payment.transaction} payment={payment} />
-                ))}
-              </ul>
-            )}
-          </Card>
-        </>
-      )}
-    </>
+    <div className="space-y-4">
+      <LinkLine code={link.code} />
+      {note === null ? null : <Alert tone="warning">{note}</Alert>}
+      <Address address={link.payoutAddress} onChanged={onChanged} />
+    </div>
+  );
+}
+
+/** Their link, what they are owed and what was paid: how many swaps, never whose. */
+export function OwnReferrals({ mine, onChanged }: Changed & Readonly<{ mine: OwnSwapReferralsResponse }>): JSX.Element {
+  const { link, swaps, dueUsd, paidUsd, payments } = mine;
+  return (
+    <div className="space-y-8">
+      <WorkArea>
+        <div className="grid grid-cols-1 gap-x-12 gap-y-8 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Section title="Your link">
+            {/* What there is to know before asking for one: what it earns, and that nobody pays more for it. */}
+            <p className="mb-4 text-sm text-sub">
+              You get a part of our fee on every swap made through your link, your own aside. The price stays the same.
+            </p>
+            <YourLink link={link} onChanged={onChanged} />
+          </Section>
+          {link === null ? null : (
+            <div className="grid grid-cols-3 content-center gap-4 @3xl:grid-cols-1 @3xl:gap-6 @3xl:border-l @3xl:border-line @3xl:pl-10">
+              <Stat compact label="To receive" value={formatUsd(dueUsd)} />
+              <Stat compact label="Received" value={formatUsd(paidUsd)} />
+              <Stat compact label="Swaps" value={swaps} />
+            </div>
+          )}
+        </div>
+      </WorkArea>
+      {link === null ? null : <Payments payments={payments} />}
+    </div>
   );
 }

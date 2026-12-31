@@ -43,7 +43,7 @@ il tetto di 20 è tolto con la 9-6c, e dopo il suo deploy vale quello di 500.
 
 ## 3b. Pagina Swap e Airdrops dentro Earn (online dal 2026-12-28)
 Per queste tre non servono fondi.
-- [ ] **Swap:** scrivi un importo e due coin. Dopo pochi secondi compare quanto arriva, e *Operator* mostra ogni strada.
+- [ ] **Swap:** scrivi un importo e due coin. Dopo pochi secondi compare quanto arriva, e *Compare the routes* mostra ogni strada.
 - [ ] **Indirizzi:** incolla un indirizzo di una rete sbagliata. La pagina deve dirlo.
 - [ ] **Earn → Airdrops:** ci sono tutte le schede di prima, e dal telefono si trovano facilmente.
 
@@ -56,9 +56,9 @@ previsto. Nel secondo *The price moved* si ripeteva: era il preventivo di Relay,
 - [ ] **Con l'altro servizio:** la pagina sceglie da sola il migliore, quindi serve un'altra coppia. LTC passa solo da NEAR Intents.
 - [ ] **Un rimborso:** su uno scambio di NEAR Intents manda meno del dovuto. Le coin devono tornare all'indirizzo di rimborso: può volerci
       fino a tre giorni, e la rete si tiene il suo costo.
-- [ ] **La percentuale:** *Operator* → *Change %*. Si va da 0 a 10. Il confronto deve cambiare; gli
+- [ ] **La percentuale:** *Operator* → *Our fee* → *Change*. Si va da 0 a 10. Il confronto deve cambiare; gli
       scambi restano senza commissione. Sopra il 2,5% NEAR Intents esce dall'elenco, con il motivo accanto al nome.
-- [ ] **I fornitori** (online dal 2026-12-29): *Operator* → *Choose providers*. Spegnine uno: deve sparire dal confronto e finire in
+- [ ] **I fornitori** (online dal 2026-12-29): *Operator* → *Providers*. Spegnine uno: deve sparire dal confronto e finire in
       *Turned off*. Per riaccenderlo serve la passkey.
 
 ## 3d. La pagina Swap nuova (online dal 2026-12-29)
@@ -97,7 +97,7 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 ## 3f. I referral di Swap (online dal 2026-12-30, senza soldi)
 *Swap* → *Invite and earn*. Oggi tutti i conti segnano zero: gli scambi sono senza commissione, e Swap lo vedi solo tu.
 - [ ] **Il tuo link:** scrivi un tuo indirizzo e premi *Ask for my link*. Copialo e aprilo: si capisce cosa succede a chi arriva?
-- [ ] **Approvare un link:** in *Who to pay* la persona è segnata *To approve*. Aprila e premi *Approve*: chiede la passkey, e l'avviso di attesa sparisce dal link.
+- [ ] **Approvare un link:** in *Operator* → *Who to pay* la persona è segnata *To approve*. Aprila e premi *Approve*: chiede la passkey, e l'avviso di attesa sparisce dal link.
 - [ ] **Who to pay:** la pagina ha tutto quello che ti serve per pagare a mano?
 
 ## 4. Bot

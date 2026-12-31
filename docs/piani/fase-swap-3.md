@@ -217,7 +217,7 @@ Finito quando i conti tornano su scambi di prova nei test e le pagine sono state
 segnano zero, e finché Swap è solo dell'operatore il link non apre la pagina a nessun altro: con persone vere si potrà provare solo dopo il parere legale.
 
 Com'è fatto:
-- **La pagina** è *Swap → Invite and earn* (`/swap/referrals`): a sinistra il proprio link e i propri conti, a destra, solo per l'operatore, *Who to pay*.
+- **La pagina** è *Swap → Invite and earn* (`/swap/referrals`): il proprio link e i propri conti. *Who to pay* sta nella pagina dell'operatore (`/swap/operator`).
 - **Il link** è `/r/codice`, con otto caratteri a caso che non dicono di chi è. La pagina dice che chi ha invitato prende una parte della nostra commissione e che
   il prezzo non cambia. Il codice resta nel browser finché la persona entra nell'app e apre Swap, poi si consegna una volta sola.
 - **Il conto lo scrive il worker**, ogni minuto, per gli scambi consegnati di chi è arrivato da un link: i dollari rimasti a noi al prezzo di quel
@@ -342,7 +342,7 @@ Chiesto dall'utente: segnare bene tutte le transazioni del nostro wallet, per ve
   prezzo di quel momento. Se la rete o il prezzo non rispondono riprova, per 30 giorni. Nessuno scambio aspetta questa lettura.
 - **Attese:** quando un passo non riesce il motore scrive perché (prezzo cambiato, signer bloccato, wallet del gas occupato o vuoto, rifiuto della rete), quante
   volte e da quando a quando. Se la nota non si riesce a scrivere, lo scambio va avanti lo stesso.
-- **Pagina:** *Swap* → parte dell'operatore → *Every transaction, and what it cost* (`/swap/costs`). In alto i totali degli ultimi 100 scambi, sotto ogni scambio con
+- **Pagina:** *Swap* → *Operator* → *What the swaps cost* (`/swap/operator`). In alto i totali degli ultimi 100 scambi, sotto ogni scambio con
   le sue transazioni, i tempi e i costi. In giallo quello che ha impiegato più di un minuto o è andato male.
 - **Gas wallet** è quanto è tornato meno quanto ha speso: se resta sotto zero, chiediamo troppo poco gas nel preventivo o ne mandiamo troppo agli indirizzi.
 - **Non contato:** il deposito dell'utente, che paga da sé, e su Solana l'apertura dei conti (circa 0,002 SOL), che finisce in *Gas sent and not used*.

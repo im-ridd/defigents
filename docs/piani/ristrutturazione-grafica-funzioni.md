@@ -139,7 +139,9 @@ Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Q
 - [x] Indirizzo di arrivo e di rimborso con controllo (*Paste* **tolto su richiesta dell'utente il 2026-12-31**: il browser gli nega la lettura degli appunti); *Review the swap*; *Get the deposit address*.
 - [x] Swap aperto: QR, indirizzo con *Copy*, importo esatto, scadenza, stato, riferimento; elenco dei propri swap.
 - [x] *My wallets* nei due campi (**nuovo**); swap a passi con le transazioni, che dalla riga passano nel pannello.
-- [ ] Riquadro *Operator* **(op)**: tutte le strade, quanto resta a noi, *Our fee*, fornitori accesi e spenti.
+- [x] *Compare the routes* **(op)**: tutte le strade, quanto resta a noi, con o senza la nostra commissione.
+- [x] Pagina *Operator* **(op)**: frase, *Pause* / *Resume*, gas per rete e dove mandarlo, limiti, gas restituito e *Turn into*, *Our fee*, fornitori accesi e spenti, *Who to pay* (approva, ferma, segna pagato, quota), costi di ogni swap con transazioni e intoppi.
+- [x] *Invite and earn*: chiedi il link, copia, cambia indirizzo, da ricevere, ricevuto, pagamenti. Pagina dell'invito.
 
 ## Passo 5 — Account
 - [x] *Security*: passkey, *Add a device* con QR, codici di recupero, sessioni, attività, registro del workspace con la verifica.

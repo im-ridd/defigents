@@ -12,8 +12,8 @@ import { formatUsdFine } from '@/lib/format.ts';
 import { refillCost, refillProblem, refillWarning, type Refill } from '@/lib/own-swaps.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
-import { DETAILS, Row } from './quote-parts.tsx';
-import { useQuote, type Quoted } from './use-quote.ts';
+import { DETAILS, Row } from '../swap/quote-parts.tsx';
+import { useQuote, type Quoted } from '../swap/use-quote.ts';
 
 /** What would come back, or why nothing can be told yet. */
 function Offer({

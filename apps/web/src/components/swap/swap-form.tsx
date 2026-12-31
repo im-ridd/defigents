@@ -25,7 +25,7 @@ import { useAddressCheck } from './address-field.tsx';
 import { CoinBox, FlipButton, ReceivedAmount } from './coin-box.tsx';
 import { CoinPicker } from './coin-picker.tsx';
 import { OpenSwapSheet } from './open-swap.tsx';
-import { OperatorPanel, QuotePanel, QuoteSummary } from './quote-parts.tsx';
+import { RoutesPanel, QuotePanel, QuoteSummary } from './quote-parts.tsx';
 import { SwapAddresses, type CheckedAddresses } from './swap-addresses.tsx';
 import { useOwnWallets } from './use-own-wallets.ts';
 import { useQuote, type Quoted } from './use-quote.ts';
@@ -76,7 +76,6 @@ export function SwapForm({
   onDraft,
   onOpened,
   onAdded,
-  onProviders,
   children,
 }: Readonly<{
   coins: readonly DepositSwapCoinView[];
@@ -89,8 +88,6 @@ export function SwapForm({
   onOpened: (swap: DepositSwapView) => void;
   /** A token found by searching joins the coins. */
   onAdded: (coin: DepositSwapCoinView) => void;
-  /** Which providers are asked may have changed, and with them the coins. */
-  onProviders: () => void;
   /** What stands between the form and what only the operator sees. */
   children: ReactNode;
 }>): JSX.Element {
@@ -195,17 +192,13 @@ export function SwapForm({
       </WorkArea>
       {children}
       <Folds>
-        <OperatorPanel
+        <RoutesPanel
           quote={quote}
           asking={amount !== null && quoted.error === undefined}
           buy={buy}
           sentUsd={sentUsd}
           withFee={withFee}
           onFee={setWithFee}
-          onChosen={() => {
-            quoted.askAgain();
-            onProviders();
-          }}
           money={money}
         />
       </Folds>

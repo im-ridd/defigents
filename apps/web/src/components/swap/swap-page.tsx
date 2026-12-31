@@ -21,13 +21,7 @@ const FOLLOW_MS = 10_000;
 const WATCH_MS = 4_000;
 
 /** The form once the coins are known: it starts on the first two. */
-function SwapBody({
-  listed,
-  onProviders,
-}: Readonly<{
-  listed: readonly DepositSwapCoinView[];
-  onProviders: () => void;
-}>): JSX.Element | null {
+function SwapBody({ listed }: Readonly<{ listed: readonly DepositSwapCoinView[] }>): JSX.Element | null {
   const [draft, setDraft] = useState<SwapDraft>(() => firstDraft(listed));
   // Found by searching since the list was read.
   const [added, setAdded] = useState<readonly DepositSwapCoinView[]>([]);
@@ -69,7 +63,6 @@ function SwapBody({
         onAdded={(coin) => {
           setAdded((now) => [...now, coin]);
         }}
-        onProviders={onProviders}
       >
         <RefreshError requests={[opened]} />
         <OpenedSwaps swaps={swaps} coins={coins} onShow={show} />
@@ -90,18 +83,26 @@ function SwapBody({
 
 /** Coins in, other coins out at an address of the user's (ADR 0056). */
 export function DepositSwapPage(): JSX.Element {
-  const { data, error, reload } = useApiData(api.depositSwapCoins, cacheKey('deposit-swap-coins'));
+  const { me } = useSession();
+  const { data, error } = useApiData(api.depositSwapCoins, cacheKey('deposit-swap-coins'));
   return (
     <Page
       title="Swap"
       width="full"
       actions={
-        <Link href="/swap/referrals" className="py-1 text-sm text-accent hover:underline">
-          Invite and earn
-        </Link>
+        <nav aria-label="More of Swap" className="flex items-center gap-5 py-1 text-sm font-medium text-accent">
+          {me.operator ? (
+            <Link href="/swap/operator" className="hover:text-ink">
+              Operator
+            </Link>
+          ) : null}
+          <Link href="/swap/referrals" className="hover:text-ink">
+            Invite and earn
+          </Link>
+        </nav>
       }
     >
-      {data ? <SwapBody listed={data.coins} onProviders={() => void reload()} /> : null}
+      {data ? <SwapBody listed={data.coins} /> : null}
       {!data && error !== undefined ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
       {!data && error === undefined ? <Empty>Loading…</Empty> : null}
     </Page>
