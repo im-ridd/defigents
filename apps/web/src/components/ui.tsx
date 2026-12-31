@@ -352,7 +352,7 @@ export function Columns({
   );
 }
 
-/** The part of a page where things are done, on a computer: a soft ground that fades, without a border. */
+/** What a page is mainly about, on a computer: a soft ground that fades, without a border. One a page, or it points at nothing. */
 export function WorkArea({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
     <div className="@container min-w-0 nav:-mx-3 nav:rounded-2xl nav:bg-linear-to-b nav:from-raised nav:to-page nav:to-[30rem] nav:p-5">

@@ -13,7 +13,7 @@ import { cameIn, countLabel } from '@/components/earn/positions.tsx';
 import { BIG_FIGURE, Figure } from '@/components/figure.tsx';
 import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
 import { SplitLine, type SplitPart } from '@/components/split-bar.tsx';
-import { cn, Columns, Section, Stat, TextButton } from '@/components/ui.tsx';
+import { cn, Columns, Section, Stat, TextButton, WorkArea } from '@/components/ui.tsx';
 import { bestRateIdea, distinctPools, MECHANISM_TABS, workingUsd, type MechanismTab } from '@/lib/earn-view.ts';
 import { formatDate, formatPercent, plural } from '@/lib/format.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
@@ -266,7 +266,9 @@ export function Overview({
         side={<ByType earn={earn} positions={positions} onOpen={onOpen} />}
         {...(top.length > 0 && { last: <TopIdeas ideas={top} onAll={onIdeas} /> })}
       >
-        <Totals earn={earn} positions={positions} ideas={ideas} onIdeas={onIdeas} onPositions={onPositions} />
+        <WorkArea>
+          <Totals earn={earn} positions={positions} ideas={ideas} onIdeas={onIdeas} onPositions={onPositions} />
+        </WorkArea>
         <Section title={monthly ? 'Earned per month' : 'Earned per day'}>
           {bars ? <DailyBars points={bars} /> : <NoBars earn={earn} />}
           {period}

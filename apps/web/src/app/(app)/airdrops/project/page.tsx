@@ -14,7 +14,19 @@ import { Timeline } from '@/components/airdrops/timeline.tsx';
 import { TradingCard } from '@/components/airdrops/trading.tsx';
 import { TrackingCard } from '@/components/airdrops/tracking.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { Alert, BackLink, Badge, Button, cn, Columns, Fold, Folds, Section, TextButton } from '@/components/ui.tsx';
+import {
+  Alert,
+  BackLink,
+  Badge,
+  Button,
+  cn,
+  Columns,
+  Fold,
+  Folds,
+  Section,
+  TextButton,
+  WorkArea,
+} from '@/components/ui.tsx';
 import {
   CATEGORY_LABELS,
   COST_LABELS,
@@ -370,7 +382,9 @@ function Project({ id }: Readonly<{ id: string }>): JSX.Element {
         }
         last={<MoreAbout card={card} now={now} curator={me.operator} onSaved={reload} />}
       >
-        <MyFarming tenantId={tenant.id} card={card} canEdit={canEdit} now={now} onSaved={reload} />
+        <WorkArea>
+          <MyFarming tenantId={tenant.id} card={card} canEdit={canEdit} now={now} onSaved={reload} />
+        </WorkArea>
         {/* In one column the deadlines come before the tasks; with a side column, at its top. */}
         {deadlines ? (
           <div className="lg:hidden">

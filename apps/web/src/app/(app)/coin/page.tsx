@@ -12,7 +12,7 @@ import { RecentActivity } from '@/components/portfolio/recent-activity.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
 import { CoinSmartMoney } from '@/components/smart-money/coin-smart-money.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
-import { Alert, Columns } from '@/components/ui.tsx';
+import { Alert, Columns, WorkArea } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAmount } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
@@ -85,7 +85,9 @@ function CoinDetail(): JSX.Element {
           />
         }
       >
-        <CoinPrice tenantId={tenantId} coin={coin} />
+        <WorkArea>
+          <CoinPrice tenantId={tenantId} coin={coin} />
+        </WorkArea>
         <CoinEarnHint tenantId={tenantId} walletId={walletId} coin={coin} />
       </Columns>
     </div>

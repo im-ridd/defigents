@@ -2,7 +2,7 @@
 
 import { useCallback, type JSX, type ReactNode } from 'react';
 import { useRangePreference } from '@/components/range-picker.tsx';
-import { Columns } from '@/components/ui.tsx';
+import { Columns, WorkArea } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -41,15 +41,17 @@ export function PortfolioView({ tenantId, walletId, totalLabel, aside }: Portfol
 
   return (
     <div className="space-y-10">
-      <Summary
-        label={totalLabel}
-        portfolio={portfolio}
-        money={money}
-        history={history}
-        range={range}
-        onRange={setRange}
-        analyticsHref={walletHref(walletId, '/analytics')}
-      />
+      <WorkArea>
+        <Summary
+          label={totalLabel}
+          portfolio={portfolio}
+          money={money}
+          history={history}
+          range={range}
+          onRange={setRange}
+          analyticsHref={walletHref(walletId, '/analytics')}
+        />
+      </WorkArea>
       <Columns
         side={
           <>
