@@ -80,7 +80,7 @@ selettore dei wallet e nel menu dell'account).
 **Spot**
 - [x] *Send* (coin, destinazione fra i propri wallet e gli indirizzi pronti, *Max*, commissione), *Receive* (rete, QR, copia), *Swap*.
 - [x] *Swap*: *Now* / *Limit* / *Stop loss*, inverti, *Max slippage*, prezzo minimo, attesa massima, percorso, commissione, aggiornamento del prezzo.
-- [x] Schede *Holdings*, *Activity*, *Sends*, *Swaps* (con *Cancel* per quelli in attesa).
+- [x] Schede *Holdings* e *Activity*. Dal 2026-12-31 *Activity* contiene anche ciò che stava in *Sends* e *Swaps*: in alto *Under way* con ciò che non è finito e gli ordini in attesa (con *Cancel*), sotto tutto il resto in ordine di data, con destinatario, prezzo atteso e minimo, exchange usato e motivo di un errore.
 
 **Perp**
 - [x] Scelta del DEX con il valore su ognuno; si ricorda. Su Arch: *Open account*, deposito da cinque reti, prelievo e i suoi avvisi; l'indirizzo del wallet su Arch sta in *Deposit* e nel menu ⋯.

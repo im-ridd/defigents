@@ -6,51 +6,20 @@ import type {
   PortfolioResponse,
   WithdrawalAddressView,
 } from '@defigents/api-contract';
-import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
-import { Alert, Badge, Empty, Section, SectionTitle, ShowMore, Toggle, WorkArea } from '@/components/ui.tsx';
-import { destinationLabel, feeCoin, fromBaseUnits } from '@/lib/agents-send.ts';
+import { useCallback, useState, type JSX, type ReactNode } from 'react';
+import { Alert, Badge, Empty, Section, ShowMore, Toggle, WorkArea } from '@/components/ui.tsx';
+import { operationAmount, operationEnds, type AssetInfo } from '@/lib/agents-moves.ts';
+import { feeCoin, fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatDateTime, shortAddress } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { useAgentOperations } from '@/lib/use-agent-operations.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { changesLeft, moveStatus } from '@/lib/venue-progress.ts';
-import { venueOfOperation } from '@/lib/venues.ts';
+import { moveStatus } from '@/lib/venue-progress.ts';
 
 /** Shown before asking for the others. */
 const LATEST = 5;
-
-/** While an operation can still change, the log reads again this often. */
-const POLL_MS = 5000;
-
-/** Symbol and decimals of an asset, from the portfolio of Agents; unknown once the wallet holds none. */
-type AssetInfo = ReadonlyMap<string, { symbol: string | null; decimals: number | null }>;
-
-/** Deposits to and withdrawals from a venue move USDC (6 decimals), wherever the wallet holds it. */
-const VENUE_USDC = { symbol: 'USDC', decimals: 6 };
-
-function amountText(operation: AgentOperationView, assets: AssetInfo): string {
-  const info = assets.get(operation.asset) ?? (operation.kind === 'transfer' ? undefined : VENUE_USDC);
-  const symbol = info?.symbol ?? shortAddress(operation.asset.split(/[/:]/).at(-1) ?? operation.asset);
-  if (operation.amount === null) return symbol;
-  if (info?.decimals === null || info?.decimals === undefined) return `${operation.amount} base units of ${symbol}`;
-  return `${fromBaseUnits(operation.amount, info.decimals)} ${symbol}`;
-}
-
-/** Who sent and who received: a deposit goes to a venue, a withdrawal comes from it. */
-function endsOf(
-  operation: AgentOperationView,
-  wallets: readonly ManagedWalletView[],
-  book: readonly WithdrawalAddressView[],
-): { from: string; to: string | undefined } {
-  const wallet = wallets.find((w) => w.id === operation.walletId)?.name ?? 'Deleted wallet';
-  const venue = venueOfOperation(operation)?.name ?? 'Venue';
-  if (operation.kind === 'venue-deposit') return { from: wallet, to: venue };
-  const receiver = destinationLabel(operation.destination, wallets, book);
-  // A withdrawal goes back to its wallet; Arch can also pay another address (ADR 0060).
-  if (operation.kind === 'venue-withdraw') return { from: venue, to: receiver ?? wallet };
-  return { from: wallet, to: receiver };
-}
 
 function OperationRow({
   operation,
@@ -66,13 +35,13 @@ function OperationRow({
   chainNames: ReadonlyMap<string, string>;
 }>): JSX.Element {
   const status = moveStatus(operation);
-  const { from, to } = endsOf(operation, wallets, book);
+  const { from, to } = operationEnds(operation, wallets, book);
   const fee = feeCoin(operation.chain);
   const link = operation.txHash === null ? undefined : explorerTxUrl(operation.chain, operation.txHash, '');
   return (
     <li className="space-y-1 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium text-ink tabular-nums">{amountText(operation, assets)}</span>
+        <span className="font-medium text-ink tabular-nums">{operationAmount(operation, assets)}</span>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
       <p className="text-sm text-sub">
@@ -146,47 +115,25 @@ function Movements({ transfers, closed }: Readonly<{ transfers: ReactNode; close
   );
 }
 
-/**
- * What the managed wallets sent, beside the positions they closed, or what one of them did, on its
- * page: newest first, with its outcome and its transaction. Reads again while one is on its way.
- */
+/** What the managed wallets sent, newest first with its outcome and its transaction, beside the positions they closed. */
 export function AgentsLog({
   tenantId,
   wallets,
   portfolio,
-  walletId,
   closed,
   onSettled,
 }: Readonly<{
   tenantId: string;
   wallets: readonly ManagedWalletView[];
   portfolio: PortfolioResponse | undefined;
-  /** Only the sends of this managed wallet. */
-  walletId?: string | undefined;
-  /** The positions closed, beside the sends of every wallet: read once they are shown. */
-  closed?: ReactNode;
+  /** The positions closed: read once they are shown. */
+  closed: ReactNode;
   /** An operation finished: balances changed. */
   onSettled: () => Promise<void>;
 }>): JSX.Element {
-  const load = useCallback(() => api.agentOperations(tenantId), [tenantId]);
-  const { data, error, reload } = useApiData(load, cacheKey('agent-operations', tenantId));
+  const { operations, error } = useAgentOperations(tenantId, undefined, onSettled);
   const loadBook = useCallback(() => api.withdrawalAddresses(tenantId), [tenantId]);
   const book = useApiData(loadBook, cacheKey('withdrawal-addresses', tenantId));
-  const operations = data?.operations.filter((o) => walletId === undefined || o.walletId === walletId);
-  const moving = operations?.reduce((sum, o) => sum + changesLeft(o), 0) ?? 0;
-  const before = useRef(moving);
-  useEffect(() => {
-    // Fewer changes to come than before: one happened, so the balances moved.
-    if (moving < before.current) onSettled().catch(() => undefined);
-    before.current = moving;
-    if (moving === 0) return undefined;
-    const timer = setInterval(() => {
-      reload().catch(() => undefined);
-    }, POLL_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [moving, reload, onSettled]);
   const assets: AssetInfo = new Map(
     (portfolio?.assets ?? []).map((a) => [a.assetId, { symbol: a.symbol, decimals: a.decimals }]),
   );
@@ -207,12 +154,5 @@ export function AgentsLog({
       ) : null}
     </>
   );
-  if (walletId === undefined) return <Movements transfers={list} closed={closed} />;
-  // On a wallet's page the log has a tab of its own.
-  return (
-    <div>
-      <SectionTitle title="Sends" count={operations?.length} />
-      {list}
-    </div>
-  );
+  return <Movements transfers={list} closed={closed} />;
 }

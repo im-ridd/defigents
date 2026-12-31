@@ -1,7 +1,6 @@
 'use client';
 
 import type {
-  ActivityItem,
   AgentsStatusResponse,
   HistoryResponse,
   ManagedWalletView,
@@ -12,13 +11,12 @@ import type {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useState, type JSX, type ReactNode } from 'react';
-import { ActivityList } from '@/components/activity-list.tsx';
 import { BIG_FIGURE, Figure } from '@/components/figure.tsx';
 import { Change, RangePicker, UNDER_CHART, useRangePreference } from '@/components/range-picker.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
 import { KeptSection, SwipeTabs, useVisited } from '@/components/swipe-sections.tsx';
-import { Alert, Badge, Button, cn, Columns, Empty, Section as PageSection, WorkArea } from '@/components/ui.tsx';
+import { Alert, Badge, cn, Columns, Empty, Section as PageSection, WorkArea } from '@/components/ui.tsx';
 import { ValueChart, type ChartPoint } from '@/components/value-chart.tsx';
 import { goalLabel } from '@/lib/agents.ts';
 import { avatarSeed, heldNetworks } from '@/lib/agents-view.ts';
@@ -36,7 +34,6 @@ import { useVenueMoves } from '@/lib/use-venue-moves.ts';
 import type { StatusLine } from '@/lib/venue-progress.ts';
 import { walletTotal } from '@/lib/wallet-value.ts';
 import { WalletBots } from '@/components/bots/wallet-bots.tsx';
-import { AgentsLog } from './log.tsx';
 import { ActionButton, AgentAvatar, ChainChip, ChainDot, MoreIcon, ReceiveIcon, SendIcon, SwapIcon } from './look.tsx';
 import { LiveBadge } from './live.tsx';
 import { AddressLine, SignerNotice } from './parts.tsx';
@@ -44,24 +41,21 @@ import { ReceiveSheet } from './receive.tsx';
 import { SendSheet } from './send.tsx';
 import { StatusLines } from './status-lines.tsx';
 import { SwapSheet } from './swap.tsx';
-import { SwapsList } from './swaps-list.tsx';
 import { DayChange } from './values.tsx';
+import { WalletActivity } from './wallet-activity.tsx';
 import { PerpAccounts, useWalletPerps, type WalletPerps } from './wallet-perps.tsx';
 import { DeleteWallet, EditWallet, ExportWallet } from './wallet-sheets.tsx';
 
-type Tab = 'holdings' | 'activity' | 'sends' | 'swaps';
-const TAB_KEYS: readonly Tab[] = ['holdings', 'activity', 'sends', 'swaps'];
+type Tab = 'holdings' | 'activity';
+const TAB_KEYS: readonly Tab[] = ['holdings', 'activity'];
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'holdings', label: 'Holdings' },
   { value: 'activity', label: 'Activity' },
-  { value: 'sends', label: 'Sends' },
-  { value: 'swaps', label: 'Swaps' },
 ];
 
 type Open = 'none' | 'send' | 'swap' | 'receive' | 'manage' | 'edit' | 'export' | 'delete';
 
 const NO_POINTS: HistoryResponse['points'] = [];
-const ACTIVITY_PAGE = 25;
 /**
  * After a send, a swap or a receive the worker reads the wallet again: its balances land a few
  * seconds later, so the page reloads now and twice more.
@@ -354,52 +348,6 @@ function Holdings({ portfolio, money }: Readonly<{ portfolio: PortfolioResponse 
   );
 }
 
-/** Its transactions on chain, receives included, newest first; older pages on demand. */
-function Activity({ tenantId, walletId }: Readonly<{ tenantId: string; walletId: string }>): JSX.Element {
-  const load = useCallback(
-    () => api.activity(tenantId, { managedWalletId: walletId, limit: ACTIVITY_PAGE }),
-    [tenantId, walletId],
-  );
-  const first = useApiData(load, cacheKey('activity-agent', tenantId, walletId));
-  const [older, setOlder] = useState<{ items: ActivityItem[]; next: string | null } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (first.error !== undefined) return <Alert tone="error">{errorMessage(first.error)}</Alert>;
-  if (!first.data) return <Empty>Loading…</Empty>;
-  const items = [...first.data.items, ...(older?.items ?? [])];
-  const next = older === null ? first.data.next : older.next;
-  const more = (): void => {
-    if (next === null) return;
-    setBusy(true);
-    setError(null);
-    api
-      .activity(tenantId, { managedWalletId: walletId, limit: ACTIVITY_PAGE, before: next })
-      .then((page) => {
-        setOlder((now) => ({ items: [...(now?.items ?? []), ...page.items], next: page.next }));
-      })
-      .catch((failure: unknown) => {
-        setError(errorMessage(failure));
-      })
-      .finally(() => {
-        setBusy(false);
-      });
-  };
-  return (
-    <div className="space-y-3">
-      <ActivityList items={items} showWallet={false} />
-      {first.data.syncing ? <p className="text-xs text-mute">Older transactions are still being read.</p> : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      {next === null ? null : (
-        <div className="flex justify-center">
-          <Button variant="ghost" busy={busy} onClick={more}>
-            Load older
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Pause, edit, export, delete: the wallet's own actions, behind the hero's menu, away from the buttons. */
 function ManageSheet({
   wallet,
@@ -530,7 +478,7 @@ function OpenSheets({
           onClose={close}
           onSent={() => {
             close();
-            onSent('sends');
+            onSent('activity');
           }}
         />
       );
@@ -543,7 +491,7 @@ function OpenSheets({
           onClose={close}
           onPlaced={() => {
             close();
-            onSent('swaps');
+            onSent('activity');
           }}
         />
       );
@@ -646,8 +594,7 @@ function SpotActions({
 }
 
 /**
- * The spot side of the page: in tabs that follow the finger what the wallet holds, its transactions,
- * its sends and swaps. Each tab stays once opened, and the page keeps its height between tabs.
+ * The spot side of the page: in tabs that follow the finger what the wallet holds, and all it did. Each tab stays once opened, and the page keeps its height between tabs.
  */
 function SpotSection({
   tenantId,
@@ -677,21 +624,10 @@ function SpotSection({
         <Holdings portfolio={portfolio} money={money} />
       </KeptSection>
       <KeptSection shown={tab === 'activity'} visited={visited.has('activity')}>
-        <Activity tenantId={tenantId} walletId={wallet.id} />
-      </KeptSection>
-      <KeptSection shown={tab === 'sends'} visited={visited.has('sends')}>
-        <AgentsLog
+        <WalletActivity
           tenantId={tenantId}
+          walletId={wallet.id}
           wallets={wallets}
-          portfolio={portfolio}
-          walletId={wallet.id}
-          onSettled={onSettled}
-        />
-      </KeptSection>
-      <KeptSection shown={tab === 'swaps'} visited={visited.has('swaps')}>
-        <SwapsList
-          tenantId={tenantId}
-          walletId={wallet.id}
           portfolio={portfolio}
           canManage={canManage}
           onSettled={onSettled}
@@ -704,8 +640,8 @@ function SpotSection({
 /**
  * The page of one managed wallet (Agents): its whole value, the day's change and its profit, and
  * its two sides (3-10d), Spot and Perp, which pick the section under them, and the wallet's menu
- * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds, its
- * transactions on chain, what was sent and swapped from here. Perp: its accounts on the venues, one
+ * (pause, edit, export, delete). Spot: Send, Receive and Swap, then in tabs what it holds and
+ * all it did, on chain and from here. Perp: its accounts on the venues, one
  * at a time. The section chosen is kept, both stay mounted once opened; the wallet's value over time
  * and the bots that use it are beside both, under them on a phone.
  */
@@ -859,7 +795,7 @@ export function AgentWallet({
                   live={section === 'perp'}
                   holdings={portfolio.data?.assets}
                   onMoved={() => {
-                    setTab('sends');
+                    setTab('activity');
                     venueMoves.reload().catch(() => undefined);
                   }}
                   onOpened={onChanged}

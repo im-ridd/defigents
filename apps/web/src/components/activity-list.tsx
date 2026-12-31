@@ -1,7 +1,7 @@
 'use client';
 
 import type { ActivityItem, ActivityKind, ActivityMovement, ActivityReward } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import { groupByDay, momentName } from '@/lib/days.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatAmount, formatPercent, formatTime, shortAddress } from '@/lib/format.ts';
@@ -156,33 +156,62 @@ function RowDetails({
   );
 }
 
-function ActivityRow({
+/** The frame of a row: what it was, what it moved, and under them where and when. */
+export function EntryRow({
+  label,
+  amounts,
+  tall,
+  details,
+  children,
+}: Readonly<{
+  label: ReactNode;
+  amounts: ReactNode;
+  /** More than one amount. */
+  tall: boolean;
+  details: ReactNode;
+  children?: ReactNode;
+}>): JSX.Element {
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_fit-content(60%)] gap-x-4 py-3 text-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">{label}</div>
+      <div className={cn('min-w-0 space-y-0.5 text-right [overflow-wrap:anywhere]', tall && 'row-span-2')}>
+        {amounts}
+      </div>
+      {/* Under one amount the details have the whole width; beside several, the column of the label. */}
+      <div className={tall ? '' : 'col-span-2'}>{details}</div>
+      {children}
+    </li>
+  );
+}
+
+/** One transaction; `children` is what else is known of it, under the row. */
+export function ActivityRow({
   item,
   showWallet,
   when,
-}: Readonly<{ item: ActivityItem; showWallet: boolean; when: string }>): JSX.Element {
+  children,
+}: Readonly<{ item: ActivityItem; showWallet: boolean; when: string; children?: ReactNode }>): JSX.Element {
   const isOut = (m: ActivityMovement): boolean => m.raw.startsWith('-');
   const exchanged = item.movements.some(isOut) && !item.movements.every(isOut);
-  const tall = item.movements.length > 1;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_fit-content(60%)] gap-x-4 py-3 text-sm">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className={cn('font-medium', item.kind === 'failed' ? 'text-loss' : 'text-ink')}>{labelOf(item)}</span>
-        {item.reward ? <Badge>day total</Badge> : null}
-        {isSpam(item) ? <Badge tone="bad">spam</Badge> : null}
-        {item.complete ? null : <Badge>some amounts unverified</Badge>}
-      </div>
-      <div className={cn('min-w-0 space-y-0.5 text-right [overflow-wrap:anywhere]', tall && 'row-span-2')}>
-        {item.movements.map((m) => (
-          <MovementLine key={m.assetId} movement={m} exchanged={exchanged} />
-        ))}
-      </div>
-      {/* Under one amount the details have the whole width; beside several, the column of the label. */}
-      <div className={tall ? '' : 'col-span-2'}>
-        <RowDetails item={item} showWallet={showWallet} when={when} />
-      </div>
+    <EntryRow
+      label={
+        <>
+          <span className={cn('font-medium', item.kind === 'failed' ? 'text-loss' : 'text-ink')}>{labelOf(item)}</span>
+          {item.reward ? <Badge>day total</Badge> : null}
+          {isSpam(item) ? <Badge tone="bad">spam</Badge> : null}
+          {item.complete ? null : <Badge>some amounts unverified</Badge>}
+        </>
+      }
+      amounts={item.movements.map((m) => (
+        <MovementLine key={m.assetId} movement={m} exchanged={exchanged} />
+      ))}
+      tall={item.movements.length > 1}
+      details={<RowDetails item={item} showWallet={showWallet} when={when} />}
+    >
+      {children}
       <SwapResult item={item} />
-    </li>
+    </EntryRow>
   );
 }
 
