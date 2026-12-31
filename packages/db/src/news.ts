@@ -1,5 +1,5 @@
 import type { FeedPost, LeftOutReason, NewsStoryDraft, RecentStory, StoredImage } from '@defigents/core';
-import { and, asc, count, desc, eq, gte, isNotNull, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, max, sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
 import { newsImages, newsPosts, newsSources, newsStories } from './schema/index.ts';
 
@@ -9,14 +9,34 @@ import { newsImages, newsPosts, newsSources, newsStories } from './schema/index.
  */
 type Executor = Database | Transaction;
 
+/** Whether a source is read and shown: neither turned off nor taken away. */
+export const newsSourceOn = (): SQL | undefined => and(eq(newsSources.enabled, true), isNull(newsSources.removedAt));
+
 /** The channels to read, e.g. `telegram:cointelegraph`. */
 export async function enabledNewsSources(db: Executor): Promise<string[]> {
   const rows = await db
     .select({ source: newsSources.source })
     .from(newsSources)
-    .where(eq(newsSources.enabled, true))
+    .where(newsSourceOn())
     .orderBy(asc(newsSources.source));
   return rows.map((row) => row.source);
+}
+
+/** Adds a channel, or brings back one taken away, turned on; its name is written as the channel does. */
+export async function addNewsSource(db: Executor, source: string, title: string): Promise<void> {
+  await db.execute(sql`SELECT app.news_add_source(${source}, ${title})`);
+}
+
+/** Turns a channel on or off; false when it is not in the list. */
+export async function turnNewsSource(db: Executor, source: string, enabled: boolean): Promise<boolean> {
+  const result = await db.execute<{ done: boolean }>(sql`SELECT app.news_turn_source(${source}, ${enabled}) AS done`);
+  return result.rows[0]?.done ?? false;
+}
+
+/** Takes a channel away from the list, its posts stay; false when it is not in the list. */
+export async function removeNewsSource(db: Executor, source: string): Promise<boolean> {
+  const result = await db.execute<{ done: boolean }>(sql`SELECT app.news_remove_source(${source}) AS done`);
+  return result.rows[0]?.done ?? false;
 }
 
 /** The number of the newest post stored from a source; null when none is. */
@@ -51,13 +71,14 @@ export interface PendingNewsPost {
   readonly text: string;
 }
 
-/** Posts waiting to be read, oldest first: a story is told by its first post. */
+/** Posts of the channels that are on, waiting to be read, oldest first: a story is told by its first post. */
 export async function pendingNewsPosts(db: Executor, limit: number): Promise<PendingNewsPost[]> {
   const p = newsPosts;
   return db
     .select({ source: p.source, id: p.postId, postedAt: p.postedAt, text: p.text })
     .from(p)
-    .where(eq(p.state, 'pending'))
+    .innerJoin(newsSources, eq(newsSources.source, p.source))
+    .where(and(eq(p.state, 'pending'), newsSourceOn()))
     .orderBy(asc(p.postedAt), asc(p.source), asc(p.postId))
     .limit(limit);
 }

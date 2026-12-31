@@ -222,6 +222,7 @@ import {
   MerklRewards,
   PacificaVenue,
   TelegramChannelFeed,
+  TelegramChannelPreviews,
   TelegramImages,
 } from '@defigents/adapters-airdrops';
 import {
@@ -1924,6 +1925,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
       names: nameResolvers(ctx),
       directories: families.flatMap((f) => f.directories ?? []),
       perpAccounts: hyperliquid.perpAccounts,
+      channels: new TelegramChannelPreviews({ http: ctx.http('telegram', { timeoutMs: 10_000 }) }),
       depositSwaps: {
         quoters: [
           ...depositSwapQuoters(ctx, swapCoins),

@@ -178,6 +178,16 @@ describe('readChannel', () => {
     expect(store.stored.map((p) => p.id)).toEqual([4, 3]);
   });
 
+  it('leaves out what a channel wrote while it was off, when only recent posts matter', async () => {
+    const old = FIRST_READ_MS + DAY;
+    const posts = [feedPost(1, old), feedPost(2, old), feedPost(3, DAY), feedPost(4, 0)];
+    const store = new MemoryStore();
+    store.stored.push(feedPost(1, old));
+    const deps = { feed: channel(posts), store, clock, firstReadMs: FIRST_READ_MS, onlyRecent: true };
+    expect(await readChannel(deps)).toBe(2);
+    expect(store.stored.map((p) => p.id)).toEqual([1, 4, 3]);
+  });
+
   it('stops at the oldest post and at the page cap', async () => {
     const store = new MemoryStore();
     const feed = channel([1, 2].map((id) => feedPost(id)));

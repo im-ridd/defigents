@@ -260,8 +260,12 @@ import {
   eyeTestOutcomeResponse,
   eyeTestQuestionResponse,
   eyeTestResultsResponse,
+  newsChannelPreview,
   newsResponse,
+  newsSourcesResponse,
+  type NewsChannelPreview,
   type NewsResponse,
+  type NewsSourcesResponse,
   tradeIdeaDetail,
   tradeIdeasResponse,
   type TradeIdeaChoice,
@@ -554,9 +558,19 @@ export const api = {
     request('POST', `/eye-test/decks/${deck}/answer`, eyeTestOutcomeResponse, body),
   eyeTestResults: (deck: string): Promise<EyeTestResultsResponse> =>
     request('GET', `/eye-test/decks/${deck}/results`, eyeTestResultsResponse),
-  /** The trade ideas of the Lab (Agents 14): a choice is made in time or not at all. */
   /** The news of the channels (ADR 0066), for the operator. */
   news: (): Promise<NewsResponse> => request('GET', '/news', newsResponse),
+  newsSources: (): Promise<NewsSourcesResponse> => request('GET', '/news/sources', newsSourcesResponse),
+  /** What a public channel writes, before it is added. */
+  previewNewsChannel: (channel: string): Promise<NewsChannelPreview> =>
+    request('POST', '/news/sources/preview', newsChannelPreview, { channel }),
+  addNewsSource: (channel: string): Promise<NewsSourcesResponse> =>
+    request('POST', '/news/sources', newsSourcesResponse, { channel }),
+  turnNewsSource: (channel: string, enabled: boolean): Promise<NewsSourcesResponse> =>
+    request('PATCH', `/news/sources/${channel}`, newsSourcesResponse, { enabled }),
+  removeNewsSource: (channel: string): Promise<NewsSourcesResponse> =>
+    request('DELETE', `/news/sources/${channel}`, newsSourcesResponse),
+  /** The trade ideas of the Lab (Agents 14): a choice is made in time or not at all. */
   tradeIdeas: (): Promise<TradeIdeasResponse> => request('GET', '/trade-ideas', tradeIdeasResponse),
   tradeIdea: (id: string): Promise<TradeIdeaDetail> => request('GET', `/trade-ideas/${id}`, tradeIdeaDetail),
   chooseTradeIdea: (id: string, choice: TradeIdeaChoice): Promise<TradeIdeaDetail> =>

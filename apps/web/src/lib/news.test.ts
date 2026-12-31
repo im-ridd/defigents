@@ -1,6 +1,6 @@
 import type { NewsStoryView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { byDay, heldTickers, newsDay, newsImageUrl, newsPage, toldBy } from './news.ts';
+import { byDay, channelNameOf, heldTickers, newsDay, newsImageUrl, newsPage, sourceLine, toldBy } from './news.ts';
 
 const NOW = new Date(2026, 11, 29, 20);
 const at = (day: number, hour = 10): string => new Date(2026, 11, day, hour).toISOString();
@@ -69,5 +69,33 @@ describe('the words of the news', () => {
 
   it('asks us for the pictures, never Telegram', () => {
     expect(newsImageUrl({ channel: 'WatcherGuru', postId: 7 })).toBe('/api/news/images/WatcherGuru/7');
+  });
+});
+
+describe('channelNameOf', () => {
+  it.each([
+    ['Cointelegraph', 'Cointelegraph'],
+    [' @WatcherGuru ', 'WatcherGuru'],
+    ['t.me/WatcherGuru', 'WatcherGuru'],
+    ['https://t.me/s/WatcherGuru', 'WatcherGuru'],
+    ['https://t.me/WatcherGuru/1234?single', 'WatcherGuru'],
+    ['https://telegram.me/WatcherGuru/', 'WatcherGuru'],
+  ])('reads %s', (text, name) => {
+    expect(channelNameOf(text)).toBe(name);
+  });
+
+  it.each(['', 'abc', 'two words', 'https://example.com/news', 't.me/+AbCdEf12345', 't.me/joinchat/AbCdEf12345'])(
+    'refuses "%s"',
+    (text) => {
+      expect(channelNameOf(text)).toBeUndefined();
+    },
+  );
+});
+
+describe('sourceLine', () => {
+  it('counts the week and dates the last post', () => {
+    const line = sourceLine({ week: { kept: 42, leftOut: 18 }, lastPostedAt: at(29, 18) }, NOW.getTime());
+    expect(line).toBe('42 kept · 18 left out · posted 2 h ago');
+    expect(sourceLine({ week: { kept: 0, leftOut: 0 }, lastPostedAt: null })).toBe('Not read yet');
   });
 });

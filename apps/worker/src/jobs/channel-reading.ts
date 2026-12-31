@@ -18,6 +18,8 @@ export interface ChannelDependencies {
   readonly clock: Clock;
   /** How far back the first reading of the channel goes. */
   readonly firstReadMs: number;
+  /** Later readings do not go further back either: after a channel was off, what it wrote is old news. */
+  readonly onlyRecent?: boolean;
 }
 
 /**
@@ -26,10 +28,13 @@ export interface ChannelDependencies {
  * again, so no post is ever skipped. Returns the posts stored.
  */
 export async function readChannel(deps: ChannelDependencies): Promise<number> {
-  const { feed, store, clock, firstReadMs } = deps;
+  const { feed, store, clock, firstReadMs, onlyRecent = false } = deps;
   const newest = await store.newestPost(feed.source);
   const since = clock.now() - firstReadMs;
-  const isNew = (post: FeedPost): boolean => (newest === null ? post.postedAt.getTime() >= since : post.id > newest);
+  const isNew = (post: FeedPost): boolean => {
+    const recent = post.postedAt.getTime() >= since;
+    return newest === null ? recent : post.id > newest && (recent || !onlyRecent);
+  };
   const fresh: FeedPost[] = [];
   let before: number | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {

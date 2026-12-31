@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseHandle } from '../src/client.ts';
 import {
+  addNewsSource,
   enabledNewsSources,
   forgetNewsImages,
   keepNewsPost,
@@ -15,8 +16,10 @@ import {
   recordNewsFailure,
   recordNewsImage,
   recordNewsPosts,
+  removeNewsSource,
+  turnNewsSource,
 } from '../src/news.ts';
-import { newsImages, newsPosts, newsStories } from '../src/schema/index.ts';
+import { newsImages, newsPosts, newsSources, newsStories } from '../src/schema/index.ts';
 import { appDatabase, expectDbRefusal } from './helpers.ts';
 
 const SOURCE = 'telegram:cointelegraph';
@@ -63,6 +66,29 @@ describe('the news of the channels', () => {
       'telegram:cointelegraph',
       'telegram:news_crypto',
     ]);
+  });
+
+  it('reads the channels that are on, one row for each however it is spelled', async () => {
+    const extra = 'telegram:ExtraChannel';
+    await addNewsSource(handle.db, extra, 'Extra');
+    await recordNewsPosts(handle.db, extra, [post(500)]);
+    const reads = async () => ({
+      listed: (await enabledNewsSources(handle.db)).filter((s) => s.toLowerCase() === extra.toLowerCase()),
+      waiting: (await pendingNewsPosts(handle.db, 50)).filter((p) => p.source === extra).length,
+    });
+    expect(await reads()).toEqual({ listed: [extra], waiting: 1 });
+    expect(await turnNewsSource(handle.db, 'telegram:extrachannel', false)).toBe(true);
+    expect(await reads()).toEqual({ listed: [], waiting: 0 });
+    await addNewsSource(handle.db, 'telegram:extrachannel', 'Extra again');
+    expect(await reads()).toEqual({ listed: [extra], waiting: 1 });
+    expect(await removeNewsSource(handle.db, extra)).toBe(true);
+    expect(await reads()).toEqual({ listed: [], waiting: 0 });
+    expect(await turnNewsSource(handle.db, extra, true)).toBe(false);
+    expect(await removeNewsSource(handle.db, extra)).toBe(false);
+  });
+
+  it('leaves the list to its functions', async () => {
+    await expectDbRefusal(handle.db.delete(newsSources), /permission denied/);
   });
 
   it('stores each post once, only of a known channel, without an image address that is not https', async () => {

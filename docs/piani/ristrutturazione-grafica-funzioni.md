@@ -123,6 +123,7 @@ più a rischio non ci sono, ma *Lending* dice quanti prestiti sono da guardare e
 
 ## Passo 5 — Smart Money, poi Market
 Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Qui c'è quello che oggi esiste: ciò che si toglie lo decide quel piano, non la grafica.
+- [x] **Sources (op)**, nuova, da *News*: canali con interruttore, tenute e scartate in 7 giorni, ultimo post, togliere; aggiungere con l'anteprima degli ultimi post.
 - [x] **News (op)**, prima scheda: notizie in apertura (sul telefono si scorrono col dito, sul PC una grande e le altre accanto); filtri per argomento e *My coins*; elenco per giorno;
       pannello di una notizia con i link ai post; *Left out* con il motivo; riga dei post in attesa; pulsante delle informazioni.
 - [x] Umore: Fear & Greed, dominanza, volatilità, liquidazioni, stablecoin, domanda USA, Fed, opzioni, con la spiegazione di ognuno.

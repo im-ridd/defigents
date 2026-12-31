@@ -1,3 +1,4 @@
+import type { FeedPost } from '../airdrops/model.ts';
 import type { StoredImage } from '../images.ts';
 import type { Provider } from '../portfolio/ports.ts';
 
@@ -79,6 +80,23 @@ export interface NewsReader extends Provider {
  */
 export interface NewsImageProvider extends Provider {
   image(url: string): Promise<StoredImage>;
+}
+
+/** A public channel as its page shows it now. */
+export interface ChannelPreview {
+  /** The channel's name as it writes it, e.g. `WatcherGuru`: a link may spell it another way. */
+  readonly channel: string;
+  readonly title: string;
+  /** Its latest posts, newest first. */
+  readonly posts: readonly FeedPost[];
+}
+
+/**
+ * Looks at a public channel before it is read for the news. A channel that does not exist, is private
+ * or shows no page is an `invalid-response` or `rejected` failure.
+ */
+export interface ChannelPreviewProvider extends Provider {
+  preview(channel: string): Promise<ChannelPreview>;
 }
 
 /** A story as it is first written. */

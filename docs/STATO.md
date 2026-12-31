@@ -341,7 +341,8 @@ nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, co
   airdrop dice che cos'è ogni post, una regola nostra decide se tenerlo, e la stessa notizia da più canali diventa una sola. Ogni scarto ha il suo motivo.
 - **La pagina (5b), 2026-12-29:** scheda *News* in Smart Money, solo per l'operatore. Prima pagina con le foto (da scorrere sul telefono), le altre notizie giorno per giorno,
   filtri per argomento e *My coins*, e in fondo gli scartati con il motivo. La prova la fa l'utente dal vivo, senza settimana di attesa (scelta sua).
-- Mancano: aggiungere e scegliere i canali dall'app (5c), e la verifica dei diritti sulle immagini prima di aprirla a tutti.
+- **I canali si scelgono dall'app (5c), scritto il 2026-12-31, aspetta l'ok:** pannello *Sources* in *News*, con migrazioni 0197 e 0198. Manca la verifica dei diritti sulle immagini prima
+  di aprire le notizie a tutti.
 
 ### Idee in cantiere
 - **Sistemazioni dopo l'analisi dell'app** ([piano](piani/fase-sistemazioni.md)): data della home, errori che non cancellano la pagina, Swap che conosce i

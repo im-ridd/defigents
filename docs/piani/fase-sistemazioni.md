@@ -155,7 +155,9 @@ del post: contano fonti, importanza e ora. Se il modello non risponde, il post a
 ### Passi
 - **5a — Lettura e filtro (pubblicato il 2026-12-29; [ADR 0066](../adr/0066-notizie-dai-canali-telegram.md)):** tabelle, i quattro canali, il modello.
 - **5b — La pagina (2026-12-29, solo per l'operatore):** scheda *News* in Smart Money, con prima pagina, elenco, pannello, filtri e scartati. Niente settimana di attesa: la prova la fa l'utente dal vivo.
-- **5c — Sources:** aggiungere, togliere, scegliere.
+- **5c — Sources (scritto il 2026-12-31, aspetta l'ok):** pannello *Sources* in *News*, solo per l'operatore. Si incolla il nome o il link, si vedono gli ultimi post e poi si aggiunge;
+  ogni canale si accende, si spegne e si toglie, con le notizie tenute e scartate in 7 giorni. Spento vuol dire né letto né mostrato, per tutti: la scelta di ogni utente arriva quando le
+  notizie si aprono a tutti. Al massimo 20 canali.
 
 **Finito quando** in una settimana almeno 9 pubblicità su 10 sono scartate, e l'utente giudica utili almeno due notizie su tre fra quelle tenute.
 

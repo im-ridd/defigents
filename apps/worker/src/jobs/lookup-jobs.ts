@@ -2,6 +2,7 @@ import {
   CURVE_WINDOWS,
   traderAddress,
   type AccountDirectory,
+  type ChannelPreviewProvider,
   type NameResolver,
   type PerpAccountReader,
 } from '@defigents/core';
@@ -15,6 +16,7 @@ import {
   type TraderAccountResult,
 } from '@defigents/jobs';
 import type { Job } from 'bullmq';
+import { previewChannel } from './channel-preview.ts';
 import { agreeOwnSwap, openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
 import { findSwapTokens, keepSwapToken, type SwapTokenSearch } from './swap-coins.ts';
 
@@ -29,6 +31,8 @@ export interface LookupServices {
   readonly depositSwaps?: DepositSwapServices | undefined;
   /** The tokens that page finds besides its coins. */
   readonly swapTokens?: SwapTokenSearch | undefined;
+  /** The public channels the operator may add to the news (ADR 0066). */
+  readonly channels?: ChannelPreviewProvider | undefined;
 }
 
 function given<T>(service: T | undefined, name: string): T {
@@ -115,6 +119,8 @@ export function createLookupProcessor(services: LookupServices): (job: Job) => P
         return findSwapTokens(given(services.swapTokens, 'swap token search'), job.data);
       case LOOKUP_JOB.keepSwapToken:
         return keepSwapToken(given(services.swapTokens, 'swap token search'), job.data);
+      case LOOKUP_JOB.previewChannel:
+        return previewChannel(given(services.channels, 'channel previews'), job.data);
       default:
         throw new Error(`unknown lookup job: ${job.name}`);
     }

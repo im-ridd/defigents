@@ -103,7 +103,8 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     Il codice di accesso, conferma e sblocco non cambia.
   - **Margine dei grafici sul telefono (chiesto il 2026-12-31):** linea e candele stanno nei margini della pagina, come il resto. Pubblicato lo stesso giorno.
   - **Fondo chiaro (`WorkArea`) su altre pagine:** scelto dall'utente il 2026-12-31 per Portfolio, coin, *Overview* di Earn e scheda di un airdrop, pubblicato lo stesso giorno.
-    Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab né dove ci sono solo elenchi.
+    Poi anche *Every coin* di Analytics, *Positions* di Earn e *Latest movements* di Agents (chiesto dall'utente lo stesso giorno; scritto, aspetta l'ok).
+    Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab.
   - **Market (la pagina *Smart Money* di oggi): piano confermato dall'utente il 2026-12-31.** Voce del menu *Market*, con i vecchi indirizzi che continuano a funzionare. Quattro parti, ognuna con le schermate e l'ok:
     1. **News:** in alto l'umore del mercato (cinque cifre, le altre con un tocco) sul fondo chiaro; notizie al centro, segnali di lato. Chi non è operatore vede *Overview*, con umore e segnali senza notizie.
        **Pubblicata il 2026-12-31.** Fino alle parti 2 e 3 le schede sono quattro: *News*, *Coins* (con il confronto trader e folla di lato), *Following* (con le ultime 24 ore), *Discover*.
@@ -114,7 +115,7 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
        *Follow*: Market resta con *News* e *Coins*. Resta il dato d'insieme (da che parte stanno i migliori trader), con una riga nelle spiegazioni sull'esito della prima misura.
        Server, dati e wallet già seguiti restano: dopo la seconda misura (verso il 2027-01-02) si decide quali letture spegnere e se *Best traders* cambia nome. **Scritta, aspetta l'ok.**
     4. **Sources** (blocco 5c delle [sistemazioni](fase-sistemazioni.md)): aggiungere e togliere un canale con la prova di lettura, accendere e spegnere le fonti, quante notizie tenute e scartate. Tocca
-       anche API e database.
+       anche API e database. **Scritta il 2026-12-31, aspetta l'ok:** il pannello si apre da *News*, accanto ai filtri.
     - Una lettura che non riesce lascia la pagina e lo dice in una riga. Le notizie restano solo per l'operatore finché non si verifica se le immagini si possono mostrare. *Add a post from X* resta fuori.
   - **Earn sul telefono in una pagina sola (scelta dall'utente il 2026-12-31, variante A di tre disegni):** le schede non funzionavano. Sotto i 900 px non ci sono: totale, guadagno al
     giorno e premi da ritirare; *What you have*, con ogni tipo che si apre sul posto (posizioni ed entrate del periodo); *Earn more*, con *Ideas* e *Airdrops* come pagine loro e *← Earn* per

@@ -27,6 +27,9 @@ const IMAGES = [
   /link_preview(?:_right)?_image[^>]*background-image:url\('([^']+)'\)/,
 ] as const;
 
+const TITLE = /<meta property="og:title" content="([^"]*)"/;
+const POST_CHANNEL = /data-post="([^"/]+)\/\d+"/;
+
 const POST_START = '<div class="tgme_widget_message_wrap';
 const TEXT_START = 'class="tgme_widget_message_text js-message_text';
 const DIV_END = '</div>';
@@ -103,6 +106,12 @@ function postImage(block: string): string | null {
 /** Whether the page is a channel preview at all (a login wall or an error page is not). */
 export function isChannelPage(html: string): boolean {
   return html.includes('tgme_channel_info') || html.includes(POST_START);
+}
+
+/** The channel's own name for itself and the spelling of its address; the latter only on a page with posts. */
+export function channelNames(html: string): { title: string | undefined; channel: string | undefined } {
+  const title = decodeEntities(TITLE.exec(html)?.[1] ?? '').trim();
+  return { title: title === '' ? undefined : title, channel: POST_CHANNEL.exec(html)?.[1] };
 }
 
 /** The posts of a preview page, oldest first as the page lists them. */
