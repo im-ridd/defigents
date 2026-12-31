@@ -1,0 +1,121 @@
+import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contract';
+import { describe, expect, it } from 'vitest';
+import { swapReach, swapSteps } from './swap-steps.ts';
+
+const coin = (symbol: string, decimals: number): DepositSwapCoinView => ({
+  asset: symbol,
+  chain: symbol === 'USDC' ? 'eip155:42161' : 'eip155:1',
+  network: symbol,
+  symbol,
+  decimals,
+  logoUrl: null,
+  takenBy: [],
+  deliveredBy: [],
+  verified: true,
+});
+const usdc = coin('USDC', 6);
+const eth = coin('ETH', 18);
+
+const swap = (status: Partial<DepositSwapView['status']>, signed = true): DepositSwapView => ({
+  id: 'id',
+  provider: signed ? 'kyberswap' : 'relay',
+  signed,
+  sell: 'USDC',
+  buy: 'ETH',
+  sellAmount: '250000000',
+  expectedBuy: '74800000000000000',
+  minBuy: '74000000000000000',
+  seconds: 60,
+  recipient: 'to',
+  refundTo: 'back',
+  fromGasWallet: false,
+  pricedOnArrival: false,
+  depositAddress: 'here',
+  depositBefore: '2026-12-31T12:30:00Z',
+  reference: 'ref',
+  createdAt: '2026-12-31T12:00:00Z',
+  status: {
+    stage: 'waiting',
+    over: false,
+    late: false,
+    silent: false,
+    trouble: null,
+    received: null,
+    refunded: null,
+    delivered: null,
+    depositTx: null,
+    payoutTx: null,
+    refundTx: null,
+    changedAt: '2026-12-31T12:00:00Z',
+    readAt: '2026-12-31T12:00:00Z',
+    ...status,
+  },
+});
+const steps = (view: DepositSwapView) => swapSteps(view, usdc, eth);
+const states = (view: DepositSwapView): string =>
+  steps(view)
+    .map(({ id, state }) => `${id} ${state}`)
+    .join(', ');
+
+describe('the steps of a swap', () => {
+  it('are the same ones from the deposit to the delivery', () => {
+    expect(states(swap({}))).toBe('deposit now, confirm next, swap next, deliver next');
+    expect(states(swap({ stage: 'received' }))).toBe('deposit done, confirm now, swap next, deliver next');
+    expect(states(swap({ stage: 'swapping' }))).toBe('deposit done, confirm done, swap now, deliver next');
+    expect(states(swap({ stage: 'delivered', over: true }))).toBe(
+      'deposit done, confirm done, swap done, deliver done',
+    );
+  });
+
+  it('say what arrived and what was delivered, each with its transaction', () => {
+    const done = steps(
+      swap({ stage: 'delivered', over: true, delivered: '74900000000000000', depositTx: '0x1', payoutTx: '0x2' }),
+    );
+    expect(done.map(({ title }) => title)).toEqual([
+      '250 USDC arrived',
+      'Confirmed by the network',
+      'Swapped for ETH',
+      '0.0749 ETH at your address',
+    ]);
+    expect(done.map(({ tx }) => tx)).toEqual([
+      { hash: '0x1', chain: 'eip155:42161' },
+      null,
+      null,
+      { hash: '0x2', chain: 'eip155:1' },
+    ]);
+  });
+
+  it('end with the refund when the coins come back, and say why under the swap', () => {
+    const back = swap({ stage: 'refunding', trouble: 'price-moved' });
+    expect(states(back)).toBe('deposit done, swap wrong, refund now');
+    expect(steps(back).map(({ notes }) => notes.length)).toEqual([0, 1, 0]);
+    const over = swap({ stage: 'refunded', over: true, refunded: '249000000' });
+    expect(states(over)).toBe('deposit done, swap wrong, refund done');
+    expect(steps(over).at(-1)?.title).toBe('Refunded: 249 USDC');
+  });
+
+  it('stop where the swap stopped', () => {
+    expect(states(swap({ stage: 'expired', over: true }))).toBe('deposit wrong');
+    expect(states(swap({ stage: 'failed' }))).toBe('deposit done, confirm done, swap wrong');
+    expect(states(swap({ stage: 'incomplete' }))).toBe('deposit wrong, confirm next, swap next, deliver next');
+    expect(states(swap({ stage: 'incomplete' }, false))).toBe('deposit wrong');
+  });
+
+  it('tell how long it takes only while it is on time', () => {
+    const notes = (late: boolean) => steps(swap({ stage: 'swapping', late }))[2]?.notes;
+    expect(notes(false)).toEqual(['Usually about 60 s from the deposit']);
+    expect(notes(true)).toEqual([expect.stringContaining('Slower')]);
+  });
+});
+
+describe('how far a swap is', () => {
+  it('goes from nothing sent to delivered, in amber when something is wrong', () => {
+    expect(swapReach(swap({}))).toEqual({ percent: 0, tone: 'moving' });
+    expect(swapReach(swap({ stage: 'swapping' })).percent).toBeGreaterThan(
+      swapReach(swap({ stage: 'received' })).percent,
+    );
+    expect(swapReach(swap({ stage: 'delivered', over: true }))).toEqual({ percent: 100, tone: 'good' });
+    expect(swapReach(swap({ stage: 'swapping', late: true })).tone).toBe('warning');
+    expect(swapReach(swap({ stage: 'refunding' })).tone).toBe('warning');
+  });
+});

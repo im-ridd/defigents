@@ -126,8 +126,10 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     - **nella pagina di un wallet di Agents** ciò che sta sotto le schede (Bots) segue l'altezza della scheda aperta: prima restava uno spazio vuoto.
   - **Swap, piano confermato dall'utente il 2026-12-31,** con la pagina unica dell'operatore. Tre parti, ognuna con le schermate e l'ok. Si passa ai colori nuovi e si toglie `swap-colors.css`; il codice che chiede i prezzi e apre gli scambi non cambia.
     1. **La pagina.** Sui computer *You send* e *You receive* restano affiancati, sul fondo chiaro; sotto, a sinistra gli indirizzi e a destra tempo, cambio, minimo e tasto. *Your swaps* diventa
-       una tabella (scambio, a che punto è, quando, *Show address*), sul telefono righe. Sul telefono il modulo resta com'è. Stesso stile per scelta della coin, *Review the swap* e indirizzo di deposito. **Scritta il 2026-12-31, aspetta l'ok.**
-    2. **My wallets** (blocco 3 delle [sistemazioni](fase-sistemazioni.md)): i propri wallet dentro il campo, al posto di *Paste* (tolto: il browser può negarlo), per l'arrivo e per il rimborso.
+       una tabella (scambio, a che punto è, quando, *Show address*), sul telefono righe. Sul telefono il modulo resta com'è. Stesso stile per scelta della coin, *Review the swap* e indirizzo di deposito. **Pubblicata il 2026-12-31.**
+    2. **My wallets** (blocco 3 delle [sistemazioni](fase-sistemazioni.md)): i propri wallet dentro il campo, al posto di *Paste* (tolto: il browser può negarlo), per l'arrivo e per il rimborso. **Scritta il 2026-12-31, aspetta l'ok.**
+       Con questa, chiesto dall'utente lo stesso giorno, **lo swap a passi:** un solo pannello (*Your swap*) che non cambia forma dal deposito alla fine. In alto le due coin e una linea che si riempie;
+       sotto i passi (deposito, conferma della rete, scambio, consegna) con le transazioni. Se torna indietro i passi diventano deposito, *Not swapped* con il motivo, rimborso.
     3. **Pagine intorno.** Una sola pagina dell'operatore con costi, gas e limiti, frase, pausa, commissione, fornitori e *Who to pay*; in Swap restano le strade del preventivo. *Invite and earn* e la pagina
        dell'invito nello stesso stile.
     - Da non perdere: reti in una riga che scorre, ricerca solo fra coin e reti che si possono scambiare, cambio che si inverte al clic, spunta per il rimborso allo stesso indirizzo, niente

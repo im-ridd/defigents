@@ -2,6 +2,7 @@ import type { DepositSwapCoinView } from '@defigents/api-contract';
 import type { JSX } from 'react';
 import { receiveHint, refundHint, shareAddress, type SwapDraft } from '@/lib/deposit-swap.ts';
 import { AddressField } from './address-field.tsx';
+import type { OwnWallets } from './use-own-wallets.ts';
 
 /** Whether each address is good for its network; undefined while empty or not checked yet. */
 export type CheckedAddresses = Readonly<Record<'recipient' | 'refundTo', boolean | undefined>>;
@@ -37,12 +38,14 @@ export function SwapAddresses({
   sell,
   buy,
   valid,
+  own,
   onChange,
 }: Readonly<{
   draft: SwapDraft;
   sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
   valid: CheckedAddresses;
+  own: OwnWallets;
   onChange: (next: Partial<SwapDraft>) => void;
 }>): JSX.Element {
   const sharable = shareAddress(draft.sell, draft.buy);
@@ -54,6 +57,9 @@ export function SwapAddresses({
         coin={buy}
         value={draft.recipient}
         valid={valid.recipient}
+        wallets={own.forCoin(buy)}
+        owner={own.nameOf(draft.recipient)}
+        pickTitle={`Where to receive your ${buy.symbol}`}
         onChange={(recipient) => {
           onChange({ recipient });
         }}
@@ -74,6 +80,9 @@ export function SwapAddresses({
           coin={sell}
           value={draft.refundTo}
           valid={valid.refundTo}
+          wallets={own.forCoin(sell)}
+          owner={own.nameOf(draft.refundTo)}
+          pickTitle={`Where your ${sell.symbol} comes back`}
           onChange={(refundTo) => {
             onChange({ refundTo });
           }}

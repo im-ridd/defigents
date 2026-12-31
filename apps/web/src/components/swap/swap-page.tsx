@@ -11,11 +11,14 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { usePoll } from '@/lib/use-poll.ts';
-import { DepositSheet, OpenedSwaps } from './opened-swaps.tsx';
+import { SwapSheet, OpenedSwaps } from './opened-swaps.tsx';
 import { SwapForm } from './swap-form.tsx';
 
-/** While a swap is open, its line follows what the worker reads. */
+const NO_SWAPS: readonly DepositSwapView[] = [];
+
+/** While a swap is open, its line follows what the worker reads; sooner while its panel is looked at. */
 const FOLLOW_MS = 10_000;
+const WATCH_MS = 4_000;
 
 /** The form once the coins are known: it starts on the first two. */
 function SwapBody({
@@ -37,9 +40,8 @@ function SwapBody({
   const load = useCallback(() => api.depositSwaps(tenantId), [tenantId]);
   const opened = useApiData(load, cacheKey('deposit-swaps', tenantId));
   const { reload } = opened;
-  const swaps = opened.data?.swaps ?? [];
+  const swaps = opened.data?.swaps ?? NO_SWAPS;
   const [shown, setShown] = useState<DepositSwapView | null>(null);
-  usePoll(reload, FOLLOW_MS, shown !== null || swaps.some(({ status }) => !status.over));
   const show = (swap: DepositSwapView): void => {
     setShown(swap);
     void reload();
@@ -49,6 +51,8 @@ function SwapBody({
   const buy = coinOf(draft.buy);
   // As it was just opened, until the list has it with its news.
   const current = shown && (swaps.find(({ id }) => id === shown.id) ?? shown);
+  const watched = current !== null && !current.status.over;
+  usePoll(reload, watched ? WATCH_MS : FOLLOW_MS, watched || swaps.some(({ status }) => !status.over));
   const sent = coinOf(current?.sell ?? '');
   const bought = coinOf(current?.buy ?? '');
   if (!sell || !buy) return null;
@@ -59,6 +63,7 @@ function SwapBody({
         sell={sell}
         buy={buy}
         draft={draft}
+        swaps={swaps}
         onDraft={setDraft}
         onOpened={show}
         onAdded={(coin) => {
@@ -70,7 +75,7 @@ function SwapBody({
         <OpenedSwaps swaps={swaps} coins={coins} onShow={show} />
       </SwapForm>
       {current && sent && bought ? (
-        <DepositSheet
+        <SwapSheet
           swap={current}
           sell={sent}
           buy={bought}

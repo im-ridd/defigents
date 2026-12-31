@@ -13,6 +13,9 @@ import { swapProvider } from '@/lib/swap-comparison.ts';
 import { keptReferralCode } from '@/lib/swap-referrals.ts';
 import { DETAILS, Row, SmallText } from './quote-parts.tsx';
 
+const Owner = ({ name }: Readonly<{ name: string | undefined }>): JSX.Element | null =>
+  name === undefined ? null : <span className="block">{name}</span>;
+
 /** The swap read back before its address is made. */
 export function OpenSwapSheet({
   route,
@@ -21,6 +24,7 @@ export function OpenSwapSheet({
   buy,
   recipient,
   refundTo,
+  nameOf,
   unsure,
   onOpened,
   onFailed,
@@ -33,6 +37,8 @@ export function OpenSwapSheet({
   buy: DepositSwapCoinView;
   recipient: string;
   refundTo: string;
+  /** What the user calls the wallet of an address, when it is theirs. */
+  nameOf: (address: string) => string | undefined;
   /** Why the token bought could be taken for another, when it could. */
   unsure: string | null;
   onOpened: (swap: DepositSwapView) => void;
@@ -80,9 +86,11 @@ export function OpenSwapSheet({
             </Row>
           )}
           <Row label="At">
+            <Owner name={nameOf(recipient)} />
             <SmallText value={recipient} />
           </Row>
           <Row label="Refund to">
+            <Owner name={nameOf(refundTo)} />
             <SmallText value={refundTo} />
           </Row>
           {route ? <Row label="Swapped by">{swappedBy(route)}</Row> : null}

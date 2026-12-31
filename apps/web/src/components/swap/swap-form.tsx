@@ -27,6 +27,7 @@ import { CoinPicker } from './coin-picker.tsx';
 import { OpenSwapSheet } from './open-swap.tsx';
 import { OperatorPanel, QuotePanel, QuoteSummary } from './quote-parts.tsx';
 import { SwapAddresses, type CheckedAddresses } from './swap-addresses.tsx';
+import { useOwnWallets } from './use-own-wallets.ts';
 import { useQuote, type Quoted } from './use-quote.ts';
 
 const about = (usd: string | null, money: Money): string => (usd === null ? '' : `≈ ${money.format(usd)}`);
@@ -71,6 +72,7 @@ export function SwapForm({
   sell,
   buy,
   draft,
+  swaps,
   onDraft,
   onOpened,
   onAdded,
@@ -81,6 +83,8 @@ export function SwapForm({
   sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
   draft: SwapDraft;
+  /** Those already opened, the newest first. */
+  swaps: readonly DepositSwapView[];
   onDraft: (change: (now: SwapDraft) => SwapDraft) => void;
   onOpened: (swap: DepositSwapView) => void;
   /** A token found by searching joins the coins. */
@@ -95,6 +99,7 @@ export function SwapForm({
   const [withFee, setWithFee] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const valid = useCheckedAddresses(draft);
+  const own = useOwnWallets(swaps);
   const amount = toBaseUnits(draft.typed, sell.decimals);
   const quoted = useQuote(amount === null ? null : { sell: sell.asset, buy: buy.asset, amount, withFee });
   const { quote } = quoted;
@@ -177,7 +182,7 @@ export function SwapForm({
             <OutcomeNote draft={draft} amount={amount} quoted={quoted} sell={sell} buy={buy} />
           </div>
           <div className="space-y-4 @2xl:col-start-1 @2xl:row-span-2 @2xl:row-start-2 @2xl:space-y-5">
-            <SwapAddresses draft={draft} sell={sell} buy={buy} valid={valid} onChange={change} />
+            <SwapAddresses draft={draft} sell={sell} buy={buy} valid={valid} own={own} onChange={change} />
           </div>
           <Button
             type="submit"
@@ -212,6 +217,7 @@ export function SwapForm({
           buy={buy}
           recipient={draft.recipient.trim()}
           refundTo={refundOf(draft).trim()}
+          nameOf={own.nameOf}
           unsure={unsure}
           onOpened={(swap) => {
             setConfirming(false);

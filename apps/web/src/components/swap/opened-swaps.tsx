@@ -5,7 +5,7 @@ import { useEffect, useState, type JSX } from 'react';
 import { AddressPanel } from '@/components/agents/receive.tsx';
 import { ListTable, ListTableItem } from '@/components/list-table.tsx';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Button, cn, Section, ShowMore } from '@/components/ui.tsx';
+import { Alert, Button, Section, ShowMore } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import {
   amountOf,
@@ -15,12 +15,11 @@ import {
   swapStatusText,
   type SwapStatusText,
 } from '@/lib/deposit-swap.ts';
-import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatDateTime, formatTime } from '@/lib/format.ts';
+import { comesBack, swapReach, swapSteps } from '@/lib/swap-steps.ts';
 import { CoinMark } from './coin-box.tsx';
 import { DETAILS, Row, SmallText } from './quote-parts.tsx';
-
-type KnownSwap = Readonly<{ swap: DepositSwapView; sell: DepositSwapCoinView; buy: DepositSwapCoinView }>;
+import { ReachBar, StepList, SwapTrack, type KnownSwap } from './swap-progress.tsx';
 
 const TONES: Readonly<Record<SwapStatusText['tone'], string>> = {
   quiet: 'text-sub',
@@ -29,34 +28,12 @@ const TONES: Readonly<Record<SwapStatusText['tone'], string>> = {
   warning: 'text-warn',
 };
 
-/** The transactions the service told of, each on the explorer of its network. */
-function Transactions({ swap: { status }, sell, buy }: KnownSwap): JSX.Element | null {
-  const links = [
-    { label: 'Deposit', hash: status.depositTx, chain: sell.chain },
-    { label: 'Delivery', hash: status.payoutTx, chain: buy.chain },
-    { label: 'Refund', hash: status.refundTx, chain: sell.chain },
-  ].flatMap(({ label, hash, chain }) => {
-    const url = hash === null ? undefined : explorerTxUrl(chain, hash, '');
-    return url === undefined ? [] : [{ label, url }];
-  });
-  if (links.length === 0) return null;
-  return (
-    <p className="mt-1 flex gap-3 text-xs">
-      {links.map(({ label, url }) => (
-        <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-ink">
-          {label} ↗
-        </a>
-      ))}
-    </p>
-  );
-}
-
-/** Where a swap stands: one line that changes, and what to do about it when there is something to do. */
+/** Where a swap stands: one line that changes, and what to do about it when there is something to do. Its steps and transactions are in its panel. */
 function StatusLine({ swap, sell, buy }: KnownSwap): JSX.Element {
   const { line, tone, notes } = swapStatusText(swap, sell, buy);
   return (
     <div className="text-sm">
-      <p role="status" className={cn(TONES[tone], tone === 'moving' && 'animate-pulse')}>
+      <p role="status" className={TONES[tone]}>
         {line}
       </p>
       {notes.map((note) => (
@@ -69,7 +46,9 @@ function StatusLine({ swap, sell, buy }: KnownSwap): JSX.Element {
           Reference: <SmallText value={swap.reference} />
         </p>
       ) : null}
-      <Transactions swap={swap} sell={sell} buy={buy} />
+      {swap.status.over || swapReach(swap).percent === 0 ? null : (
+        <ReachBar swap={swap} className="mt-2.5 mb-1 max-w-48" />
+      )}
     </div>
   );
 }
@@ -92,12 +71,7 @@ function useIsOver(iso: string): boolean {
 }
 
 /** Where to send, how much exactly and until when. The amount is never rounded: the service swaps that one. */
-function DepositPanel({ swap, sell, buy }: KnownSwap): JSX.Element {
-  const closed = useIsOver(swap.depositBefore);
-  if (swap.status.stage !== 'waiting') return <StatusLine swap={swap} sell={sell} buy={buy} />;
-  if (swap.depositAddress === null || closed) {
-    return <Alert tone="warning">This address is closed: do not send anything there. Start a new swap.</Alert>;
-  }
+function DepositNow({ swap, sell, address }: KnownSwap & Readonly<{ address: string }>): JSX.Element {
   return (
     <div className="space-y-4">
       <p className="text-center text-sm text-sub">
@@ -108,37 +82,74 @@ function DepositPanel({ swap, sell, buy }: KnownSwap): JSX.Element {
         on {sell.network}, once, before {formatTime(swap.depositBefore)}
       </p>
       <AddressPanel
-        entry={{
-          address: swap.depositAddress,
-          label: sell.network,
-          networks: `${sell.network} only, for ${sell.symbol}`,
-        }}
+        entry={{ address, label: sell.network, networks: `${sell.network} only, for ${sell.symbol}` }}
         name="this swap"
       />
-      <p className="text-center text-xs text-sub">
-        This page tells you when the deposit is seen: you can close it, and find the swap again below the form.
-      </p>
       <Alert tone="warning">{shortfallNote(swap.signed)}</Alert>
-      <dl className={DETAILS}>
-        <Row label="You receive about">{amountOf(swap.expectedBuy, buy)}</Row>
-        <Row label="At">
-          <SmallText value={swap.recipient} />
-        </Row>
-        <Row label="Swapped by">{swappedBy(swap)}</Row>
-        <Row label="Swap reference">
-          <SmallText value={swap.reference} />
-        </Row>
-      </dl>
     </div>
   );
 }
 
-/** The address of one swap; once the deposit is seen, where the swap stands takes its place. */
-export function DepositSheet({ onClose, ...known }: KnownSwap & Readonly<{ onClose: () => void }>): JSX.Element {
-  const waiting = known.swap.status.stage === 'waiting';
+/** What is bought: what arrived once it did, before that what was agreed. */
+function Bought({ swap, buy }: KnownSwap): JSX.Element {
+  const { delivered } = swap.status;
+  const expected = amountOf(swap.expectedBuy, buy);
   return (
-    <Sheet open onClose={onClose} title={waiting ? `Send your ${known.sell.symbol}` : 'Your swap'}>
-      <DepositPanel {...known} />
+    <Row label={delivered === null ? 'You receive about' : 'You received'}>
+      {delivered === null ? expected : amountOf(delivered, buy)}
+      <span className="block text-xs text-mute">
+        {delivered === null ? `at least ${amountOf(swap.minBuy, buy)}` : `about ${expected} expected`}
+      </span>
+    </Row>
+  );
+}
+
+function Agreed(known: KnownSwap): JSX.Element {
+  const { swap } = known;
+  const back = comesBack(swap);
+  return (
+    <dl className={DETAILS}>
+      {back ? null : <Bought {...known} />}
+      <Row label={back ? 'Refund to' : 'At'}>
+        <SmallText value={back ? swap.refundTo : swap.recipient} />
+      </Row>
+      <Row label="Swapped by">{swappedBy(swap)}</Row>
+      <Row label="Swap reference">
+        <SmallText value={swap.reference} />
+      </Row>
+    </dl>
+  );
+}
+
+/**
+ * One swap from its deposit to its end, in one panel that keeps its shape: the two coins, the steps, what was agreed.
+ * The address stands under its own step, and folds away once the deposit is there.
+ */
+export function SwapSheet({ onClose, ...known }: KnownSwap & Readonly<{ onClose: () => void }>): JSX.Element {
+  const { swap, sell, buy } = known;
+  const { stage, over } = swap.status;
+  const closed = useIsOver(swap.depositBefore);
+  const waiting = stage === 'waiting' && !swap.fromGasWallet;
+  const address = closed ? null : swap.depositAddress;
+  return (
+    <Sheet open onClose={onClose} title="Your swap">
+      <SwapTrack {...known} />
+      <p role="status" className="sr-only">
+        {swapStatusText(swap, sell, buy).line}
+      </p>
+      <StepList
+        steps={swapSteps(swap, sell, buy)}
+        now={waiting && address !== null ? <DepositNow {...known} address={address} /> : null}
+      />
+      {waiting && address === null ? (
+        <Alert tone="warning">This address is closed: do not send anything there. Start a new swap.</Alert>
+      ) : null}
+      <Agreed {...known} />
+      {over || stage === 'incomplete' ? null : (
+        <p className="text-center text-xs text-sub">
+          You can close this: it goes on by itself, and stays in Your swaps.
+        </p>
+      )}
     </Sheet>
   );
 }
@@ -165,11 +176,9 @@ function SwapRow({ swap, sell, buy, onShow }: KnownSwap & Readonly<{ onShow: () 
         </p>
       </div>
       <div className="@xl:order-last @xl:text-right">
-        {swap.depositAddress === null ? null : (
-          <Button variant="secondary" onClick={onShow}>
-            Show address
-          </Button>
-        )}
+        <Button variant={swap.depositAddress === null ? 'ghost' : 'secondary'} onClick={onShow}>
+          {swap.depositAddress === null ? 'Details' : 'Show address'}
+        </Button>
       </div>
       <div className="col-span-2 min-w-0 @xl:col-span-1">
         <StatusLine swap={swap} sell={sell} buy={buy} />

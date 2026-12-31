@@ -138,6 +138,7 @@ Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Q
 - [x] Scelta della coin con ricerca anche per contratto, reti, inverti, quantità; tasso, minimo, differenza dal mercato, tempo.
 - [x] Indirizzo di arrivo e di rimborso con controllo (*Paste* **tolto su richiesta dell'utente il 2026-12-31**: il browser gli nega la lettura degli appunti); *Review the swap*; *Get the deposit address*.
 - [x] Swap aperto: QR, indirizzo con *Copy*, importo esatto, scadenza, stato, riferimento; elenco dei propri swap.
+- [x] *My wallets* nei due campi (**nuovo**); swap a passi con le transazioni, che dalla riga passano nel pannello.
 - [ ] Riquadro *Operator* **(op)**: tutte le strade, quanto resta a noi, *Our fee*, fornitori accesi e spenti.
 
 ## Passo 5 — Account

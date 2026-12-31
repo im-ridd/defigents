@@ -110,6 +110,7 @@ export function PickSheet<T extends string>({
   search = 'Search',
   options,
   value,
+  foot,
   onPick,
   onClose,
 }: Readonly<{
@@ -118,6 +119,8 @@ export function PickSheet<T extends string>({
   search?: string | undefined;
   options: readonly Choice<T>[];
   value: T | undefined;
+  /** What to know before picking, under the list. */
+  foot?: string | undefined;
   onPick: (value: T) => void;
   onClose: () => void;
 }>): JSX.Element {
@@ -160,6 +163,7 @@ export function PickSheet<T extends string>({
             ))}
           </ul>
         </div>
+        {foot === undefined ? null : <p className="text-xs text-sub">{foot}</p>}
       </div>
     </Sheet>
   );

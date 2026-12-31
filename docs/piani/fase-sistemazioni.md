@@ -69,6 +69,9 @@ pagine (coin, Analytics, Activity, Smart Money) mostrano ancora solo l'errore: s
 (righe 258 e 275; il testo sbagliato durante il caricamento è alla riga 168). La riga d'errore è un componente solo, in un file.
 
 ## 3. Swap conosce i wallet dell'utente
+**Scritto il 2026-12-31, aspetta l'ok dell'utente** (parte 2 di Swap nella [grafica nuova](ristrutturazione-grafica.md)). Rispetto a quanto segue: l'elenco scorre tutto, senza *Show all*;
+nel campo resta l'indirizzo e il nome sta sotto; le chiavi estese si vedono spente in fondo. Da provare con i wallet veri.
+
 **Problema.** Bisogna incollare indirizzi che l'app ha già. Ma i wallet possono essere tanti: niente elenco nella pagina.
 
 **Come si vede**
