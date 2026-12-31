@@ -305,9 +305,7 @@ function ValueOverTime({
       }
     >
       {history.error === undefined ? (
-        <div className="-mx-4 nav:mx-0">
-          <ValueChart points={points} busy={history.data?.range !== range} format={money.formatAmount} />
-        </div>
+        <ValueChart points={points} busy={history.data?.range !== range} format={money.formatAmount} />
       ) : (
         <p className="py-6 text-sm text-mute">{errorMessage(history.error)}</p>
       )}

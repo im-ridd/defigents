@@ -149,15 +149,13 @@ export function MarketChart({
       {data === undefined && error !== undefined ? (
         <p className="py-12 text-center text-sm text-mute">No chart right now.</p>
       ) : (
-        <div className="-mx-4 lg:mx-0">
-          <CandleChart
-            candles={candles}
-            busy={data?.market !== market || data.range !== range}
-            format={(value) => formatPrice(String(value))}
-            levels={current ? levels : undefined}
-            tall
-          />
-        </div>
+        <CandleChart
+          candles={candles}
+          busy={data?.market !== market || data.range !== range}
+          format={(value) => formatPrice(String(value))}
+          levels={current ? levels : undefined}
+          tall
+        />
       )}
       <Toggle label="Chart range" options={RANGES} value={range} onChange={setRange} className={UNDER_CHART} />
     </div>
