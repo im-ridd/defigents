@@ -116,9 +116,9 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
   - **Earn sul telefono in una pagina sola (scelta dall'utente il 2026-12-31, variante A di tre disegni):** le schede non funzionavano. Sotto i 900 px non ci sono: totale, guadagno al
     giorno e premi da ritirare; *What you have*, con ogni tipo che si apre sul posto (posizioni ed entrate del periodo); *Earn more*, con *Ideas* e *Airdrops* come pagine loro e *← Earn* per
     tornare. Gli indirizzi non cambiano: `?type=lending` apre quel tipo. Sul computer restano le voci del menu.
-    **Scritta il 2026-12-31, aspetta l'ok per la pubblicazione**, insieme a:
+    **Approvata il 2026-12-31**, insieme a:
     - **niente sottotitoli che spiegano una pagina o una sezione** (chiesto dall'utente): restano avvertenze, istruzioni dei moduli e dati; le regole utili di *Trade ideas*, *Eye test*, *Radar* e schede stanno dietro una *i*;
-    - ***Ideas* su due colonne sui computer** (chiesto dall'utente), con le campagne di lato a *Find a pool*;
+    - ***Ideas* su due colonne sui computer** (chiesto dall'utente), con le campagne di lato a *Find a pool*, che ha il fondo chiaro;
     - **nella pagina di un wallet di Agents** ciò che sta sotto le schede (Bots) segue l'altezza della scheda aperta: prima restava uno spazio vuoto.
   - Verde solo per ciò che è già stato guadagnato: i rendimenti promessi dalle idee diventano bianchi, i rischi restano scritti e in ambra se c'è una nota.
 

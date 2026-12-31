@@ -15,7 +15,7 @@ import { Cut } from '@/components/earn/cut-list.tsx';
 import { CampaignRows, PoolRows, type ChooseProtocol } from '@/components/earn/pool-rows.tsx';
 import { FilterPicker, type Choice } from '@/components/picker.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { cn, Columns, Empty, Section, Toggle } from '@/components/ui.tsx';
+import { cn, Columns, Empty, Section, Toggle, WorkArea } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { MECHANISM_TABS } from '@/lib/earn-view.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -314,25 +314,27 @@ export function Explore({
   const campaigns = explore.data?.campaigns ?? [];
   return (
     <Columns side={campaigns.length === 0 ? null : <Campaigns campaigns={campaigns} />}>
-      <Section title="Find a pool">
-        <ExploreFilters
-          filters={filters}
-          kinds={kinds}
-          networks={explore.data?.networks ?? []}
-          onChange={(next) => {
-            setFilters({ ...filters, ...next });
-          }}
-        />
-        <RefreshError requests={[explore]} />
-        {explore.data === undefined && explore.error === undefined ? <Empty>Loading…</Empty> : null}
-        {explore.data?.pools.length === 0 ? <Empty>No pool of this kind with these filters.</Empty> : null}
-        {explore.data && explore.data.pools.length > 0 ? (
-          // Other filters start from the first pools again.
-          <Cut key={JSON.stringify(filters)} items={explore.data.pools} count={POOLS} what="pools">
-            {(shown) => <PoolRows pools={shown} onChoose={choose} />}
-          </Cut>
-        ) : null}
-      </Section>
+      <WorkArea>
+        <Section title="Find a pool">
+          <ExploreFilters
+            filters={filters}
+            kinds={kinds}
+            networks={explore.data?.networks ?? []}
+            onChange={(next) => {
+              setFilters({ ...filters, ...next });
+            }}
+          />
+          <RefreshError requests={[explore]} />
+          {explore.data === undefined && explore.error === undefined ? <Empty>Loading…</Empty> : null}
+          {explore.data?.pools.length === 0 ? <Empty>No pool of this kind with these filters.</Empty> : null}
+          {explore.data && explore.data.pools.length > 0 ? (
+            // Other filters start from the first pools again.
+            <Cut key={JSON.stringify(filters)} items={explore.data.pools} count={POOLS} what="pools">
+              {(shown) => <PoolRows pools={shown} onChoose={choose} />}
+            </Cut>
+          ) : null}
+        </Section>
+      </WorkArea>
     </Columns>
   );
 }
