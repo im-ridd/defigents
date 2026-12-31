@@ -16,7 +16,7 @@ import {
   type SwapStatusText,
 } from '@/lib/deposit-swap.ts';
 import { formatDateTime, formatTime } from '@/lib/format.ts';
-import { comesBack, swapReach, swapSteps } from '@/lib/swap-steps.ts';
+import { comesBack, restOf, swapReach, swapSteps, takesTheRest } from '@/lib/swap-steps.ts';
 import { CoinMark } from './coin-box.tsx';
 import { DETAILS, Row, SmallText } from './quote-parts.tsx';
 import { ReachBar, StepList, SwapTrack, type KnownSwap } from './swap-progress.tsx';
@@ -70,8 +70,20 @@ function useIsOver(iso: string): boolean {
   return over;
 }
 
+type ToAddress = KnownSwap & Readonly<{ address: string }>;
+
+function SwapAddress({ sell, address }: ToAddress): JSX.Element {
+  return (
+    <AddressPanel
+      entry={{ address, label: sell.network, networks: `${sell.network} only, for ${sell.symbol}` }}
+      name="this swap"
+    />
+  );
+}
+
 /** Where to send, how much exactly and until when. The amount is never rounded: the service swaps that one. */
-function DepositNow({ swap, sell, address }: KnownSwap & Readonly<{ address: string }>): JSX.Element {
+function DepositNow(known: ToAddress): JSX.Element {
+  const { swap, sell } = known;
   return (
     <div className="space-y-4">
       <p className="text-center text-sm text-sub">
@@ -81,13 +93,39 @@ function DepositNow({ swap, sell, address }: KnownSwap & Readonly<{ address: str
         </span>
         on {sell.network}, once, before {formatTime(swap.depositBefore)}
       </p>
-      <AddressPanel
-        entry={{ address, label: sell.network, networks: `${sell.network} only, for ${sell.symbol}` }}
-        name="this swap"
-      />
+      <SwapAddress {...known} />
       <Alert tone="warning">{shortfallNote(swap.signed)}</Alert>
     </div>
   );
+}
+
+/** Where the rest goes, and how much it is, exactly. How long there is stands in the step above. */
+function RestNow(known: ToAddress): JSX.Element {
+  const { swap, sell } = known;
+  const rest = restOf(swap);
+  return (
+    <div className="space-y-4">
+      {rest === null ? null : (
+        <p className="text-center text-sm text-sub">
+          Still to send
+          <span className="block text-xl font-semibold text-ink tabular-nums">
+            {fromBaseUnits(rest, sell.decimals)} {sell.symbol}
+          </span>
+          on {sell.network}, to the same address
+        </p>
+      )}
+      <SwapAddress {...known} />
+    </div>
+  );
+}
+
+/** What there is to send now, if anything. The time for the rest runs from the deposit: the first deadline does not count. */
+function ToSend({ closed, ...known }: KnownSwap & Readonly<{ closed: boolean }>): JSX.Element | null {
+  const { depositAddress: address, status, fromGasWallet } = known.swap;
+  if (address === null) return null;
+  if (takesTheRest(known.swap)) return <RestNow {...known} address={address} />;
+  const waiting = status.stage === 'waiting' && !fromGasWallet && !closed;
+  return waiting ? <DepositNow {...known} address={address} /> : null;
 }
 
 /** What is bought: what arrived once it did, before that what was agreed. */
@@ -130,18 +168,14 @@ export function SwapSheet({ onClose, ...known }: KnownSwap & Readonly<{ onClose:
   const { stage, over } = swap.status;
   const closed = useIsOver(swap.depositBefore);
   const waiting = stage === 'waiting' && !swap.fromGasWallet;
-  const address = closed ? null : swap.depositAddress;
   return (
     <Sheet open onClose={onClose} title="Your swap">
       <SwapTrack {...known} />
       <p role="status" className="sr-only">
         {swapStatusText(swap, sell, buy).line}
       </p>
-      <StepList
-        steps={swapSteps(swap, sell, buy)}
-        now={waiting && address !== null ? <DepositNow {...known} address={address} /> : null}
-      />
-      {waiting && address === null ? (
+      <StepList steps={swapSteps(swap, sell, buy)} now={<ToSend {...known} closed={closed} />} />
+      {waiting && (closed || swap.depositAddress === null) ? (
         <Alert tone="warning">This address is closed: do not send anything there. Start a new swap.</Alert>
       ) : null}
       <Agreed {...known} />

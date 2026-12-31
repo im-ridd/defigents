@@ -34,6 +34,16 @@ const REFUND: ReadonlySet<DepositSwapStageName> = new Set(['refunding', 'refunde
 /** The coins return to the refund address, or already did. */
 export const comesBack = ({ status }: DepositSwapView): boolean => REFUND.has(status.stage);
 
+/** Less than agreed arrived at an address of ours: the rest can still follow, to the same address. */
+export const takesTheRest = ({ signed, status }: DepositSwapView): boolean => signed && status.stage === 'incomplete';
+
+/** What is still to be sent, in base units; null when it is not known how much arrived. */
+export function restOf({ sellAmount, status: { received } }: DepositSwapView): string | null {
+  if (received === null) return null;
+  const rest = BigInt(sellAmount) - BigInt(received);
+  return rest > 0n ? rest.toString() : null;
+}
+
 const FORWARD = ['deposit', 'confirm', 'swap', 'deliver'] as const;
 const BACK = ['deposit', 'swap', 'refund'] as const;
 

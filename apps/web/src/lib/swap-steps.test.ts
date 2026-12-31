@@ -1,6 +1,6 @@
 import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { swapReach, swapSteps } from './swap-steps.ts';
+import { restOf, swapReach, swapSteps, takesTheRest } from './swap-steps.ts';
 
 const coin = (symbol: string, decimals: number): DepositSwapCoinView => ({
   asset: symbol,
@@ -117,5 +117,19 @@ describe('how far a swap is', () => {
     expect(swapReach(swap({ stage: 'delivered', over: true }))).toEqual({ percent: 100, tone: 'good' });
     expect(swapReach(swap({ stage: 'swapping', late: true })).tone).toBe('warning');
     expect(swapReach(swap({ stage: 'refunding' })).tone).toBe('warning');
+  });
+});
+
+describe('the rest of a deposit', () => {
+  it('can follow only at an address of ours, when less than agreed arrived', () => {
+    expect(takesTheRest(swap({ stage: 'incomplete' }))).toBe(true);
+    expect(takesTheRest(swap({ stage: 'incomplete' }, false))).toBe(false);
+    expect(takesTheRest(swap({ stage: 'waiting' }))).toBe(false);
+  });
+
+  it('is exactly what is missing, and is not told when unknown or nothing', () => {
+    expect(restOf(swap({ stage: 'incomplete', received: '200000001' }))).toBe('49999999');
+    expect(restOf(swap({ stage: 'incomplete' }))).toBeNull();
+    expect(restOf(swap({ stage: 'incomplete', received: '250000000' }))).toBeNull();
   });
 });

@@ -122,7 +122,7 @@ export function StepList({ steps, now }: Readonly<{ steps: readonly SwapStep[]; 
                 {note}
               </p>
             ))}
-            {state === 'now' && now ? <div className="pt-3">{now}</div> : null}
+            {state === 'now' || state === 'wrong' ? <div className="pt-3 empty:hidden">{now}</div> : null}
           </div>
         </li>
       ))}
