@@ -44,8 +44,7 @@ non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore signif
 - **Le tabelle guardano lo spazio che hanno, non lo schermo** (`components/list-table.tsx`, passo 3): dove è poco diventano un elenco.
 - **Le cifre grandi scorrono quando cambiano** (NumberFlow, licenza MIT, versione esatta); con "riduci movimento" restano ferme.
 - **ESLint rifiuta** un colore o una misura di testo scritti a mano.
-- **Swap, per ora, tiene i nomi vecchi**, dipinti con i colori nuovi da `app/swap-colors.css`: su quella pagina è in corso un altro lavoro. Quando si converte, il file e la sua
-  eccezione in ESLint si tolgono.
+- **Vale anche per Swap** dal 2026-12-31: i nomi vecchi e `app/swap-colors.css` non ci sono più, e nemmeno l'eccezione in ESLint.
 
 ## Alternative scartate
 - **Cambiare solo i valori della tavolozza di Tailwind:** poche righe, ma il verde resterebbe insieme guadagno e pulsante.

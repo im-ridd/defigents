@@ -22,13 +22,13 @@ import { OurFee } from './our-fee.tsx';
 import { OwnSwapsPanel } from './own-swaps-panel.tsx';
 import { SwapProviders } from './swap-providers.tsx';
 
-export const DETAILS = 'divide-y divide-zinc-800 rounded-xl border border-zinc-800 px-3 text-sm';
+export const DETAILS = 'divide-y divide-line text-sm';
 
 export function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2">
-      <dt className="text-zinc-400">{label}</dt>
-      <dd className="text-right text-zinc-100 tabular-nums">{children}</dd>
+    <div className="flex items-baseline justify-between gap-3 py-2.5">
+      <dt className="text-sub">{label}</dt>
+      <dd className="text-right text-ink tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -52,10 +52,10 @@ function Rate({ sent, received }: Readonly<{ sent: Side; received: Side }>): JSX
       onClick={() => {
         setTurned(!turned);
       }}
-      className="cursor-pointer text-right hover:text-emerald-200"
+      className="cursor-pointer text-right hover:text-ink"
     >
       {rate === null ? '—' : `1 ${one.coin.symbol} ≈ ${formatAmount(rate)} ${other.coin.symbol}`}
-      <span aria-hidden className="ml-2 text-emerald-300">
+      <span aria-hidden className="ml-2 text-accent">
         ⇄
       </span>
     </button>
@@ -79,7 +79,7 @@ function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
       </Row>
       <Row label="At least">
         {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
-        <span className="block text-xs text-zinc-500">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
+        <span className="block text-xs text-mute">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
       </Row>
     </>
   );
@@ -88,14 +88,14 @@ function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
 /** On a phone, the best route: how long it takes, and a tap away the rest. */
 export function QuoteSummary(quoted: Quoted): JSX.Element {
   return (
-    <details className="group rounded-xl border border-zinc-800 px-3 text-sm lg:hidden">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-zinc-300 tabular-nums [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-xl border border-line px-3 text-sm @2xl:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-sub tabular-nums [&::-webkit-details-marker]:hidden">
         {shortSummary(quoted.route)}
-        <span aria-hidden className="shrink-0 text-zinc-500 transition group-open:rotate-90">
+        <span aria-hidden className="shrink-0 text-mute transition group-open:rotate-90">
           ›
         </span>
       </summary>
-      <dl className="divide-y divide-zinc-800 border-t border-zinc-800">
+      <dl className="divide-y divide-line border-t border-line">
         <QuoteRows {...quoted} />
       </dl>
     </details>
@@ -112,7 +112,7 @@ export function QuotePanel({
 }: Omit<Quoted, 'route' | 'amount'> &
   Readonly<{ route: DepositSwapRouteView | undefined; amount: string | null }>): JSX.Element {
   return (
-    <dl className={cn(DETAILS, 'hidden lg:block')}>
+    <dl className={cn(DETAILS, 'hidden @2xl:block')}>
       {route === undefined || amount === null ? (
         NOT_QUOTED.map((label) => (
           <Row key={label} label={label}>
@@ -146,25 +146,23 @@ function RouteRow({
 }>): JSX.Element {
   const keptUsd = shareUsd(route.kept, sentUsd);
   return (
-    <tr className="border-t border-zinc-800">
+    <tr className="border-t border-line">
       <th scope="row" className={cn(CELL, 'text-left font-normal')}>
-        <span className="block font-medium text-zinc-100">{swapProvider(route.provider)}</span>
-        {best ? <span className="block text-xs text-emerald-300">Shown above</span> : null}
-        {route.opens ? null : <span className="block text-xs text-zinc-500">Price only</span>}
+        <span className="block font-medium text-ink">{swapProvider(route.provider)}</span>
+        {best ? <span className="block text-xs text-accent">Shown above</span> : null}
+        {route.opens ? null : <span className="block text-xs text-mute">Price only</span>}
       </th>
       <td className={cn(CELL, 'text-right tabular-nums')}>
         <span className="block">
           {formatAmount(fromBaseUnits(route.expectedBuy, buy.decimals))} {buy.symbol}
         </span>
-        <span className="block text-xs text-zinc-500">
+        <span className="block text-xs text-mute">
           {[route.cost === null ? '' : marketGap(route.cost), route.seconds === null ? '' : shortTime(route.seconds)]
             .filter((part) => part !== '')
             .join(' · ')}
         </span>
       </td>
-      <td
-        className={cn(CELL, 'text-right tabular-nums', Number(route.kept) > 0 ? 'text-emerald-300' : 'text-zinc-500')}
-      >
+      <td className={cn(CELL, 'text-right tabular-nums', Number(route.kept) > 0 ? 'text-gain' : 'text-mute')}>
         <span className="block">{keptUsd === null ? '—' : money.format(keptUsd)}</span>
         <span className="block text-xs">{formatPercent(route.kept)}</span>
       </td>
@@ -196,11 +194,11 @@ export function OperatorPanel({
 }>): JSX.Element {
   const offered = quote && bestRoute(quote.routes);
   return (
-    <Fold title="Operator" hint="Only you see this: our fee, the providers and every route.">
+    <Fold bare title="Operator">
       <OurFee withFee={withFee} onFee={onFee} onChosen={onChosen} />
       {quote === undefined || quote.routes.length === 0 ? null : (
-        <table className="w-full text-left text-sm text-zinc-200">
-          <thead className="text-xs text-zinc-500">
+        <table className="w-full text-left text-sm text-ink">
+          <thead className="text-xs text-mute">
             <tr>
               <th scope="col" className={cn(CELL, 'font-medium')}>
                 Route
@@ -228,10 +226,10 @@ export function OperatorPanel({
         </table>
       )}
       {quote === undefined ? (
-        <p className="text-sm text-zinc-500">{asking ? 'Asking…' : 'Type how much to send to compare them.'}</p>
+        <p className="text-sm text-mute">{asking ? 'Asking…' : 'Type how much to send to compare them.'}</p>
       ) : null}
       {missingLines(quote?.missing ?? [], swapProvider).map((line) => (
-        <p key={line} className="text-xs text-zinc-500">
+        <p key={line} className="text-xs text-mute">
           {line}
         </p>
       ))}

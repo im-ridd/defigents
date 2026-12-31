@@ -19,11 +19,11 @@ function SameRefund({
         onChange={() => {
           onChange(!same);
         }}
-        className="mt-0.5 size-4 shrink-0 accent-emerald-500"
+        className="mt-0.5 size-4 shrink-0 accent-accent"
       />
       <span>
-        <span className="block text-zinc-200">If the swap fails, send my {symbol} back to this address</span>
-        <span className="block text-xs text-zinc-500">
+        <span className="block text-ink">If the swap fails, send my {symbol} back to this address</span>
+        <span className="block text-xs text-mute">
           Untick it if the address is of an exchange, or of a smart wallet like Safe: a refund could be lost.
         </span>
       </span>

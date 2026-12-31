@@ -3,8 +3,9 @@
 import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contract';
 import { useEffect, useState, type JSX } from 'react';
 import { AddressPanel } from '@/components/agents/receive.tsx';
+import { ListTable, ListTableItem } from '@/components/list-table.tsx';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Button, Card, cn, ShowMore } from '@/components/ui.tsx';
+import { Alert, Button, cn, Section, ShowMore } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import {
   amountOf,
@@ -16,15 +17,16 @@ import {
 } from '@/lib/deposit-swap.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatDateTime, formatTime } from '@/lib/format.ts';
+import { CoinMark } from './coin-box.tsx';
 import { DETAILS, Row, SmallText } from './quote-parts.tsx';
 
 type KnownSwap = Readonly<{ swap: DepositSwapView; sell: DepositSwapCoinView; buy: DepositSwapCoinView }>;
 
 const TONES: Readonly<Record<SwapStatusText['tone'], string>> = {
-  quiet: 'text-zinc-400',
-  moving: 'text-sky-300',
-  good: 'text-emerald-300',
-  warning: 'text-amber-200',
+  quiet: 'text-sub',
+  moving: 'text-accent',
+  good: 'text-gain',
+  warning: 'text-warn',
 };
 
 /** The transactions the service told of, each on the explorer of its network. */
@@ -41,13 +43,7 @@ function Transactions({ swap: { status }, sell, buy }: KnownSwap): JSX.Element |
   return (
     <p className="mt-1 flex gap-3 text-xs">
       {links.map(({ label, url }) => (
-        <a
-          key={label}
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-emerald-300 hover:text-emerald-200"
-        >
+        <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-ink">
           {label} ↗
         </a>
       ))}
@@ -64,12 +60,12 @@ function StatusLine({ swap, sell, buy }: KnownSwap): JSX.Element {
         {line}
       </p>
       {notes.map((note) => (
-        <p key={note} className="text-xs text-zinc-400">
+        <p key={note} className="text-xs text-sub">
           {note}
         </p>
       ))}
       {needsReference(swap) ? (
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-sub">
           Reference: <SmallText value={swap.reference} />
         </p>
       ) : null}
@@ -104,9 +100,9 @@ function DepositPanel({ swap, sell, buy }: KnownSwap): JSX.Element {
   }
   return (
     <div className="space-y-4">
-      <p className="text-center text-sm text-zinc-300">
+      <p className="text-center text-sm text-sub">
         Send exactly
-        <span className="block text-xl font-semibold text-zinc-50 tabular-nums">
+        <span className="block text-xl font-semibold text-ink tabular-nums">
           {fromBaseUnits(swap.sellAmount, sell.decimals)} {sell.symbol}
         </span>
         on {sell.network}, once, before {formatTime(swap.depositBefore)}
@@ -119,7 +115,7 @@ function DepositPanel({ swap, sell, buy }: KnownSwap): JSX.Element {
         }}
         name="this swap"
       />
-      <p className="text-center text-xs text-zinc-400">
+      <p className="text-center text-xs text-sub">
         This page tells you when the deposit is seen: you can close it, and find the swap again below the form.
       </p>
       <Alert tone="warning">{shortfallNote(swap.signed)}</Alert>
@@ -147,6 +143,45 @@ export function DepositSheet({ onClose, ...known }: KnownSwap & Readonly<{ onClo
   );
 }
 
+const COLUMNS =
+  '@xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_8rem_8rem] @xl:items-start @3xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_12rem_8rem]';
+
+/** One swap: what for what, where it stands, when. On a phone where it stands goes under the rest. */
+function SwapRow({ swap, sell, buy, onShow }: KnownSwap & Readonly<{ onShow: () => void }>): JSX.Element {
+  const by = swap.fromGasWallet ? 'Gas wallet' : swappedBy(swap);
+  return (
+    <ListTableItem columns={COLUMNS}>
+      <div className="flex min-w-0 items-center gap-4">
+        <span className="hidden shrink-0 items-center gap-3 pr-1 @3xl:flex">
+          <CoinMark coin={sell} />
+          <CoinMark coin={buy} />
+        </span>
+        <p className="min-w-0 text-ink tabular-nums">
+          <span className="block font-medium">{amountOf(swap.sellAmount, sell)}</span>
+          <span className="block text-sub">→ about {amountOf(swap.expectedBuy, buy)}</span>
+          <span className="mt-0.5 block text-xs text-mute @xl:hidden">
+            {formatDateTime(swap.createdAt)} · {by}
+          </span>
+        </p>
+      </div>
+      <div className="@xl:order-last @xl:text-right">
+        {swap.depositAddress === null ? null : (
+          <Button variant="secondary" onClick={onShow}>
+            Show address
+          </Button>
+        )}
+      </div>
+      <div className="col-span-2 min-w-0 @xl:col-span-1">
+        <StatusLine swap={swap} sell={sell} buy={buy} />
+      </div>
+      <p className="hidden text-ink tabular-nums @xl:block">
+        {formatDateTime(swap.createdAt)}
+        <span className="block text-xs text-mute">{by}</span>
+      </p>
+    </ListTableItem>
+  );
+}
+
 /** How many finished swaps show before the rest is asked for. */
 const RECENT = 3;
 
@@ -169,36 +204,26 @@ export function OpenedSwaps({
   if (known.length === 0) return null;
   const listed = all ? known : known.filter(({ swap }, index) => index < RECENT || !swap.status.over);
   return (
-    <Card>
-      <h2 className="font-medium text-zinc-100">Your swaps</h2>
-      <ul className="mt-2 divide-y divide-zinc-800 text-sm">
-        {listed.map(({ swap, sell, buy }) => (
-          <li key={swap.id} className="flex items-center justify-between gap-3 py-3">
-            <div className="min-w-0 lg:grid lg:flex-1 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-x-6">
-              <p className="text-zinc-100 tabular-nums">
-                {amountOf(swap.sellAmount, sell)} → about {amountOf(swap.expectedBuy, buy)}
-              </p>
-              <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-                <StatusLine swap={swap} sell={sell} buy={buy} />
-              </div>
-              <p className="mt-1 text-xs text-zinc-500">
-                {formatDateTime(swap.createdAt)} · {swap.fromGasWallet ? 'Gas wallet' : swappedBy(swap)}
-              </p>
-            </div>
-            {swap.depositAddress === null ? null : (
-              <Button
-                variant="secondary"
-                className="shrink-0"
-                onClick={() => {
-                  onShow(swap);
-                }}
-              >
-                Show address
-              </Button>
-            )}
-          </li>
+    <Section title="Your swaps">
+      <ListTable
+        columns={COLUMNS}
+        head={[
+          { label: 'Swap' },
+          { label: 'Where it stands', align: 'left' },
+          { label: 'Opened', align: 'left' },
+          { label: '' },
+        ]}
+      >
+        {listed.map((one) => (
+          <SwapRow
+            key={one.swap.id}
+            {...one}
+            onShow={() => {
+              onShow(one.swap);
+            }}
+          />
         ))}
-      </ul>
+      </ListTable>
       <ShowMore
         hidden={known.length - listed.length}
         open={all}
@@ -206,6 +231,6 @@ export function OpenedSwaps({
           setAll(!all);
         }}
       />
-    </Card>
+    </Section>
   );
 }

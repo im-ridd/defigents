@@ -52,13 +52,13 @@ function Figures({ gas, limits }: Readonly<Pick<OwnSwapsResponse, 'gas' | 'limit
           <dl className={DETAILS}>
             {gas.map((held) => (
               <Row key={held.chain} label={`Gas on ${held.network}`}>
-                <span className={cn(held.balance === '0' && 'text-amber-200')}>{gasText(held)}</span>
+                <span className={cn(held.balance === '0' && 'text-warn')}>{gasText(held)}</span>
               </Row>
             ))}
           </dl>
           {gasAddresses(gas).map(({ address, networks }) => (
             <div key={address}>
-              <p className="text-xs text-zinc-500">To add gas on {networks}:</p>
+              <p className="text-xs text-mute">To add gas on {networks}:</p>
               <AddressLine label="Send to" address={address} />
             </div>
           ))}
@@ -106,8 +106,8 @@ function GasBack({ data }: Readonly<{ data: OwnSwapsResponse }>): JSX.Element {
   };
   return (
     <div className="space-y-2">
-      <h4 className="font-medium text-zinc-200">Gas paid back by the swaps</h4>
-      <p className="text-xs text-zinc-500">
+      <h4 className="font-medium text-ink">Gas paid back by the swaps</h4>
+      <p className="text-xs text-mute">
         {kept.length === 0 ? 'Nothing yet. ' : null}
         When a token is sent, its swap leaves the gas we paid in the gas wallet, in the coin that was sent.
       </p>
@@ -117,8 +117,8 @@ function GasBack({ data }: Readonly<{ data: OwnSwapsResponse }>): JSX.Element {
             <Row key={asset} label={label}>
               {gas === null ? null : <span className="block">{gas}</span>}
               {fee === null ? null : <span className="block">{fee} of our fee</span>}
-              <span className="block text-xs text-zinc-500">{swaps}</span>
-              {held === null ? null : <span className="block text-xs text-zinc-500">{held}</span>}
+              <span className="block text-xs text-mute">{swaps}</span>
+              {held === null ? null : <span className="block text-xs text-mute">{held}</span>}
               <RefillButton refill={refills.get(asset) ?? null} onChoose={setChosen} />
             </Row>
           ))}
@@ -177,9 +177,9 @@ export function OwnSwapsPanel({ onChanged }: Readonly<{ onChanged: () => void }>
   const text = data && ownSwapsText(data.state);
   const trouble = failure ?? error;
   return (
-    <section className="space-y-3 border-t border-zinc-800 pt-4 text-sm">
-      <h3 className="font-medium text-zinc-100">Swaps signed by us</h3>
-      {text ? <p className={text.good ? 'text-emerald-300' : 'text-amber-200'}>{text.line}</p> : null}
+    <section className="space-y-3 border-t border-line pt-4 text-sm">
+      <h3 className="font-medium text-ink">Swaps signed by us</h3>
+      {text ? <p className={text.good ? 'text-gain' : 'text-warn'}>{text.line}</p> : null}
       {data ? <Figures gas={data.gas} limits={data.limits} /> : null}
       {data ? <GasBack data={data} /> : null}
       <Link href="/swap/costs" className="inline-block py-1 text-accent hover:underline">

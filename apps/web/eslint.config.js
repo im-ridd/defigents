@@ -24,10 +24,6 @@ export default [
       '**/*.test.ts',
       // Its value is checked against the style sheet by a test.
       'src/lib/theme.ts',
-      // Still with the old names, painted by src/app/swap-colors.css until Swap is converted.
-      'src/components/swap/**',
-      'src/app/(app)/swap/**',
-      'src/lib/deposit-swap.ts',
     ],
     rules: {
       'no-restricted-syntax': [

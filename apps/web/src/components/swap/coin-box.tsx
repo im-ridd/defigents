@@ -1,6 +1,6 @@
 import type { DepositSwapCoinView } from '@defigents/api-contract';
 import type { JSX, ReactNode } from 'react';
-import { BOX, TokenMark } from '@/components/agents/swap-parts.tsx';
+import { TokenMark } from '@/components/agents/swap-parts.tsx';
 import { cn } from '@/components/ui.tsx';
 import { formatAmount } from '@/lib/format.ts';
 
@@ -26,27 +26,27 @@ export function CoinBox({
   onPick: () => void;
 }>): JSX.Element {
   return (
-    <div className={cn(BOX, 'lg:p-5')}>
+    <div className="rounded-xl border border-line bg-raised p-3 nav:bg-page @2xl:p-5">
       <div className="text-sm">{label}</div>
-      <div className="mt-1 flex items-center gap-2 lg:mt-3">
+      <div className="mt-1 flex items-center gap-2 @2xl:mt-3">
         {children}
         <button
           type="button"
           aria-label={`${pickLabel}: now ${coin.symbol} on ${coin.network}`}
           onClick={onPick}
-          className="flex shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/80 py-1.5 pr-3 pl-2 text-left hover:border-white/25"
+          className="flex shrink-0 items-center gap-3 rounded-2xl border border-line bg-raised py-1.5 pr-3 pl-2 text-left hover:border-edge"
         >
           <CoinMark coin={coin} />
           <span className="leading-tight">
-            <span className="block text-sm font-semibold text-zinc-100">{coin.symbol}</span>
-            <span className="block text-xs text-zinc-400">{coin.network}</span>
+            <span className="block text-sm font-semibold text-ink">{coin.symbol}</span>
+            <span className="block text-xs text-sub">{coin.network}</span>
           </span>
-          <span aria-hidden className="text-zinc-400">
+          <span aria-hidden className="text-sub">
             ▾
           </span>
         </button>
       </div>
-      <p className="mt-1 min-h-4 text-xs text-zinc-400 tabular-nums">{caption}</p>
+      <p className="mt-1 min-h-4 text-xs text-sub tabular-nums">{caption}</p>
     </div>
   );
 }
@@ -61,18 +61,18 @@ export function FlipButton({
 }>): JSX.Element {
   const label = blocked ?? 'Swap the other way round';
   return (
-    <div className="relative z-[1] -my-5 flex justify-center lg:-mx-2.5 lg:my-0">
+    <div className="relative z-[1] -my-5 flex justify-center @2xl:-mx-2.5 @2xl:my-0">
       <button
         type="button"
         aria-label={label}
         title={blocked ?? undefined}
         disabled={blocked !== null}
         onClick={onFlip}
-        className="grid size-9 place-items-center rounded-xl border-4 border-zinc-950 bg-zinc-800 text-zinc-100 transition enabled:hover:bg-zinc-700 disabled:text-zinc-500"
+        className="grid size-9 place-items-center rounded-xl border-4 border-page bg-strong text-ink transition enabled:hover:bg-edge disabled:text-mute"
       >
         <svg
           viewBox="0 0 24 24"
-          className="size-4 lg:rotate-90"
+          className="size-4 @2xl:rotate-90"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -95,8 +95,8 @@ export function ReceivedAmount({ amount, asking }: Readonly<{ amount: string | n
       htmlFor="deposit-swap-amount"
       aria-busy={asking}
       className={cn(
-        'min-w-0 flex-1 truncate text-2xl font-semibold tabular-nums lg:text-3xl',
-        amount === null ? 'text-zinc-600' : 'text-zinc-50',
+        'min-w-0 flex-1 truncate text-2xl font-semibold tabular-nums @2xl:text-3xl',
+        amount === null ? 'text-mute' : 'text-ink',
         asking && 'animate-pulse',
       )}
     >

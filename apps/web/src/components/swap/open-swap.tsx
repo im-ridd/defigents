@@ -66,11 +66,11 @@ export function OpenSwapSheet({
         <dl className={DETAILS}>
           <Row label="You send">
             {fromBaseUnits(amount, sell.decimals)} {sell.symbol}
-            <span className="block text-xs text-zinc-500">on {sell.network}</span>
+            <span className="block text-xs text-mute">on {sell.network}</span>
           </Row>
           <Row label="You receive about">
             {route ? amountOf(route.expectedBuy, buy) : 'Asking…'}
-            <span className="block text-xs text-zinc-500">
+            <span className="block text-xs text-mute">
               {route ? `at least ${amountOf(route.minBuy, buy)}, ` : ''}on {buy.network}
             </span>
           </Row>
@@ -89,7 +89,7 @@ export function OpenSwapSheet({
           {route ? <Row label="Arrives in">{arrivalTime(route.seconds)}</Row> : null}
         </dl>
         {route?.pricedOnArrival ? (
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-sub">
             {swapProvider(route.provider)} works the price out again when your deposit arrives: these amounts can still
             change a little until then.
           </p>

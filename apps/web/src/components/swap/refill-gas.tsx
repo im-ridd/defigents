@@ -28,7 +28,7 @@ function Offer({
   quoted: Quoted;
 }>): JSX.Element {
   if (quoted.error !== undefined) return <Alert tone="error">{errorMessage(quoted.error)}</Alert>;
-  if (quoted.quote === undefined) return <p className="text-sm text-zinc-500">Asking…</p>;
+  if (quoted.quote === undefined) return <p className="text-sm text-mute">Asking…</p>;
   if (route === undefined) {
     return <Alert tone="warning">Nobody swaps this right now. With a small amount, the network costs too much.</Alert>;
   }
@@ -40,11 +40,11 @@ function Offer({
         {usd === null ? null : <Row label="Worth">{formatUsdFine(usd)}</Row>}
         <Row label="Comes back about">
           {amountOf(route.expectedBuy, into)}
-          <span className="block text-xs text-zinc-500">at least {amountOf(route.minBuy, into)}</span>
+          <span className="block text-xs text-mute">at least {amountOf(route.minBuy, into)}</span>
         </Row>
         <Row label="Costs">
           {cost === null ? 'Unknown' : refillCost(cost, usd)}
-          {cost === null ? null : <span className="block text-xs text-zinc-500">{marketGap(cost)}, all costs in</span>}
+          {cost === null ? null : <span className="block text-xs text-mute">{marketGap(cost)}, all costs in</span>}
         </Row>
       </dl>
       {warning === null ? null : <Alert tone="warning">{warning}</Alert>}
@@ -110,7 +110,7 @@ export function RefillGasSheet({
         />
         {problem === null ? null : <Alert tone="warning">{problem}</Alert>}
         {asked ? <Offer refill={refill} usd={usd} route={route} quoted={quoted} /> : null}
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-sub">
           The {into.symbol} goes back to the gas wallet, with a little {symbol}: the gas of this swap, left out as in
           any other. If no price reaches the least shown here, all the {symbol} comes back.
         </p>
