@@ -14,7 +14,7 @@ const ICON_PATHS: Readonly<Record<SectionId, readonly string[]>> = {
   agents: ['M5 8h14v11H5z', 'M12 8V4', 'M10 4h4', 'M9.5 13v1', 'M14.5 13v1', 'M2 13v3', 'M22 13v3'],
   earn: ['M12 21v-9', 'M12 12C12 7 9 4 4 4c0 5 3 8 8 8z', 'M12 15c0-4 3-7 8-7 0 4-3 7-8 7z'],
   swap: ['M7 4v16', 'M7 20l-3-3', 'M7 20l3-3', 'M17 20V4', 'M17 4l-3 3', 'M17 4l3 3'],
-  smartMoney: ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],
+  market: ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],
 };
 
 function SectionIcon({ icon }: Readonly<{ icon: SectionId }>): JSX.Element {

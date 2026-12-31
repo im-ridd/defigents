@@ -9,15 +9,13 @@ import type {
   RegimeView,
   StablecoinsView,
 } from '@defigents/api-contract';
-import { useState, type JSX, type ReactNode } from 'react';
-import { formatAgo, formatDay } from '@/lib/format.ts';
+import type { JSX, ReactNode } from 'react';
 import {
   averageText,
-  dominanceMove,
   dominanceText,
   fearGreedLabel,
   fearGreedTone,
-  longLiquidatedPercent,
+  meetingDay,
   pointsText,
   premiumText,
   premiumWord,
@@ -26,64 +24,13 @@ import {
   skewText,
   skewWord,
   venueName,
-  volatilityWord,
 } from '@/lib/market.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { plainPercent } from '@/lib/smart-money.ts';
-import { Sheet } from '../sheet.tsx';
-import { Change, LiquidationSplit } from './figures.tsx';
-
-/**
- * The market's mood (SM-2e): one row of small tiles, sideways on phones (bitcoin's trend and share
- * of the market, Fear & Greed, money waiting, expected swings, US demand, the options and the liquidations of SM-2h, the Fed). A tap opens the figures behind a tile and what it means.
- */
+import { Change, LiquidationSplit } from '../smart-money/figures.tsx';
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const ratio = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** "Dec 9": the meeting is a day, read at noon UTC so no time zone moves it. */
-const meetingDay = (fed: FedView): string => formatDay(fed.meeting + 'T12:00:00Z');
-
-function Tile({
-  label,
-  value,
-  hint,
-  onOpen,
-}: Readonly<{ label: string; value: ReactNode; hint: ReactNode; onOpen: () => void }>): JSX.Element {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex min-w-0 flex-col rounded-xl border border-line bg-panel p-2.5 text-left transition hover:border-edge sm:flex-1 sm:p-3"
-    >
-      <span className="truncate text-tiny font-medium tracking-wide text-sub uppercase">{label}</span>
-      <span className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-base font-semibold text-ink tabular-nums">
-        {value}
-      </span>
-      <span className="mt-0.5 truncate text-tiny text-sub tabular-nums sm:text-xs">{hint}</span>
-    </button>
-  );
-}
-
-/** Fear & Greed on a half dial, coloured as its band. */
-function Gauge({ value }: Readonly<{ value: string }>): JSX.Element {
-  const arc = 'M4 30 A26 26 0 0 1 56 30';
-  const filled = Math.min(100, Math.max(0, Number(value)));
-  return (
-    <svg viewBox="0 0 60 34" className="h-5 w-9 shrink-0" aria-hidden="true">
-      <path d={arc} pathLength={100} fill="none" stroke="currentColor" strokeWidth="7" className="text-strong" />
-      <path
-        d={arc}
-        pathLength={100}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="7"
-        strokeDasharray={`${String(filled)} 100`}
-        className={fearGreedTone(value)}
-      />
-    </svg>
-  );
-}
 
 /** A month of Fear & Greed, on its 0 to 100 scale. */
 function FearHistory({ history }: Readonly<{ history: FearGreedView['history'] }>): JSX.Element | null {
@@ -394,12 +341,12 @@ function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
   );
 }
 
-/** The tile open in the panel: a trend by coin, or one of the others. */
-type Open =
+/** A figure of the mood: a trend by coin, or one of the others. */
+export type Figure =
   | { kind: 'trend'; coin: string }
   | { kind: 'dominance' | 'fear' | 'stable' | 'vol' | 'premium' | 'options' | 'liquidations' | 'fed' };
 
-const TITLES: Readonly<Record<Exclude<Open['kind'], 'trend'>, string>> = {
+const TITLES: Readonly<Record<Exclude<Figure['kind'], 'trend'>, string>> = {
   dominance: 'BTC dominance',
   fear: 'Fear & Greed',
   stable: 'Stablecoins',
@@ -410,10 +357,16 @@ const TITLES: Readonly<Record<Exclude<Open['kind'], 'trend'>, string>> = {
   fed: 'Next Fed decision',
 };
 
-function Detail({ open, data }: Readonly<{ open: Open; data: MarketResponse }>): JSX.Element | null {
-  switch (open.kind) {
+/** The title of a figure's panel. */
+export function figureTitle(figure: Figure): string {
+  return figure.kind === 'trend' ? `${figure.coin} trend` : TITLES[figure.kind];
+}
+
+/** The figures behind one of the mood, and what it means. */
+export function FigureDetail({ figure, data }: Readonly<{ figure: Figure; data: MarketResponse }>): JSX.Element | null {
+  switch (figure.kind) {
     case 'trend': {
-      const regime = data.regimes.find((r) => r.coin === open.coin);
+      const regime = data.regimes.find((r) => r.coin === figure.coin);
       return regime ? <TrendDetail regime={regime} /> : null;
     }
     case 'dominance':
@@ -433,196 +386,4 @@ function Detail({ open, data }: Readonly<{ open: Open; data: MarketResponse }>):
     case 'fed':
       return data.fed ? <FedDetail fed={data.fed} /> : null;
   }
-}
-
-function StableTile({ stable, onOpen }: Readonly<{ stable: StablecoinsView; onOpen: () => void }>): JSX.Element {
-  const money = useMoney();
-  const month = stable.change30d !== null;
-  return (
-    <Tile
-      label="Stablecoins"
-      value={money.format(stable.valueUsd, 'compact')}
-      hint={
-        <>
-          <Change value={stable.change30d ?? stable.change7d} places={1} /> in {month ? '30d' : '7d'}
-        </>
-      }
-      onOpen={onOpen}
-    />
-  );
-}
-
-function DominanceTile({ dominance, onOpen }: Readonly<{ dominance: DominanceView; onOpen: () => void }>): JSX.Element {
-  return (
-    <Tile
-      label={`${dominance.coin} dominance`}
-      value={dominanceText(dominance.value)}
-      hint={dominanceMove(dominance) ?? 'of the market'}
-      onOpen={onOpen}
-    />
-  );
-}
-
-function LiquidationsTile({
-  liquidations,
-  onOpen,
-}: Readonly<{ liquidations: LiquidationsView; onOpen: () => void }>): JSX.Element {
-  const money = useMoney();
-  const total = Number(liquidations.longUsd) + Number(liquidations.shortUsd);
-  const longs = longLiquidatedPercent(liquidations);
-  return (
-    <Tile
-      label="Liquidations"
-      value={money.format(String(total), 'compact')}
-      hint={longs === null ? '24h' : `24h · longs ${String(longs)}%`}
-      onOpen={onOpen}
-    />
-  );
-}
-
-/** What US buyers and bitcoin's options say (SM-2h). */
-function FlowTiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (open: Open) => void }>): JSX.Element {
-  const premium = data.coinbasePremium[0];
-  const options = data.options.find((o) => o.skew25d !== null);
-  const premiumMood = premium ? premiumWord(premium.value) : null;
-  const optionsMood = options?.skew25d ? skewWord(options.skew25d) : null;
-  return (
-    <>
-      {premium && premiumMood ? (
-        <Tile
-          label="US demand"
-          value={<span className={premiumMood.tone}>{premiumMood.label}</span>}
-          hint={`${premium.coin} ${premiumText(premium.value)}`}
-          onOpen={() => {
-            onOpen({ kind: 'premium' });
-          }}
-        />
-      ) : null}
-      {options?.skew25d && optionsMood ? (
-        <Tile
-          label={`${options.coin} options`}
-          value={<span className={optionsMood.tone}>{optionsMood.label}</span>}
-          hint={`Skew ${skewText(options.skew25d)}`}
-          onOpen={() => {
-            onOpen({ kind: 'options' });
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
-
-/** The tiles that exist in this reading, in reading order. */
-function Tiles({ data, onOpen }: Readonly<{ data: MarketResponse; onOpen: (open: Open) => void }>): JSX.Element {
-  const btcVol = data.volatility[0];
-  const fedTop = data.fed?.outcomes[0];
-  // Bitcoin's trend only: its share of the market says more about the other coins than ETH's trend.
-  const trends = data.regimes.filter((r) => r.coin === 'BTC');
-  return (
-    <>
-      {trends.map((r) => (
-        <Tile
-          key={r.coin}
-          label={`${r.coin} trend`}
-          value={<span className={REGIME_WORDS[r.regime].tone}>{REGIME_WORDS[r.regime].label}</span>}
-          hint={
-            <>
-              <Change value={r.return30d} /> in 30d
-            </>
-          }
-          onOpen={() => {
-            onOpen({ kind: 'trend', coin: r.coin });
-          }}
-        />
-      ))}
-      {data.dominance ? (
-        <DominanceTile
-          dominance={data.dominance}
-          onOpen={() => {
-            onOpen({ kind: 'dominance' });
-          }}
-        />
-      ) : null}
-      {data.fearGreed ? (
-        <Tile
-          label="Fear & Greed"
-          value={
-            <>
-              <Gauge value={data.fearGreed.value} />
-              <span className={fearGreedTone(data.fearGreed.value)}>{data.fearGreed.value}</span>
-            </>
-          }
-          hint={fearGreedLabel(data.fearGreed.value)}
-          onOpen={() => {
-            onOpen({ kind: 'fear' });
-          }}
-        />
-      ) : null}
-      {data.stablecoins ? (
-        <StableTile
-          stable={data.stablecoins}
-          onOpen={() => {
-            onOpen({ kind: 'stable' });
-          }}
-        />
-      ) : null}
-      {btcVol ? (
-        <Tile
-          label={`${btcVol.coin} swings`}
-          value={`${whole.format(Number(btcVol.value))}%`}
-          hint={volatilityWord(btcVol.value)}
-          onOpen={() => {
-            onOpen({ kind: 'vol' });
-          }}
-        />
-      ) : null}
-      <FlowTiles data={data} onOpen={onOpen} />
-      {data.liquidations ? (
-        <LiquidationsTile
-          liquidations={data.liquidations}
-          onOpen={() => {
-            onOpen({ kind: 'liquidations' });
-          }}
-        />
-      ) : null}
-      {data.fed && fedTop ? (
-        <Tile
-          label={`Fed · ${meetingDay(data.fed)}`}
-          value={plainPercent(fedTop.probability)}
-          hint={fedTop.outcome}
-          onOpen={() => {
-            onOpen({ kind: 'fed' });
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
-
-/** The market's mood in a strip of tiles, each opening its figures. */
-export function MoodStrip({ data }: Readonly<{ data: MarketResponse }>): JSX.Element {
-  const [open, setOpen] = useState<Open | null>(null);
-  let title = '';
-  if (open) title = open.kind === 'trend' ? `${open.coin} trend` : TITLES[open.kind];
-  return (
-    <section className="space-y-2">
-      <p className="flex items-baseline justify-between gap-3 text-xs text-mute">
-        <span className="font-medium tracking-wide text-sub uppercase">The market today</span>
-        {data.updatedAt ? <span>Updated {formatAgo(data.updatedAt)}</span> : null}
-      </p>
-      {/* Phones: every tile at a glance in a 3-column grid; wider screens: one row. */}
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:overflow-x-auto sm:pb-1 sm:[scrollbar-width:none]">
-        <Tiles data={data} onOpen={setOpen} />
-      </div>
-      <Sheet
-        open={open !== null}
-        onClose={() => {
-          setOpen(null);
-        }}
-        title={title}
-      >
-        {open ? <Detail open={open} data={data} /> : null}
-      </Sheet>
-    </section>
-  );
 }

@@ -39,8 +39,8 @@ function Traders({ tenantId, coin }: Readonly<{ tenantId: string; coin: string }
           </li>
         ))}
       </ul>
-      <Link href="/smart-money?tab=coins" className="mt-3 inline-block text-sm text-accent hover:text-ink">
-        All coins in Smart Money →
+      <Link href="/market?tab=coins" className="mt-3 inline-block text-sm text-accent hover:text-ink">
+        All coins in Market →
       </Link>
     </Section>
   );

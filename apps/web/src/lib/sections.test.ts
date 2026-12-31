@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentsTab, navSections, placeOf, smartMoneyTab } from './sections.ts';
+import { agentsTab, navSections, placeOf, marketTab } from './sections.ts';
 
 const at = (address: string, operator = false) => {
   const [path = '/', search = ''] = address.split('?');
@@ -21,7 +21,7 @@ describe('where an address stands', () => {
     ['/earn', 'earn', 'overview'],
     ['/earn?tab=lending', 'earn', 'positions'],
     ['/airdrops/project?id=1', 'earn', 'airdrops'],
-    ['/smart-money?tab=feed', 'smartMoney', 'following'],
+    ['/market?tab=feed', 'market', 'following'],
   ])('%s', (address, section, tab) => {
     expect(at(address)).toEqual({ section, tab });
   });
@@ -29,7 +29,7 @@ describe('where an address stands', () => {
   it('leaves the tab out where the page belongs to none', () => {
     expect(at('/swap', true)).toEqual({ section: 'swap' });
     expect(at('/swap/referrals', true)).toEqual({ section: 'swap' });
-    expect(at('/smart-money/trader?address=0x1')).toEqual({ section: 'smartMoney' });
+    expect(at('/market/trader?address=0x1')).toEqual({ section: 'market' });
   });
 
   it('gives the account pages no section', () => {
@@ -42,13 +42,13 @@ describe('the tab an address asks for', () => {
   it('opens the operator tabs only to the operator', () => {
     expect(agentsTab('lab', true)).toBe('lab');
     expect(agentsTab('lab', false)).toBe('overview');
-    expect(smartMoneyTab(null, true)).toBe('news');
-    expect(smartMoneyTab('news', false)).toBe('overview');
+    expect(marketTab(null, true)).toBe('news');
+    expect(marketTab('news', false)).toBe('overview');
   });
 
   it('keeps the links of before the reorders', () => {
     expect(agentsTab('security', false)).toBe('wallets');
-    expect(smartMoneyTab('positioning', false)).toBe('coins');
+    expect(marketTab('positioning', false)).toBe('coins');
   });
 });
 
@@ -58,13 +58,13 @@ describe('the menu', () => {
   const names = (sections: ReturnType<typeof menu>) => sections.map((s) => s.label);
 
   it('shows Swap, the Lab and the news only to the operator', () => {
-    expect(names(menu('/'))).toEqual(['Portfolio', 'Agents', 'Earn', 'Smart Money']);
-    expect(names(menu('/', undefined, true))).toEqual(['Portfolio', 'Agents', 'Swap', 'Earn', 'Smart Money']);
+    expect(names(menu('/'))).toEqual(['Portfolio', 'Agents', 'Earn', 'Market']);
+    expect(names(menu('/', undefined, true))).toEqual(['Portfolio', 'Agents', 'Swap', 'Earn', 'Market']);
     const tabs = (address: string, operator: boolean) =>
       menu(address, undefined, operator).flatMap((s) => s.tabs.map((t) => t.label));
     expect(tabs('/agents', false)).toEqual(['Overview', 'Wallets', 'Bots']);
     expect(tabs('/agents', true)).toEqual(['Overview', 'Wallets', 'Bots', 'Lab']);
-    expect(tabs('/smart-money', true)[0]).toBe('News');
+    expect(tabs('/market', true)[0]).toBe('News');
   });
 
   it('opens only the section of the page, with one tab selected', () => {
@@ -86,6 +86,6 @@ describe('the menu', () => {
     expect(earn?.href).toBe('/earn?wallet=w1');
     const tabs = (address: string) => menu(address, 'w1').flatMap((s) => s.tabs.map((t) => t.href));
     expect(tabs('/earn')).toContain('/earn?wallet=w1&tab=ideas');
-    expect(tabs('/smart-money')).toContain('/smart-money?tab=coins');
+    expect(tabs('/market')).toContain('/market?tab=coins');
   });
 });

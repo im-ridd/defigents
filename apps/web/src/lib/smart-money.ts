@@ -102,7 +102,7 @@ export function traderName(trader: Pick<DiscoverTrader, 'displayName' | 'smartMo
 
 /** Page of a trader, followed or not. */
 export function traderHref(address: string): string {
-  return `/smart-money/trader?address=${address}`;
+  return `/market/trader?address=${address}`;
 }
 
 /** Fills of one order in a row: same wallet, asset and kind, each within this gap of the next. */

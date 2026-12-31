@@ -8,10 +8,10 @@ describe('section links', () => {
   });
 
   it('open Smart Money as it is, never the home page', () => {
-    expect(sectionHref('w1', '/smart-money')).toBe('/smart-money');
-    expect(sectionHref(undefined, '/smart-money')).toBe('/smart-money');
+    expect(sectionHref('w1', '/market')).toBe('/market');
+    expect(sectionHref(undefined, '/market')).toBe('/market');
     // The switcher still goes home from a page that does not show wallets.
-    expect(walletHref('w1', '/smart-money')).toBe('/?wallet=w1');
+    expect(walletHref('w1', '/market')).toBe('/?wallet=w1');
   });
 });
 
@@ -31,8 +31,8 @@ describe('the wallet of the header', () => {
   });
 
   it('keeps the last pick on the other pages, Smart Money too', () => {
-    expect(navWallet('/smart-money', undefined, 'w1')).toBe('w1');
-    expect(navWallet('/smart-money/trader', undefined, '')).toBeUndefined();
+    expect(navWallet('/market', undefined, 'w1')).toBe('w1');
+    expect(navWallet('/market/trader', undefined, '')).toBeUndefined();
     expect(navWallet('/wallets', undefined, null)).toBeUndefined();
   });
 });

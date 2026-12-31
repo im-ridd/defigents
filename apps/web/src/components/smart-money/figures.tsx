@@ -22,7 +22,7 @@ export function Change({ value, places = 1 }: Readonly<{ value: string | null; p
 export function ShareBar({ label, share }: Readonly<{ label: string; share: string | null }>): JSX.Element | null {
   if (share === null) return null;
   return (
-    <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-xs sm:grid-cols-[10rem_minmax(0,1fr)_3rem]">
+    <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-xs">
       <span className="truncate text-sub">{label}</span>
       <div className="flex h-2 overflow-hidden rounded-full bg-loss/70" aria-hidden="true">
         <div className="h-2 bg-gain/70" style={{ width: `${String(sharePercent(share))}%` }} />

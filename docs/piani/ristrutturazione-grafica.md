@@ -97,15 +97,16 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     (*Radar*, candidato, revisione, modifica della scheda).
     **Pubblicata il 2026-12-31.** In alto *For you*: avvisi, punti da segnare e premi su Merkl. Punti e *Track* si usano anche dalla riga dell'elenco. Se una lettura non riesce,
     la pagina resta e lo dice in una riga. "Claim open" e "New" sono azzurri: il verde resta per i guadagni.
-  - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso. **Piano confermato e parte scritta il 2026-12-31, aspetta l'ok per la pubblicazione:** niente riquadri, sezioni come nelle altre pagine.
+  - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso. **Pubblicata il 2026-12-31:** niente riquadri, sezioni come nelle altre pagine.
     *Security*: accessi (passkey, *Add a device*, sessioni) al centro, codici di recupero e attività di lato, registro in fondo. *Telegram alerts*: interruttori. *Invite people*: modulo e inviti in righe.
     *Admin*: in alto ciò che richiede l'operatore (signer bloccato, lavori falliti), poi signer, lavori con i falliti per primi, scansioni che si aprono; code, servizi e backup di lato.
     Il codice di accesso, conferma e sblocco non cambia.
   - **Margine dei grafici sul telefono (chiesto il 2026-12-31):** linea e candele stanno nei margini della pagina, come il resto. Pubblicato lo stesso giorno.
   - **Fondo chiaro (`WorkArea`) su altre pagine:** scelto dall'utente il 2026-12-31 per Portfolio, coin, *Overview* di Earn e scheda di un airdrop, pubblicato lo stesso giorno.
     Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab né dove ci sono solo elenchi.
-  - **Market (la pagina *Smart Money* di oggi): piano del 2026-12-31, da confermare.** Voce del menu *Market*, con i vecchi indirizzi che continuano a funzionare. Quattro parti, ognuna con le schermate e l'ok:
+  - **Market (la pagina *Smart Money* di oggi): piano confermato dall'utente il 2026-12-31.** Voce del menu *Market*, con i vecchi indirizzi che continuano a funzionare. Quattro parti, ognuna con le schermate e l'ok:
     1. **News:** in alto l'umore del mercato (cinque cifre, le altre con un tocco) sul fondo chiaro; notizie al centro, segnali di lato. Chi non è operatore vede *Overview*, con umore e segnali senza notizie.
+       **Scritta il 2026-12-31, aspetta l'ok per la pubblicazione.** Fino alle parti 2 e 3 le schede sono quattro: *News*, *Coins* (con il confronto trader e folla di lato), *Following* (con le ultime 24 ore), *Discover*.
     2. **Coins:** elenco in righe con prezzo, variazione, funding e da che parte stanno i trader; qui passa anche il confronto fra trader e folla. Il pannello della coin tiene tutto quello di oggi.
     3. **Traders:** le ultime 24 ore dei wallet seguiti, le loro mosse con i filtri di oggi, la ricerca di altri trader sotto, chiusa; pagina del trader in due colonne. *Best traders* diventa
        *Analysed traders*, con una riga sull'esito della misura. **Dopo la seconda misura** (verso il 2027-01-02): se ribalta la prima, questa parte si ridiscute.

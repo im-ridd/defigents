@@ -1,14 +1,14 @@
 'use client';
 
-import type { NewsResponse } from '@defigents/api-contract';
+import type { NewsResponse, NewsStoryView } from '@defigents/api-contract';
 import { use, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
 import { heldTickers, NEWS_FILTERS, newsPage, type NewsFilter } from '@/lib/news.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
-import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { cacheKey, useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { Today } from '../market/today.tsx';
 import { SectionShown } from '../section-shown.ts';
 import { InfoButton } from '../sheet.tsx';
-import { Alert, Toggle } from '../ui.tsx';
+import { Toggle } from '../ui.tsx';
 import { FrontPage } from './front-page.tsx';
 import { LeftOut } from './left-out.tsx';
 import { StoryList } from './story-list.tsx';
@@ -40,13 +40,20 @@ function emptyText(filter: NewsFilter): string {
   return EMPTY[filter === 'all' || filter === 'mine' ? filter : 'topic'];
 }
 
-function NewsPage({ news, held }: Readonly<{ news: NewsResponse; held: ReadonlySet<string> }>): JSX.Element {
-  const [filter, setFilter] = useState<NewsFilter>('all');
-  const [openId, setOpenId] = useState<string>();
-  const { front, rest } = useMemo(() => newsPage(news, filter, held), [news, filter, held]);
-  const close = useCallback(() => {
-    setOpenId(undefined);
-  }, []);
+/** Every story but the main ones, by day and by topic, and what was left out. */
+function Latest({
+  news,
+  filter,
+  onFilter,
+  stories,
+  onOpen,
+}: Readonly<{
+  news: NewsResponse;
+  filter: NewsFilter;
+  onFilter: (filter: NewsFilter) => void;
+  stories: readonly NewsStoryView[];
+  onOpen: (id: string) => void;
+}>): JSX.Element {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
@@ -54,31 +61,26 @@ function NewsPage({ news, held }: Readonly<{ news: NewsResponse; held: ReadonlyS
           label="Topic"
           options={NEWS_FILTERS}
           value={filter}
-          onChange={setFilter}
+          onChange={onFilter}
           className="min-w-0 overflow-x-auto [scrollbar-width:none]"
         />
         <AboutNews channels={news.channels} />
       </div>
-      <FrontPage stories={front} onOpen={setOpenId} />
-      {front.length + rest.length === 0 ? <p className="py-6 text-sm text-sub">{emptyText(filter)}</p> : null}
-      <StoryList key={filter} stories={rest} now={new Date()} onOpen={setOpenId} />
+      {stories.length === 0 ? <p className="py-6 text-sm text-sub">{emptyText(filter)}</p> : null}
+      <StoryList key={filter} stories={stories} now={new Date()} onOpen={onOpen} />
       {filter === 'all' ? <LeftOut posts={news.leftOut} /> : null}
       {news.waiting > 0 ? (
         <p className="text-xs text-mute">
           {news.waiting === 1 ? '1 post is' : `${String(news.waiting)} posts are`} still to be read.
         </p>
       ) : null}
-      <StorySheet story={news.stories.find((story) => story.id === openId)} held={held} onClose={close} />
     </div>
   );
 }
 
-/** The news of the channels (ADR 0066): the main stories, then the others by day. For the operator only, for now. */
-export function News({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
+/** Asks for the news again every few minutes, while the tab is the one in view. */
+function useFreshNews(): ApiData<NewsResponse> {
   const news = useApiData(api.news, cacheKey('news'));
-  const loadCoins = useCallback(() => api.portfolio(tenantId, { includeHidden: 'false' }), [tenantId]);
-  const { data: portfolio } = useApiData(loadCoins, cacheKey('portfolio', tenantId, undefined, false));
-  const held = useMemo(() => heldTickers(portfolio), [portfolio]);
   const shown = use(SectionShown);
   const { reload } = news;
   useEffect(() => {
@@ -90,11 +92,44 @@ export function News({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element 
       window.clearInterval(timer);
     };
   }, [shown, reload]);
+  return news;
+}
+
+/**
+ * News, the first tab of Market (ADR 0066): the market's mood, the main stories, then the others by
+ * day. For the operator only, for now.
+ */
+export function News({
+  tenantId,
+  canEdit,
+  onFollowed,
+}: Readonly<{ tenantId: string; canEdit: boolean; onFollowed: () => Promise<void> }>): JSX.Element {
+  const news = useFreshNews();
+  const loadCoins = useCallback(() => api.portfolio(tenantId, { includeHidden: 'false' }), [tenantId]);
+  const { data: portfolio } = useApiData(loadCoins, cacheKey('portfolio', tenantId, undefined, false));
+  const held = useMemo(() => heldTickers(portfolio), [portfolio]);
+  const [filter, setFilter] = useState<NewsFilter>('all');
+  const [openId, setOpenId] = useState<string>();
+  const close = useCallback(() => {
+    setOpenId(undefined);
+  }, []);
+  const { data } = news;
+  const page = useMemo(() => (data ? newsPage(data, filter, held) : undefined), [data, filter, held]);
   return (
-    <div className="space-y-5">
-      {news.error === undefined ? null : <Alert tone="error">{errorMessage(news.error)}</Alert>}
-      {news.data ? <NewsPage news={news.data} held={held} /> : null}
-      {news.data === undefined && news.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
-    </div>
+    <>
+      <Today
+        tenantId={tenantId}
+        canEdit={canEdit}
+        onFollowed={onFollowed}
+        requests={[news]}
+        front={page ? <FrontPage stories={page.front} onOpen={setOpenId} /> : null}
+        latest={
+          data && page ? (
+            <Latest news={data} filter={filter} onFilter={setFilter} stories={page.rest} onOpen={setOpenId} />
+          ) : undefined
+        }
+      />
+      <StorySheet story={data?.stories.find((story) => story.id === openId)} held={held} onClose={close} />
+    </>
   );
 }

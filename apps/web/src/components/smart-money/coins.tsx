@@ -8,9 +8,10 @@ import { useMoney } from '@/lib/money.tsx';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { signed, tone } from '@/lib/pnl.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { Crowd } from '../market/crowd.tsx';
 import { InfoButton } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
-import { Alert, Card, cn, ShowMore } from '../ui.tsx';
+import { Alert, Card, cn, Columns, ShowMore } from '../ui.tsx';
 import { CoinSheet } from './coin-sheet.tsx';
 import { Change, SignalMark } from './figures.tsx';
 import { SideBar } from './holders.tsx';
@@ -95,66 +96,71 @@ export function Coins({
   if (!market.data || !positioning.data) return <p className="text-sm text-mute">Loading…</p>;
   const items = byBets(coinItems(market.data.coins, positioning.data.coins, market.data.signals));
   const shown = all ? items : items.slice(0, FIRST_COINS);
+  const openCoin = (coin: string): void => {
+    setOpenAsset(items.find((i) => i.coin === coin)?.asset ?? null);
+  };
   const updated = market.data.updatedAt ?? positioning.data.updatedAt;
   return (
-    <Card
-      title="Where the best traders bet"
-      description={updated ? `On Hyperliquid · read ${formatAgo(updated)}` : 'On Hyperliquid'}
-      actions={
-        <InfoButton title="Reading the list">
-          <p>
-            Which coins the best analysed traders on Hyperliquid bet on, and which way. The list holds the most traded
-            perps and every other coin they hold. Tap a coin to see who holds it (and follow them), the crowd on Binance
-            and Bybit, funding and the signals on it.
+    <Columns side={<Crowd coins={market.data.coins} onCoin={openCoin} />}>
+      <Card
+        title="Where the best traders bet"
+        description={updated ? `On Hyperliquid · read ${formatAgo(updated)}` : 'On Hyperliquid'}
+        actions={
+          <InfoButton title="Reading the list">
+            <p>
+              Which coins the best analysed traders on Hyperliquid bet on, and which way. The list holds the most traded
+              perps and every other coin they hold. Tap a coin to see who holds it (and follow them), the crowd on
+              Binance and Bybit, funding and the signals on it.
+            </p>
+            <p>
+              &quot;80% short · 12 traders&quot;: of the money the 12 best traders holding the coin have on it, 80% is
+              short. The bar says the same: <span className="text-gain">green long</span>,{' '}
+              <span className="text-loss">red short</span>.
+            </p>
+            <p>
+              The chip counts the signals firing on the coin: <span className="text-gain">▲ up</span>,{' '}
+              <span className="text-loss">▼ down</span>, ◆ both ways.
+            </p>
+            <p>
+              The biggest bets come first: where they have the most money on one side (Net, long minus short, under the
+              price).
+            </p>
+          </InfoButton>
+        }
+      >
+        {items.length === 0 ? (
+          <p className="py-3 text-sm text-sub">
+            The market is read every hour: the coins show up after the first reading.
           </p>
-          <p>
-            &quot;80% short · 12 traders&quot;: of the money the 12 best traders holding the coin have on it, 80% is
-            short. The bar says the same: <span className="text-gain">green long</span>,{' '}
-            <span className="text-loss">red short</span>.
-          </p>
-          <p>
-            The chip counts the signals firing on the coin: <span className="text-gain">▲ up</span>,{' '}
-            <span className="text-loss">▼ down</span>, ◆ both ways.
-          </p>
-          <p>
-            The biggest bets come first: where they have the most money on one side (Net, long minus short, under the
-            price).
-          </p>
-        </InfoButton>
-      }
-    >
-      {items.length === 0 ? (
-        <p className="py-3 text-sm text-sub">
-          The market is read every hour: the coins show up after the first reading.
-        </p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {shown.map((item) => (
-            <CoinRow
-              key={item.asset}
-              item={item}
-              onOpen={() => {
-                setOpenAsset(item.asset);
-              }}
-            />
-          ))}
-        </ul>
-      )}
-      <ShowMore
-        hidden={items.length - shown.length}
-        open={all}
-        onToggle={() => {
-          setAll(!all);
-        }}
-        what="coins"
-      />
-      <CoinSheet
-        item={items.find((i) => i.asset === openAsset) ?? null}
-        tenantId={tenantId}
-        canEdit={canEdit}
-        onFollowed={followed}
-        onClose={close}
-      />
-    </Card>
+        ) : (
+          <ul className="divide-y divide-line">
+            {shown.map((item) => (
+              <CoinRow
+                key={item.asset}
+                item={item}
+                onOpen={() => {
+                  setOpenAsset(item.asset);
+                }}
+              />
+            ))}
+          </ul>
+        )}
+        <ShowMore
+          hidden={items.length - shown.length}
+          open={all}
+          onToggle={() => {
+            setAll(!all);
+          }}
+          what="coins"
+        />
+        <CoinSheet
+          item={items.find((i) => i.asset === openAsset) ?? null}
+          tenantId={tenantId}
+          canEdit={canEdit}
+          onFollowed={followed}
+          onClose={close}
+        />
+      </Card>
+    </Columns>
   );
 }

@@ -120,10 +120,11 @@ selettore dei wallet e nel menu dell'account).
 
 ## Passo 5 — Smart Money, poi Market
 Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Qui c'è quello che oggi esiste: ciò che si toglie lo decide quel piano, non la grafica.
-- [ ] **News (op)**, prima scheda: notizie in apertura (sul telefono si scorrono col dito, sul PC una grande e le altre accanto); filtri per argomento e *My coins*; elenco per giorno;
+- [x] **News (op)**, prima scheda: notizie in apertura (sul telefono si scorrono col dito, sul PC una grande e le altre accanto); filtri per argomento e *My coins*; elenco per giorno;
       pannello di una notizia con i link ai post; *Left out* con il motivo; riga dei post in attesa; pulsante delle informazioni.
-- [ ] Umore: Fear & Greed, dominanza, volatilità, liquidazioni, stablecoin, domanda USA, Fed, opzioni, con la spiegazione di ognuno.
-- [ ] Segnali ora e "Do the signals work?"; trader contro folla.
+- [x] Umore: Fear & Greed, dominanza, volatilità, liquidazioni, stablecoin, domanda USA, Fed, opzioni, con la spiegazione di ognuno.
+- [x] Segnali ora e "Do the signals work?".
+- [ ] Trader contro folla (spostato in *Coins*).
 - [ ] *Following*: *Follow a wallet*, elenco, mosse con filtri (importanza, fonte, tipo, dimensione), *Load older*.
 - [ ] *Discover*: stile, direzione, dimensione, solo Nansen, solo vault, bot, ordinamento.
 - [ ] *Coins* e pannello della coin: funding, open interest, chi è long, liquidazioni, chi la tiene.

@@ -29,10 +29,10 @@ describe('newsPage', () => {
     expect([ids(page.front), ids(page.rest)]).toEqual([['c', 'a'], ['b']]);
   });
 
-  it('searches every story with a filter', () => {
+  it('searches every story with a filter, and leaves the front page there', () => {
     const only = (filter: 'mine' | 'security') => newsPage({ front: ['b', 'c'], stories }, filter, new Set(['SOL']));
-    expect(only('mine')).toMatchObject({ front: [], rest: [{ id: 'b' }] });
-    expect(only('security')).toMatchObject({ front: [], rest: [{ id: 'c' }] });
+    expect(only('mine')).toMatchObject({ front: [{ id: 'b' }, { id: 'c' }], rest: [{ id: 'b' }] });
+    expect(only('security')).toMatchObject({ front: [{ id: 'b' }, { id: 'c' }], rest: [{ id: 'c' }] });
   });
 });
 
