@@ -444,6 +444,37 @@ describe('a swap that cannot be done', () => {
     expect(late.of(REFUND, late.pair.sell)).toBe(10_500n);
   });
 
+  it('tells the delivery with the look that sees it, and does its own chores later', async () => {
+    for (const pair of [TOKEN_FOR_ETH, ETH_FOR_TOKEN, TOKEN_FOR_SOL, SOL_FOR_TOKEN]) {
+      const world = new World(pair);
+      world.keep(100n);
+      world.deposit(10_000n);
+      while (world.swap.known.stage !== 'delivered') await world.run(1 / 30);
+      const paid = world.swap.run.transactions.at(-1);
+      expect(paid).toMatchObject({ purpose: pair.chain === ARBITRUM ? 'swap' : 'deliver', status: 'confirmed' });
+      expect(paid?.endedAt?.getTime()).toBe(world.now - 2000);
+      expect(world.swap.known.delivered).toBe(world.of(USER, pair.buy));
+      await world.run(5);
+      expect(world.news).toEqual(['received', 'delivered']);
+    }
+  });
+
+  it('waits for the balance when it does not show the delivery yet', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    const network = world.network();
+    const until = START + 5 * MINUTE;
+    // A node that lags behind: what the recipient holds is the balance of before.
+    const lagging = vi.fn(async (asked: Parameters<OwnSwapNetwork['holdings']>[0]) =>
+      asked.address === USER && world.now < until ? { native: '0', held: ['0'] } : network.holdings(asked),
+    );
+    vi.spyOn(world, 'network').mockReturnValue({ ...network, holdings: lagging });
+    world.deposit(10_000n);
+    await world.run(4);
+    // Told at the latest once the balances are settled, then without the figure.
+    expect(world.swap.known).toMatchObject({ stage: 'delivered', delivered: null });
+    expect(world.news).toEqual(['received', 'delivered']);
+  });
+
   it('swaps a deposit whose rest came in time', async () => {
     const world = new World(TOKEN_FOR_ETH);
     world.deposit(9_000n);

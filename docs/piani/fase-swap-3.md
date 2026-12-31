@@ -382,6 +382,19 @@ circa 0,004 $ su Ethereum.
   commissione ciascuno. Il secondo scambio, tutto compreso, è costato 0,0141 $ contro i 0,0346 $ chiesti all'utente. Su Solana non è ancora provato.
 - **Dopo 3-4 scambi:** con l'avanzo che torna, la parte di gas chiesta all'utente (circa 0,035 $) può scendere verso il costo vero (circa 0,014 $).
 
+## Dopo il terzo swap vero (2026-12-31, 0,01 ETH → 16,2309 USDC su Arbitrum)
+
+Riuscito al primo tentativo. Il deposito è stato visto alle 15:34:57 UTC, lo scambio è partito dopo 15 secondi e la conferma è arrivata dopo altri 7. La pagina però ha
+detto "consegnato" solo alle 15:35:48: il motore si era riavviato per una pubblicazione, e comunque aspettava 8 secondi prima di dirlo. Costo: 0,0116 $.
+
+- **La consegna si dice subito**, appena la rete la conferma e il saldo di chi riceve la mostra. I passi nostri (rimborso dell'avanzo, gas) vengono dopo, come prima.
+- **Una transazione sola:** su Ethereum e Arbitrum lo scambio paga direttamente chi riceve. La transazione sta quindi sotto lo scambio, e la consegna porta all'indirizzo
+  di chi riceve, dove si vede l'arrivo. Su Solana la consegna è una transazione a parte e resta com'era.
+- **Chi fa lo scambio lo vede solo l'operatore**, in *Operator*: nei costi, in *Compare the routes* (spostato lì) e in *Swaps of other services*, con il riferimento.
+  La pagina Swap e Telegram dicono di scrivere a noi. Se le monete le tiene un servizio esterno, si dice sempre che non le teniamo noi.
+- **Quando la pagina sarà pubblica** (S-5) anche le risposte dell'API dovranno smettere di portare il nome del servizio: oggi c'è, ma la vede solo l'operatore.
+- **Sul telefono** l'indirizzo sta a tutta larghezza, al centro, fuori dalla linea dei passi.
+
 ## Valutato e messo da parte: tutto in una transazione (2026-12-30)
 L'utente ha chiesto se servono davvero 5 transazioni per uno scambio da un token (deposito, gas all'indirizzo, permesso, scambio, centesimi che tornano), e se non basta
 ricevere direttamente sul wallet del gas. Ricevere lì no: depositi uguali non si distinguono, e un errore toccherebbe i soldi di tutti.

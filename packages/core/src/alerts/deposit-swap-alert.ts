@@ -1,7 +1,7 @@
 import { amount, formatUnits } from '../amount.ts';
 import { roundDecimal } from '../decimal-math.ts';
 import { decimal } from '../decimal.ts';
-import { swapServiceName, type DepositSwapCoin } from '../deposit-swaps/coins.ts';
+import type { DepositSwapCoin } from '../deposit-swaps/coins.ts';
 import {
   awaitsRest,
   isLate,
@@ -14,7 +14,10 @@ import {
 import type { AssetId } from '../ids/caip.ts';
 import { escapeHtml } from './html.ts';
 
-/** A swap with a deposit address moved on (ADR 0056). Amounts and names only: never an address. */
+/**
+ * A swap with a deposit address moved on (ADR 0056). Amounts and coins only: never an address, nor who swaps it, which
+ * is for the operator's page.
+ */
 export interface DepositSwapAlert {
   readonly kind: 'swap.progress';
   readonly data: {
@@ -23,8 +26,6 @@ export interface DepositSwapAlert {
      * ours that still waits for the rest.
      */
     readonly news: DepositSwapNews | 'late' | 'rest-missing';
-    /** `NEAR Intents`. */
-    readonly service: string;
     /** With their coins and networks: `0.02 BTC on Bitcoin`. */
     readonly sent: string;
     readonly promised: string;
@@ -42,7 +43,7 @@ const HEADLINES: Readonly<Record<DepositSwapAlert['data']['news'], string>> = {
   refunding: '↩️ Swap not done: the refund is on its way',
   delivered: '✅ Swap delivered',
   refunded: '↩️ Swap refunded',
-  failed: '🚨 Swap stopped: write to the service',
+  failed: '🚨 Swap stopped: write to us',
   late: '⏳ Swap slower than expected',
 };
 
@@ -52,9 +53,9 @@ export const DEPOSIT_SWAP_TROUBLE_TEXT: Readonly<Record<DepositSwapTrouble, stri
   'wrong-amount': 'The amount that arrived was not the one agreed.',
   'wrong-coin': 'Another coin, or another network, was used for the deposit.',
   'too-late': 'The deposit arrived too late.',
-  blocked: 'The service stopped it for a check.',
-  'refund-stuck': 'The service could not send the refund by itself.',
-  other: 'The service gave no clear reason.',
+  blocked: 'It was stopped for a check.',
+  'refund-stuck': 'The refund could not be sent by itself.',
+  other: 'No clear reason was given.',
 };
 
 function what({ news, sent, promised, arrived, refunded }: DepositSwapAlert['data']): string {
@@ -77,24 +78,17 @@ function what({ news, sent, promised, arrived, refunded }: DepositSwapAlert['dat
   }
 }
 
-const NEXT_STEP: Readonly<Partial<Record<DepositSwapAlert['data']['news'], string>>> = {
-  failed: 'Its reference is on the Swap page.',
-  'rest-missing': 'The address and what arrived are on the Swap page.',
-  late: 'It may still arrive by itself. If it does not, write to the service with the reference on the Swap page.',
+const NEXT_STEP: Readonly<Partial<Record<DepositSwapAlert['data']['news'], readonly [string]>>> = {
+  failed: ['Its reference is on the Swap page.'],
+  'rest-missing': ['The address and what arrived are on the Swap page.'],
+  late: ['It may still arrive by itself. If it does not, write to us with the reference on the Swap page.'],
 };
 
 export function depositSwapLines(data: DepositSwapAlert['data']): readonly string[] {
-  const { news, service, promised, arrived, trouble } = data;
+  const { news, promised, arrived, trouble } = data;
   const compared = news === 'delivered' && arrived !== null ? [`Promised: about ${escapeHtml(promised)}.`] : [];
   const why = trouble === null || news === 'delivered' ? [] : [DEPOSIT_SWAP_TROUBLE_TEXT[trouble]];
-  const next = NEXT_STEP[news] ?? '';
-  return [
-    `<b>${HEADLINES[news]}</b>`,
-    what(data),
-    ...compared,
-    ...why,
-    `Service: ${escapeHtml(service)}. ${next}`.trimEnd(),
-  ];
+  return [`<b>${HEADLINES[news]}</b>`, what(data), ...compared, ...why, ...(NEXT_STEP[news] ?? [])];
 }
 
 /** A swap as its messages tell it. */
@@ -134,7 +128,6 @@ export function depositSwapAlert(
     kind: 'swap.progress',
     data: {
       news,
-      service: swapServiceName(swap.provider),
       sent: money(sold, swap.sellAmount, true),
       promised: money(bought, swap.expectedBuy, true),
       arrived: delivered === null ? null : money(bought, delivered, false),

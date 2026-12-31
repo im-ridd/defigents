@@ -1,5 +1,6 @@
 import type { DepositSwapCoinView, DepositSwapStageName, DepositSwapView } from '@defigents/api-contract';
-import { amountOf, needsReference, shortTime, swapStatusText } from './deposit-swap.ts';
+import { amountOf, contractOf, needsReference, shortTime, swapStatusText } from './deposit-swap.ts';
+import { explorerArrivalsUrl, explorerTxUrl } from './explorers.ts';
 
 /** A swap as a walk of a few steps, always the same ones: what is done, where it is now and what is left. */
 
@@ -11,8 +12,8 @@ export interface SwapStep {
   readonly title: string;
   /** Why it stopped, how long it takes, what to do. */
   readonly notes: readonly string[];
-  /** The transaction that made it, and its network. */
-  readonly tx: { readonly hash: string; readonly chain: string } | null;
+  /** Where the network shows it. */
+  readonly link: { readonly label: string; readonly url: string } | null;
 }
 
 /** How far each stage went: the step it stands on. */
@@ -87,14 +88,37 @@ function titlesOf(
 
 type Coins = Readonly<{ sell: DepositSwapCoinView; buy: DepositSwapCoinView }>;
 
-function txOf(id: SwapStep['id'], { status }: DepositSwapView, { sell, buy }: Coins): SwapStep['tx'] {
-  const made: Partial<Record<SwapStep['id'], { hash: string | null; chain: string }>> = {
-    deposit: { hash: status.depositTx, chain: sell.chain },
-    deliver: { hash: status.payoutTx, chain: buy.chain },
-    refund: { hash: status.refundTx, chain: sell.chain },
-  };
-  const { hash = null, chain = '' } = made[id] ?? {};
-  return hash === null ? null : { hash, chain };
+/** Off Solana the swap pays the recipient itself: one transaction swaps and delivers, and there is no other to show. */
+const paidBySwap = ({ signed }: DepositSwapView, buy: DepositSwapCoinView): boolean =>
+  signed && buy.chain.startsWith('eip155:');
+
+const txLink = (chain: string, hash: string | null): SwapStep['link'] => {
+  const url = hash === null ? undefined : explorerTxUrl(chain, hash, '');
+  return url === undefined ? null : { label: 'Transaction', url };
+};
+
+function linkOf(
+  id: SwapStep['id'],
+  { status, recipient, ...swap }: DepositSwapView,
+  { sell, buy }: Coins,
+): SwapStep['link'] {
+  const { depositTx, payoutTx, refundTx } = status;
+  const together = paidBySwap({ status, recipient, ...swap }, buy);
+  switch (id) {
+    case 'deposit':
+      return txLink(sell.chain, depositTx);
+    case 'confirm':
+      return null;
+    case 'swap':
+      return together ? txLink(buy.chain, payoutTx) : null;
+    case 'deliver': {
+      if (!together) return txLink(buy.chain, payoutTx);
+      const url = explorerArrivalsUrl(buy.chain, recipient, contractOf(buy.asset) === null);
+      return payoutTx === null || url === undefined ? null : { label: 'Your address', url };
+    }
+    case 'refund':
+      return txLink(sell.chain, refundTx);
+  }
 }
 
 function stateOf(index: number, at: number, stuck: boolean): StepState {
@@ -137,7 +161,7 @@ export function swapSteps(swap: DepositSwapView, sell: DepositSwapCoinView, buy:
       state,
       title: titlesOf(id, { swap, sell, buy, line })[state],
       notes: told ? [...notes, ...paceNote(swap)] : [],
-      tx: txOf(id, swap, { sell, buy }),
+      link: linkOf(id, swap, { sell, buy }),
     };
   });
 }

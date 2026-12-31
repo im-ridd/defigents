@@ -43,7 +43,7 @@ il tetto di 20 è tolto con la 9-6c, e dopo il suo deploy vale quello di 500.
 
 ## 3b. Pagina Swap e Airdrops dentro Earn (online dal 2026-12-28)
 Per queste tre non servono fondi.
-- [ ] **Swap:** scrivi un importo e due coin. Dopo pochi secondi compare quanto arriva, e *Compare the routes* mostra ogni strada.
+- [ ] **Swap:** scrivi un importo e due coin. Dopo pochi secondi compare quanto arriva, e in *Operator* → *Compare the routes* si vede ogni strada.
 - [ ] **Indirizzi:** incolla un indirizzo di una rete sbagliata. La pagina deve dirlo.
 - [ ] **Earn → Airdrops:** ci sono tutte le schede di prima, e dal telefono si trovano facilmente.
 
@@ -82,7 +82,7 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [x] **La frase:** confermata il 2026-12-30.
 - [x] **Il gas:** mandato dall'utente il 2026-12-30.
 - [ ] **WBTC su Arbitrum** (online dal 2026-12-30): si può scegliere come coin da mandare, per esempio WBTC → USDC.
-- [ ] **Un token su Arbitrum:** USDC → ETH. In *Review the swap* deve esserci *Swapped by DeFiGents*.
+- [ ] **Un token su Arbitrum:** USDC → ETH. In *Operator* → *What the swaps cost* si vede chi ha fatto il cambio.
 - [ ] **SOL → USDC su Solana:** qui il gas esce dal deposito.
 - [ ] **Un rimborso:** manda meno del dovuto. Dopo 10 minuti le coin devono tornare.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.

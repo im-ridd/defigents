@@ -6,10 +6,12 @@ import { Columns, Empty, Page, WorkArea } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { ReferralBook } from './book.tsx';
+import { CompareRoutes } from './compare-routes.tsx';
 import { SwapCosts } from './costs.tsx';
 import { SwapFee } from './fee.tsx';
 import { OwnSwaps } from './own-swaps.tsx';
 import { SwapProviders } from './providers.tsx';
+import { ServiceSwaps } from './service-swaps.tsx';
 
 /**
  * All that runs Swap, for the platform's own account: the swaps we sign with their gas and limits, what we keep, who is
@@ -25,9 +27,15 @@ export function SwapOperatorPage(): JSX.Element {
             <SwapFee />
             <ReferralBook />
             <SwapProviders />
+            <ServiceSwaps />
           </>
         }
-        last={<SwapCosts />}
+        last={
+          <>
+            <SwapCosts />
+            <CompareRoutes />
+          </>
+        }
       >
         <WorkArea>
           <RefreshError requests={[own]} />

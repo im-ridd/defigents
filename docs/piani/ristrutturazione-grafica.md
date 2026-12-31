@@ -132,7 +132,7 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
        sotto i passi (deposito, conferma della rete, scambio, consegna) con le transazioni. Se torna indietro i passi diventano deposito, *Not swapped* con il motivo, rimborso.
     3. **Pagine intorno.** Una sola pagina dell'operatore con costi, gas e limiti, frase, pausa, commissione, fornitori e *Who to pay*; in Swap restano le strade del preventivo. *Invite and earn* e la pagina
        dell'invito nello stesso stile. **Pubblicata il 2026-12-31.** La pagina è *Swap* → *Operator* (`/swap/operator`), con dentro anche i costi: `/swap/costs` non c'è più.
-       In Swap resta *Compare the routes*; *Invite and earn* ha solo il proprio link e i propri pagamenti.
+       *Compare the routes* è passato in Operator il 2026-12-31; *Invite and earn* ha solo il proprio link e i propri pagamenti.
     - Da non perdere: reti in una riga che scorre, ricerca solo fra coin e reti che si possono scambiare, cambio che si inverte al clic, spunta per il rimborso allo stesso indirizzo, niente
       confronto con il mercato né quota dei referral per gli utenti. La pagina deve reggere anche senza menu e senza sessione ([piano S-5](fase-swap-5.md)).
   - Verde solo per ciò che è già stato guadagnato: i rendimenti promessi dalle idee diventano bianchi, i rischi restano scritti e in ambra se c'è una nota.

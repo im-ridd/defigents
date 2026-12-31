@@ -3,7 +3,7 @@
 import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
 import { valueOf } from '@/components/agents/swap-parts.tsx';
-import { Alert, Button, Folds, WorkArea } from '@/components/ui.tsx';
+import { Alert, Button, WorkArea } from '@/components/ui.tsx';
 import { fromBaseUnits, toBaseUnits } from '@/lib/agents-send.ts';
 import {
   bestRoute,
@@ -25,7 +25,7 @@ import { useAddressCheck } from './address-field.tsx';
 import { CoinBox, FlipButton, ReceivedAmount } from './coin-box.tsx';
 import { CoinPicker } from './coin-picker.tsx';
 import { OpenSwapSheet } from './open-swap.tsx';
-import { RoutesPanel, QuotePanel, QuoteSummary } from './quote-parts.tsx';
+import { QuotePanel, QuoteSummary } from './quote-parts.tsx';
 import { SwapAddresses, type CheckedAddresses } from './swap-addresses.tsx';
 import { useOwnWallets } from './use-own-wallets.ts';
 import { useQuote, type Quoted } from './use-quote.ts';
@@ -88,17 +88,16 @@ export function SwapForm({
   onOpened: (swap: DepositSwapView) => void;
   /** A token found by searching joins the coins. */
   onAdded: (coin: DepositSwapCoinView) => void;
-  /** What stands between the form and what only the operator sees. */
+  /** What stands under the form. */
   children: ReactNode;
 }>): JSX.Element {
   const money = useMoney();
   const [picking, setPicking] = useState<SwapSide | null>(null);
-  const [withFee, setWithFee] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const valid = useCheckedAddresses(draft);
   const own = useOwnWallets(swaps);
   const amount = toBaseUnits(draft.typed, sell.decimals);
-  const quoted = useQuote(amount === null ? null : { sell: sell.asset, buy: buy.asset, amount, withFee });
+  const quoted = useQuote(amount === null ? null : { sell: sell.asset, buy: buy.asset, amount, withFee: false });
   const { quote } = quoted;
   const best = quote && bestRoute(quote.routes);
   const receives = best ? fromBaseUnits(best.expectedBuy, buy.decimals) : null;
@@ -111,7 +110,7 @@ export function SwapForm({
     onDraft((now) => withCoin(now, side, asset, among));
     setPicking(null);
   };
-  const missing = notReady({ route: best, withFee, ...valid });
+  const missing = notReady({ route: best, ...valid });
 
   return (
     <div className="space-y-8">
@@ -191,17 +190,6 @@ export function SwapForm({
         </form>
       </WorkArea>
       {children}
-      <Folds>
-        <RoutesPanel
-          quote={quote}
-          asking={amount !== null && quoted.error === undefined}
-          buy={buy}
-          sentUsd={sentUsd}
-          withFee={withFee}
-          onFee={setWithFee}
-          money={money}
-        />
-      </Folds>
       {confirming && amount !== null ? (
         <OpenSwapSheet
           route={best}

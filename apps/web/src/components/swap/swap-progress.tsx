@@ -2,7 +2,6 @@ import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contra
 import type { JSX, ReactNode } from 'react';
 import { cn } from '@/components/ui.tsx';
 import { amountOf } from '@/lib/deposit-swap.ts';
-import { explorerTxUrl } from '@/lib/explorers.ts';
 import { comesBack, swapReach, type StepState, type SwapReach, type SwapStep } from '@/lib/swap-steps.ts';
 import { CoinMark } from './coin-box.tsx';
 
@@ -90,40 +89,49 @@ const TITLES: Readonly<Record<StepState, string>> = {
   next: 'text-mute',
 };
 
-function TxLink({ tx }: Readonly<{ tx: SwapStep['tx'] }>): JSX.Element | null {
-  const url = tx === null ? undefined : explorerTxUrl(tx.chain, tx.hash, '');
-  if (url === undefined) return null;
+function StepLink({ link }: Pick<SwapStep, 'link'>): JSX.Element | null {
+  if (link === null) return null;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs text-accent hover:text-ink">
-      Transaction ↗
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="shrink-0 text-xs text-accent hover:text-ink"
+    >
+      {link.label} ↗
     </a>
   );
 }
 
-/** The steps one under the other; `now` is what there is to do or to know at the step the swap is on. */
+/**
+ * The steps one under the other; `now` is what there is to do or to know at the step the swap is on. It takes the
+ * whole width, under its step and out of the line of the marks: an address has to stand in the middle, also on a phone.
+ */
 export function StepList({ steps, now }: Readonly<{ steps: readonly SwapStep[]; now?: ReactNode }>): JSX.Element {
   return (
     <ol>
-      {steps.map(({ id, state, title, notes, tx }, index) => (
-        <li key={id} aria-current={state === 'now' ? 'step' : undefined} className="flex gap-3">
-          <span className="flex flex-col items-center">
-            <Mark state={state} />
-            {index === steps.length - 1 ? null : (
-              <span aria-hidden className={cn('w-px flex-1', state === 'done' ? 'bg-accent/40' : 'bg-line')} />
-            )}
-          </span>
-          <div className="min-w-0 flex-1 pb-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className={cn('text-sm leading-6', TITLES[state])}>{title}</p>
-              <TxLink tx={tx} />
+      {steps.map(({ id, state, title, notes, link }, index) => (
+        <li key={id} aria-current={state === 'now' ? 'step' : undefined}>
+          <div className="flex gap-3">
+            <span className="flex flex-col items-center">
+              <Mark state={state} />
+              {index === steps.length - 1 ? null : (
+                <span aria-hidden className={cn('w-px flex-1', state === 'done' ? 'bg-accent/40' : 'bg-line')} />
+              )}
+            </span>
+            <div className="min-w-0 flex-1 pb-5">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className={cn('text-sm leading-6', TITLES[state])}>{title}</p>
+                <StepLink link={link} />
+              </div>
+              {notes.map((note) => (
+                <p key={note} className="text-xs text-sub">
+                  {note}
+                </p>
+              ))}
             </div>
-            {notes.map((note) => (
-              <p key={note} className="text-xs text-sub">
-                {note}
-              </p>
-            ))}
-            {state === 'now' || state === 'wrong' ? <div className="pt-3 empty:hidden">{now}</div> : null}
           </div>
+          {state === 'now' || state === 'wrong' ? <div className="pt-1 pb-6 empty:hidden">{now}</div> : null}
         </li>
       ))}
     </ol>

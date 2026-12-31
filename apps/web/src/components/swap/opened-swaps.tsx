@@ -7,14 +7,7 @@ import { ListTable, ListTableItem } from '@/components/list-table.tsx';
 import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button, Section, ShowMore } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
-import {
-  amountOf,
-  needsReference,
-  shortfallNote,
-  swappedBy,
-  swapStatusText,
-  type SwapStatusText,
-} from '@/lib/deposit-swap.ts';
+import { amountOf, needsReference, shortfallNote, swapStatusText, type SwapStatusText } from '@/lib/deposit-swap.ts';
 import { formatDateTime, formatTime } from '@/lib/format.ts';
 import { comesBack, restOf, swapReach, swapSteps, takesTheRest } from '@/lib/swap-steps.ts';
 import { CoinMark } from './coin-box.tsx';
@@ -81,7 +74,7 @@ function SwapAddress({ sell, address }: ToAddress): JSX.Element {
   );
 }
 
-/** Where to send, how much exactly and until when. The amount is never rounded: the service swaps that one. */
+/** Where to send, how much exactly and until when. The amount is never rounded: that one is swapped. */
 function DepositNow(known: ToAddress): JSX.Element {
   const { swap, sell } = known;
   return (
@@ -151,7 +144,6 @@ function Agreed(known: KnownSwap): JSX.Element {
       <Row label={back ? 'Refund to' : 'At'}>
         <SmallText value={back ? swap.refundTo : swap.recipient} />
       </Row>
-      <Row label="Swapped by">{swappedBy(swap)}</Row>
       <Row label="Swap reference">
         <SmallText value={swap.reference} />
       </Row>
@@ -193,7 +185,6 @@ const COLUMNS =
 
 /** One swap: what for what, where it stands, when. On a phone where it stands goes under the rest. */
 function SwapRow({ swap, sell, buy, onShow }: KnownSwap & Readonly<{ onShow: () => void }>): JSX.Element {
-  const by = swap.fromGasWallet ? 'Gas wallet' : swappedBy(swap);
   return (
     <ListTableItem columns={COLUMNS}>
       <div className="flex min-w-0 items-center gap-4">
@@ -205,7 +196,8 @@ function SwapRow({ swap, sell, buy, onShow }: KnownSwap & Readonly<{ onShow: () 
           <span className="block font-medium">{amountOf(swap.sellAmount, sell)}</span>
           <span className="block text-sub">→ about {amountOf(swap.expectedBuy, buy)}</span>
           <span className="mt-0.5 block text-xs text-mute @xl:hidden">
-            {formatDateTime(swap.createdAt)} · {by}
+            {formatDateTime(swap.createdAt)}
+            {swap.fromGasWallet ? ' · Gas wallet' : ''}
           </span>
         </p>
       </div>
@@ -219,7 +211,7 @@ function SwapRow({ swap, sell, buy, onShow }: KnownSwap & Readonly<{ onShow: () 
       </div>
       <p className="hidden text-ink tabular-nums @xl:block">
         {formatDateTime(swap.createdAt)}
-        <span className="block text-xs text-mute">{by}</span>
+        {swap.fromGasWallet ? <span className="block text-xs text-mute">Gas wallet</span> : null}
       </p>
     </ListTableItem>
   );

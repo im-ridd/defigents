@@ -25,7 +25,6 @@ import {
   shortfallNote,
   shortSummary,
   shortTime,
-  swappedBy,
   swapStatusText,
   tokensLike,
   tokenWarning,
@@ -220,11 +219,11 @@ describe('how a quote reads', () => {
         { provider: 'chainflip', reason: 'too-small' },
       ]),
     ).toContain('too small');
-    expect(noRouteText([{ provider: 'relay', reason: 'unavailable' }])).toContain('did not answer');
+    expect(noRouteText([{ provider: 'relay', reason: 'unavailable' }])).toContain('did not arrive');
     expect(noRouteText([{ provider: 'relay', reason: 'unsupported' }])).toContain('Nobody swaps');
-    expect(noRouteText([{ provider: 'near-intents', reason: 'fee-too-high' }])).toContain('lower our fee');
-    expect(noRouteText([{ provider: 'relay', reason: 'paused' }])).toContain('did not answer');
-    expect(noRouteText([{ provider: 'relay', reason: 'off' }])).toContain('turned off');
+    expect(noRouteText([{ provider: 'near-intents', reason: 'fee-too-high' }])).toContain('Nobody swaps');
+    expect(noRouteText([{ provider: 'relay', reason: 'paused' }])).toContain('did not arrive');
+    expect(noRouteText([{ provider: 'relay', reason: 'off' }])).toContain('Nobody swaps');
   });
 });
 
@@ -267,14 +266,13 @@ describe('the route offered', () => {
     expect(bestRoute([])).toBeUndefined();
   });
 
-  it('can be confirmed only with both addresses checked and no fee of ours', () => {
-    const ready = { route: route('relay', true), withFee: false, recipient: true, refundTo: true };
+  it('can be confirmed only with both addresses checked', () => {
+    const ready = { route: route('relay', true), recipient: true, refundTo: true };
     expect(notReady(ready)).toBeNull();
     expect(notReady({ ...ready, route: undefined })).toBe('Type how much to send');
-    expect(notReady({ ...ready, route: route('chainflip', false) })).toMatch(/No service/);
+    expect(notReady({ ...ready, route: route('chainflip', false) })).toMatch(/cannot be done from here/);
     expect(notReady({ ...ready, recipient: undefined })).toBe('Add where to receive');
     expect(notReady({ ...ready, refundTo: false })).toBe('Add a refund address');
-    expect(notReady({ ...ready, withFee: true })).toMatch(/fee/);
   });
 });
 
@@ -350,13 +348,13 @@ describe('where a swap stands', () => {
   it('gives the reference when the service may have to be written to', () => {
     const [stopped, late] = [swap({ stage: 'failed' }), swap({ stage: 'swapping', late: true })];
     expect([needsReference(stopped), needsReference(late), needsReference(swap({}))]).toEqual([true, true, false]);
-    expect(read(stopped).line).toBe('Stopped: write to Relay with the reference');
+    expect(read(stopped).line).toBe('Stopped: write to us with the reference');
     expect(read(late)).toMatchObject({ tone: 'warning', notes: [expect.stringContaining('Slower')] });
   });
 
   it('tells when the news may be old', () => {
-    expect(read(swap({ silent: true })).notes).toEqual([expect.stringContaining('Relay has not answered since')]);
-    expect(read(swap({ silent: true, readAt: null })).notes).toEqual(['Relay has not told us anything yet.']);
+    expect(read(swap({ silent: true })).notes).toEqual([expect.stringContaining('No news of it since')]);
+    expect(read(swap({ silent: true, readAt: null })).notes).toEqual(['No news of it yet.']);
   });
 
   it('never sends to a service whoever swaps through an address of ours', () => {
@@ -368,17 +366,15 @@ describe('where a swap stands', () => {
     ]);
     expect(read(swap({ stage: 'incomplete' }, ours)).line).toContain('send the rest within ten minutes');
     const stopped = read(swap({ stage: 'failed', trouble: 'wrong-coin' }, ours));
-    expect(stopped.line).toBe('Stopped: write to DeFiGents with the reference');
+    expect(stopped.line).toBe('Stopped: write to us with the reference');
     expect(stopped.notes).toEqual([expect.stringContaining('not lost')]);
     const back = swap({ stage: 'refunded', refunded: '1990000', trouble: 'wrong-amount' }, ours);
     expect(read(back).notes).toEqual(['The amount that arrived was not the one agreed.']);
   });
 
   it('says who holds the coins meanwhile', () => {
-    expect(swappedBy({ provider: 'kyberswap', signed: true })).toBe('DeFiGents');
-    expect(swappedBy({ provider: 'relay', signed: false })).toBe('Relay');
     expect(custodyNote(true)).toContain('an address of DeFiGents');
-    expect(custodyNote(false)).toContain('the service holds your coins');
+    expect(custodyNote(false)).toContain('a service we use holds your coins, not DeFiGents');
     expect([shortfallNote(true), shortfallNote(false)]).toEqual([
       expect.stringContaining('it comes back'),
       expect.stringContaining('it may come back'),
