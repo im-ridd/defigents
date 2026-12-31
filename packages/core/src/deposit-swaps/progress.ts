@@ -1,4 +1,5 @@
 import type { AssetId } from '../ids/caip.ts';
+import { isSignedRoute } from './providers.ts';
 
 /**
  * What happened to a swap once its deposit address was shown (ADR 0056): the service tells it, we only ask.
@@ -8,7 +9,7 @@ import type { AssetId } from '../ids/caip.ts';
 export const DEPOSIT_SWAP_STAGES = [
   /** Nothing reached the address yet. */
   'waiting',
-  /** Less than agreed arrived: the service gives it back by itself. */
+  /** Less than agreed arrived: a service gives it back by itself, an address of ours waits a little for the rest. */
   'incomplete',
   /** The deposit was seen, and is not swapped yet. */
   'received',
@@ -82,6 +83,9 @@ const MOVING: ReadonlySet<DepositSwapStage> = new Set(['received', 'swapping', '
 export const isOver = (stage: DepositSwapStage): boolean => OVER.has(stage);
 /** The address took a deposit: it is good for one only, so it is no longer shown. */
 export const hasDeposit = (stage: DepositSwapStage): boolean => !BEFORE_DEPOSIT.has(stage);
+/** The rest of a deposit can still be sent: only an address of ours waits for it (ADR 0063). */
+export const awaitsRest = (provider: string, stage: DepositSwapStage): boolean =>
+  stage === 'incomplete' && isSignedRoute(provider);
 
 /**
  * What is known after a new look. A service that answers `waiting` after it told of a deposit has lost
