@@ -432,7 +432,7 @@ describe('a swap that cannot be done', () => {
     short.deposit(9_000n);
     await short.run(13);
     expect(short.swap.known).toMatchObject({ stage: 'refunded', refunded: 9_000n, trouble: 'wrong-amount' });
-    expect(short.news).toEqual(['received', 'incomplete', 'refunding', 'refunded']);
+    expect(short.news).toEqual(['received', 'rest-missing', 'refunding', 'refunded']);
     const late = new World(TOKEN_FOR_ETH);
     await late.run(61);
     expect(late.swap.known.stage).toBe('expired');
@@ -442,6 +442,17 @@ describe('a swap that cannot be done', () => {
     late.deposit(500n);
     await late.run(20);
     expect(late.of(REFUND, late.pair.sell)).toBe(10_500n);
+  });
+
+  it('swaps a deposit whose rest came in time', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    world.deposit(9_000n);
+    await world.run(5);
+    expect(world.swap.known).toMatchObject({ stage: 'incomplete', received: 9_000n });
+    world.deposit(1_000n);
+    await world.run(4);
+    expect(world.swap.known).toMatchObject({ stage: 'delivered', received: 10_000n });
+    expect(world.news).toEqual(['received', 'rest-missing', 'received', 'delivered']);
   });
 
   it('gives back what was sent beyond the amount agreed', async () => {

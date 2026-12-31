@@ -573,6 +573,22 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     expect(run[0]?.nextStepAt).not.toBeNull();
   });
 
+  it('shows the address again while the rest of a deposit can still come', async () => {
+    const { id } = depositSwapView.parse((await alice.client.post(swaps(), body)).body);
+    const shownAt = async (stage: string): Promise<string | null | undefined> => {
+      await withTenant(t.database.db, { tenantId: alice.me.tenants[0]?.id ?? '' }, async (tx) => {
+        await tx
+          .update(schema.depositSwapProgress)
+          .set({ stage, received: '1' })
+          .where(eq(schema.depositSwapProgress.swapId, id));
+      });
+      const { swaps: listed } = depositSwapsResponse.parse((await alice.client.get(swaps())).body);
+      return listed.find((s) => s.id === id)?.depositAddress;
+    };
+    expect(await shownAt('incomplete')).toBe(OUR_ADDRESS);
+    expect(await shownAt('received')).toBeNull();
+  });
+
   it('tells the operator what each of its transactions cost', async () => {
     const { id } = depositSwapView.parse((await alice.client.post(swaps(), body)).body);
     const tenantId = alice.me.tenants[0]?.id ?? '';

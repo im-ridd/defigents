@@ -786,6 +786,7 @@ export {
   advance as advanceDepositSwap,
   DEPOSIT_SWAP_STAGES,
   DEPOSIT_SWAP_TROUBLES,
+  awaitsRest,
   hasDeposit,
   isLate as isLateDepositSwap,
   isOver as isDepositSwapOver,

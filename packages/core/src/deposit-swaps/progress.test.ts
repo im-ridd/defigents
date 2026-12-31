@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { renderAlert } from '../alerts/alerts.ts';
-import type { DepositSwapAlert } from '../alerts/deposit-swap-alert.ts';
-import { advance, hasDeposit, isLate, lookAgainIn, newsOf, WAITING, type DepositSwapProgress } from './progress.ts';
+import { depositSwapAlert, type DepositSwapAlert } from '../alerts/deposit-swap-alert.ts';
+import { assetId, chainId } from '../ids/caip.ts';
+import {
+  advance,
+  awaitsRest,
+  hasDeposit,
+  isLate,
+  lookAgainIn,
+  newsOf,
+  WAITING,
+  type DepositSwapProgress,
+} from './progress.ts';
 
 const HOUR = 3_600_000;
+const ETH = assetId(chainId('eip155', '42161'), 'slip44', '60');
 const NOW = new Date('2026-12-29T12:00:00Z');
 const ago = (hours: number): Date => new Date(NOW.getTime() - hours * HOUR);
 const at = (stage: DepositSwapProgress['stage'], change: Partial<DepositSwapProgress> = {}): DepositSwapProgress => ({
@@ -114,5 +125,20 @@ describe('what the user is told', () => {
     expect(text({ news: 'failed', trouble: 'blocked' })).toContain('reference is on the Swap page');
     expect(text({ news: 'late' })).toContain('It may still arrive by itself');
     expect(text({ news: 'incomplete' })).toContain('goes back to your refund address');
+  });
+
+  it('asks for the rest of a deposit only on an address of ours', () => {
+    expect([awaitsRest('velora', 'incomplete'), awaitsRest('relay', 'incomplete')]).toEqual([true, false]);
+    expect(awaitsRest('velora', 'received')).toBe(false);
+    const progress = { ...WAITING, stage: 'incomplete' as const, received: 1n };
+    const newsFrom = (provider: string): string | undefined =>
+      depositSwapAlert(
+        { provider, sell: ETH, buy: ETH, sellAmount: 2n, expectedBuy: 1n, seconds: 60 },
+        'received',
+        { progress, seenAt: NOW, at: NOW },
+        () => undefined,
+      )?.data.news;
+    expect([newsFrom('velora'), newsFrom('relay')]).toEqual(['rest-missing', 'incomplete']);
+    expect(text({ news: 'rest-missing' })).toContain('Send the rest to the same address within ten minutes');
   });
 });

@@ -3,6 +3,7 @@ import { roundDecimal } from '../decimal-math.ts';
 import { decimal } from '../decimal.ts';
 import { swapServiceName, type DepositSwapCoin } from '../deposit-swaps/coins.ts';
 import {
+  awaitsRest,
   isLate,
   newsOf,
   type DepositSwapNews,
@@ -17,8 +18,11 @@ import { escapeHtml } from './html.ts';
 export interface DepositSwapAlert {
   readonly kind: 'swap.progress';
   readonly data: {
-    /** `late`: the deposit was seen long ago, and nothing came of it yet. */
-    readonly news: DepositSwapNews | 'late';
+    /**
+     * `late`: the deposit was seen long ago, and nothing came of it yet. `rest-missing`: `incomplete`, on an address of
+     * ours that still waits for the rest.
+     */
+    readonly news: DepositSwapNews | 'late' | 'rest-missing';
     /** `NEAR Intents`. */
     readonly service: string;
     /** With their coins and networks: `0.02 BTC on Bitcoin`. */
@@ -34,6 +38,7 @@ export interface DepositSwapAlert {
 const HEADLINES: Readonly<Record<DepositSwapAlert['data']['news'], string>> = {
   received: '📥 Swap: your deposit was seen',
   incomplete: '⚠️ Swap: less than agreed arrived',
+  'rest-missing': '⚠️ Swap: less than agreed arrived',
   refunding: '↩️ Swap not done: the refund is on its way',
   delivered: '✅ Swap delivered',
   refunded: '↩️ Swap refunded',
@@ -59,6 +64,8 @@ function what({ news, sent, promised, arrived, refunded }: DepositSwapAlert['dat
       return `${e(sent)}, for about ${e(promised)}.`;
     case 'incomplete':
       return `Agreed: ${e(sent)}. What arrived goes back to your refund address, it can take a few days.`;
+    case 'rest-missing':
+      return `Agreed: ${e(sent)}. Send the rest to the same address within ten minutes, or what arrived goes back to your refund address.`;
     case 'delivered':
       return arrived === null ? `${e(sent)}, for about ${e(promised)}.` : `${e(arrived)} arrived, for ${e(sent)}.`;
     case 'refunded':
@@ -72,6 +79,7 @@ function what({ news, sent, promised, arrived, refunded }: DepositSwapAlert['dat
 
 const NEXT_STEP: Readonly<Partial<Record<DepositSwapAlert['data']['news'], string>>> = {
   failed: 'Its reference is on the Swap page.',
+  'rest-missing': 'The address and what arrived are on the Swap page.',
   late: 'It may still arrive by itself. If it does not, write to the service with the reference on the Swap page.',
 };
 
@@ -118,8 +126,9 @@ export function depositSwapAlert(
   coin: (asset: AssetId) => DepositSwapCoin | undefined,
 ): DepositSwapAlert | undefined {
   const { stage, delivered, refunded, trouble } = now.progress;
-  const news = newsOf(before, stage) ?? (isLate(stage, now.seenAt, swap.seconds, now.at) ? 'late' : null);
-  if (news === null) return undefined;
+  const moved = newsOf(before, stage) ?? (isLate(stage, now.seenAt, swap.seconds, now.at) ? 'late' : null);
+  if (moved === null) return undefined;
+  const news = moved === 'incomplete' && awaitsRest(swap.provider, stage) ? 'rest-missing' : moved;
   const [sold, bought] = [coin(swap.sell), coin(swap.buy)];
   return {
     kind: 'swap.progress',

@@ -23,6 +23,7 @@ import {
   decimal,
   divideDecimals,
   formatUnits,
+  awaitsRest,
   hasDeposit,
   isDepositSwapOver,
   isLateDepositSwap,
@@ -177,7 +178,8 @@ function viewOf(saved: DepositSwapRow, now: Date): DepositSwapView {
   const { swap: row, fromGasWallet } = saved;
   const { id, provider, seconds, recipient, refundTo, reference } = row;
   const status = statusOf(saved, now);
-  const open = !fromGasWallet && now.getTime() < row.depositBefore.getTime() && !hasDeposit(status.stage);
+  const inTime = now.getTime() < row.depositBefore.getTime() && !hasDeposit(status.stage);
+  const open = !fromGasWallet && (inTime || awaitsRest(provider, status.stage));
   return {
     id,
     provider,
