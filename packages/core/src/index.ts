@@ -339,6 +339,8 @@ export {
   NEWS_TOPICS,
   NEWS_VERDICTS,
   type LeftOutReason,
+  type ChannelPreview,
+  type ChannelPreviewProvider,
   type NewsImageProvider,
   type NewsImportance,
   type NewsReach,

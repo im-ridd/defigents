@@ -21,9 +21,12 @@ export const newsLeftOutReason = z.enum([
 ]);
 export type NewsLeftOutReason = z.infer<typeof newsLeftOutReason>;
 
+/** A public channel's name, as in `t.me/<name>`. */
+export const newsChannelName = z.string().regex(/^\w{5,32}$/);
+
 /** A picture of ours: `GET /news/images/:channel/:postId`. */
 export const newsImageParams = z.object({
-  channel: z.string().regex(/^\w{5,32}$/),
+  channel: newsChannelName,
   postId: z.coerce.number().int().positive().max(2_147_483_647),
 });
 export type NewsImageRef = z.infer<typeof newsImageParams>;
@@ -76,3 +79,39 @@ export const newsResponse = z.object({
   channels: z.array(z.string()),
 });
 export type NewsResponse = z.infer<typeof newsResponse>;
+
+/** At most this many channels: the language model reads for free only so many posts a day. */
+export const MOST_NEWS_SOURCES = 20;
+
+export const newsChannelParams = z.object({ channel: newsChannelName });
+export type NewsChannelBody = z.infer<typeof newsChannelParams>;
+
+export const newsSourceView = z.object({
+  /** Its name in `t.me/<name>`. */
+  channel: z.string(),
+  title: z.string(),
+  /** Off: neither read nor shown. */
+  enabled: z.boolean(),
+  /** What became of its posts of the last 7 days. */
+  week: z.object({ kept: z.number().int(), leftOut: z.number().int() }),
+  lastPostedAt: isoDate.nullable(),
+});
+export type NewsSourceView = z.infer<typeof newsSourceView>;
+
+export const newsSourcesResponse = z.object({ sources: z.array(newsSourceView) });
+export type NewsSourcesResponse = z.infer<typeof newsSourcesResponse>;
+
+/** A channel as it is now, before it is added. */
+export const newsChannelPreview = z.object({
+  /** As the channel writes it. */
+  channel: z.string(),
+  title: z.string(),
+  /** Whether it is in the list already. */
+  added: z.boolean(),
+  /** Its latest posts, newest first, with the start of their text. */
+  posts: z.array(z.object({ text: z.string(), url: z.string(), postedAt: isoDate, hasImage: z.boolean() })),
+});
+export type NewsChannelPreview = z.infer<typeof newsChannelPreview>;
+
+export const newsSourceTurnBody = z.object({ enabled: z.boolean() });
+export type NewsSourceTurnBody = z.infer<typeof newsSourceTurnBody>;

@@ -39,6 +39,9 @@ un canale pubblico e lo fa capire a un modello gratuito.
 - **La prima pagina la ordina una regola di `packages/core`,** non il modello: importanza, numero di canali, freschezza, foto. Cinque notizie al massimo, non più vecchie di due
   giorni, una sola da fuori dalle crypto; quella grande è la prima che ha una foto.
 - **Gli scarti si vedono,** in fondo, con il motivo e il link: gli errori del modello li trova chi usa la pagina.
+- **I canali li sceglie l'operatore dall'app (2026-12-31).** Prima di aggiungerne uno il worker lo legge e se ne vedono gli ultimi post: uno senza anteprima pubblica si rifiuta. L'API
+  scrive solo con tre funzioni `SECURITY DEFINER` (aggiungi, accendi o spegni, togli). Spento: né letto né mostrato. Tolto: sparisce, i suoi post restano e tornano se lo si riaggiunge. Quando
+  un canale torna acceso si legge solo dagli ultimi due giorni. Al massimo 20, per la quota gratuita del modello.
 
 ## Prove (2026-12-29, sui post veri)
 - **Primo giro, 129 post dal 25 al 29 dicembre:** 46 tenuti, che fanno 37 notizie (circa 8 al giorno); 83 scartati, 19 dei quali senza modello. Nessuna pubblicità fra i tenuti.

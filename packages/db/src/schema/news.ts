@@ -11,6 +11,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -31,8 +32,12 @@ export const newsSources = pgTable(
     title: text('title').notNull(),
     enabled: boolean('enabled').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Taken away by the operator: no longer read nor shown, while its posts stay. */
+    removedAt: timestamp('removed_at', { withTimezone: true }),
   },
   (t) => [
+    // Telegram does not tell capitals apart: one channel, one row.
+    uniqueIndex('news_sources_name').on(sql`lower(${t.source})`),
     check(
       'news_sources_values',
       sql`${t.source} ~ '^telegram:[A-Za-z0-9_]{5,32}$' AND length(${t.title}) BETWEEN 1 AND 80`,

@@ -49,6 +49,8 @@ export async function startApp(
     | 'walletLookups'
     | 'followKickoff'
     | 'airdropReadKickoff'
+    | 'channelChecker'
+    | 'newsReadKickoff'
     | 'airdropFactsKickoff'
     | 'airdropVenuesKickoff'
     | 'airdropPointsKickoff'

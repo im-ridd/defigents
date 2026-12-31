@@ -32,7 +32,8 @@ const signal = (coin: string): MarketSignalView => ({ kind: 'crowd-long', coin, 
 describe('coins of Smart Money', () => {
   const items = coinItems(
     [market('BTC', '900', '0.1'), market('ETH', '500', '-0.6'), market('HYPE', '300', null)],
-    [held('ETH', '-50000'), held('BTC', '20000'), held('FARTCOIN', '90000')],
+    // A coin only a followed wallet holds stays out: single traders are not shown.
+    [held('ETH', '-50000'), held('BTC', '20000'), held('FARTCOIN', '90000'), { ...held('WIF', '1'), top: null }],
     [signal('ETH'), signal('ETH'), signal('HYPE')],
   );
 

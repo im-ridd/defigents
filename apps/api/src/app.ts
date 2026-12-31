@@ -111,6 +111,7 @@ import { SwapReferralRepository } from './deposit-swaps/swap-referral-repository
 import { SwapReferralService } from './deposit-swaps/swap-referrals.ts';
 import { EyeTestRepository } from './eye-test/eye-test-repository.ts';
 import { EyeTestService } from './eye-test/eye-test-service.ts';
+import { noChannelChecker, type ChannelChecker } from './news/channel-checker.ts';
 import { NewsRepository } from './news/news-repository.ts';
 import { NewsService } from './news/news-service.ts';
 import { TradeIdeaRepository } from './trade-ideas/trade-idea-repository.ts';
@@ -183,6 +184,10 @@ export interface AppDeps {
   followKickoff?: () => Promise<void>;
   /** Asks the worker to read the pending airdrop posts now (A2); absent = next round. */
   airdropReadKickoff?: () => Promise<void>;
+  /** A look at a public channel before it is added to the news (ADR 0066). */
+  channelChecker?: ChannelChecker;
+  /** A channel added to the news is read at once. */
+  newsReadKickoff?: () => Promise<void>;
   /** Asks the worker to read the airdrop cards' facts now (A3); absent = next round. */
   airdropFactsKickoff?: () => Promise<void>;
   /** Asks the worker to read the wallets' trading on the cards' venues now (A5); absent = next round. */
@@ -668,6 +673,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const news = new NewsService({
     repository: new NewsRepository(deps.db),
+    checker: deps.channelChecker ?? noChannelChecker,
+    readNow: deps.newsReadKickoff,
     isOperator: async (userId) => (await operatorWorkspaces(userId)) !== undefined,
     ...clock,
   });

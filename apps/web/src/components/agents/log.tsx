@@ -7,7 +7,7 @@ import type {
   WithdrawalAddressView,
 } from '@defigents/api-contract';
 import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
-import { Alert, Badge, Empty, Section, SectionTitle, ShowMore, Toggle } from '@/components/ui.tsx';
+import { Alert, Badge, Empty, Section, SectionTitle, ShowMore, Toggle, WorkArea } from '@/components/ui.tsx';
 import { destinationLabel, feeCoin, fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
@@ -134,13 +134,15 @@ const MOVEMENTS = [
 function Movements({ transfers, closed }: Readonly<{ transfers: ReactNode; closed: ReactNode }>): JSX.Element {
   const [shown, setShown] = useState<(typeof MOVEMENTS)[number]['value']>('closed');
   return (
-    <Section
-      title="Latest movements"
-      actions={<Toggle label="Movements" options={MOVEMENTS} value={shown} onChange={setShown} className="w-fit" />}
-      wideActions
-    >
-      {shown === 'transfers' ? transfers : closed}
-    </Section>
+    <WorkArea>
+      <Section
+        title="Latest movements"
+        actions={<Toggle label="Movements" options={MOVEMENTS} value={shown} onChange={setShown} className="w-fit" />}
+        wideActions
+      >
+        {shown === 'transfers' ? transfers : closed}
+      </Section>
+    </WorkArea>
   );
 }
 

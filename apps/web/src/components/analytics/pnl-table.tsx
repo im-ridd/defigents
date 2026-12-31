@@ -4,7 +4,7 @@ import type { PnlCoin } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { ListTable, ListTableRow, type ColumnTitle } from '@/components/list-table.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
-import { cn, Empty, Section, ShowMore, Toggle } from '@/components/ui.tsx';
+import { cn, Empty, Section, ShowMore, Toggle, WorkArea } from '@/components/ui.tsx';
 import { formatDate, formatPercent } from '@/lib/format.ts';
 import type { Money } from '@/lib/money.tsx';
 import { inCurrency, percentOf, pnlScale, signed, signedPercent, tone, type PnlScale } from '@/lib/pnl.ts';
@@ -167,24 +167,26 @@ export function PnlTable({
   // On every coin, not on the ones shown: the bars keep their length when the list opens.
   const scale = pnlScale(coins.map((c) => inCurrency(c.unrealized, money) ?? 0));
   return (
-    <Section title="Every coin" actions={<Toggle label="Sort by" options={SORTS} value={sort} onChange={setSort} />}>
-      {coins.length === 0 ? (
-        <Empty>No profit or loss to show yet.</Empty>
-      ) : (
-        <ListTable columns={COLUMNS} head={HEAD}>
-          {shown.map((coin) => (
-            <CoinRow key={coin.key} coin={coin} money={money} walletId={walletId} totalUsd={totalUsd} scale={scale} />
-          ))}
-        </ListTable>
-      )}
-      <ShowMore
-        hidden={sorted.length - shown.length}
-        open={all}
-        onToggle={() => {
-          setAll(!all);
-        }}
-      />
-      <p className="mt-4 max-w-3xl text-xs text-mute">{METHOD}</p>
-    </Section>
+    <WorkArea>
+      <Section title="Every coin" actions={<Toggle label="Sort by" options={SORTS} value={sort} onChange={setSort} />}>
+        {coins.length === 0 ? (
+          <Empty>No profit or loss to show yet.</Empty>
+        ) : (
+          <ListTable columns={COLUMNS} head={HEAD}>
+            {shown.map((coin) => (
+              <CoinRow key={coin.key} coin={coin} money={money} walletId={walletId} totalUsd={totalUsd} scale={scale} />
+            ))}
+          </ListTable>
+        )}
+        <ShowMore
+          hidden={sorted.length - shown.length}
+          open={all}
+          onToggle={() => {
+            setAll(!all);
+          }}
+        />
+        <p className="mt-4 max-w-3xl text-xs text-mute">{METHOD}</p>
+      </Section>
+    </WorkArea>
   );
 }

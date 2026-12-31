@@ -10,6 +10,7 @@ import {
   NEWS_VERDICTS,
   imageMimeOf,
   type AirdropExtractor,
+  type ChannelPreviewProvider,
   type CuratedFeedProvider,
   type ExtractionRequest,
   type NewsImageProvider,
@@ -57,6 +58,38 @@ export function describeCuratedFeedContract(name: string, contract: CuratedFeedC
         // A failure must throw: an empty page would read as "no new posts".
         await expectCleanFailure(async () => {
           await feed.page();
+          return { failedCount: 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+export interface ChannelPreviewContract {
+  readonly create: AdapterFactory<ChannelPreviewProvider>;
+  /** Answers the recorded page of the channel. */
+  readonly fetch: FetchFn;
+  readonly channel: string;
+}
+
+/** A look at a public channel (ADR 0066): its name and its latest posts, newest first. */
+export function describeChannelPreviewContract(name: string, contract: ChannelPreviewContract): void {
+  describe(`ChannelPreviewProvider contract: ${name}`, () => {
+    it('names the channel and shows its latest posts, newest first', async () => {
+      const seen = await contract.create(contract.fetch, new ManualClock()).preview(contract.channel);
+      expect(seen.channel.toLowerCase()).toBe(contract.channel.toLowerCase());
+      expect(seen.title).not.toBe('');
+      expect(seen.posts.length).toBeGreaterThan(0);
+      expect(seen.posts.map((p) => p.id)).toEqual(seen.posts.map((p) => p.id).toSorted((a, b) => b - a));
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s',
+      async (_label, scenario) => {
+        const previews = contract.create(scenario.fetch, new ManualClock());
+        // A failure must throw: an empty channel would look like one that never posts.
+        await expectCleanFailure(async () => {
+          await previews.preview(contract.channel);
           return { failedCount: 0, requested: 1 };
         }, scenario.kinds);
       },

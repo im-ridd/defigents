@@ -1,5 +1,5 @@
 {
-  "id": "1cb12a48-b863-408b-97fc-73619e740a09",
+  "id": "2f7e2270-5e63-42ee-9145-2bfe116ba25a",
   "prevId": "144c2b29-3455-4d22-9e25-39cbcad05b1e",
   "version": "7",
   "dialect": "postgresql",
@@ -3906,7 +3906,7 @@
       "checkConstraints": {
         "deposit_swap_transactions_purpose": {
           "name": "deposit_swap_transactions_purpose",
-          "value": "\"deposit_swap_transactions\".\"purpose\" IN ('fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep')"
+          "value": "\"deposit_swap_transactions\".\"purpose\" IN ('fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund')"
         },
         "deposit_swap_transactions_status": {
           "name": "deposit_swap_transactions_status",
@@ -6268,9 +6268,31 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "news_sources_name": {
+          "name": "news_sources_name",
+          "columns": [
+            {
+              "expression": "lower(\"source\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -8502,7 +8524,7 @@
       "checkConstraints": {
         "swap_ticket_signatures_purpose": {
           "name": "swap_ticket_signatures_purpose",
-          "value": "\"swap_ticket_signatures\".\"purpose\" IN ('swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund', 'sweep')"
+          "value": "\"swap_ticket_signatures\".\"purpose\" IN ('swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund')"
         }
       },
       "isRLSEnabled": false

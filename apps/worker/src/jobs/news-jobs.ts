@@ -15,7 +15,7 @@ import { isPostFailure, readChannel, type ChannelStore } from './channel-reading
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
-/** The first reading of a channel goes back two days: older news is no news. */
+/** The reading of a channel goes back two days at most: older news is no news. */
 export const FIRST_READ_MS = 2 * DAY_MS;
 /** Posts looked at per run (the model's gate spaces the calls out). */
 export const POSTS_PER_RUN = 20;
@@ -66,7 +66,7 @@ async function readSources(deps: NewsDependencies): Promise<{ stored: number; fa
   let stored = 0;
   for (const source of await store.sources()) {
     try {
-      stored += await readChannel({ feed: feedOf(source), store, clock, firstReadMs: FIRST_READ_MS });
+      stored += await readChannel({ feed: feedOf(source), store, clock, firstReadMs: FIRST_READ_MS, onlyRecent: true });
     } catch (error) {
       failures.push(error);
     }

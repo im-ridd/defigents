@@ -11,6 +11,9 @@ import {
   FOLLOWED_EVM_QUEUE,
   HISTORY_QUEUE,
   LOOKUP_QUEUE,
+  NEWS_JOB,
+  NEWS_QUEUE,
+  NEWS_READ_JOB_ID,
   PORTFOLIO_QUEUE,
   SMART_MONEY_QUEUE,
   WORKER_STATUS_KEY,
@@ -35,6 +38,7 @@ import { loadConfig } from './config.ts';
 import { QueueBackground } from './operator/background.ts';
 import { QueueBacktestLauncher } from './operator/backtest-service.ts';
 import { BASKET_STEP, ICHIMOKU_STEP, QueueFundingStepper } from './operator/funding-trial-service.ts';
+import { QueueChannelChecker } from './news/channel-checker.ts';
 import { QueueSnapshotTrigger } from './portfolio/snapshot-trigger.ts';
 import { QueueWalletLookups } from './portfolio/wallet-lookups.ts';
 import { kickoffFollowed } from './smart-money/follow-kickoff.ts';
@@ -75,6 +79,12 @@ function openQueues(redis: Redis) {
       { jobId: AIRDROP_READ_JOB_ID, removeOnComplete: true, removeOnFail: true },
     );
   };
+  // A channel added to the news, or turned on again, is read at once (ADR 0066).
+  const newsQueue = new Queue(NEWS_QUEUE, { connection: redis });
+  const newsReadKickoff = async (): Promise<void> => {
+    await newsQueue.add(NEWS_JOB.readNews, {}, { jobId: NEWS_READ_JOB_ID, removeOnComplete: true, removeOnFail: true });
+  };
+  const channelChecker = new QueueChannelChecker(lookupQueue, lookupEvents);
   // A saved card has its facts read at once (A3).
   const airdropFactsKickoff = async (): Promise<void> => {
     await airdropQueue.add(
@@ -117,6 +127,7 @@ function openQueues(redis: Redis) {
     await historyQueue.close();
     for (const smartMoney of smartMoneyQueues.values()) await smartMoney.close();
     await airdropQueue.close();
+    await newsQueue.close();
     await lookupEvents.close();
     await lookupQueue.close();
   };
@@ -131,6 +142,8 @@ function openQueues(redis: Redis) {
     ichimokuStepper,
     followKickoff,
     airdropReadKickoff,
+    newsReadKickoff,
+    channelChecker,
     airdropFactsKickoff,
     airdropVenuesKickoff,
     airdropPointsKickoff,
@@ -176,6 +189,8 @@ async function main(): Promise<void> {
           ichimokuStepper: queues.ichimokuStepper,
           followKickoff: queues.followKickoff,
           airdropReadKickoff: queues.airdropReadKickoff,
+          newsReadKickoff: queues.newsReadKickoff,
+          channelChecker: queues.channelChecker,
           airdropFactsKickoff: queues.airdropFactsKickoff,
           airdropVenuesKickoff: queues.airdropVenuesKickoff,
           airdropPointsKickoff: queues.airdropPointsKickoff,

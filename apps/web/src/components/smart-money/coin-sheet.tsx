@@ -11,7 +11,7 @@ import { Sheet, SheetSection } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
 import { cn, Stat } from '../ui.tsx';
 import { Change, LiquidationSplit, ShareBar, SignalLine } from './figures.tsx';
-import { CoinTraders } from './holders.tsx';
+import { BestTradersBet } from './holders.tsx';
 
 /** Price, change and size of the market on Hyperliquid. */
 function MarketFacts({ coin }: Readonly<{ coin: MarketCoinView }>): JSX.Element {
@@ -148,12 +148,11 @@ function Liquidations({ liquidations }: Readonly<{ liquidations: CoinLiquidation
   );
 }
 
-/** What the followed wallets hold of the coin and how the best traders' bet moved. */
-function Exposure({ item }: Readonly<{ item: CoinItem }>): JSX.Element | null {
+/** How many of the best traders are on each side, and how their bet moved. */
+function BestTraders({ item, tenantId }: Readonly<{ item: CoinItem; tenantId: string }>): JSX.Element | null {
   const money = useMoney();
   const top = item.positioning?.top;
-  const followed = item.positioning?.followed;
-  if (!top && !followed) return null;
+  if (!top) return null;
   const change = (label: string, usd: string | null): JSX.Element | null => {
     if (usd === null) return null;
     const value = money.convert(usd);
@@ -164,42 +163,20 @@ function Exposure({ item }: Readonly<{ item: CoinItem }>): JSX.Element | null {
     );
   };
   return (
-    <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-sub tabular-nums">
-      {top ? (
-        <>
-          <span>Best traders: {sidesText(top)}</span>
-          {change('net 24h', top.change24h)}
-          {change('7d', top.change7d)}
-        </>
-      ) : null}
-      {followed ? (
-        <span>
-          You follow: {sidesText(followed)} ({signed(money.convert(followed.netUsd), money, 'compact')})
-        </span>
-      ) : null}
-    </p>
+    <SheetSection title="Best traders">
+      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-sub tabular-nums">
+        <span>{sidesText(top)}</span>
+        {change('net 24h', top.change24h)}
+        {change('7d', top.change7d)}
+      </p>
+      <BestTradersBet tenantId={tenantId} symbol={item.coin} />
+    </SheetSection>
   );
 }
 
-/** What there is on a coin; on a computer the market beside the people. */
-function CoinDetails({
-  item,
-  tenantId,
-  canEdit,
-  onFollowed,
-}: Readonly<{
-  item: CoinItem;
-  tenantId: string;
-  canEdit: boolean;
-  onFollowed: () => Promise<void>;
-}>): JSX.Element {
+/** What there is on a coin; on a computer in two columns. */
+function CoinDetails({ item, tenantId }: Readonly<{ item: CoinItem; tenantId: string }>): JSX.Element {
   const { market, signals } = item;
-  const holders = (
-    <SheetSection title="Who holds it">
-      <Exposure item={item} />
-      <CoinTraders tenantId={tenantId} symbol={item.coin} canEdit={canEdit} onFollowed={onFollowed} />
-    </SheetSection>
-  );
   return (
     <div className="space-y-6">
       {market ? <MarketFacts coin={market} /> : null}
@@ -224,26 +201,22 @@ function CoinDetails({
           </div>
         </div>
       ) : null}
-      {holders}
+      <BestTraders item={item} tenantId={tenantId} />
     </div>
   );
 }
 
 /**
  * Everything about one coin (SM-2e), in a panel over the list: price and size, the signals on it,
- * who is long, funding on each venue, and who holds it, with the Follow button.
+ * who is long, funding on each venue, and how the best traders' bet moved.
  */
 export function CoinSheet({
   item,
   tenantId,
-  canEdit,
-  onFollowed,
   onClose,
 }: Readonly<{
   item: CoinItem | null;
   tenantId: string;
-  canEdit: boolean;
-  onFollowed: () => Promise<void>;
   onClose: () => void;
 }>): JSX.Element {
   return (
@@ -260,7 +233,7 @@ export function CoinSheet({
         ) : null
       }
     >
-      {item ? <CoinDetails item={item} tenantId={tenantId} canEdit={canEdit} onFollowed={onFollowed} /> : null}
+      {item ? <CoinDetails item={item} tenantId={tenantId} /> : null}
     </Sheet>
   );
 }

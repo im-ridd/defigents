@@ -25,7 +25,7 @@ import { usePoll } from '@/lib/use-poll.ts';
 import { useVenueApi, type VenueApi } from '@/lib/venue-api.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
 import type { CloseChoice } from './close-position.tsx';
-import { AccountLine, ConfirmButton, FlattenNotice, GuardLine, GuardSheet } from './emergency.tsx';
+import { AccountLine, ConfirmButton, FlattenNotice, GuardBadge, GuardSheet } from './emergency.tsx';
 import { ExitsSheet, type ExitActions } from './exits-sheet.tsx';
 import { OrdersList, type OrderActions } from './orders-list.tsx';
 import { AccountFigures, blockOf, PerpActions, VenueTitle, type Move, type OwnMoney } from './perp-account.tsx';
@@ -74,7 +74,7 @@ function FlattenLine({
   );
 }
 
-/** The guard and Flatten, for an account that trades. */
+/** Flatten, for an account that trades. */
 function Commands({
   venue,
   account,
@@ -86,11 +86,10 @@ function Commands({
   canReduce: boolean;
   emergency: Emergency;
 }>): JSX.Element | null {
-  if (account?.trading !== 'enabled') return null;
+  if (account?.trading !== 'enabled' || !canReduce) return null;
   return (
     <div className="mt-6 divide-y divide-line border-y border-line empty:hidden">
-      <GuardLine guard={emergency.guard} onEdit={emergency.onEditGuard} />
-      {canReduce ? <FlattenLine venue={venue} account={account} emergency={emergency} /> : null}
+      <FlattenLine venue={venue} account={account} emergency={emergency} />
     </div>
   );
 }
@@ -128,7 +127,7 @@ function PerpTabs({
   markets: Markets;
   orders: readonly TradeOrderView[] | undefined;
   emergency: Emergency;
-  /** The guard and Flatten, right under what is open: positions or orders. */
+  /** Flatten, right under what is open: positions or orders. */
   commands: ReactNode;
   positionActions: PositionActions | undefined;
   orderActions: OrderActions | undefined;
@@ -301,24 +300,27 @@ function MarketsProblem({ markets }: Readonly<{ markets: ApiData<VenueMarketsRes
 }
 
 /**
- * The account on the exchange: the list that picks it, whether it trades, its figures and its buttons.
+ * The account on the exchange: the list that picks it, whether it trades and is guarded, its figures and its buttons.
  * On a computer the buttons end the first line; on a phone they come after the figures.
  */
 function AccountHeader({
   venue,
   account,
   picker,
+  emergency,
   children,
 }: Readonly<{
   venue: PerpVenue;
   account: VenueAccountResponse | undefined;
   picker: ReactNode;
+  emergency: Emergency;
   children: ReactNode;
 }>): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
       {picker}
       <VenueTitle venue={venue} account={account} />
+      {account?.trading === 'enabled' ? <GuardBadge guard={emergency.guard} onEdit={emergency.onEditGuard} /> : null}
       {account ? (
         <div className="order-last basis-full max-nav:order-none">
           <AccountFigures venue={venue} account={account} />
@@ -357,7 +359,7 @@ function AccountNotices({
 /**
  * The perp section of a managed wallet's page (Agents 3-5 to 3-7, laid out again in 3-10d and for the
  * new look), for its account on a venue: its figures and buttons (Trade, Deposit, Withdraw,
- * Spot ↔ Perp; 3-10h), its positions and orders in tabs, the guard and Flatten. The chart of a market
+ * Spot ↔ Perp; 3-10h), its positions and orders in tabs, and Flatten. The chart of a market
  * is only behind Trade, with the order ticket. While it
  * shows, the account and the marks are read again every few seconds (`PerpVenue.pollMs`), so prices,
  * PnL and the positions follow the market (3-10i). Enabling trading, depositing, withdrawing
@@ -494,7 +496,7 @@ export function PerpSection({
   };
   return (
     <div className="space-y-6">
-      <AccountHeader venue={venue} account={data} picker={picker}>
+      <AccountHeader venue={venue} account={data} picker={picker} emergency={emergency}>
         <PerpActions
           venue={venue}
           account={data}

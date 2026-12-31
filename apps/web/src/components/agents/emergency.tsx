@@ -3,7 +3,7 @@
 import type { FlattenView, LiquidationGuardBody } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
 import { Sheet } from '@/components/sheet.tsx';
-import { Alert, Button, Field } from '@/components/ui.tsx';
+import { Alert, Badge, Button, Field } from '@/components/ui.tsx';
 import { flattenNotice, guardDraft, guardOf, type GuardDraft } from '@/lib/emergency.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import type { PerpVenue } from '@/lib/venues.ts';
@@ -57,7 +57,7 @@ export function FlattenNotice({ flatten }: Readonly<{ flatten: FlattenView | nul
   return <Alert tone={notice.tone}>{notice.text}</Alert>;
 }
 
-/** A setting or a command of the account on one line, under its positions: its name, what it does, its button. */
+/** A command of the account on one line, under its positions: its name, what it does, its button. */
 export function AccountLine({
   name,
   text,
@@ -79,8 +79,8 @@ function guardText({ enabled, alertBps, reduceBps, reducePercent }: LiquidationG
   return `On: alert at ${at(alertBps)}, closes ${String(reducePercent)}% at ${at(reduceBps)}`;
 }
 
-/** Whether the guard is on and when it acts, with Edit for those who manage the wallet. */
-export function GuardLine({
+/** Whether the guard is on, beside "Trading on"; a tap opens it for those who manage the wallet. */
+export function GuardBadge({
   guard,
   onEdit,
 }: Readonly<{
@@ -88,14 +88,22 @@ export function GuardLine({
   onEdit: (() => void) | undefined;
 }>): JSX.Element | null {
   if (!guard) return null;
+  const badge = <Badge tone={guard.enabled ? 'good' : 'warn'}>Liquidation guard {guard.enabled ? 'on' : 'off'}</Badge>;
+  if (!onEdit)
+    return (
+      <span title={guardText(guard)} className="inline-flex">
+        {badge}
+      </span>
+    );
   return (
-    <AccountLine name="Liquidation guard" text={guardText(guard)}>
-      {onEdit ? (
-        <Button variant="ghost" onClick={onEdit}>
-          Edit
-        </Button>
-      ) : null}
-    </AccountLine>
+    <button
+      type="button"
+      title={guardText(guard)}
+      onClick={onEdit}
+      className="-my-2 inline-flex cursor-pointer py-2 hover:brightness-125"
+    >
+      {badge}
+    </button>
   );
 }
 

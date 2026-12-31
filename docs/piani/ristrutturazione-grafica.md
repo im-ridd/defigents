@@ -103,17 +103,19 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     Il codice di accesso, conferma e sblocco non cambia.
   - **Margine dei grafici sul telefono (chiesto il 2026-12-31):** linea e candele stanno nei margini della pagina, come il resto. Pubblicato lo stesso giorno.
   - **Fondo chiaro (`WorkArea`) su altre pagine:** scelto dall'utente il 2026-12-31 per Portfolio, coin, *Overview* di Earn e scheda di un airdrop, pubblicato lo stesso giorno.
-    Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab né dove ci sono solo elenchi.
+    Poi anche *Every coin* di Analytics, *Positions* di Earn e *Latest movements* di Agents (chiesto dall'utente lo stesso giorno; scritto, aspetta l'ok).
+    Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab.
   - **Market (la pagina *Smart Money* di oggi): piano confermato dall'utente il 2026-12-31.** Voce del menu *Market*, con i vecchi indirizzi che continuano a funzionare. Quattro parti, ognuna con le schermate e l'ok:
     1. **News:** in alto l'umore del mercato (cinque cifre, le altre con un tocco) sul fondo chiaro; notizie al centro, segnali di lato. Chi non è operatore vede *Overview*, con umore e segnali senza notizie.
        **Pubblicata il 2026-12-31.** Fino alle parti 2 e 3 le schede sono quattro: *News*, *Coins* (con il confronto trader e folla di lato), *Following* (con le ultime 24 ore), *Discover*.
     2. **Coins:** elenco in righe con prezzo, variazione, funding e da che parte stanno i trader; qui passa anche il confronto fra trader e folla. Il pannello della coin tiene tutto quello di oggi.
-       **Scritta il 2026-12-31, aspetta l'ok dell'utente.** Sui computer ogni coin è una riga con trader, scommessa netta, funding di Hyperliquid e prezzo; il pannello è in due colonne. Sul telefono la
+       **Pubblicata il 2026-12-31.** Sui computer ogni coin è una riga con trader, scommessa netta, funding di Hyperliquid e prezzo; il pannello è in due colonne. Sul telefono la
        scommessa netta sta sotto il prezzo e il funding nel pannello.
-    3. **Traders:** le ultime 24 ore dei wallet seguiti, le loro mosse con i filtri di oggi, la ricerca di altri trader sotto, chiusa; pagina del trader in due colonne. *Best traders* diventa
-       *Analysed traders*, con una riga sull'esito della misura. **Dopo la seconda misura** (verso il 2027-01-02): se ribalta la prima, questa parte si ridiscute.
+    3. **Traders: non si fa più** (scelta dell'utente del 2026-12-31, senza aspettare la misura). Si tolgono *Following*, *Discover*, la pagina del trader, l'elenco di chi tiene una coin e
+       *Follow*: Market resta con *News* e *Coins*. Resta il dato d'insieme (da che parte stanno i migliori trader), con una riga nelle spiegazioni sull'esito della prima misura.
+       Server, dati e wallet già seguiti restano: dopo la seconda misura (verso il 2027-01-02) si decide quali letture spegnere e se *Best traders* cambia nome. **Scritta, aspetta l'ok.**
     4. **Sources** (blocco 5c delle [sistemazioni](fase-sistemazioni.md)): aggiungere e togliere un canale con la prova di lettura, accendere e spegnere le fonti, quante notizie tenute e scartate. Tocca
-       anche API e database.
+       anche API e database. **Scritta il 2026-12-31, aspetta l'ok:** il pannello si apre da *News*, accanto ai filtri.
     - Una lettura che non riesce lascia la pagina e lo dice in una riga. Le notizie restano solo per l'operatore finché non si verifica se le immagini si possono mostrare. *Add a post from X* resta fuori.
   - **Earn sul telefono in una pagina sola (scelta dall'utente il 2026-12-31, variante A di tre disegni):** le schede non funzionavano. Sotto i 900 px non ci sono: totale, guadagno al
     giorno e premi da ritirare; *What you have*, con ogni tipo che si apre sul posto (posizioni ed entrate del periodo); *Earn more*, con *Ideas* e *Airdrops* come pagine loro e *← Earn* per

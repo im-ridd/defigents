@@ -21,7 +21,8 @@ describe('where an address stands', () => {
     ['/earn', 'earn', 'overview'],
     ['/earn?tab=lending', 'earn', 'positions'],
     ['/airdrops/project?id=1', 'earn', 'airdrops'],
-    ['/market?tab=feed', 'market', 'following'],
+    ['/market?tab=feed', 'market', 'coins'],
+    ['/market?tab=discover', 'market', 'coins'],
   ])('%s', (address, section, tab) => {
     expect(at(address)).toEqual({ section, tab });
   });
@@ -29,7 +30,6 @@ describe('where an address stands', () => {
   it('leaves the tab out where the page belongs to none', () => {
     expect(at('/swap', true)).toEqual({ section: 'swap' });
     expect(at('/swap/referrals', true)).toEqual({ section: 'swap' });
-    expect(at('/market/trader?address=0x1')).toEqual({ section: 'market' });
   });
 
   it('gives the account pages no section', () => {
@@ -64,7 +64,8 @@ describe('the menu', () => {
       menu(address, undefined, operator).flatMap((s) => s.tabs.map((t) => t.label));
     expect(tabs('/agents', false)).toEqual(['Overview', 'Wallets', 'Bots']);
     expect(tabs('/agents', true)).toEqual(['Overview', 'Wallets', 'Bots', 'Lab']);
-    expect(tabs('/market', true)[0]).toBe('News');
+    expect(tabs('/market', true)).toEqual(['News', 'Coins']);
+    expect(tabs('/market', false)).toEqual(['Overview', 'Coins']);
   });
 
   it('opens only the section of the page, with one tab selected', () => {

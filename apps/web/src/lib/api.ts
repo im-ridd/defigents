@@ -68,29 +68,12 @@ import {
   type AirdropsResponse,
   type AirdropTrackingBody,
   type AirdropUpdateBody,
-  discoverResponse,
-  followedListResponse,
-  followedWalletView,
-  movesResponse,
   positioningCoinResponse,
   positioningResponse,
   marketResponse,
-  storiesResponse,
-  traderResponse,
-  type DiscoverQuery,
-  type DiscoverResponse,
-  type FollowBody,
-  type FollowedListResponse,
-  type FollowedWalletView,
-  type MovesQuery,
-  type MovesResponse,
   type PositioningCoinResponse,
   type PositioningResponse,
   type MarketResponse,
-  type StoriesQuery,
-  type StoriesResponse,
-  type TraderResponse,
-  type UpdateFollowedBody,
   compositionResponse,
   feesResponse,
   operatorScansResponse,
@@ -277,8 +260,12 @@ import {
   eyeTestOutcomeResponse,
   eyeTestQuestionResponse,
   eyeTestResultsResponse,
+  newsChannelPreview,
   newsResponse,
+  newsSourcesResponse,
+  type NewsChannelPreview,
   type NewsResponse,
+  type NewsSourcesResponse,
   tradeIdeaDetail,
   tradeIdeasResponse,
   type TradeIdeaChoice,
@@ -571,9 +558,19 @@ export const api = {
     request('POST', `/eye-test/decks/${deck}/answer`, eyeTestOutcomeResponse, body),
   eyeTestResults: (deck: string): Promise<EyeTestResultsResponse> =>
     request('GET', `/eye-test/decks/${deck}/results`, eyeTestResultsResponse),
-  /** The trade ideas of the Lab (Agents 14): a choice is made in time or not at all. */
   /** The news of the channels (ADR 0066), for the operator. */
   news: (): Promise<NewsResponse> => request('GET', '/news', newsResponse),
+  newsSources: (): Promise<NewsSourcesResponse> => request('GET', '/news/sources', newsSourcesResponse),
+  /** What a public channel writes, before it is added. */
+  previewNewsChannel: (channel: string): Promise<NewsChannelPreview> =>
+    request('POST', '/news/sources/preview', newsChannelPreview, { channel }),
+  addNewsSource: (channel: string): Promise<NewsSourcesResponse> =>
+    request('POST', '/news/sources', newsSourcesResponse, { channel }),
+  turnNewsSource: (channel: string, enabled: boolean): Promise<NewsSourcesResponse> =>
+    request('PATCH', `/news/sources/${channel}`, newsSourcesResponse, { enabled }),
+  removeNewsSource: (channel: string): Promise<NewsSourcesResponse> =>
+    request('DELETE', `/news/sources/${channel}`, newsSourcesResponse),
+  /** The trade ideas of the Lab (Agents 14): a choice is made in time or not at all. */
   tradeIdeas: (): Promise<TradeIdeasResponse> => request('GET', '/trade-ideas', tradeIdeasResponse),
   tradeIdea: (id: string): Promise<TradeIdeaDetail> => request('GET', `/trade-ideas/${id}`, tradeIdeaDetail),
   chooseTradeIdea: (id: string, choice: TradeIdeaChoice): Promise<TradeIdeaDetail> =>
@@ -608,20 +605,6 @@ export const api = {
   earn: (tenantId: string, query: EarnQuery): Promise<EarnResponse> =>
     request('GET', `/tenants/${tenantId}/earn?${queryString(toStrings(query))}`, earnResponse),
 
-  discover: (tenantId: string, query: DiscoverQuery): Promise<DiscoverResponse> =>
-    request('GET', `/tenants/${tenantId}/smart-money/discover?${queryString(toStrings(query))}`, discoverResponse),
-  followed: (tenantId: string): Promise<FollowedListResponse> =>
-    request('GET', `/tenants/${tenantId}/smart-money/followed`, followedListResponse),
-  follow: (tenantId: string, body: FollowBody): Promise<FollowedWalletView> =>
-    request('POST', `/tenants/${tenantId}/smart-money/followed`, followedWalletView, body),
-  updateFollowed: (tenantId: string, followedId: string, body: UpdateFollowedBody): Promise<FollowedWalletView> =>
-    request('PATCH', `/tenants/${tenantId}/smart-money/followed/${followedId}`, followedWalletView, body),
-  unfollow: (tenantId: string, followedId: string): Promise<unknown> =>
-    request('DELETE', `/tenants/${tenantId}/smart-money/followed/${followedId}`, ok),
-  moves: (tenantId: string, query: MovesQuery): Promise<MovesResponse> =>
-    request('GET', `/tenants/${tenantId}/smart-money/moves?${queryString(toStrings(query))}`, movesResponse),
-  stories: (tenantId: string, query: StoriesQuery): Promise<StoriesResponse> =>
-    request('GET', `/tenants/${tenantId}/smart-money/stories?${queryString(toStrings(query))}`, storiesResponse),
   positioning: (tenantId: string): Promise<PositioningResponse> =>
     request('GET', `/tenants/${tenantId}/smart-money/positioning`, positioningResponse),
   positioningCoin: (tenantId: string, coin: string): Promise<PositioningCoinResponse> =>
@@ -632,8 +615,6 @@ export const api = {
     ),
   market: (tenantId: string): Promise<MarketResponse> =>
     request('GET', `/tenants/${tenantId}/smart-money/market`, marketResponse),
-  trader: (tenantId: string, address: string): Promise<TraderResponse> =>
-    request('GET', `/tenants/${tenantId}/smart-money/traders/${encodeURIComponent(address)}`, traderResponse),
 
   airdrops: (tenantId: string): Promise<AirdropsResponse> =>
     request('GET', `/tenants/${tenantId}/airdrops`, airdropsResponse),

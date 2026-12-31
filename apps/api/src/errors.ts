@@ -320,6 +320,29 @@ export class SwapsUnavailableError extends DomainError {
   }
 }
 
+/** A channel the news cannot be read from (ADR 0066). */
+export class ChannelUnreadableError extends DomainError {
+  readonly code = 'CHANNEL_UNREADABLE';
+  constructor(message = 'Telegram shows no page of this channel: it does not exist, is private or is a group') {
+    super(message);
+  }
+}
+
+/** Telegram, or the worker that asks it, does not answer now. */
+export class ChannelCheckUnavailableError extends DomainError {
+  readonly code = 'CHANNEL_CHECK_UNAVAILABLE';
+  constructor(message = 'Telegram does not answer right now: try again later', options?: ErrorOptions) {
+    super(message, options);
+  }
+}
+
+export class NewsSourcesFullError extends DomainError {
+  readonly code = 'NEWS_SOURCES_FULL';
+  constructor(message = 'The list is full: remove a channel first') {
+    super(message);
+  }
+}
+
 /** Swaps through addresses of ours are paused, or not set up yet (ADR 0063). */
 export class OwnSwapsOffError extends DomainError {
   readonly code = 'OWN_SWAPS_OFF';

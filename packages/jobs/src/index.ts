@@ -68,6 +68,8 @@ export const LOOKUP_JOB = {
   findSwapTokens: 'find-swap-tokens',
   /** Keeps the one the user picked among the coins of the page. */
   keepSwapToken: 'keep-swap-token',
+  /** A public channel as it is now, before it is read for the news (ADR 0066). */
+  previewChannel: 'preview-channel',
 } as const;
 
 export const resolveNameData = z.object({ name: z.string().trim().min(1).max(200) });
@@ -344,6 +346,25 @@ export const AIRDROP_POINTS_JOB_ID = 'refresh-airdrop-points-on-request';
 export const NEWS_QUEUE = 'news';
 
 export const NEWS_JOB = { readNews: 'read-news' } as const;
+
+/** One pending reading on request: the API asks for one when a channel is added or turned on again. */
+export const NEWS_READ_JOB_ID = 'read-news-on-request';
+
+export const previewChannelData = z.object({ channel: z.string().regex(/^\w{5,32}$/) });
+export type PreviewChannelData = z.infer<typeof previewChannelData>;
+
+/** `unreadable`: no such channel, a private one, or one that shows no page. */
+export const previewChannelResult = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('unreadable') }),
+  z.object({
+    status: z.literal('readable'),
+    channel: z.string(),
+    title: z.string(),
+    /** The latest ones, newest first. */
+    posts: z.array(z.object({ text: z.string(), url: z.string(), postedAt: z.string(), hasImage: z.boolean() })),
+  }),
+]);
+export type PreviewChannelResult = z.infer<typeof previewChannelResult>;
 
 /**
  * Transfers of managed wallets (Agents 2, ADR 0039): the API asks the worker, which holds the RPC

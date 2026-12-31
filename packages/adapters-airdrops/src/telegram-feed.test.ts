@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DEFAULT_GATE_POLICY, HttpClient, ProviderGate, type FetchFn } from '@defigents/providers';
-import { describeCuratedFeedContract, ManualClock } from '@defigents/providers/testing';
+import { describeChannelPreviewContract, describeCuratedFeedContract, ManualClock } from '@defigents/providers/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_CHANNEL } from './fixture-inputs.ts';
-import { TelegramChannelFeed } from './telegram-feed.ts';
-import { decodeEntities, parsePosts, plainText } from './telegram-html.ts';
+import { TelegramChannelFeed, TelegramChannelPreviews } from './telegram-feed.ts';
+import { channelNames, decodeEntities, parsePosts, plainText } from './telegram-html.ts';
 
 const fixture = (name: string): string => readFileSync(resolve(import.meta.dirname, '../fixtures', name), 'utf8');
 const BEFORE = Number(fixture('telegram-before.txt').trim());
@@ -21,13 +21,17 @@ const replayPages: FetchFn = (url) => {
     : Promise.resolve(new Response(page, { status: 200, headers: { 'content-type': 'text/html' } }));
 };
 
-const create = (fetch: FetchFn) =>
-  new TelegramChannelFeed({
-    channel: FIXTURE_CHANNEL,
-    http: new HttpClient(new ProviderGate('telegram', DEFAULT_GATE_POLICY, { clock: new ManualClock() }), { fetch }),
-  });
+const client = (fetch: FetchFn) =>
+  new HttpClient(new ProviderGate('telegram', DEFAULT_GATE_POLICY, { clock: new ManualClock() }), { fetch });
+const create = (fetch: FetchFn) => new TelegramChannelFeed({ channel: FIXTURE_CHANNEL, http: client(fetch) });
 
 describeCuratedFeedContract('Telegram channel preview', { create, fetch: replayPages, before: BEFORE });
+
+describeChannelPreviewContract('Telegram channel preview', {
+  create: (fetch) => new TelegramChannelPreviews({ http: client(fetch) }),
+  fetch: replayPages,
+  channel: FIXTURE_CHANNEL,
+});
 
 describe('TelegramChannelFeed', () => {
   it('names the channel as its source and reads the recorded posts', async () => {
@@ -51,6 +55,12 @@ describe('TelegramChannelFeed', () => {
 });
 
 describe('Telegram preview HTML', () => {
+  it('reads the name of the channel and how it spells its address', () => {
+    const page = '<meta property="og:title" content="News &amp; more"><div data-post="WatcherGuru/7">';
+    expect(channelNames(page)).toEqual({ title: 'News & more', channel: 'WatcherGuru' });
+    expect(channelNames('<p></p>')).toEqual({ title: undefined, channel: undefined });
+  });
+
   const post = (body: string, reply = '') => `<div class="tgme_widget_message_wrap js-widget_message_wrap">
     <div class="tgme_widget_message" data-post="chan/42">${reply}
     <div class="tgme_widget_message_text js-message_text" dir="auto">${body}</div>

@@ -11,6 +11,7 @@ import { InfoButton } from '../sheet.tsx';
 import { Toggle } from '../ui.tsx';
 import { FrontPage } from './front-page.tsx';
 import { LeftOut } from './left-out.tsx';
+import { NewsSources } from './sources.tsx';
 import { StoryList } from './story-list.tsx';
 import { StorySheet } from './story-sheet.tsx';
 
@@ -47,12 +48,15 @@ function Latest({
   onFilter,
   stories,
   onOpen,
+  onSources,
 }: Readonly<{
   news: NewsResponse;
   filter: NewsFilter;
   onFilter: (filter: NewsFilter) => void;
   stories: readonly NewsStoryView[];
   onOpen: (id: string) => void;
+  /** The channels changed. */
+  onSources: () => Promise<void>;
 }>): JSX.Element {
   return (
     <div className="space-y-5">
@@ -64,7 +68,10 @@ function Latest({
           onChange={onFilter}
           className="min-w-0 overflow-x-auto [scrollbar-width:none]"
         />
-        <AboutNews channels={news.channels} />
+        <div className="ml-auto flex shrink-0 items-center gap-3">
+          <NewsSources onNews={onSources} />
+          <AboutNews channels={news.channels} />
+        </div>
       </div>
       {stories.length === 0 ? <p className="py-6 text-sm text-sub">{emptyText(filter)}</p> : null}
       <StoryList key={filter} stories={stories} now={new Date()} onOpen={onOpen} />
@@ -99,11 +106,7 @@ function useFreshNews(): ApiData<NewsResponse> {
  * News, the first tab of Market (ADR 0066): the market's mood, the main stories, then the others by
  * day. For the operator only, for now.
  */
-export function News({
-  tenantId,
-  canEdit,
-  onFollowed,
-}: Readonly<{ tenantId: string; canEdit: boolean; onFollowed: () => Promise<void> }>): JSX.Element {
+export function News({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const news = useFreshNews();
   const loadCoins = useCallback(() => api.portfolio(tenantId, { includeHidden: 'false' }), [tenantId]);
   const { data: portfolio } = useApiData(loadCoins, cacheKey('portfolio', tenantId, undefined, false));
@@ -119,13 +122,18 @@ export function News({
     <>
       <Today
         tenantId={tenantId}
-        canEdit={canEdit}
-        onFollowed={onFollowed}
         requests={[news]}
         front={page ? <FrontPage stories={page.front} onOpen={setOpenId} /> : null}
         latest={
           data && page ? (
-            <Latest news={data} filter={filter} onFilter={setFilter} stories={page.rest} onOpen={setOpenId} />
+            <Latest
+              news={data}
+              filter={filter}
+              onFilter={setFilter}
+              stories={page.rest}
+              onOpen={setOpenId}
+              onSources={news.reload}
+            />
           ) : undefined
         }
       />

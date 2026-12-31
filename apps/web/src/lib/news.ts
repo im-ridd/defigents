@@ -1,12 +1,15 @@
-import type {
-  NewsImageRef,
-  NewsLeftOutReason,
-  NewsResponse,
-  NewsStoryView,
-  NewsTopicName,
-  PortfolioResponse,
+import {
+  newsChannelName,
+  type NewsImageRef,
+  type NewsLeftOutReason,
+  type NewsResponse,
+  type NewsSourceView,
+  type NewsStoryView,
+  type NewsTopicName,
+  type PortfolioResponse,
 } from '@defigents/api-contract';
 import { nearDay } from './days.ts';
+import { formatAgo } from './format.ts';
 
 /** The words and the lists of the News tab (ADR 0066). Display only. */
 
@@ -96,4 +99,24 @@ export function byDay(stories: readonly NewsStoryView[], now: Date): { day: stri
 export function toldBy({ sources }: Pick<NewsStoryView, 'sources'>): string {
   const names = [...new Set(sources.map((source) => source.title))];
   return names.length > 1 ? `${names[0] ?? ''} + ${String(names.length - 1)}` : (names[0] ?? '');
+}
+
+const CHANNEL_LINK = /^(?:https?:\/\/)?(?:t|telegram)\.me\/(?:s\/)?(\w+)(?:[/?#].*)?$/i;
+/** Links to private chats start like a channel's. */
+const NOT_CHANNELS = new Set(['joinchat', 'addstickers', 'share']);
+
+/** The channel meant by `name`, `@name` or a link to it or to one of its posts; undefined for anything else. */
+export function channelNameOf(text: string): string | undefined {
+  const typed = text.trim();
+  const name = CHANNEL_LINK.exec(typed)?.[1] ?? typed.replace(/^@/, '');
+  return newsChannelName.safeParse(name).success && !NOT_CHANNELS.has(name.toLowerCase()) ? name : undefined;
+}
+
+/** What a channel gave in the last week: "42 kept · 18 left out · posted 2 h ago". */
+export function sourceLine(
+  { week, lastPostedAt }: Pick<NewsSourceView, 'week' | 'lastPostedAt'>,
+  now: number = Date.now(),
+): string {
+  if (lastPostedAt === null) return 'Not read yet';
+  return `${String(week.kept)} kept · ${String(week.leftOut)} left out · posted ${formatAgo(lastPostedAt, now)}`;
 }
