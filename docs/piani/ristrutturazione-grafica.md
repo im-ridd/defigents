@@ -104,6 +104,14 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
   - **Margine dei grafici sul telefono (chiesto il 2026-12-31):** linea e candele stanno nei margini della pagina, come il resto. Pubblicato lo stesso giorno.
   - **Fondo chiaro (`WorkArea`) su altre pagine:** scelto dall'utente il 2026-12-31 per Portfolio, coin, *Overview* di Earn e scheda di un airdrop, pubblicato lo stesso giorno.
     Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab né dove ci sono solo elenchi.
+  - **Market (la pagina *Smart Money* di oggi): piano del 2026-12-31, da confermare.** Voce del menu *Market*, con i vecchi indirizzi che continuano a funzionare. Quattro parti, ognuna con le schermate e l'ok:
+    1. **News:** in alto l'umore del mercato (cinque cifre, le altre con un tocco) sul fondo chiaro; notizie al centro, segnali di lato. Chi non è operatore vede *Overview*, con umore e segnali senza notizie.
+    2. **Coins:** elenco in righe con prezzo, variazione, funding e da che parte stanno i trader; qui passa anche il confronto fra trader e folla. Il pannello della coin tiene tutto quello di oggi.
+    3. **Traders:** le ultime 24 ore dei wallet seguiti, le loro mosse con i filtri di oggi, la ricerca di altri trader sotto, chiusa; pagina del trader in due colonne. *Best traders* diventa
+       *Analysed traders*, con una riga sull'esito della misura. **Dopo la seconda misura** (verso il 2027-01-02): se ribalta la prima, questa parte si ridiscute.
+    4. **Sources** (blocco 5c delle [sistemazioni](fase-sistemazioni.md)): aggiungere e togliere un canale con la prova di lettura, accendere e spegnere le fonti, quante notizie tenute e scartate. Tocca
+       anche API e database.
+    - Una lettura che non riesce lascia la pagina e lo dice in una riga. Le notizie restano solo per l'operatore finché non si verifica se le immagini si possono mostrare. *Add a post from X* resta fuori.
   - Verde solo per ciò che è già stato guadagnato: i rendimenti promessi dalle idee diventano bianchi, i rischi restano scritti e in ambra se c'è una nota.
 
 ## Come si incastra con gli altri lavori
