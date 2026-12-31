@@ -32,19 +32,6 @@ export const LEFT_OUT_LABELS: Readonly<Record<NewsLeftOutReason, string>> = {
   unreliable: 'Could not be read well',
 };
 
-/** What the list shows: everything, the coins in the portfolio, or one topic. */
-export type NewsFilter = 'all' | 'mine' | NewsTopicName;
-
-export const NEWS_FILTERS: readonly { value: NewsFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'mine', label: 'My coins' },
-  { value: 'market', label: TOPIC_LABELS.market },
-  { value: 'regulation', label: TOPIC_LABELS.regulation },
-  { value: 'security', label: TOPIC_LABELS.security },
-  { value: 'projects', label: TOPIC_LABELS.projects },
-  { value: 'economy', label: TOPIC_LABELS.economy },
-];
-
 /** Our copy of the picture of a post. */
 export const newsImageUrl = ({ channel, postId }: NewsImageRef): string =>
   `/api/news/images/${channel}/${String(postId)}`;
@@ -55,25 +42,14 @@ export function heldTickers(portfolio: Pick<PortfolioResponse, 'coins' | 'assets
   return new Set(held.flatMap(({ symbol }) => (symbol === null ? [] : [symbol.toUpperCase()])));
 }
 
-export const isMine = (story: Pick<NewsStoryView, 'coins'>, held: ReadonlySet<string>): boolean =>
-  story.coins.some((coin) => held.has(coin));
-
-/**
- * The page: the stories of the front page and the others, newest first. A filter searches them all,
- * the ones of the front page too, which stay where they are.
- */
-export function newsPage(
-  { front, stories }: Pick<NewsResponse, 'front' | 'stories'>,
-  filter: NewsFilter,
-  held: ReadonlySet<string>,
-): { front: NewsStoryView[]; rest: NewsStoryView[] } {
+/** The page: the stories of the front page in its order, then the others, newest first. */
+export function newsPage({ front, stories }: Pick<NewsResponse, 'front' | 'stories'>): {
+  front: NewsStoryView[];
+  rest: NewsStoryView[];
+} {
   const byId = new Map(stories.map((story) => [story.id, story]));
   const leading = new Set(front);
-  const listed = (story: NewsStoryView): boolean => {
-    if (filter === 'all') return !leading.has(story.id);
-    return filter === 'mine' ? isMine(story, held) : story.topic === filter;
-  };
-  return { front: front.flatMap((id) => byId.get(id) ?? []), rest: stories.filter(listed) };
+  return { front: front.flatMap((id) => byId.get(id) ?? []), rest: stories.filter(({ id }) => !leading.has(id)) };
 }
 
 const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long', day: 'numeric', month: 'short' });

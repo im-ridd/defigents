@@ -123,8 +123,8 @@ più a rischio non ci sono, ma *Lending* dice quanti prestiti sono da guardare e
 
 ## Passo 5 — Smart Money, poi Market
 Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Qui c'è quello che oggi esiste: ciò che si toglie lo decide quel piano, non la grafica.
-- [x] **Sources (op)**, nuova, da *News*: canali con interruttore, tenute e scartate in 7 giorni, ultimo post, togliere; aggiungere con l'anteprima degli ultimi post.
-- [x] **News (op)**, prima scheda: notizie in apertura (sul telefono si scorrono col dito, sul PC una grande e le altre accanto); filtri per argomento e *My coins*; elenco per giorno;
+- [x] **News channels (op)**, in *Admin* (all'inizio *Sources*, da *News*; spostata su richiesta dell'utente il 2026-12-31): canali con interruttore, tenute e scartate in 7 giorni, ultimo post, togliere; aggiungere con l'anteprima degli ultimi post.
+- [x] **News (op)**, prima scheda: notizie in apertura (sul telefono si scorrono col dito, sul PC una grande e le altre accanto); filtri per argomento e *My coins* **tolti su richiesta dell'utente il 2026-12-31**, con la *i*; elenco per giorno;
       pannello di una notizia con i link ai post; *Left out* con il motivo; riga dei post in attesa; pulsante delle informazioni.
 - [x] Umore: Fear & Greed, dominanza, volatilità, liquidazioni, stablecoin, domanda USA, Fed, opzioni, con la spiegazione di ognuno.
 - [x] Segnali ora e "Do the signals work?".
@@ -135,9 +135,9 @@ Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Q
 - [x] **Tolta su richiesta dell'utente (2026-12-31).** Pagina del trader: PnL e conto nel tempo, posizioni, storie, statistiche, vault, nome e nota, *Follow* / *Stop following*.
 
 ## Passo 5 — Swap (per ultima)
-- [ ] Scelta della coin con ricerca anche per contratto, reti, inverti, quantità; tasso, minimo, differenza dal mercato, tempo.
-- [ ] Indirizzo di arrivo e di rimborso con *Paste* e controllo; *Review the swap*; *Get the deposit address*.
-- [ ] Swap aperto: QR, indirizzo con *Copy*, importo esatto, scadenza, stato, riferimento; elenco dei propri swap.
+- [x] Scelta della coin con ricerca anche per contratto, reti, inverti, quantità; tasso, minimo, differenza dal mercato, tempo.
+- [x] Indirizzo di arrivo e di rimborso con controllo (*Paste* **tolto su richiesta dell'utente il 2026-12-31**: il browser gli nega la lettura degli appunti); *Review the swap*; *Get the deposit address*.
+- [x] Swap aperto: QR, indirizzo con *Copy*, importo esatto, scadenza, stato, riferimento; elenco dei propri swap.
 - [ ] Riquadro *Operator* **(op)**: tutte le strade, quanto resta a noi, *Our fee*, fornitori accesi e spenti.
 
 ## Passo 5 — Account

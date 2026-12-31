@@ -8,9 +8,8 @@ import { channelNameOf, sourceLine } from '@/lib/news.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useCall } from '@/lib/use-call.ts';
 import { RefreshError } from '../refresh-error.tsx';
-import { Sheet, SheetSection } from '../sheet.tsx';
 import { Switch } from '../switch.tsx';
-import { Alert, Button, Empty, Field } from '../ui.tsx';
+import { Alert, Button, Empty, Field, Section } from '../ui.tsx';
 
 /** What a channel writes, to decide on: its latest posts, then "Add". */
 function Preview({
@@ -146,18 +145,19 @@ function SourceRow({
   );
 }
 
-function SourcesPanel({ onNews }: Readonly<{ onNews: () => Promise<void> }>): JSX.Element {
+/** The channels the news come from (ADR 0066): which are read, one more, one less. The News page reads them anew when it opens. */
+export function NewsSources(): JSX.Element {
   const { data, error, reload } = useApiData(api.newsSources, cacheKey('news-sources'));
   const { busy, error: failure, run } = useCall();
-  /** The list as it is after a change, then the news without or with that channel. */
+  /** The list as it is after a change. */
   const changed = async (change: Promise<NewsSourcesResponse>): Promise<void> => {
     await change;
-    await Promise.all([reload(), onNews()]);
+    await reload();
   };
   return (
-    <>
-      <AddChannel onChanged={changed} />
-      <SheetSection title="Channels, last 7 days">
+    <Section title="News channels" count={data?.sources.length} hint="Posts of the last 7 days">
+      <div className="space-y-4">
+        <AddChannel onChanged={changed} />
         <RefreshError requests={[{ data, error }]} />
         {failure ? <Alert tone="error">{failure}</Alert> : null}
         {data === undefined && error === undefined ? <Empty>Loading…</Empty> : null}
@@ -178,34 +178,7 @@ function SourcesPanel({ onNews }: Readonly<{ onNews: () => Promise<void> }>): JS
             />
           ))}
         </ul>
-      </SheetSection>
-    </>
-  );
-}
-
-/** The channels the news come from, behind a button: which are read, one more, one less (ADR 0066). */
-export function NewsSources({ onNews }: Readonly<{ onNews: () => Promise<void> }>): JSX.Element {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-        }}
-        className="shrink-0 text-sm font-medium text-accent hover:text-ink"
-      >
-        Sources
-      </button>
-      <Sheet
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        title="Sources"
-      >
-        <SourcesPanel onNews={onNews} />
-      </Sheet>
-    </>
+      </div>
+    </Section>
   );
 }

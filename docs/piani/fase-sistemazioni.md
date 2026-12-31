@@ -72,7 +72,7 @@ pagine (coin, Analytics, Activity, Smart Money) mostrano ancora solo l'errore: s
 **Problema.** Bisogna incollare indirizzi che l'app ha già. Ma i wallet possono essere tanti: niente elenco nella pagina.
 
 **Come si vede**
-- Il campo resta com'è, si può sempre incollare. Accanto a *Paste* compare **My wallets**, solo se c'è almeno un wallet adatto.
+- Il campo resta com'è, si può sempre incollare. Dentro il campo compare **My wallets** (il tasto *Paste* non c'è più dal 2026-12-31: il browser può negarlo), solo se c'è almeno un wallet adatto.
 - Il tasto apre il pannello dal basso, con **solo i wallet della rete scelta**: per BTC quelli Bitcoin, per USDC su Arbitrum quelli EVM. Per quasi tutte le reti sono uno o due.
 - **Ordine:** prima quello usato nell'ultimo scambio su quella rete, poi per valore. Se ne vedono cinque, gli altri con *Show all*; la ricerca per nome solo sopra gli otto.
 - Ogni riga: nome, indirizzo accorciato, valore. Quelli di Agents in fondo, con la loro etichetta.
@@ -133,7 +133,7 @@ del post: contano fonti, importanza e ora. Se il modello non risponde, il post a
 ### Come si vede: una prima pagina di giornale
 - **In alto le notizie principali,** da 3 a 5: immagine grande, titolo sopra, fonte e ora. Dal telefono è un carosello che si scorre col dito; sul PC una notizia grande a sinistra e le
   altre accanto. Non si muove da solo: chi legge non deve rincorrere il titolo.
-- **Sotto, le altre in ordine di tempo:** immagine piccola, titolo, coin, fonte, ora. Filtri: **My coins** e argomento.
+- **Sotto, le altre in ordine di tempo:** immagine piccola, titolo, coin, fonte, ora. I filtri (*My coins* e argomento) sono stati tolti il 2026-12-31 su richiesta dell'utente.
 - **Un tocco** apre il pannello con riassunto, immagine, tutte le fonti e il link al post.
 - **Senza immagine** si usa il logo della coin o un disegno per argomento: mai un riquadro vuoto e mai un'immagine inventata.
 - Un'immagine che è solo pubblicità o il logo del canale può capitare: si toglie a mano dal pannello.
@@ -155,7 +155,7 @@ del post: contano fonti, importanza e ora. Se il modello non risponde, il post a
 ### Passi
 - **5a — Lettura e filtro (pubblicato il 2026-12-29; [ADR 0066](../adr/0066-notizie-dai-canali-telegram.md)):** tabelle, i quattro canali, il modello.
 - **5b — La pagina (2026-12-29, solo per l'operatore):** scheda *News* in Smart Money, con prima pagina, elenco, pannello, filtri e scartati. Niente settimana di attesa: la prova la fa l'utente dal vivo.
-- **5c — Sources (pubblicato il 2026-12-31):** pannello *Sources* in *News*, solo per l'operatore. Si incolla il nome o il link, si vedono gli ultimi post e poi si aggiunge;
+- **5c — Sources (pubblicato il 2026-12-31):** elenco *News channels* in *Admin* (prima *Sources*, in *News*), solo per l'operatore. Si incolla il nome o il link, si vedono gli ultimi post e poi si aggiunge;
   ogni canale si accende, si spegne e si toglie, con le notizie tenute e scartate in 7 giorni. Spento vuol dire né letto né mostrato, per tutti: la scelta di ogni utente arriva quando le
   notizie si aprono a tutti. Al massimo 20 canali.
 

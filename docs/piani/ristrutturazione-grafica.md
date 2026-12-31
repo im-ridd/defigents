@@ -115,7 +115,7 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
        *Follow*: Market resta con *News* e *Coins*. Resta il dato d'insieme (da che parte stanno i migliori trader), con una riga nelle spiegazioni sull'esito della prima misura.
        Server, dati e wallet già seguiti restano: dopo la seconda misura (verso il 2027-01-02) si decide quali letture spegnere e se *Best traders* cambia nome. **Pubblicata il 2026-12-31.**
     4. **Sources** (blocco 5c delle [sistemazioni](fase-sistemazioni.md)): aggiungere e togliere un canale con la prova di lettura, accendere e spegnere le fonti, quante notizie tenute e scartate. Tocca
-       anche API e database. **Pubblicata il 2026-12-31:** il pannello si apre da *News*, accanto ai filtri.
+       anche API e database. **Pubblicata il 2026-12-31:** il pannello si apriva da *News*. Lo stesso giorno l'utente ha chiesto di togliere filtri e *i* dalle notizie: l'elenco dei canali passa in *Admin*, *News channels*.
     - Una lettura che non riesce lascia la pagina e lo dice in una riga. Le notizie restano solo per l'operatore finché non si verifica se le immagini si possono mostrare. *Add a post from X* resta fuori.
   - **Earn sul telefono in una pagina sola (scelta dall'utente il 2026-12-31, variante A di tre disegni):** le schede non funzionavano. Sotto i 900 px non ci sono: totale, guadagno al
     giorno e premi da ritirare; *What you have*, con ogni tipo che si apre sul posto (posizioni ed entrate del periodo); *Earn more*, con *Ideas* e *Airdrops* come pagine loro e *← Earn* per
@@ -124,13 +124,13 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     - **niente sottotitoli che spiegano una pagina o una sezione** (chiesto dall'utente): restano avvertenze, istruzioni dei moduli e dati; le regole utili di *Trade ideas*, *Eye test*, *Radar* e schede stanno dietro una *i*;
     - ***Ideas* su due colonne sui computer** (chiesto dall'utente), con le campagne di lato a *Find a pool*, che ha il fondo chiaro;
     - **nella pagina di un wallet di Agents** ciò che sta sotto le schede (Bots) segue l'altezza della scheda aperta: prima restava uno spazio vuoto.
-  - **Swap, piano proposto il 2026-12-31, da confermare.** Tre parti, ognuna con le schermate e l'ok. Si passa ai colori nuovi e si toglie `swap-colors.css`; il codice che chiede i prezzi e apre gli scambi non cambia.
+  - **Swap, piano confermato dall'utente il 2026-12-31,** con la pagina unica dell'operatore. Tre parti, ognuna con le schermate e l'ok. Si passa ai colori nuovi e si toglie `swap-colors.css`; il codice che chiede i prezzi e apre gli scambi non cambia.
     1. **La pagina.** Sui computer *You send* e *You receive* restano affiancati, sul fondo chiaro; sotto, a sinistra gli indirizzi e a destra tempo, cambio, minimo e tasto. *Your swaps* diventa
-       una tabella (scambio, a che punto è, quando, *Show address*), sul telefono righe. Sul telefono il modulo resta com'è. Stesso stile per scelta della coin, *Review the swap* e indirizzo di deposito.
-    2. **My wallets** (blocco 3 delle [sistemazioni](fase-sistemazioni.md)): i propri wallet accanto a *Paste*, per l'arrivo e per il rimborso.
+       una tabella (scambio, a che punto è, quando, *Show address*), sul telefono righe. Sul telefono il modulo resta com'è. Stesso stile per scelta della coin, *Review the swap* e indirizzo di deposito. **Scritta il 2026-12-31, aspetta l'ok.**
+    2. **My wallets** (blocco 3 delle [sistemazioni](fase-sistemazioni.md)): i propri wallet dentro il campo, al posto di *Paste* (tolto: il browser può negarlo), per l'arrivo e per il rimborso.
     3. **Pagine intorno.** Una sola pagina dell'operatore con costi, gas e limiti, frase, pausa, commissione, fornitori e *Who to pay*; in Swap restano le strade del preventivo. *Invite and earn* e la pagina
        dell'invito nello stesso stile.
-    - Da non perdere: reti in una riga che scorre, ricerca solo fra coin e reti che si possono scambiare, cambio che si inverte al clic, *Paste*, spunta per il rimborso allo stesso indirizzo, niente
+    - Da non perdere: reti in una riga che scorre, ricerca solo fra coin e reti che si possono scambiare, cambio che si inverte al clic, spunta per il rimborso allo stesso indirizzo, niente
       confronto con il mercato né quota dei referral per gli utenti. La pagina deve reggere anche senza menu e senza sessione ([piano S-5](fase-swap-5.md)).
   - Verde solo per ciò che è già stato guadagnato: i rendimenti promessi dalle idee diventano bianchi, i rischi restano scritti e in ambra se c'è una nota.
 
