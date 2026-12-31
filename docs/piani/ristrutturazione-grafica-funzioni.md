@@ -118,6 +118,9 @@ selettore dei wallet e nel menu dell'account).
 - [x] Scheda di un airdrop: giudizio, rischi, compiti, link con referral, *My farming* (punti, costo per punto, storico), *My trading*, *My activity*, *My setup*, dati del progetto, scadenze, cronologia, piano punti.
 - [x] **(op)** *Radar*, candidato, revisione dei post, unione dei doppioni, *Add from text*, *New card*, modifica, logo, *Publish*, *Back to draft*.
 
+Sul telefono (2026-12-31) *Overview* e *Positions* sono una pagina sola. Il filtro per tipo è il tipo che si apre; *Top ideas* è la riga di *Ideas*; "Since …" e la cifra del prestito
+più a rischio non ci sono, ma *Lending* dice quanti prestiti sono da guardare e la cifra è nella posizione.
+
 ## Passo 5 — Smart Money, poi Market
 Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Qui c'è quello che oggi esiste: ciò che si toglie lo decide quel piano, non la grafica.
 - [x] **News (op)**, prima scheda: notizie in apertura (sul telefono si scorrono col dito, sul PC una grande e le altre accanto); filtri per argomento e *My coins*; elenco per giorno;

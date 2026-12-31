@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from 'react';
 import { cn } from '@/components/ui.tsx';
+import { holdPage } from '@/lib/hold-page.ts';
 import { useSteadyHeight } from '@/lib/use-steady-height.ts';
 import { useSwipe } from '@/lib/use-swipe.ts';
 import { SectionShown } from './section-shown.ts';
@@ -212,8 +213,7 @@ function useTabSwipe<T extends string>(
 
 /**
  * Tabs inside a card: the same row and the same swipe as `SwipeSections`, without sticking under
- * the header. The content keeps the tallest height it had (up to a screen), so a shorter tab does
- * not make the page jump.
+ * the header. What comes after them on the page follows the height of the tab shown.
  */
 export function SwipeTabs<T extends string>({
   label,
@@ -228,14 +228,17 @@ export function SwipeTabs<T extends string>({
   onChange: (value: T) => void;
   children: ReactNode;
 }>): JSX.Element {
-  const { dragTabs, swipe } = useTabSwipe(options, value, onChange);
-  const steady = useSteadyHeight();
+  const change = (next: T): void => {
+    holdPage();
+    onChange(next);
+  };
+  const { dragTabs, swipe } = useTabSwipe(options, value, change);
   return (
     <div>
-      <SectionTabs label={label} options={options} value={value} onChange={onChange} dragRef={dragTabs} />
+      <SectionTabs label={label} options={options} value={value} onChange={change} dragRef={dragTabs} />
       <div className="overflow-x-clip">
         <div ref={swipe} className="pt-3">
-          <div ref={steady}>{children}</div>
+          {children}
         </div>
       </div>
     </div>

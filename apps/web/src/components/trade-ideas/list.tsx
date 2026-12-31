@@ -2,6 +2,7 @@
 
 import type { TradeIdeaGroup, TradeIdeasResponse } from '@defigents/api-contract';
 import type { JSX } from 'react';
+import { InfoButton } from '@/components/sheet.tsx';
 import { Alert, Badge, Columns, Empty, Facts, Fold, Folds, Page, Section, type Fact } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -40,7 +41,7 @@ function Record({ record }: Readonly<{ record: TradeIdeasResponse['record'] }>):
 function Signals({ signals }: Readonly<{ signals: TradeIdeasResponse['signals'] }>): JSX.Element {
   return (
     <Folds>
-      <Fold bare title="Where they come from" hint="Three signals with fixed rules, and what each one made so far.">
+      <Fold bare title="Where they come from">
         <ul className="divide-y divide-line">
           {signals.map((s) => (
             <li key={s.name} className="flex items-start justify-between gap-3 py-3 text-sm">
@@ -87,7 +88,7 @@ function Ideas({ data }: Readonly<{ data: TradeIdeasResponse }>): JSX.Element {
         )}
       </Section>
       {followed.length === 0 ? null : (
-        <Section title="Open" hint="Followed to their end, whatever you chose.">
+        <Section title="Open">
           <IdeaList ideas={followed} />
         </Section>
       )}
@@ -110,7 +111,15 @@ export function TradeIdeas(): JSX.Element {
     <Page
       title="Trade ideas"
       width="full"
-      description="Trades worth a look, by fixed rules. You see the chart and decide by hand: nothing is ordered without your passkey. Each idea is followed to its end the same way, taken or not."
+      info={
+        <InfoButton title="Trade ideas">
+          <p>
+            Trades worth a look, by fixed rules. You see the chart and decide by hand: nothing is ordered without your
+            passkey.
+          </p>
+          <p>Each idea is followed to its end the same way, taken or not.</p>
+        </InfoButton>
+      }
       back={{ href: LAB_HREF, label: 'Lab' }}
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}

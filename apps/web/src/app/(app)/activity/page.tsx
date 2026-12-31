@@ -193,11 +193,7 @@ function Activity(): JSX.Element {
     includeDust,
   };
   return (
-    <Page
-      title="Activity"
-      width="wide"
-      description="Every transaction of your wallets, newest first, with exactly what entered and left the wallet: rewards and staking included."
-    >
+    <Page title="Activity" width="wide">
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <div className="flex gap-2 max-sm:w-full">
           <FilterPicker

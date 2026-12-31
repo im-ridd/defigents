@@ -199,7 +199,7 @@ export function FarmLog({ card }: Readonly<{ card: AirdropCardResponse }>): JSX.
   if (card.farmLog.length === 0) return null;
   const shown = open ? card.farmLog : card.farmLog.slice(0, LOG_SHOWN);
   return (
-    <Section title="History" hint="What you did, day by day.">
+    <Section title="History">
       <ul className="divide-y divide-line text-sm">
         {shown.map((entry) => (
           <li key={entry.day} className="flex justify-between gap-3 py-2.5">

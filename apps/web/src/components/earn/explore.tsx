@@ -15,7 +15,7 @@ import { Cut } from '@/components/earn/cut-list.tsx';
 import { CampaignRows, PoolRows, type ChooseProtocol } from '@/components/earn/pool-rows.tsx';
 import { FilterPicker, type Choice } from '@/components/picker.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { cn, Empty, Section, Toggle } from '@/components/ui.tsx';
+import { cn, Columns, Empty, Section, Toggle } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { MECHANISM_TABS } from '@/lib/earn-view.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -311,30 +311,29 @@ export function Explore({
         await reload();
       }
     : undefined;
+  const campaigns = explore.data?.campaigns ?? [];
   return (
-    <Section
-      title="Find a pool"
-      hint="The best pools for a kind of coin, or for any token you search, held or not. Information, not advice."
-    >
-      <ExploreFilters
-        filters={filters}
-        kinds={kinds}
-        networks={explore.data?.networks ?? []}
-        onChange={(next) => {
-          setFilters({ ...filters, ...next });
-        }}
-      />
-      <RefreshError requests={[explore]} />
-      {explore.data === undefined && explore.error === undefined ? <Empty>Loading…</Empty> : null}
-      {explore.data?.pools.length === 0 ? <Empty>No pool of this kind with these filters.</Empty> : null}
-      {explore.data && explore.data.pools.length > 0 ? (
-        // Other filters start from the first pools again.
-        <Cut key={JSON.stringify(filters)} items={explore.data.pools} count={POOLS} what="pools">
-          {(shown) => <PoolRows pools={shown} onChoose={choose} />}
-        </Cut>
-      ) : null}
-      <Campaigns campaigns={explore.data?.campaigns ?? []} />
-    </Section>
+    <Columns side={campaigns.length === 0 ? null : <Campaigns campaigns={campaigns} />}>
+      <Section title="Find a pool">
+        <ExploreFilters
+          filters={filters}
+          kinds={kinds}
+          networks={explore.data?.networks ?? []}
+          onChange={(next) => {
+            setFilters({ ...filters, ...next });
+          }}
+        />
+        <RefreshError requests={[explore]} />
+        {explore.data === undefined && explore.error === undefined ? <Empty>Loading…</Empty> : null}
+        {explore.data?.pools.length === 0 ? <Empty>No pool of this kind with these filters.</Empty> : null}
+        {explore.data && explore.data.pools.length > 0 ? (
+          // Other filters start from the first pools again.
+          <Cut key={JSON.stringify(filters)} items={explore.data.pools} count={POOLS} what="pools">
+            {(shown) => <PoolRows pools={shown} onChoose={choose} />}
+          </Cut>
+        ) : null}
+      </Section>
+    </Columns>
   );
 }
 
@@ -343,16 +342,14 @@ const POOLS = 10;
 const CAMPAIGNS = 5;
 
 /** Incentive campaigns for the same coins (block 3h), apart from the pools: they end. */
-function Campaigns({ campaigns }: Readonly<{ campaigns: readonly IncentiveCampaign[] }>): JSX.Element | null {
+function Campaigns({ campaigns }: Readonly<{ campaigns: readonly IncentiveCampaign[] }>): JSX.Element {
   // Read once per render of the list: the "ends in" lines only need the day.
   const [now] = useState(() => Date.now());
-  if (campaigns.length === 0) return null;
   return (
     <Section
-      className="mt-10"
       title="Incentive campaigns"
       count={campaigns.length}
-      hint="Rewards in tokens that a protocol or its partners pay for a limited time, on top of the pool's own rate. From Merkl; campaigns paying points are left for the airdrops."
+      hint="On top of the pool's own rate, for a limited time. From Merkl."
     >
       <Cut items={campaigns} count={CAMPAIGNS} what="campaigns">
         {(shown) => <CampaignRows campaigns={shown} now={now} />}

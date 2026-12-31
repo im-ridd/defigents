@@ -150,7 +150,7 @@ function Side({
   const points = curve.map((p) => ({ ts: p.at, value: p.equity }));
   return (
     <>
-      <Section title="Capital" hint="Its budget with what it made or lost, hour by hour.">
+      <Section title="Capital">
         {points.length > 1 ? (
           <ValueChart points={points} busy={false} />
         ) : (

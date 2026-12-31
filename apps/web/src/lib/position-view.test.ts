@@ -1,6 +1,15 @@
 import type { PositionRoleView, PositionView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { healthTone, holdingOf, lineLabel, rateOf, rateTone, rewardsOf, weakestLoan } from './position-view.ts';
+import {
+  healthTone,
+  holdingOf,
+  lineLabel,
+  loansToWatch,
+  rateOf,
+  rateTone,
+  rewardsOf,
+  weakestLoan,
+} from './position-view.ts';
 
 type Line = PositionView['lines'][number];
 
@@ -89,6 +98,8 @@ describe('a position in words', () => {
     ];
     expect(weakestLoan(loans)).toEqual({ label: 'Near', factor: '1.32' });
     expect(weakestLoan([position({})])).toBeUndefined();
+    expect(loansToWatch(loans)).toBe(1);
+    expect(loansToWatch([position({})])).toBe(0);
   });
 
   it('keeps colour for what asks for attention', () => {

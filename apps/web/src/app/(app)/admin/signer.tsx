@@ -207,11 +207,7 @@ export function SignerPanel({ signer }: Readonly<{ signer: ApiData<OperatorSigne
   const { busy, error, run } = useRun(reload);
   const state = data?.state;
   return (
-    <Section
-      title="Signer"
-      hint="Keeps the keys of the managed wallets (Agents)."
-      actions={state ? <Badge tone={STATE[state].tone}>{STATE[state].label}</Badge> : null}
-    >
+    <Section title="Signer" actions={state ? <Badge tone={STATE[state].tone}>{STATE[state].label}</Badge> : null}>
       <div className="space-y-3">
         <RefreshError requests={[signer]} />
         {state ? <Body state={state} busy={busy} run={run} /> : null}

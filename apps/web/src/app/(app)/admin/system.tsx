@@ -157,7 +157,7 @@ export function BackgroundJobs({ system }: System): JSX.Element {
   const first = Math.max(JOBS_SHOWN, jobs.filter((j) => j.lastOk === false).length);
   const shown = open ? jobs : jobs.slice(0, first);
   return (
-    <Section title="Background work" hint="The last run of each kind of job, and when the recurring ones run again.">
+    <Section title="Background work">
       {data === undefined ? (
         <Waiting system={system} />
       ) : (
@@ -205,7 +205,7 @@ export function Queues({ system }: System): JSX.Element {
 
 export function ExternalServices({ system }: System): JSX.Element {
   return (
-    <Section title="External services" hint="Since the worker started: calls, failures and budgets used.">
+    <Section title="External services" hint="Since the worker started.">
       {system.data === undefined ? <Waiting system={system} /> : <Providers providers={system.data.providers} />}
     </Section>
   );

@@ -54,7 +54,7 @@ function Opportunities({
 }>): JSX.Element {
   const count = groups.reduce((sum, [, list]) => sum + list.length, 0);
   return (
-    <Section title="Opportunities" count={count} hint="Picked from the channel, not tracked yet.">
+    <Section title="Opportunities" count={count}>
       {groups.length === 0 ? <Empty>No new opportunity right now.</Empty> : null}
       <div className="space-y-6">
         {groups.map(([status, list]) => (
@@ -123,7 +123,7 @@ export function AirdropsSection(): JSX.Element {
       <RefreshError requests={[airdrops]} />
       <Columns side={null}>
         {tenant ? <ForYou tenantId={tenant.id} projects={mine} now={now} actions={actions} /> : null}
-        <Section title="My airdrops" count={mine.length} hint="The cards you track.">
+        <Section title="My airdrops" count={mine.length}>
           {mine.length === 0 ? (
             <Empty>Nothing tracked yet: track an opportunity below.</Empty>
           ) : (
@@ -133,7 +133,7 @@ export function AirdropsSection(): JSX.Element {
         <Opportunities groups={opportunities} now={now} actions={actions} />
         <Folds>
           {past.length === 0 ? null : (
-            <Fold bare title="Ended or skipped" count={past.length} hint="Kept for the record.">
+            <Fold bare title="Ended or skipped" count={past.length}>
               <OtherRows projects={past} now={now} />
             </Fold>
           )}

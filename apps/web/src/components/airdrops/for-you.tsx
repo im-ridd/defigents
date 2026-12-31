@@ -14,7 +14,7 @@ import { RefreshError } from '@/components/refresh-error.tsx';
 import { Alert, Badge, Section, WorkArea } from '@/components/ui.tsx';
 import { ALERT_LABELS, merklClaimUrl, projectHref, relativeDay } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
-import { pointsToNote } from '@/lib/farming.ts';
+import { pointsToNote, waitingAirdrops } from '@/lib/farming.ts';
 import { formatAmount, formatUsd, plural } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
@@ -190,7 +190,7 @@ export function ForYou({
   const { data, reload } = alerts;
   const points = pointsToNote(projects, now);
   const rewards = data !== undefined && data.rewards.length > 0 ? data : undefined;
-  const count = (data?.alerts.length ?? 0) + points.length + (rewards === undefined ? 0 : 1);
+  const { count } = waitingAirdrops(projects, data, now);
   if (count === 0) return alerts.error === undefined ? null : <RefreshError requests={[alerts]} />;
   const dismiss = (key: string): void => {
     setError(undefined);
@@ -203,7 +203,7 @@ export function ForYou({
   };
   return (
     <WorkArea>
-      <Section title="For you" count={count} hint="Claims, snapshots and deadlines of the next 7 days, points to note.">
+      <Section title="For you" count={count}>
         <RefreshError requests={[alerts]} />
         {error === undefined ? null : <Alert tone="error">{error}</Alert>}
         <ul className="divide-y divide-line text-sm">

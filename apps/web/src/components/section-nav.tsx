@@ -6,6 +6,7 @@ import type { JSX } from 'react';
 import { navSections, placeOf, type NavSection, type NavTab, type SectionId } from '@/lib/sections.ts';
 import { useSession } from '@/lib/session.tsx';
 import { useNavWallet } from '@/lib/wallet-scope.ts';
+import { InPageLink } from './in-page-link.tsx';
 import { cn } from './ui.tsx';
 
 /** Outline icons, 24×24, drawn with the text colour. */
@@ -45,30 +46,19 @@ function useSections(): NavSection[] {
   return navSections(placeOf(pathname, query, me.operator), wallet, me.operator);
 }
 
-/**
- * A tab of the page already open changes in place: a navigation would ask the server for the same page
- * again. It stays a step of the history, so going back returns to the tab before.
- */
 function TabLink({ tab }: Readonly<{ tab: NavTab }>): JSX.Element {
-  const pathname = usePathname();
   return (
-    <Link
+    <InPageLink
       prefetch={false}
       href={tab.href}
       aria-current={tab.active ? 'page' : undefined}
-      onNavigate={(event) => {
-        if (tab.href.split('?')[0] !== pathname) return;
-        event.preventDefault();
-        if (tab.href !== `${pathname}${window.location.search}`) window.history.pushState(null, '', tab.href);
-        window.scrollTo(0, 0);
-      }}
       className={cn(
         'flex min-h-9 items-center rounded-lg px-3 text-sm',
         tab.active ? 'font-medium text-accent' : 'text-mute hover:text-ink',
       )}
     >
       {tab.label}
-    </Link>
+    </InPageLink>
   );
 }
 

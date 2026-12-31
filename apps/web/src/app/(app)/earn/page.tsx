@@ -7,6 +7,7 @@ import { AirdropsSection, CuratorLinks } from '@/components/airdrops/airdrops-se
 import { Explore } from '@/components/earn/explore.tsx';
 import { YieldSuggestions } from '@/components/earn/ideas.tsx';
 import { Overview } from '@/components/earn/overview.tsx';
+import { PhoneEarn } from '@/components/earn/phone.tsx';
 import { Positions } from '@/components/earn/positions.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
 import { RangePicker, UNDER_CHART, useRangePreference } from '@/components/range-picker.tsx';
@@ -16,14 +17,13 @@ import { api } from '@/lib/api.ts';
 import { EARN_TABS, earnPlace, earnQuery, type EarnPlace, type PositionFilter } from '@/lib/earn-view.ts';
 import { useSession } from '@/lib/session.tsx';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
-import { useSelectedWallet } from '@/lib/wallet-scope.ts';
+import { useWide } from '@/lib/use-wide.ts';
+import { useSelectedWallet, walletHref } from '@/lib/wallet-scope.ts';
 
 type Tenant = NonNullable<ReturnType<typeof useSession>['tenant']>;
 type EarnRange = ReturnType<typeof useRangePreference>[0];
 
 const placeKey = ({ tab, filter }: EarnPlace): string => `${tab}|${filter}`;
-
-const AIRDROPS_INTRO = 'What you farm, and the opportunities picked from a curated channel.';
 
 /**
  * The tab and its filter live in the address (`/earn?tab=positions&type=lending`): a link opens them, and
@@ -93,6 +93,26 @@ function useEarnData(tenant: Tenant | undefined, range: EarnRange) {
   };
 }
 
+/** Where the coins held could earn, then any other pool. */
+function Ideas({
+  data: { suggestions, preferences, choose },
+  tenantId,
+}: Readonly<{ data: ReturnType<typeof useEarnData>; tenantId: string | undefined }>): JSX.Element {
+  return (
+    <div className="space-y-12">
+      <RefreshError requests={[suggestions, preferences]} />
+      {suggestions.data === undefined ? null : (
+        <YieldSuggestions
+          suggestions={suggestions.data.suggestions}
+          preferences={preferences.data?.preferences ?? []}
+          onChoose={choose}
+        />
+      )}
+      {tenantId === undefined ? null : <Explore tenantId={tenantId} onChoose={choose} />}
+    </div>
+  );
+}
+
 /** The tabs about the wallets: overview, positions, ideas. */
 function WalletTab({
   place: { tab, filter },
@@ -108,7 +128,7 @@ function WalletTab({
   /** What chooses the period of the income. */
   period: (className: string) => JSX.Element;
 }>): JSX.Element {
-  const { earn, positions, suggestions, preferences, choose } = data;
+  const { earn, positions, suggestions } = data;
   const setFilter = (next: PositionFilter): void => {
     go({ tab: 'positions', filter: next });
   };
@@ -117,21 +137,7 @@ function WalletTab({
       <Positions filter={filter} onFilter={setFilter} earn={earn} positions={positions} period={period('w-fit')} />
     );
   }
-  if (tab === 'ideas') {
-    return (
-      <div className="space-y-12">
-        <RefreshError requests={[suggestions, preferences]} />
-        {suggestions.data === undefined ? null : (
-          <YieldSuggestions
-            suggestions={suggestions.data.suggestions}
-            preferences={preferences.data?.preferences ?? []}
-            onChoose={choose}
-          />
-        )}
-        {tenantId === undefined ? null : <Explore tenantId={tenantId} onChoose={choose} />}
-      </div>
-    );
-  }
+  if (tab === 'ideas') return <Ideas data={data} tenantId={tenantId} />;
   return (
     <Overview
       earn={earn}
@@ -149,19 +155,20 @@ function WalletTab({
   );
 }
 
-function Earn(): JSX.Element {
-  const { me, tenant } = useSession();
-  const [range, setRange] = useRangePreference('earn');
-  const [place, go] = useEarnPlace();
-  const data = useEarnData(tenant, range);
-  const airdrops = place.tab === 'airdrops';
+interface EarnProps {
+  readonly place: EarnPlace;
+  readonly go: (next: EarnPlace) => void;
+  readonly data: ReturnType<typeof useEarnData>;
+  readonly tenantId: string | undefined;
+  readonly period: (className: string) => JSX.Element;
+  /** The curator's buttons, on the airdrops. */
+  readonly curator: JSX.Element | undefined;
+}
+
+/** Beside the side menu, which holds the tabs. */
+function WideEarn({ place, go, data, tenantId, period, curator }: EarnProps): JSX.Element {
   return (
-    <Page
-      title="Earn"
-      width="full"
-      description={airdrops ? AIRDROPS_INTRO : undefined}
-      actions={airdrops && me.operator ? <CuratorLinks /> : undefined}
-    >
+    <Page title="Earn" width="full" actions={curator}>
       <SwipeSections
         label="Section"
         options={EARN_TABS}
@@ -170,20 +177,61 @@ function Earn(): JSX.Element {
           go({ tab, filter: place.filter });
         }}
       >
-        {airdrops ? (
+        {place.tab === 'airdrops' ? (
           <AirdropsSection />
         ) : (
-          <WalletTab
-            place={place}
-            go={go}
-            data={data}
-            tenantId={tenant?.id}
-            period={(className) => <RangePicker value={range} onChange={setRange} className={className} />}
-          />
+          <WalletTab place={place} go={go} data={data} tenantId={tenantId} period={period} />
         )}
       </SwipeSections>
     </Page>
   );
+}
+
+/** Without tabs: one page, and the ideas and the airdrops as pages of their own that lead back to it. */
+function NarrowEarn({ place, data, tenantId, period, curator }: Omit<EarnProps, 'go'>): JSX.Element {
+  const back = { href: walletHref(useSelectedWallet(), '/earn'), label: 'Earn' };
+  if (place.tab === 'ideas') {
+    return (
+      <Page back={back} title="Ideas" width="full">
+        <Ideas data={data} tenantId={tenantId} />
+      </Page>
+    );
+  }
+  if (place.tab === 'airdrops') {
+    return (
+      <Page back={back} title="Airdrops" width="full" actions={curator}>
+        <AirdropsSection />
+      </Page>
+    );
+  }
+  return (
+    <Page title="Earn" width="full">
+      <PhoneEarn
+        earn={data.earn}
+        positions={data.positions}
+        ideas={data.suggestions}
+        period={period(UNDER_CHART)}
+        linked={place.filter}
+        tenantId={tenantId}
+      />
+    </Page>
+  );
+}
+
+function Earn(): JSX.Element {
+  const { me, tenant } = useSession();
+  const [range, setRange] = useRangePreference('earn');
+  const [place, go] = useEarnPlace();
+  const data = useEarnData(tenant, range);
+  const wide = useWide();
+  const shared = {
+    place,
+    data,
+    tenantId: tenant?.id,
+    period: (className: string) => <RangePicker value={range} onChange={setRange} className={className} />,
+    curator: place.tab === 'airdrops' && me.operator ? <CuratorLinks /> : undefined,
+  };
+  return wide ? <WideEarn {...shared} go={go} /> : <NarrowEarn {...shared} />;
 }
 
 /** Income of all wallets, or of the one picked in the header switcher (`?wallet=<id>`). */

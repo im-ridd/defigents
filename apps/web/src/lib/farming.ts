@@ -1,4 +1,4 @@
-import type { AirdropSummary } from '@defigents/api-contract';
+import type { AirdropAlertsResponse, AirdropSummary } from '@defigents/api-contract';
 import { daysSince } from './airdrops.ts';
 
 /**
@@ -66,6 +66,27 @@ export function pointsToNote(
       return days === null ? [] : [{ project, days }];
     })
     .sort((a, b) => b.days - a.days);
+}
+
+/** The deadline of a tracked card that comes first. */
+export interface NearestDeadline {
+  readonly name: string;
+  readonly what: string;
+  readonly date: string;
+}
+
+/** What waits for the user in the airdrops: how many things, the rewards on Merkl counting as one. */
+export function waitingAirdrops(
+  projects: readonly AirdropSummary[],
+  alerts: AirdropAlertsResponse | undefined,
+  now: Date,
+): { readonly count: number; readonly nearest: NearestDeadline | null } {
+  const list = alerts?.alerts ?? [];
+  const rewards = alerts !== undefined && alerts.rewards.length > 0 ? 1 : 0;
+  const dated = list
+    .flatMap(({ name, deadline }) => (deadline === null ? [] : [{ name, what: deadline.what, date: deadline.date }]))
+    .toSorted((a, b) => a.date.localeCompare(b.date));
+  return { count: list.length + pointsToNote(projects, now).length + rewards, nearest: dated[0] ?? null };
 }
 
 /** Points as typed (`1,200.5`) as the API takes them; null when it is not a non-negative number. */

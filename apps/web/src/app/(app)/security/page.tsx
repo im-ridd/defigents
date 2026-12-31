@@ -247,7 +247,7 @@ function Activity({ events }: Readonly<{ events: SecurityResponse['events'] }>):
   const [open, setOpen] = useState(false);
   const shown = open ? events : events.slice(0, LATEST);
   return (
-    <Section title="Recent activity" hint="Sign-ins and changes to how you sign in.">
+    <Section title="Recent activity">
       <ul className="divide-y divide-line text-sm">
         {shown.map((event, index) => (
           <li key={`${event.createdAt}-${String(index)}`} className="py-2.5">
@@ -269,11 +269,7 @@ function Activity({ events }: Readonly<{ events: SecurityResponse['events'] }>):
   );
 }
 
-const HEADER = {
-  width: 'full',
-  title: 'Security',
-  description: 'How you sign in, and what happened in your account.',
-} as const;
+const HEADER = { width: 'full', title: 'Security' } as const;
 
 export default function SecurityPage(): JSX.Element {
   const { me, refresh: refreshSession } = useSession();

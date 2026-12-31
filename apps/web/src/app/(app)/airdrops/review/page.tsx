@@ -7,6 +7,7 @@ import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CardForm } from '@/components/airdrops/card-form.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
+import { InfoButton } from '@/components/sheet.tsx';
 import { Alert, Badge, Button, Page, Section } from '@/components/ui.tsx';
 import { bodyOf, draftOf, EMPTY_DRAFT, withProposal, type CardDraft } from '@/lib/airdrop-draft.ts';
 import { POST_KIND_LABELS, reviewHref } from '@/lib/airdrops.ts';
@@ -210,10 +211,14 @@ function Reviewer({ review }: Readonly<{ review: Review }>): JSX.Element {
     <Page
       back={{ href: RADAR, label: 'Radar' }}
       title={card ? `Update ${card.name}` : `New card: ${group.name}`}
-      description={
-        card
-          ? 'The form shows the card with what the posts add. Correct it, then approve.'
-          : 'The form shows what the model read in the posts. Correct it, then approve.'
+      info={
+        <InfoButton title="Reviews">
+          <p>
+            {card
+              ? 'The form shows the card with what the posts add. Correct it, then approve.'
+              : 'The form shows what the model read in the posts. Correct it, then approve.'}
+          </p>
+        </InfoButton>
       }
       actions={card ? <Badge tone="warn">Update</Badge> : <Badge tone="info">New card</Badge>}
     >

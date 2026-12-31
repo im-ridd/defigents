@@ -1,6 +1,14 @@
-import type { AirdropSummary } from '@defigents/api-contract';
+import type { AirdropAlertsResponse, AirdropSummary } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { lastFarmedAt, parsePoints, pointsAreRead, pointsToNote, stalePoints, weekChange } from './farming.ts';
+import {
+  lastFarmedAt,
+  parsePoints,
+  pointsAreRead,
+  pointsToNote,
+  stalePoints,
+  waitingAirdrops,
+  weekChange,
+} from './farming.ts';
 
 const NOW = new Date('2026-12-10T15:00:00Z');
 const farmed = {
@@ -61,5 +69,26 @@ describe('farming', () => {
     expect(parsePoints('-3')).toBeNull();
     expect(parsePoints('abc')).toBeNull();
     expect(parsePoints('')).toBeNull();
+  });
+
+  it('counts what waits in the airdrops and names the nearest deadline', () => {
+    const alert = (name: string, date: string | null): AirdropAlertsResponse['alerts'][number] => ({
+      key: name,
+      projectId: name,
+      name,
+      kind: date === null ? 'claim' : 'deadline',
+      deadline: date === null ? null : { what: 'Season ends', date },
+    });
+    const cards = [{ ...farmed, pointsDay: '2026-12-01' }, farmed] as unknown as AirdropSummary[];
+    const alerts = {
+      alerts: [alert('Open', null), alert('Late', '2026-12-16'), alert('Soon', '2026-12-14')],
+      rewards: [{}, {}],
+    } as unknown as AirdropAlertsResponse;
+    expect(waitingAirdrops(cards, alerts, NOW)).toEqual({
+      count: 5,
+      nearest: { name: 'Soon', what: 'Season ends', date: '2026-12-14' },
+    });
+    expect(waitingAirdrops(cards, undefined, NOW)).toEqual({ count: 1, nearest: null });
+    expect(waitingAirdrops([], undefined, NOW)).toEqual({ count: 0, nearest: null });
   });
 });

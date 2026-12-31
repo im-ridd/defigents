@@ -11,6 +11,7 @@ import { AddFromText } from '@/components/airdrops/add-from-text.tsx';
 import { CandidateRow } from '@/components/airdrops/candidate-row.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
+import { InfoButton } from '@/components/sheet.tsx';
 import { Columns, Empty, Fold, Folds, Page, Section } from '@/components/ui.tsx';
 import { AIRDROPS_HREF, POST_KIND_LABELS, reviewHref, STATUS_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
@@ -70,7 +71,7 @@ function Backlog({ data }: Readonly<{ data: AirdropProposalsResponse }>): JSX.El
 
 interface ListProps {
   readonly title: string;
-  readonly description: string;
+  readonly description?: string;
   readonly candidates: readonly AirdropCandidateSummary[];
   readonly now: Date;
   readonly onChanged: () => Promise<void>;
@@ -133,7 +134,12 @@ function Radar(): JSX.Element {
       width="full"
       back={{ href: AIRDROPS_HREF, label: 'Airdrops' }}
       title="Radar"
-      description="Projects the channel names as opportunities, without a card yet. Mark the ones worth a card to analyze: we research them and write the card together."
+      info={
+        <InfoButton title="Radar">
+          <p>Projects the channel names as opportunities, without a card yet.</p>
+          <p>Mark the ones worth a card to analyze: we research them and write the card together.</p>
+        </InfoButton>
+      }
     >
       <RefreshError requests={[updates, radar]} />
       <Backlog data={updates.data} />
@@ -151,13 +157,7 @@ function Radar(): JSX.Element {
             </ul>
           </Section>
         ) : null}
-        <CandidateList
-          title="To analyze"
-          description="The next cards to write."
-          candidates={sections.analyze}
-          now={now}
-          onChanged={reload}
-        />
+        <CandidateList title="To analyze" candidates={sections.analyze} now={now} onChanged={reload} />
         <CandidateList
           title="New"
           description={`Named in the last ${String(RECENT_DAYS)} days, those the channel just found first. Old ones are mostly farmed out.`}

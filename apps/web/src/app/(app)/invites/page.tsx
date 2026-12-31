@@ -16,10 +16,7 @@ const STATUS: Readonly<Record<InviteStatus, { label: string; tone: NonNullable<B
   revoked: { label: 'Revoked', tone: 'neutral' },
 };
 
-const HEADER = {
-  title: 'Invite people',
-  description: 'Each invite link creates a new, separate account: invited people add their own wallets.',
-} as const;
+const HEADER = { title: 'Invite people' } as const;
 
 /** The link of a new invite, shown once: the server keeps only its hash. */
 function NewInviteLink({ created, onDone }: Readonly<{ created: CreateInviteResponse; onDone: () => void }>) {

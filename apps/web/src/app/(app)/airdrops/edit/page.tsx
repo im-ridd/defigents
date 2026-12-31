@@ -6,6 +6,7 @@ import { CardForm } from '@/components/airdrops/card-form.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
 import { LogoEditor } from '@/components/airdrops/logo.tsx';
 import { RefreshError } from '@/components/refresh-error.tsx';
+import { InfoButton } from '@/components/sheet.tsx';
 import { Button, Page } from '@/components/ui.tsx';
 import { bodyOf, draftOf, EMPTY_DRAFT, type CardDraft } from '@/lib/airdrop-draft.ts';
 import { AIRDROPS_HREF, projectHref } from '@/lib/airdrops.ts';
@@ -83,7 +84,11 @@ function Editor({ id }: Readonly<{ id: string | undefined }>): JSX.Element {
     <Page
       back={data ? { href: projectHref(data.id), label: data.name } : { href: AIRDROPS_HREF, label: 'Airdrops' }}
       title={data ? `Edit ${data.name}` : 'New card'}
-      description="The card is the same for every workspace. Tasks kept here keep what workspaces checked on them."
+      info={
+        <InfoButton title="Cards">
+          <p>The card is the same for every workspace. Tasks kept here keep what workspaces checked on them.</p>
+        </InfoButton>
+      }
     >
       {data ? (
         <div className="border-b border-line pb-8">

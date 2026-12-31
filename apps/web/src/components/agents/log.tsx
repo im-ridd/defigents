@@ -209,11 +209,7 @@ export function AgentsLog({
   // On a wallet's page the log has a tab of its own.
   return (
     <div>
-      <SectionTitle
-        title="Sends"
-        count={operations?.length}
-        hint="What this wallet sent from here, with its transaction."
-      />
+      <SectionTitle title="Sends" count={operations?.length} />
       {list}
     </div>
   );

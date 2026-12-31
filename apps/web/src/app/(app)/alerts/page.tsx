@@ -11,7 +11,7 @@ export default function AlertsPage(): JSX.Element {
   const { me, refresh } = useSession();
   const { busy, error, act } = useKeyedAction(refresh);
   return (
-    <Page title="Telegram alerts" description="A message when something happens to your managed wallets and bots.">
+    <Page title="Telegram alerts">
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TelegramAlerts operator={me.operator} busy={busy} act={act} />
     </Page>

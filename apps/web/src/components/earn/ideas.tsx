@@ -2,7 +2,7 @@ import type { ProtocolPreference, SuggestionDistance, YieldSuggestion } from '@d
 import { useState, type JSX } from 'react';
 import { PoolRows, type ChooseProtocol } from '@/components/earn/pool-rows.tsx';
 import { TokenLogo } from '@/components/token-logo.tsx';
-import { Alert, Empty, Section, ShowMore, TextButton, Toggle } from '@/components/ui.tsx';
+import { Alert, cn, Empty, Section, ShowMore, TextButton, Toggle } from '@/components/ui.tsx';
 import { bestApy, firstOf, ideasByCoin, type IdeaGroup } from '@/lib/earn-view.ts';
 import { formatPercent, plural } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
@@ -21,7 +21,7 @@ const FILTERS: readonly { value: Filter; label: string }[] = [
 const PER_COIN = 3;
 
 /** Coins shown before "Show more": those that would bring the most in a year. */
-const COINS = 3;
+const COINS = 4;
 
 /** The ideas for one coin held, the first few and the rest on request. */
 function CoinIdeas({
@@ -141,7 +141,7 @@ export function YieldSuggestions({ suggestions, preferences, onChoose }: YieldId
   return (
     <Section
       title="Ideas for your coins"
-      hint="Large pools, ranked by the lower of today's rate and the 30-day average. Open a row for the details and links. Information, not advice."
+      hint="Ranked by steady rates. Information, not advice."
       wideActions
       actions={
         options.length > 2 ? (
@@ -157,10 +157,12 @@ export function YieldSuggestions({ suggestions, preferences, onChoose }: YieldId
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
       {shown.length === 0 ? <Empty>None for your coins now.</Empty> : null}
-      <div className="mt-6 space-y-10">
-        {shown.map((group) => (
-          <CoinIdeas key={`${filter}|${group.coinKey}`} group={group} onChoose={choose} />
-        ))}
+      <div className="@container mt-6">
+        <div className={cn('grid items-start gap-x-12 gap-y-10', shown.length > 1 && '@4xl:grid-cols-2')}>
+          {shown.map((group) => (
+            <CoinIdeas key={`${filter}|${group.coinKey}`} group={group} onChoose={choose} />
+          ))}
+        </div>
       </div>
       <ShowMore
         hidden={hidden}

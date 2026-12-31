@@ -3,6 +3,7 @@
 import type { EyeTestDeckView } from '@defigents/api-contract';
 import Link from 'next/link';
 import type { JSX } from 'react';
+import { InfoButton } from '@/components/sheet.tsx';
 import { Alert, Page } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { deckHref, resultsHref } from '@/lib/eye-test/links.ts';
@@ -48,7 +49,15 @@ export function EyeTestDecks(): JSX.Element {
   return (
     <Page
       title="Eye test"
-      description="Real charts of the past, without the coin or the date; prices start from 100. Decide as if it were now: an answer cannot be changed. You can stop at any time and go on from another device."
+      info={
+        <InfoButton title="Eye test">
+          <p>Real charts of the past, without the coin or the date; prices start from 100.</p>
+          <p>
+            Decide as if it were now: an answer cannot be changed. You can stop at any time and go on from another
+            device.
+          </p>
+        </InfoButton>
+      }
       back={{ href: LAB_HREF, label: 'Lab' }}
     >
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}

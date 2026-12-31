@@ -9,7 +9,7 @@ import type { JSX } from 'react';
 import { ChartSkeleton } from '@/components/chart-skeleton.tsx';
 import { DailyBars, toBars } from '@/components/daily-bars.tsx';
 import { PoolRows } from '@/components/earn/pool-rows.tsx';
-import { cameIn, countLabel } from '@/components/earn/positions.tsx';
+import { cameIn, countLabel } from '@/components/earn/type-parts.tsx';
 import { BIG_FIGURE, Figure } from '@/components/figure.tsx';
 import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
 import { SplitLine, type SplitPart } from '@/components/split-bar.tsx';
@@ -24,7 +24,7 @@ import type { ApiData } from '@/lib/use-api-data.ts';
 type Request<T> = ApiData<T | undefined>;
 
 /** "7.96% a year on average, on $452.26", or why there is no rate. */
-function averageLine(summary: PositionsResponse['summary'] | undefined, money: Money): string {
+export function averageLine(summary: PositionsResponse['summary'] | undefined, money: Money): string {
   if (!summary) return '';
   if (!summary.apy) return 'No known rate yet';
   const average = `${formatPercent(summary.apy)} a year on average`;
@@ -130,8 +130,40 @@ function NoBars({ earn }: Readonly<{ earn: Request<EarnResponse> }>): JSX.Elemen
   return <p className="py-12 text-center text-sm text-mute">—</p>;
 }
 
+/** What came in, day by day or month by month, with the period under it. */
+export function Earned({
+  earn,
+  period,
+  total = false,
+}: Readonly<{
+  earn: Request<EarnResponse>;
+  period: JSX.Element;
+  /** With the sum beside the title, where no other figure says it. */
+  total?: boolean;
+}>): JSX.Element {
+  const money = useMoney();
+  const { data } = earn;
+  const bars = data && toBars(data.days, data.from, new Date());
+  const monthly = bars?.[0]?.label.length === 7;
+  const sum = data ? cameIn(data.totalUsd, money) : noFigure(earn);
+  const gained = data !== undefined && Number(data.totalUsd) > 0;
+  return (
+    <Section
+      title={monthly ? 'Earned per month' : 'Earned per day'}
+      actions={
+        total ? (
+          <span className={cn('font-medium tabular-nums', gained ? 'text-gain' : 'text-ink')}>{sum}</span>
+        ) : undefined
+      }
+    >
+      {bars ? <DailyBars points={bars} /> : <NoBars earn={earn} />}
+      {period}
+    </Section>
+  );
+}
+
 /** The pieces of Earn, each type with its share of what is at work. */
-function partsOf(positions: PositionsResponse): SplitPart[] {
+export function partsOf(positions: PositionsResponse): SplitPart[] {
   const parts = MECHANISM_TABS.map((t) => ({
     tab: t,
     usd: Math.max(0, workingUsd(t.mechanism, positions.positions)),
@@ -228,7 +260,7 @@ function TopIdeas({ ideas, onAll }: Readonly<{ ideas: readonly YieldSuggestion[]
   return (
     <Section
       title="Top ideas"
-      hint="The ones that would bring the most in a year. Information, not advice."
+      hint="Information, not advice."
       actions={<TextButton onClick={onAll}>All ideas</TextButton>}
     >
       <PoolRows pools={ideas} />
@@ -255,9 +287,6 @@ export function Overview({
   onPositions: () => void;
   onIdeas: () => void;
 }>): JSX.Element {
-  const { data } = earn;
-  const bars = data && toBars(data.days, data.from, new Date());
-  const monthly = bars?.[0]?.label.length === 7;
   const top = distinctPools(ideas.data?.suggestions ?? []).slice(0, 3);
   return (
     <div className="space-y-10">
@@ -269,11 +298,7 @@ export function Overview({
         <WorkArea>
           <Totals earn={earn} positions={positions} ideas={ideas} onIdeas={onIdeas} onPositions={onPositions} />
         </WorkArea>
-        <Section title={monthly ? 'Earned per month' : 'Earned per day'}>
-          {bars ? <DailyBars points={bars} /> : <NoBars earn={earn} />}
-          {period}
-          <p className="mt-3 text-xs text-mute">Valued at the price of the day it came in.</p>
-        </Section>
+        <Earned earn={earn} period={period} />
       </Columns>
     </div>
   );

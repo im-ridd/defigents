@@ -128,7 +128,7 @@ function Scans({ scans }: Readonly<{ scans: ApiData<OperatorScansResponse> }>): 
   const { data, error } = scans;
   const byWorkspace = Map.groupBy(data?.wallets ?? [], (w) => w.workspaceId);
   return (
-    <Section title="Scans" hint="How the wallets of every workspace are being read.">
+    <Section title="Scans">
       <RefreshError requests={[scans]} className="mb-3" />
       {data === undefined && error === undefined ? <Empty>Loading…</Empty> : null}
       {data ? <Summary wallets={data.wallets} /> : null}
@@ -199,11 +199,7 @@ function Admin(): JSX.Element {
   usePoll(scans.reload, POLL_MS, true);
   const read = { signer: signer.data, system: system.data, backups: backups.data, scans: scans.data };
   return (
-    <Page
-      width="full"
-      title="Admin"
-      description="The signer of managed wallets, the background work and the scans of every workspace. Refreshes every 30 seconds."
-    >
+    <Page width="full" title="Admin">
       <Columns
         side={
           <>

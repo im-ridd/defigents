@@ -30,7 +30,6 @@ const BOTS_POLL_MS = 30_000;
 const SECTION_ORDER = agentsTabs(true).map((t) => t.value);
 
 const TITLE = 'Agents';
-const DESCRIPTION = 'Wallets the platform manages for you, and the bots that use them.';
 
 /** Agents is on, with the notice in force accepted: before that there is nothing to show. */
 function isOn(status: AgentsStatusResponse | undefined): boolean {
@@ -84,7 +83,7 @@ function Agents(): JSX.Element {
   if (!tenantId || !status.data || !wallets.data) return <p className="text-sm text-mute">Loading…</p>;
   if (!current) {
     return (
-      <Page title={TITLE} width="full" description={DESCRIPTION}>
+      <Page title={TITLE} width="full">
         {status.data.enabled ? (
           <Alert tone="info">The notice changed since Agents was turned on: read it again to go on.</Alert>
         ) : null}
@@ -102,7 +101,7 @@ function Agents(): JSX.Element {
   const shownBots = me.operator ? allBots.filter((b) => !onTrial(b, strategies)) : allBots;
   const readWallets = readWalletsOf(read.data?.wallets ?? []);
   return (
-    <Page title={TITLE} width="full" description={DESCRIPTION}>
+    <Page title={TITLE} width="full">
       <SwipeSections label="Section" options={agentsTabs(operator)} value={tab} onChange={setTab}>
         <KeptSection shown={tab === 'overview'} visited={visited.has('overview')}>
           <AgentsOverview

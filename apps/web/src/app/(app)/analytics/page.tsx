@@ -28,11 +28,7 @@ function Analytics(): JSX.Element {
   const pnl = usePnl(tenantId, walletId);
   const totalUsd = composition.data === undefined ? undefined : Number(composition.data.totalUsd);
   return (
-    <Page
-      width="full"
-      title="Analytics"
-      description="The profit and loss of your coins, how the portfolio is made and the fees you paid."
-    >
+    <Page width="full" title="Analytics">
       <div className="space-y-10">
         <div>
           <RefreshError requests={[pnl]} className={pnl.data ? 'mb-3' : ''} />

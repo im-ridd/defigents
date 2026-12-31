@@ -1,77 +1,34 @@
-import type { EarnMechanism, EarnResponse, EarnSource, PositionsResponse, PositionView } from '@defigents/api-contract';
+import type { EarnResponse, EarnSource, PositionsResponse, PositionView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
 import { CutList } from '@/components/earn/cut-list.tsx';
-import { DelegationRows, PositionRows } from '@/components/earn/position-rows.tsx';
+import {
+  cameIn,
+  countLabel,
+  hasRows,
+  heldLine,
+  IncomeRow,
+  RewardRow,
+  SmallToggle,
+  TypeRows,
+} from '@/components/earn/type-parts.tsx';
 import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
 import { FilterTabs } from '@/components/swipe-sections.tsx';
-import { Columns, Empty, Section, Stat, TextButton } from '@/components/ui.tsx';
+import { Columns, Empty, Section, Stat } from '@/components/ui.tsx';
 import {
-  delegationsOf,
   isSmall,
   MECHANISM_TABS,
   positionsOf,
-  SMALL_POSITION_USD,
   sourcesOf,
   workingCount,
   workingUsd,
   type MechanismTab,
   type PositionFilter,
 } from '@/lib/earn-view.ts';
-import { formatAmount, formatPercent, formatUsd, plural } from '@/lib/format.ts';
-import { incomeKey, incomeLabel } from '@/lib/income.ts';
-import { useMoney, type Money } from '@/lib/money.tsx';
+import { formatPercent } from '@/lib/format.ts';
+import { incomeKey } from '@/lib/income.ts';
+import { useMoney } from '@/lib/money.tsx';
 import { healthTone, rewardsOf, weakestLoan, type Reward } from '@/lib/position-view.ts';
 import type { ApiData } from '@/lib/use-api-data.ts';
-
-const amounts = (source: EarnSource): string =>
-  source.amounts.map((a) => `${formatAmount(a.amount)} ${a.symbol ?? ''}`.trim()).join(' · ');
-
-/** A line of the side lists: what and where, then how much. */
-function SideRow({
-  name,
-  where,
-  value,
-  under,
-  gain = false,
-}: Readonly<{ name: string; where: string; value: string; under: string; gain?: boolean }>): JSX.Element {
-  return (
-    <li className="flex items-start justify-between gap-4 py-2.5">
-      <div className="min-w-0">
-        <p className="truncate text-ink">{name}</p>
-        <p className="truncate text-xs text-mute">{where}</p>
-      </div>
-      <div className="shrink-0 text-right tabular-nums">
-        <p className={gain ? 'text-gain' : 'text-ink'}>{value}</p>
-        <p className="text-xs text-mute">{under}</p>
-      </div>
-    </li>
-  );
-}
-
-function RewardRow({ reward }: Readonly<{ reward: Reward }>): JSX.Element {
-  const money = useMoney();
-  return (
-    <SideRow
-      name={reward.position}
-      where={`${reward.chainName} · ${reward.walletLabel}`}
-      value={reward.amount}
-      under={reward.valueUsd === null ? 'No price' : money.format(reward.valueUsd)}
-    />
-  );
-}
-
-function IncomeRow({ source }: Readonly<{ source: EarnSource }>): JSX.Element {
-  const money = useMoney();
-  return (
-    <SideRow
-      name={incomeLabel(source)}
-      where={source.chainName}
-      value={source.valueUsd === null ? 'No price' : `+${money.format(source.valueUsd)}`}
-      under={amounts(source)}
-      gain={source.valueUsd !== null}
-    />
-  );
-}
 
 const FILTERS: readonly { value: PositionFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -84,9 +41,6 @@ function earnedUsd(earn: EarnResponse | undefined, filter: PositionFilter): stri
   return earn.byMechanism.find((m) => m.mechanism === filter)?.valueUsd ?? '0';
 }
 
-/** An amount that came in: with its plus, unless nothing did. */
-export const cameIn = (usd: string, money: Money): string => `${Number(usd) > 0 ? '+' : ''}${money.format(usd)}`;
-
 type Request<T> = ApiData<T | undefined>;
 
 /** The types shown by a filter. */
@@ -95,10 +49,6 @@ const tabsOf = (filter: PositionFilter): readonly MechanismTab[] =>
 
 const countOf = (filter: PositionFilter, positions: readonly PositionView[]): number =>
   tabsOf(filter).reduce((sum, t) => sum + workingCount(t.mechanism, positions), 0);
-
-/** "2 positions", "1 delegation". */
-export const countLabel = (mechanism: EarnMechanism, positions: readonly PositionView[]): string =>
-  plural(workingCount(mechanism, positions), mechanism === 'delegation' ? 'delegation' : 'position');
 
 function countLine(filter: PositionFilter, positions: readonly PositionView[]): string {
   if (filter !== 'all') return countLabel(filter, positions);
@@ -164,16 +114,7 @@ function Figures({
   );
 }
 
-const byValue = (a: PositionView, b: PositionView): number => Number(b.valueUsd) - Number(a.valueUsd);
-
-/** What a mechanism holds; power lent to others is named apart, because the rows still count it as owned. */
-function heldLine(tab: MechanismTab, positions: readonly PositionView[], money: Money): string {
-  const held = money.format(String(workingUsd(tab.mechanism, positions)));
-  const lent = tab.mechanism === 'staking' ? workingUsd('delegation', positions) : 0;
-  return lent > 0 ? `${held} and ${money.format(String(lent))} delegated` : held;
-}
-
-/** What one mechanism has at work: the accounts delegated to, or its positions, the largest first. */
+/** What one mechanism has at work, under its name. */
 function Working({
   tab,
   positions,
@@ -183,39 +124,19 @@ function Working({
   tab: MechanismTab;
   positions: readonly PositionView[];
   sources: readonly EarnSource[];
-  /** Also the ones worth next to nothing. */
   small: boolean;
 }>): JSX.Element | null {
   const money = useMoney();
-  const delegations = tab.mechanism === 'delegation' ? delegationsOf(positions, sources) : [];
-  const own = positionsOf(tab.mechanism, positions)
-    .filter((p) => small || !isSmall(p))
-    .toSorted(byValue);
-  if (delegations.length + own.length === 0) return null;
+  const rows = { tab, positions, sources, small };
+  if (!hasRows(rows)) return null;
   return (
     <Section
       title={tab.label}
       count={workingCount(tab.mechanism, positions)}
       actions={<span className="text-sm tabular-nums text-sub">{heldLine(tab, positions, money)}</span>}
     >
-      {own.length > 0 ? <PositionRows positions={own} /> : <DelegationRows delegations={delegations} />}
+      <TypeRows {...rows} />
     </Section>
-  );
-}
-
-function SmallToggle({
-  count,
-  shown,
-  onToggle,
-}: Readonly<{ count: number; shown: boolean; onToggle: () => void }>): JSX.Element | null {
-  if (count === 0) return null;
-  const limit = formatUsd(String(SMALL_POSITION_USD));
-  return (
-    <div>
-      <TextButton quiet onClick={onToggle}>
-        {shown ? `Hide positions under ${limit}` : `${plural(count, 'position')} under ${limit} hidden · Show`}
-      </TextButton>
-    </div>
   );
 }
 
@@ -278,7 +199,6 @@ export function Positions({
     <Columns side={side ? <Side filter={filter} rewards={rewards} income={income} /> : null}>
       <div className="@container space-y-6">
         <FilterTabs label="Type" options={FILTERS} value={filter} onChange={onFilter} />
-        {filter === 'all' ? null : <p className="text-sm text-sub">{tabs[0]?.blurb}</p>}
         <Figures filter={filter} earn={earn} positions={positions} />
         {period}
         <RefreshError requests={[earn, positions]} />
