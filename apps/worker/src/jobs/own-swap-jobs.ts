@@ -53,6 +53,8 @@ type Refused = Extract<PrepareOwnStepResult, { status: 'refused' }>;
 
 /** How far the price may move while the transaction is on its way: 1%, as asked to the services. */
 const SLIPPAGE_BPS = 100;
+/** The gas that is left goes back when it is at least this many times what sending it costs. */
+const SWEEP_WORTH_TIMES = 3n;
 /** Fewer swaps than this left in the gas wallet, and the operator hears of it. */
 const LOW_AFTER_SWAPS = 10n;
 /** How Solana says that an account could not be opened, or would hold too little to exist. */
@@ -227,6 +229,17 @@ async function prepareSend(
   return prepared.status === 'refused' ? prepared : { ...prepared, purpose, provider: null };
 }
 
+/** The gas that was left, back to the gas wallet: only when most of it gets there. */
+async function prepareSweep(deps: OwnSwapJobDeps, asked: Asked): Promise<PrepareOwnStepResult> {
+  const amount = asked.amount === 'max' ? ('max' as const) : BigInt(asked.amount);
+  const sent = { asset: asked.native, from: asked.address, to: asked.gasWallet, amount };
+  const prepared = await transferOf(deps, asked, sent);
+  const notWorth = refused('not-worth', 'Too little gas is left to send it back');
+  if (prepared.status === 'refused') return lacksGas(prepared) ? notWorth : prepared;
+  if (BigInt(prepared.amount) < SWEEP_WORTH_TIMES * BigInt(prepared.fee)) return notWorth;
+  return { ...prepared, purpose: 'sweep', provider: null };
+}
+
 const lacksGas = ({ reason, message }: Refused): boolean =>
   reason === 'insufficient-funds' || (reason === 'rejected' && TOO_FEW_LAMPORTS.test(message));
 
@@ -251,6 +264,8 @@ export async function prepareOwnStep(deps: OwnSwapJobDeps, data: unknown): Promi
     gas,
   };
   if (asked.step === 'fund') return prepareFund(deps, asked);
+  // Before the gas is counted: sending some to take the rest back would make no sense.
+  if (asked.step === 'sweep') return prepareSweep(deps, asked);
   const paysForItself = asked.sell === native;
   if (asked.step === 'refund' && !paysForItself && !(await isWorthSending(deps, asked))) {
     return refused('not-worth', 'Sending it costs more than it is worth');

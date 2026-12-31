@@ -339,3 +339,27 @@ describe('sending back a deposit', () => {
     expect(await coin.step({ ...back, sell: ETH, buy: USDC })).toMatchObject({ reason: 'not-worth' });
   });
 });
+
+describe('the gas that is left', () => {
+  const sweep = { step: 'sweep', amount: 'max', minimum: '0', to: GAS_WALLET };
+
+  it('goes back to the gas wallet, all or as much as is ours, without sending any first', async () => {
+    const { step, transfers } = scene({ held: { [DEPOSIT]: { [ETH]: 50n } } });
+    expect(await step(sweep)).toMatchObject({ status: 'ready', purpose: 'sweep', amount: '50', provider: null });
+    expect(await step({ ...sweep, amount: '20' })).toMatchObject({ purpose: 'sweep', amount: '20' });
+    const sent = { chain: ARBITRUM, asset: ETH, from: DEPOSIT, to: GAS_WALLET };
+    expect(transfers).toEqual([
+      { ...sent, amount: 'max' },
+      { ...sent, amount: 20n },
+    ]);
+  });
+
+  it('stays there when it is worth less than three times what sending it costs', async () => {
+    const few = scene({ held: { [DEPOSIT]: { [ETH]: 8n } } });
+    expect(await few.step(sweep)).toMatchObject({ status: 'refused', reason: 'not-worth' });
+    const none = scene({ held: {}, refuse: new TransferRefusedError('insufficient-funds', 'fee') });
+    expect(await none.step(sweep)).toMatchObject({ status: 'refused', reason: 'not-worth' });
+    const odd = scene({ held: {}, refuse: new TransferRefusedError('rejected', 'the network says no') });
+    expect(await odd.step(sweep)).toMatchObject({ status: 'refused', reason: 'rejected' });
+  });
+});

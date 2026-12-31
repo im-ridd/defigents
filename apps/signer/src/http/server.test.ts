@@ -295,7 +295,7 @@ describe('signer HTTP API', () => {
       expect((await call(path, path === '/deposits/open' ? terms : {}, ENGINE)).status).toBe(403);
     }
     const garbage = { ticketId: id, transaction: '0x02c0' };
-    for (const step of ['swap', 'approve', 'deliver', 'refund', 'gas']) {
+    for (const step of ['swap', 'approve', 'deliver', 'refund', 'gas', 'fund', 'sweep']) {
       const answer = await call(`/deposits/sign/${step}`, garbage, ENGINE);
       expect([step, answer.status, errorCode(answer.json)]).toEqual([step, 422, 'TX_REFUSED']);
     }

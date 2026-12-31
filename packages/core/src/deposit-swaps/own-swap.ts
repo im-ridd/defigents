@@ -53,7 +53,8 @@ export const OWN_SWAP_WATCHED_MS = 30 * DAY;
 /** Confirmed with the user on 2026-12-29: this long we look for a price, or for the rest of a deposit. */
 export const OWN_SWAP_PATIENCE_MS = 10 * MINUTE;
 
-export type OwnSwapPurpose = 'fund' | 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'refund';
+/** `sweep`: the gas we sent and nobody used, back to the wallet it came from. */
+export type OwnSwapPurpose = 'fund' | 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'refund' | 'sweep';
 /** `dropped`: the network never took it, or refused it when it was sent. */
 export type OwnTransactionStatus = 'pending' | 'confirmed' | 'failed' | 'dropped';
 
@@ -116,6 +117,8 @@ export type OwnSwapStep =
   /** Our part, once whoever receives was paid. */
   | { readonly do: 'fee'; readonly amount: bigint; readonly to: string }
   | { readonly do: 'refund'; readonly trouble: DepositSwapTrouble | null }
+  /** Undefined: all the gas that is left, when none of it can be anybody else's. */
+  | { readonly do: 'sweep'; readonly amount: bigint | undefined }
   /** The deposit is gone and nothing of ours explains it: something the network seemed to refuse may have gone through. */
   | { readonly do: 'recheck' }
   /** It came to its end: only what arrives later is looked for. */
@@ -123,6 +126,8 @@ export type OwnSwapStep =
 
 /** Times a swap may fail on the network before the deposit goes back: each one costs gas. */
 export const OWN_SWAP_ATTEMPTS = 3;
+/** The gas left on an address is looked after this long from its end: it is worth cents. */
+export const OWN_SWAP_SWEEP_MS = 3 * DAY;
 /** How many times gas is sent to one address: more would mean that something else is wrong. */
 export const OWN_SWAP_GAS_TOP_UPS = 4;
 
@@ -137,6 +142,8 @@ const isSolana = (chain: ChainId): boolean => chain === OWN_SWAP_SOLANA;
 
 const confirmed = (swap: OwnSwap, purpose: OwnSwapPurpose): OwnTransaction | undefined =>
   swap.transactions.findLast((t) => t.purpose === purpose && t.status === 'confirmed');
+
+const sumOf = (amounts: readonly bigint[]): bigint => amounts.reduce((sum, amount) => sum + amount, 0n);
 
 const since = (at: Date | null, now: Date): number => (at === null ? 0 : now.getTime() - at.getTime());
 
@@ -179,17 +186,37 @@ function depositStep(swap: OwnSwap, left: bigint, now: Date): OwnSwapStep {
   return { do: 'swap' };
 }
 
+/** Only what the network never took is sent again: on Solana the signer would not sign it twice. */
+function canTryAgain(swap: OwnSwap, purpose: OwnSwapPurpose): boolean {
+  const tries = swap.transactions.filter((t) => t.purpose === purpose);
+  const isOver = tries.some((t) => t.status !== 'dropped') || (tries.length > 0 && isSolana(swap.chain));
+  return !isOver && tries.length < OWN_SWAP_ATTEMPTS;
+}
+
 /**
  * Our part, while it can still be sent. The signer signs it once: another try is only the same transaction again, which
  * Solana does not allow. What we cannot have goes back with the rest.
  */
 function feeOf(swap: OwnSwap, left: bigint): OwnSwapStep | undefined {
   if (swap.keeps === null) return undefined;
-  const tries = swap.transactions.filter((t) => t.purpose === 'fee');
-  const isOver = tries.some((t) => t.status !== 'dropped') || (tries.length > 0 && isSolana(swap.chain));
-  if (isOver || tries.length >= OWN_SWAP_ATTEMPTS) return undefined;
+  if (!canTryAgain(swap, 'fee')) return undefined;
   const { amount, to } = swap.keeps;
   return { do: 'fee', amount: left < amount ? left : amount, to };
+}
+
+/**
+ * The gas we sent and its transactions did not use, once nothing else is left to do there. Never more than that: what
+ * somebody sent there by mistake is not ours. Like our part, it is signed once.
+ */
+function sweepOf(swap: OwnSwap, held: OwnHoldings, now: Date): OwnSwapStep | undefined {
+  if (isNative(swap.sell) || since(swap.expiresAt, now) >= OWN_SWAP_SWEEP_MS) return undefined;
+  const reached = swap.transactions.filter((t) => t.status === 'confirmed' || t.status === 'failed');
+  const sent = sumOf(reached.filter((t) => t.purpose === 'gas' && t.status === 'confirmed').map((t) => t.amount));
+  const spent = sumOf(reached.filter((t) => t.purpose !== 'gas' && t.purpose !== 'fund').map((t) => t.fee));
+  if (held.native === 0n || sent <= spent || !canTryAgain(swap, 'sweep')) return undefined;
+  const ours = sent - spent;
+  // The fees are those estimated: a tenth more than expected is still ours.
+  return { do: 'sweep', amount: held.native * 10n <= ours * 11n ? undefined : ours };
 }
 
 /** What is bought goes to who receives it, then our part comes to us, and what is left goes back. */
@@ -197,13 +224,14 @@ function afterSwap(swap: OwnSwap, swapped: OwnTransaction, held: OwnHoldings, le
   if (isSettling(swap, now)) return { do: 'wait', stage: 'swapping' };
   const delivery = deliveryOf(swap, swapped, held);
   if (delivery !== undefined) return delivery;
-  if (left === 0n) return { do: 'rest', stage: 'delivered' };
+  if (left === 0n) return sweepOf(swap, held, now) ?? { do: 'rest', stage: 'delivered' };
   return feeOf(swap, left) ?? { do: 'refund', trouble: null };
 }
 
 /** What arrives after a refund goes back as well. */
-function afterRefund(swap: OwnSwap, left: bigint, now: Date): OwnSwapStep {
-  if (isSettling(swap, now) || left === 0n) return { do: 'rest', stage: 'refunded' };
+function afterRefund(swap: OwnSwap, held: OwnHoldings, left: bigint, now: Date): OwnSwapStep {
+  if (isSettling(swap, now)) return { do: 'rest', stage: 'refunded' };
+  if (left === 0n) return sweepOf(swap, held, now) ?? { do: 'rest', stage: 'refunded' };
   return { do: 'refund', trouble: null };
 }
 
@@ -215,7 +243,7 @@ export function nextOwnSwapStep(swap: OwnSwap, held: OwnHoldings, now: Date): Ow
   // What was left as not worth sending counts as nothing until something is added to it.
   const left = held.sell > swap.ignored ? held.sell : 0n;
   if (swapped !== undefined) return afterSwap(swap, swapped, held, left, now);
-  if (confirmed(swap, 'refund') !== undefined) return afterRefund(swap, left, now);
+  if (confirmed(swap, 'refund') !== undefined) return afterRefund(swap, held, left, now);
   if (left > 0n) return depositStep(swap, left, now);
   if (swap.seenAt !== null && swap.ignored === 0n) return { do: 'recheck' };
   if (now.getTime() < swap.expiresAt.getTime()) return beforeDeposit(swap);

@@ -71,6 +71,7 @@ Sulle strade firmate da noi resta intera a noi, senza conti presso i fornitori. 
 L'operatore la sceglie da 0 a 10%. Un servizio che non può lasciarci quella percentuale esce dalla scelta, e la pagina dice perché.
 Per la stessa via torna al wallet del gas il **gas anticipato** sui depositi in token (S-3e-2): è un costo che il prezzo conta già, non una commissione.
 Le due parti restano scritte separate, e il database tiene la commissione a zero fino al parere legale (sezione 6).
+*Dal 2026-12-31 (S-3g)* un indirizzo può rimandare al wallet del gas, e a nessun altro, anche il gas avanzato: alla fine, una volta e mai più di quanto ne ha ricevuto.
 
 **Referral** (scelto dall'utente il 2026-12-29). Chi porta un utente a Swap riceve una fetta della nostra commissione, mai un sovrapprezzo.
 La commissione arriva tutta all'operatore. L'app scrive quanto spetta a chi invita, e l'operatore paga a mano e lo segna. La prima idea, pagare

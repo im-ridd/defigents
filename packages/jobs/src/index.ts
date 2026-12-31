@@ -920,7 +920,7 @@ export type ReadHoldingsResult = z.infer<typeof readHoldingsResult>;
  * what was asked: the address may need gas first, or the router its approval.
  */
 export const prepareOwnStepData = z.object({
-  step: z.enum(['fund', 'swap', 'deliver', 'fee', 'refund']),
+  step: z.enum(['fund', 'swap', 'deliver', 'fee', 'refund', 'sweep']),
   chain: z.string().min(3).max(100),
   /** The deposit address, and the wallet that sends it gas. */
   address: z.string().min(1).max(100),
@@ -941,7 +941,7 @@ export type PrepareOwnStepData = z.infer<typeof prepareOwnStepData>;
 export const prepareOwnStepResult = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('ready'),
-    purpose: z.enum(['fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund']),
+    purpose: z.enum(['fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep']),
     /** The route of a swap. */
     provider: z.string().max(64).nullable(),
     amount: baseUnits,

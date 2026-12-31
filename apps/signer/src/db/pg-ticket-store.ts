@@ -58,7 +58,7 @@ const ticketRow = z
 const signatureRow = z
   .object({
     ticket_id: z.string(),
-    purpose: z.enum(['swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund']),
+    purpose: z.enum(['swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund', 'sweep']),
     amount: baseUnits,
     gas_value: dollars,
     slot: z.string(),
