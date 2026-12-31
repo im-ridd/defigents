@@ -4,11 +4,12 @@ import type { DeviceLinkResponse, SecurityResponse } from '@defigents/api-contra
 import { useState, type JSX, type SubmitEvent } from 'react';
 import { QrCode } from '@/components/qr-code.tsx';
 import { RecoveryCodesPanel } from '@/components/recovery-codes.tsx';
-import { Alert, Badge, Button, Card, Field, Fold, Page, ShowMore } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Alert, Badge, Button, Columns, Field, Fold, Folds, Page, Section, ShowMore } from '@/components/ui.tsx';
 import { WorkspaceLog } from '@/components/workspace-log.tsx';
 import { api } from '@/lib/api.ts';
 import { describeDevice, eventLabel, formatDateTime, sessionMethodLabel } from '@/lib/format.ts';
-import { createPasskey, errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { createPasskey, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { useApiData } from '@/lib/use-api-data.ts';
 import { useKeyedAction, type Act } from '@/lib/use-keyed-action.ts';
@@ -16,7 +17,7 @@ import { useKeyedAction, type Act } from '@/lib/use-keyed-action.ts';
 /** Of the account's latest events, those shown before asking for the others. */
 const LATEST = 5;
 
-function PasskeysCard({
+function Passkeys({
   data,
   busy,
   act,
@@ -40,14 +41,15 @@ function PasskeysCard({
   };
 
   return (
-    <Card
-      title="Passkey"
-      description="The devices you can sign in with. Keep at least two, for example your computer and your phone."
+    <Section
+      title="Passkeys"
+      count={data.passkeys.length}
+      hint="The devices you can sign in with. Keep at least two, for example your computer and your phone."
     >
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line text-sm">
         {data.passkeys.map((passkey) => (
-          <li key={passkey.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div>
+          <li key={passkey.id} className="flex items-center justify-between gap-3 py-3">
+            <div className="min-w-0">
               <p className="font-medium text-ink">{passkey.name}</p>
               <p className="text-xs text-mute">
                 {passkey.deviceType === 'multiDevice' ? 'Synced' : 'Device-bound'} · created{' '}
@@ -56,6 +58,7 @@ function PasskeysCard({
             </div>
             <Button
               variant="danger"
+              className="shrink-0"
               busy={busy === `remove:${passkey.id}`}
               disabled={onlyOne}
               title={onlyOne ? 'Add another one before removing this one' : undefined}
@@ -85,11 +88,11 @@ function PasskeysCard({
           Add passkey
         </Button>
       </form>
-    </Card>
+    </Section>
   );
 }
 
-function AddDeviceCard({ busy, act }: Readonly<{ busy: string | null; act: Act }>): JSX.Element {
+function AddDevice({ busy, act }: Readonly<{ busy: string | null; act: Act }>): JSX.Element {
   const [link, setLink] = useState<DeviceLinkResponse | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -110,9 +113,9 @@ function AddDeviceCard({ busy, act }: Readonly<{ busy: string | null; act: Act }
   };
 
   return (
-    <Card
+    <Section
       title="Add a device"
-      description="Use DeFiGents on your phone too, with your fingerprint or PIN: scan the code with the phone's camera."
+      hint="Use DeFiGents on your phone too, with your fingerprint or PIN: scan the code with the phone's camera."
       actions={
         link ? null : (
           <Button variant="secondary" busy={busy === 'device-link'} onClick={show}>
@@ -153,11 +156,11 @@ function AddDeviceCard({ busy, act }: Readonly<{ busy: string | null; act: Act }
           </div>
         </div>
       ) : null}
-    </Card>
+    </Section>
   );
 }
 
-function RecoveryCard({
+function RecoveryCodes({
   remaining,
   busy,
   act,
@@ -173,9 +176,9 @@ function RecoveryCard({
   };
 
   return (
-    <Card
+    <Section
       title="Recovery codes"
-      description={`${String(remaining)} of 10 left. Each one works for a single sign-in.`}
+      hint={`${String(remaining)} of 10 left. Each one works for a single sign-in.`}
       actions={
         codes ? null : (
           <Button variant="secondary" busy={busy === 'codes'} onClick={regenerate}>
@@ -193,21 +196,25 @@ function RecoveryCard({
         />
       ) : null}
       {!codes && remaining <= 3 ? <Alert tone="warning">Only a few codes left: generate new ones.</Alert> : null}
-    </Card>
+    </Section>
   );
 }
 
-function SessionsCard({
+function Sessions({
   data,
   busy,
   act,
 }: Readonly<{ data: SecurityResponse; busy: string | null; act: Act }>): JSX.Element {
   return (
-    <Card title="Active sessions" description="If you do not recognize a session, end it and check your passkeys.">
-      <ul className="divide-y divide-line">
+    <Section
+      title="Active sessions"
+      count={data.sessions.length}
+      hint="If you do not recognize a session, end it and check your passkeys."
+    >
+      <ul className="divide-y divide-line text-sm">
         {data.sessions.map((session) => (
-          <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div>
+          <li key={session.id} className="flex items-center justify-between gap-3 py-3">
+            <div className="min-w-0">
               <p className="flex items-center gap-2 font-medium text-ink">
                 {describeDevice(session.userAgent)}
                 {session.current ? <Badge tone="good">this session</Badge> : null}
@@ -220,6 +227,7 @@ function SessionsCard({
             {session.current ? null : (
               <Button
                 variant="danger"
+                className="shrink-0"
                 busy={busy === `session:${session.id}`}
                 onClick={() => {
                   act(`session:${session.id}`, () => api.revokeSession(session.id));
@@ -231,22 +239,22 @@ function SessionsCard({
           </li>
         ))}
       </ul>
-    </Card>
+    </Section>
   );
 }
 
-function ActivityCard({ events }: Readonly<{ events: SecurityResponse['events'] }>): JSX.Element {
+function Activity({ events }: Readonly<{ events: SecurityResponse['events'] }>): JSX.Element {
   const [open, setOpen] = useState(false);
   const shown = open ? events : events.slice(0, LATEST);
   return (
-    <Card title="Recent activity" description="Sign-ins and changes to how you sign in.">
-      <ul className="space-y-2 text-sm">
+    <Section title="Recent activity" hint="Sign-ins and changes to how you sign in.">
+      <ul className="divide-y divide-line text-sm">
         {shown.map((event, index) => (
-          <li key={`${event.createdAt}-${String(index)}`} className="flex flex-wrap justify-between gap-2">
-            <span className="text-ink">{eventLabel(event.type)}</span>
-            <span className="text-mute">
+          <li key={`${event.createdAt}-${String(index)}`} className="py-2.5">
+            <p className="text-ink">{eventLabel(event.type)}</p>
+            <p className="text-xs text-mute">
               {formatDateTime(event.createdAt)} · {describeDevice(event.userAgent)} · {event.ip ?? '—'}
-            </span>
+            </p>
           </li>
         ))}
       </ul>
@@ -257,40 +265,61 @@ function ActivityCard({ events }: Readonly<{ events: SecurityResponse['events'] 
           setOpen(!open);
         }}
       />
-    </Card>
+    </Section>
   );
 }
 
+const HEADER = {
+  width: 'full',
+  title: 'Security',
+  description: 'How you sign in, and what happened in your account.',
+} as const;
+
 export default function SecurityPage(): JSX.Element {
   const { me, refresh: refreshSession } = useSession();
-  const { data, error: loadError, reload } = useApiData(api.security);
+  const security = useApiData(api.security);
+  const { data, reload } = security;
   const { busy, error, act } = useKeyedAction(() => Promise.all([reload(), refreshSession()]));
 
   if (!data) {
-    return loadError === undefined ? (
-      <p className="text-sm text-mute">Loading…</p>
-    ) : (
-      <Alert tone="error">{errorMessage(loadError)}</Alert>
+    return (
+      <Page {...HEADER}>
+        <RefreshError requests={[security]} />
+        {security.error === undefined ? <p className="text-sm text-mute">Loading…</p> : null}
+      </Page>
     );
   }
 
   return (
-    <Page title="Security" description="How you sign in, and what happened in your account.">
+    <Page {...HEADER}>
       {me.session.method === 'recovery' ? (
         <Alert tone="warning">You signed in with a recovery code: add a new passkey now.</Alert>
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <AddDeviceCard busy={busy} act={act} />
-      <PasskeysCard data={data} busy={busy} act={act} />
-      <RecoveryCard remaining={data.recoveryCodesRemaining} busy={busy} act={act} />
-      <SessionsCard data={data} busy={busy} act={act} />
-      <ActivityCard events={data.events} />
-      <Fold
-        title="Workspace log"
-        hint="Every important action, recorded for good: each entry seals the one before, so any change would show."
+      <RefreshError requests={[security]} />
+      <Columns
+        side={
+          <>
+            <RecoveryCodes remaining={data.recoveryCodesRemaining} busy={busy} act={act} />
+            <Activity events={data.events} />
+          </>
+        }
+        last={
+          <Folds>
+            <Fold
+              bare
+              title="Workspace log"
+              hint="Every important action, recorded for good: each entry seals the one before, so any change would show."
+            >
+              <WorkspaceLog />
+            </Fold>
+          </Folds>
+        }
       >
-        <WorkspaceLog />
-      </Fold>
+        <Passkeys data={data} busy={busy} act={act} />
+        <AddDevice busy={busy} act={act} />
+        <Sessions data={data} busy={busy} act={act} />
+      </Columns>
     </Page>
   );
 }

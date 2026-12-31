@@ -1,11 +1,13 @@
 'use client';
 
-import type { AlertCategoryName, TelegramLinkResponse, TelegramResponse } from '@defigents/api-contract';
+import type { AlertCategoryName, TelegramLinkResponse } from '@defigents/api-contract';
 import { useEffect, useState, type JSX } from 'react';
-import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Switch } from '@/components/switch.tsx';
+import { Alert, Badge, Button, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
-import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { withReauth } from '@/lib/passkeys.ts';
 import { useApiData } from '@/lib/use-api-data.ts';
 import type { Act } from '@/lib/use-keyed-action.ts';
 
@@ -64,59 +66,40 @@ function useLinkPolling(link: TelegramLinkResponse | null, linked: boolean, relo
   }, [link, linked, reload]);
 }
 
-function LinkedChat({
-  link,
+/** What the chat receives: a switch for each kind of message, saved at once. */
+function Categories({
+  muted,
   operator,
   busy,
   act,
 }: Readonly<{
-  link: NonNullable<TelegramResponse['link']>;
+  muted: readonly AlertCategoryName[];
   operator: boolean;
   busy: string | null;
   act: Act;
 }>): JSX.Element {
   const toggle = (category: AlertCategoryName, on: boolean): void => {
-    const muted = on ? link.muted.filter((c) => c !== category) : [...link.muted, category];
-    act(`telegram:${category}`, () => api.setTelegramMuted(muted));
+    const next = on ? muted.filter((c) => c !== category) : [...muted, category];
+    act(`telegram:${category}`, () => api.setTelegramMuted(next));
   };
-
   return (
-    <div className="space-y-4">
-      <p className="flex flex-wrap items-center gap-2 text-sm text-sub">
-        <Badge tone="good">linked</Badge>
-        {link.username === null ? 'A Telegram chat' : `@${link.username}`} · since {formatDateTime(link.linkedAt)}
-      </p>
-      <ul className="space-y-3">
+    <Section title="What you receive">
+      <ul className="divide-y divide-line">
         {CATEGORIES.filter((c) => operator || !c.operatorOnly).map((c) => (
           <li key={c.value}>
-            <label className="flex items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={!link.muted.includes(c.value)}
-                disabled={busy === `telegram:${c.value}`}
-                onChange={(event) => {
-                  toggle(c.value, event.target.checked);
-                }}
-                className="mt-0.5 size-4 accent-accent"
-              />
-              <span>
-                <span className="font-medium text-ink">{c.label}</span>
-                <span className="block text-xs text-mute">{c.hint}</span>
-              </span>
-            </label>
+            <Switch
+              label={c.label}
+              hint={c.hint}
+              checked={!muted.includes(c.value)}
+              disabled={busy === `telegram:${c.value}`}
+              onChange={(on) => {
+                toggle(c.value, on);
+              }}
+            />
           </li>
         ))}
       </ul>
-      <Button
-        variant="danger"
-        busy={busy === 'telegram:unlink'}
-        onClick={() => {
-          act('telegram:unlink', () => api.unlinkTelegram());
-        }}
-      >
-        Disconnect
-      </Button>
-    </div>
+    </Section>
   );
 }
 
@@ -145,18 +128,24 @@ function PendingLink({ link, onCancel }: Readonly<{ link: TelegramLinkResponse; 
 }
 
 /** Alerts on Telegram (ADR 0043): link a chat, choose what it receives, disconnect it. */
-export function TelegramAlertsCard({
+export function TelegramAlerts({
   operator,
   busy,
   act,
 }: Readonly<{ operator: boolean; busy: string | null; act: Act }>): JSX.Element {
-  const { data, error, reload } = useApiData(api.telegram);
+  const telegram = useApiData(api.telegram);
+  const { data, reload } = telegram;
   const [pending, setPending] = useState<TelegramLinkResponse | null>(null);
   const linked = data?.link !== null && data?.link !== undefined;
   useLinkPolling(pending, linked, reload);
 
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (data === undefined) return <p className="text-sm text-mute">Loading…</p>;
+  if (data === undefined) {
+    return telegram.error === undefined ? (
+      <p className="text-sm text-mute">Loading…</p>
+    ) : (
+      <RefreshError requests={[telegram]} />
+    );
+  }
   if (!data.available) return <Alert tone="info">Telegram alerts are not enabled on this server yet.</Alert>;
 
   const connect = (): void => {
@@ -173,31 +162,50 @@ export function TelegramAlertsCard({
     });
   };
 
-  let body: JSX.Element | null = null;
-  if (data.link !== null) body = <LinkedChat link={data.link} operator={operator} busy={busy} act={run} />;
-  else if (pending !== null)
-    body = (
-      <PendingLink
-        link={pending}
-        onCancel={() => {
-          setPending(null);
+  const { link } = data;
+  let action: JSX.Element | null = null;
+  if (link !== null) {
+    action = (
+      <Button
+        variant="danger"
+        busy={busy === 'telegram:unlink'}
+        onClick={() => {
+          run('telegram:unlink', () => api.unlinkTelegram());
         }}
-      />
+      >
+        Disconnect
+      </Button>
     );
+  } else if (pending === null) {
+    action = (
+      <Button busy={busy === 'telegram:link'} onClick={connect}>
+        Connect Telegram
+      </Button>
+    );
+  }
 
   return (
-    <Card
-      title="Your chat"
-      description={PRIVACY_NOTE}
-      actions={
-        data.link === null && pending === null ? (
-          <Button variant="secondary" busy={busy === 'telegram:link'} onClick={connect}>
-            Connect Telegram
-          </Button>
-        ) : null
-      }
-    >
-      {body}
-    </Card>
+    <>
+      <RefreshError requests={[telegram]} />
+      <Section title="Your chat" actions={action} hint={PRIVACY_NOTE}>
+        {link === null ? null : (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-sub">
+            <Badge tone="good">linked</Badge>
+            <span>
+              {link.username === null ? 'A Telegram chat' : `@${link.username}`} · since {formatDateTime(link.linkedAt)}
+            </span>
+          </p>
+        )}
+        {link === null && pending !== null ? (
+          <PendingLink
+            link={pending}
+            onCancel={() => {
+              setPending(null);
+            }}
+          />
+        ) : null}
+      </Section>
+      {link === null ? null : <Categories muted={link.muted} operator={operator} busy={busy} act={run} />}
+    </>
   );
 }

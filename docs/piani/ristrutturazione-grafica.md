@@ -95,14 +95,15 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     (`lib/chart-labels.ts`, con i test). Pubblicati il 2026-12-31 insieme al resto.
   - **Parte 2, Airdrops:** elenco in righe, con tutto quello che aspetta l'utente in alto; scheda in due colonne, con *My setup* in lettura e il modulo dietro *Edit*; pagine dell'operatore
     (*Radar*, candidato, revisione, modifica della scheda).
-    **Approvata dall'utente il 2026-12-31.** In alto *For you*: avvisi, punti da segnare e premi su Merkl. Punti e *Track* si usano anche dalla riga dell'elenco. Se una lettura non riesce,
+    **Pubblicata il 2026-12-31.** In alto *For you*: avvisi, punti da segnare e premi su Merkl. Punti e *Track* si usano anche dalla riga dell'elenco. Se una lettura non riesce,
     la pagina resta e lo dice in una riga. "Claim open" e "New" sono azzurri: il verde resta per i guadagni.
-  - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso. **Piano da confermare:** niente riquadri, sezioni come nelle altre pagine.
+  - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso. **Piano confermato e parte scritta il 2026-12-31, aspetta l'ok per la pubblicazione:** niente riquadri, sezioni come nelle altre pagine.
     *Security*: accessi (passkey, *Add a device*, sessioni) al centro, codici di recupero e attività di lato, registro in fondo. *Telegram alerts*: interruttori. *Invite people*: modulo e inviti in righe.
     *Admin*: in alto ciò che richiede l'operatore (signer bloccato, lavori falliti), poi signer, lavori con i falliti per primi, scansioni che si aprono; code, servizi e backup di lato.
     Il codice di accesso, conferma e sblocco non cambia.
-  - **Margine dei grafici sul telefono (chiesto il 2026-12-31):** linea e candele stanno nei margini della pagina, come il resto. Scritto, aspetta l'ok per la pubblicazione.
-  - **Fondo chiaro (`WorkArea`) su altre pagine:** provato su Portfolio, coin, Earn, scheda di un airdrop e Lab; proposto per le prime quattro, uno solo per pagina, da decidere con l'utente.
+  - **Margine dei grafici sul telefono (chiesto il 2026-12-31):** linea e candele stanno nei margini della pagina, come il resto. Pubblicato lo stesso giorno.
+  - **Fondo chiaro (`WorkArea`) su altre pagine:** scelto dall'utente il 2026-12-31 per Portfolio, coin, *Overview* di Earn e scheda di un airdrop, pubblicato lo stesso giorno.
+    Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab né dove ci sono solo elenchi.
   - Verde solo per ciò che è già stato guadagnato: i rendimenti promessi dalle idee diventano bianchi, i rischi restano scritti e in ambra se c'è una nota.
 
 ## Come si incastra con gli altri lavori

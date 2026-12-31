@@ -1,12 +1,16 @@
 'use client';
 
-import type { BackupStatus, OperatorBackup } from '@defigents/api-contract';
+import type { BackupStatus, OperatorBackup, OperatorBackupsResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Badge, Button, Card } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Alert, Badge, Button, Section, ShowMore } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatAgo, formatDateTime } from '@/lib/format.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
-import { useApiData } from '@/lib/use-api-data.ts';
+import type { ApiData } from '@/lib/use-api-data.ts';
+
+/** Of the nights kept, those shown before asking for the others. */
+const NIGHTS_SHOWN = 3;
 
 const STATUS: Readonly<Record<BackupStatus, { label: string; tone: 'good' | 'warn' | 'bad' | 'neutral' }>> = {
   ok: { label: 'Up to date', tone: 'good' },
@@ -74,12 +78,11 @@ function Run({
  * The nightly database backups (ADR 0013, Agents 4-1). They are encrypted on the server to the
  * operator's age key, so a copy can go anywhere (a phone, a cloud folder); only that key opens it.
  */
-export function BackupsPanel(): JSX.Element {
-  const { data, error } = useApiData(api.operatorBackups);
+export function BackupsPanel({ backups }: Readonly<{ backups: ApiData<OperatorBackupsResponse> }>): JSX.Element {
+  const { data } = backups;
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-mute">Loading…</p>;
   const download = (name: string): void => {
     setBusy(name);
     setFailure(null);
@@ -95,23 +98,31 @@ export function BackupsPanel(): JSX.Element {
         setBusy(null);
       });
   };
-  const status = STATUS[data.status];
-  const note = statusText(data.status, data.staleAfterHours);
+  const nights = data?.backups ?? [];
+  const shown = open ? nights : nights.slice(0, NIGHTS_SHOWN);
+  const status = data === undefined ? null : STATUS[data.status];
+  const note = data === undefined ? null : statusText(data.status, data.staleAfterHours);
   return (
-    <Card
+    <Section
       title="Database backups"
-      description="Taken every night and kept 14 days on the server, encrypted with your age key: the server cannot read them. Download one now and then to keep a copy elsewhere; restoring needs the private key."
-      actions={<Badge tone={status.tone}>{status.label}</Badge>}
+      hint="Taken every night and kept 14 days on the server, encrypted with your age key: the server cannot read them. Download one now and then to keep a copy elsewhere; restoring needs the private key."
+      actions={status === null ? null : <Badge tone={status.tone}>{status.label}</Badge>}
     >
+      <RefreshError requests={[backups]} />
       {note ? <p className="text-sm text-sub">{note}</p> : null}
       {failure ? <Alert tone="error">{failure}</Alert> : null}
-      {data.backups.length > 0 ? (
-        <ul className="divide-y divide-line">
-          {data.backups.map((run) => (
-            <Run key={run.takenAt} run={run} busy={busy} onDownload={download} />
-          ))}
-        </ul>
-      ) : null}
-    </Card>
+      <ul className="divide-y divide-line">
+        {shown.map((run) => (
+          <Run key={run.takenAt} run={run} busy={busy} onDownload={download} />
+        ))}
+      </ul>
+      <ShowMore
+        hidden={nights.length - shown.length}
+        open={open}
+        onToggle={() => {
+          setOpen(!open);
+        }}
+      />
+    </Section>
   );
 }

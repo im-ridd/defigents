@@ -1,16 +1,18 @@
 'use client';
 
-import type { OperatorWallet, ScanChainState } from '@defigents/api-contract';
-import { useEffect, type JSX } from 'react';
+import type { OperatorScansResponse, OperatorWallet, ScanChainState } from '@defigents/api-contract';
+import type { JSX } from 'react';
 import { OperatorOnly } from '@/components/operator-only.tsx';
-import { Alert, Badge, Card, Page, SectionTitle, Stat } from '@/components/ui.tsx';
+import { RefreshError, type Refreshable } from '@/components/refresh-error.tsx';
+import { Badge, cn, Columns, Empty, Fold, Folds, Page, Section, Stat, WorkArea } from '@/components/ui.tsx';
+import { attentionOf, failingChains, type Attention } from '@/lib/admin.ts';
 import { api } from '@/lib/api.ts';
-import { familyLabel, formatAgo, formatDateTime } from '@/lib/format.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { familyLabel, formatAgo, formatDateTime, plural } from '@/lib/format.ts';
+import { useApiData, type ApiData } from '@/lib/use-api-data.ts';
+import { usePoll } from '@/lib/use-poll.ts';
 import { BackupsPanel } from './backups.tsx';
 import { SignerPanel } from './signer.tsx';
-import { SystemStatus } from './system.tsx';
+import { BackgroundJobs, ExternalServices, Queues } from './system.tsx';
 
 /** The page reads again this often while it is open. */
 const POLL_MS = 30_000;
@@ -39,13 +41,19 @@ function scanning(wallet: OperatorWallet): boolean {
 
 function Summary({ wallets }: Readonly<{ wallets: readonly OperatorWallet[] }>): JSX.Element {
   const workspaces = new Set(wallets.map((w) => w.workspaceId)).size;
-  const failing = wallets.flatMap((w) => w.chains).filter((c) => c.state === 'failing').length;
+  const failing = failingChains(wallets);
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-      <Stat label="Workspaces" value={String(workspaces)} />
-      <Stat label="Wallets" value={String(wallets.length)} />
-      <Stat label="Still scanning" value={String(wallets.filter(scanning).length)} hint="First check or history" />
+    <div className="mb-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+      <Stat compact label="Workspaces" value={String(workspaces)} />
+      <Stat compact label="Wallets" value={String(wallets.length)} />
       <Stat
+        compact
+        label="Still scanning"
+        value={String(wallets.filter(scanning).length)}
+        hint="First check or history"
+      />
+      <Stat
+        compact
         label="Failing networks"
         value={String(failing)}
         hint={failing === 0 ? 'None' : 'Last history step failed'}
@@ -103,38 +111,75 @@ function workspaceTitle(wallet: OperatorWallet | undefined): string {
   return wallet.owner === null ? wallet.workspace : `${wallet.workspace} · ${wallet.owner}`;
 }
 
-function Scans(): JSX.Element {
-  const { data, error, reload } = useApiData(api.operatorScans);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      reload().catch(() => undefined);
-    }, POLL_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [reload]);
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-mute">Loading…</p>;
-  const byWorkspace = Map.groupBy(data.wallets, (w) => w.workspaceId);
+/** How many wallets a workspace has, and what does not go well there. */
+function workspaceHint(wallets: readonly OperatorWallet[]): string {
+  const failing = failingChains(wallets);
+  const waiting = wallets.filter(scanning).length;
+  return [
+    plural(wallets.length, 'wallet'),
+    waiting === 0 ? '' : `${String(waiting)} still scanning`,
+    failing === 0 ? '' : `${plural(failing, 'network')} failing`,
+  ]
+    .filter((part) => part !== '')
+    .join(' · ');
+}
+
+function Scans({ scans }: Readonly<{ scans: ApiData<OperatorScansResponse> }>): JSX.Element {
+  const { data, error } = scans;
+  const byWorkspace = Map.groupBy(data?.wallets ?? [], (w) => w.workspaceId);
   return (
-    <>
-      <Summary wallets={data.wallets} />
-      {[...byWorkspace].map(([id, wallets]) => (
-        <Card key={id} title={workspaceTitle(wallets[0])} description={`${String(wallets.length)} wallets`}>
-          <ul className="divide-y divide-line">
-            {wallets.map((w) => (
-              <WalletScan key={w.id} wallet={w} />
+    <Section title="Scans" hint="How the wallets of every workspace are being read.">
+      <RefreshError requests={[scans]} className="mb-3" />
+      {data === undefined && error === undefined ? <Empty>Loading…</Empty> : null}
+      {data ? <Summary wallets={data.wallets} /> : null}
+      <Folds>
+        {[...byWorkspace].map(([id, wallets]) => (
+          <Fold bare key={id} title={workspaceTitle(wallets[0])} hint={workspaceHint(wallets)}>
+            <ul className="divide-y divide-line">
+              {wallets.map((w) => (
+                <WalletScan key={w.id} wallet={w} />
+              ))}
+            </ul>
+          </Fold>
+        ))}
+      </Folds>
+    </Section>
+  );
+}
+
+/** That nothing needs the operator is said only once everything was read. */
+function calmLine(requests: readonly Refreshable[]): string {
+  if (requests.some((r) => r.error !== undefined)) return 'Not everything could be read: see below.';
+  if (requests.some((r) => r.data === undefined)) return 'Reading how things are…';
+  return 'Nothing now: everything works.';
+}
+
+/** What needs the operator now. */
+function NeedsYou({ items, calm }: Readonly<{ items: readonly Attention[]; calm: string }>): JSX.Element {
+  return (
+    <WorkArea>
+      <Section title="Needs you" count={items.length === 0 ? undefined : items.length}>
+        {items.length === 0 ? (
+          <p className="text-sm text-sub">{calm}</p>
+        ) : (
+          <ul className="divide-y divide-line text-sm">
+            {items.map((item) => (
+              <li key={item.key} className="py-3">
+                <p className={cn('font-medium', item.urgent ? 'text-loss' : 'text-warn')}>{item.what}</p>
+                <p className="mt-0.5 text-xs text-sub">{item.why}</p>
+              </li>
             ))}
           </ul>
-        </Card>
-      ))}
-    </>
+        )}
+      </Section>
+    </WorkArea>
   );
 }
 
 /**
- * The operator page (ADR 0031): how the scans of every workspace are going, for the platform's own
- * account only. Names, networks, times and errors; never addresses.
+ * The operator page (ADR 0031): what needs the operator, the signer, the background work and how the
+ * scans of every workspace are going, for the platform's own account only. Names, networks, times and
+ * errors; never addresses.
  */
 export default function AdminPage(): JSX.Element {
   return (
@@ -145,25 +190,34 @@ export default function AdminPage(): JSX.Element {
 }
 
 function Admin(): JSX.Element {
+  const signer = useApiData(api.operatorSigner);
+  const system = useApiData(api.operatorSystem);
+  const backups = useApiData(api.operatorBackups);
+  const scans = useApiData(api.operatorScans);
+  usePoll(signer.reload, POLL_MS, true);
+  usePoll(system.reload, POLL_MS, true);
+  usePoll(scans.reload, POLL_MS, true);
+  const read = { signer: signer.data, system: system.data, backups: backups.data, scans: scans.data };
   return (
     <Page
-      width="wide"
+      width="full"
       title="Admin"
-      description="The signer of managed wallets, the background work, the external services, the database backups and the scans of every workspace. Refreshes every 30 seconds."
+      description="The signer of managed wallets, the background work and the scans of every workspace. Refreshes every 30 seconds."
     >
-      <section className="space-y-6">
-        <SectionTitle title="Agents" />
-        <SignerPanel />
-      </section>
-      <section className="space-y-6 pt-2">
-        <SectionTitle title="System" />
-        <SystemStatus />
-        <BackupsPanel />
-      </section>
-      <section className="space-y-6 pt-2">
-        <SectionTitle title="Scans" />
-        <Scans />
-      </section>
+      <Columns
+        side={
+          <>
+            <BackupsPanel backups={backups} />
+            <ExternalServices system={system} />
+            <Queues system={system} />
+          </>
+        }
+        last={<Scans scans={scans} />}
+      >
+        <NeedsYou items={attentionOf(read)} calm={calmLine([signer, system, backups, scans])} />
+        <SignerPanel signer={signer} />
+        <BackgroundJobs system={system} />
+      </Columns>
     </Page>
   );
 }

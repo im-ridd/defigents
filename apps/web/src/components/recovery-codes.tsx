@@ -24,14 +24,14 @@ export function RecoveryCodesPanel({ codes, onDone }: Readonly<{ codes: string[]
   };
 
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <Alert tone="warning">
         Store these codes somewhere safe (a password manager, or printed). Each one works for a single sign-in if you
         lose all your passkeys. <strong>They will not be shown again.</strong>
       </Alert>
-      <ol className="grid grid-cols-1 gap-2 font-mono text-sm sm:grid-cols-2">
+      <ol className="grid grid-cols-1 gap-2 font-mono text-sm @sm:grid-cols-2">
         {codes.map((code) => (
-          <li key={code} className="rounded-md bg-page px-3 py-2 text-center tracking-wider text-ink">
+          <li key={code} className="rounded-md bg-strong px-3 py-2 text-center tracking-wider text-ink">
             {code}
           </li>
         ))}

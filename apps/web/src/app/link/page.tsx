@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore, type JSX, type SubmitEvent } from 'react';
-import { Alert, Button, Card, Field } from '@/components/ui.tsx';
+import { FrontDoor } from '@/components/front-door.tsx';
+import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { describeDevice } from '@/lib/format.ts';
 import { createPasskey, errorMessage } from '@/lib/passkeys.ts';
@@ -52,37 +53,32 @@ export default function LinkDevicePage(): JSX.Element {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-lg space-y-6">
-        <h1 className="text-center text-2xl font-semibold tracking-tight">Add this device</h1>
-        <Card
-          title="Sign in with your fingerprint"
-          description="This device gets its own passkey, protected by your fingerprint, face or screen lock PIN. Next time you just use that."
-        >
-          {token === '' ? (
-            <Alert tone="error">
-              Link missing. On a device where you are signed in, open Security and choose “Add a device”.
-            </Alert>
-          ) : (
-            <form onSubmit={submit} className="space-y-4">
-              {error ? <Alert tone="error">{error}</Alert> : null}
-              <Field
-                label="Device name"
-                placeholder={guessedName}
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                }}
-                maxLength={80}
-                hint="Shown in your list of passkeys. Leave empty to use the suggestion."
-              />
-              <Button type="submit" busy={busy} className="w-full py-3">
-                Continue
-              </Button>
-            </form>
-          )}
-        </Card>
-      </div>
-    </main>
+    <FrontDoor
+      title="Add this device"
+      description="This device gets its own passkey, protected by your fingerprint, face or screen lock PIN. Next time you just use that."
+    >
+      {token === '' ? (
+        <Alert tone="error">
+          Link missing. On a device where you are signed in, open Security and choose “Add a device”.
+        </Alert>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          {error ? <Alert tone="error">{error}</Alert> : null}
+          <Field
+            label="Device name"
+            placeholder={guessedName}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
+            maxLength={80}
+            hint="Shown in your list of passkeys. Leave empty to use the suggestion."
+          />
+          <Button type="submit" busy={busy} className="w-full py-3">
+            Continue
+          </Button>
+        </form>
+      )}
+    </FrontDoor>
   );
 }

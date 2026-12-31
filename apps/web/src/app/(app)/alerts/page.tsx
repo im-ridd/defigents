@@ -1,7 +1,7 @@
 'use client';
 
 import type { JSX } from 'react';
-import { TelegramAlertsCard } from '@/components/telegram-alerts.tsx';
+import { TelegramAlerts } from '@/components/telegram-alerts.tsx';
 import { Alert, Page } from '@/components/ui.tsx';
 import { useSession } from '@/lib/session.tsx';
 import { useKeyedAction } from '@/lib/use-keyed-action.ts';
@@ -13,7 +13,7 @@ export default function AlertsPage(): JSX.Element {
   return (
     <Page title="Telegram alerts" description="A message when something happens to your managed wallets and bots.">
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <TelegramAlertsCard operator={me.operator} busy={busy} act={act} />
+      <TelegramAlerts operator={me.operator} busy={busy} act={act} />
     </Page>
   );
 }
