@@ -20,8 +20,18 @@ export {
   BybitOpenInterest,
   type BybitOptions,
 } from './bybit.ts';
-export { COINGECKO_GLOBAL_URL, CoinGeckoDominance, type CoinGeckoDominanceOptions } from './coingecko-dominance.ts';
+export { COINGECKO_GLOBAL_URL, CoinGeckoGlobal, type CoinGeckoGlobalOptions } from './coingecko-global.ts';
 export { BINANCE_SPOT_PRICE_URL, COINBASE_API_URL, CoinbasePremium, type CoinbasePremiumOptions } from './coinbase.ts';
+export { DEFILLAMA_DEXS_URL, DefiLlamaDexVolume, type DefiLlamaDexVolumeOptions } from './defillama-dex-volume.ts';
+export { DEFILLAMA_HACK_LIST_URL, DefiLlamaHacks, type DefiLlamaHacksOptions } from './defillama-hacks.ts';
+export {
+  DEFILLAMA_CHAINS_URL,
+  DEFILLAMA_TVL_URL,
+  DefiLlamaTvl,
+  DefiLlamaTvlChains,
+  type DefiLlamaTvlChainsOptions,
+  type DefiLlamaTvlOptions,
+} from './defillama-tvl.ts';
 export {
   DEFILLAMA_STABLECOIN_CHAINS_URL,
   DEFILLAMA_STABLECOIN_CHART_URL,

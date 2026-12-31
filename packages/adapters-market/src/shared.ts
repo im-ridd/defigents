@@ -9,7 +9,7 @@ import {
   type PerpMinute,
   type PerpTape,
 } from '@defigents/core';
-import { ProviderError, type HttpClient } from '@defigents/providers';
+import { ProviderError, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
 
 /** The coins whose crowd is read on Binance and Bybit: the largest, where the derivatives are. */
@@ -37,6 +37,27 @@ export async function readJson<T>(http: HttpClient, url: string, schema: z.ZodTy
   const parsed = schema.safeParse(await http.json({ url }));
   if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', `invalid ${what}`);
   return parsed.data;
+}
+
+/** Reads a heavy source no more often than every `everyMs`: in between it gives nothing. */
+export class Cadence {
+  readonly #clock: Clock;
+  readonly #everyMs: number;
+  #readAt: number | undefined;
+
+  constructor(clock: Clock, everyMs: number) {
+    this.#clock = clock;
+    this.#everyMs = everyMs;
+  }
+
+  /** The figures `read` gives, or none before its time; a failed reading is tried again at the next call. */
+  async run(read: () => Promise<readonly MarketMetric[]>): Promise<readonly MarketMetric[]> {
+    const now = this.#clock.now();
+    if (this.#readAt !== undefined && now - this.#readAt < this.#everyMs) return [];
+    const figures = await read();
+    this.#readAt = now;
+    return figures;
+  }
 }
 
 /** A figure measured at `atMs`. */

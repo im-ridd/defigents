@@ -1,0 +1,417 @@
+{
+  "recordedAt": "2026-12-31T16:06:36.933Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.llama.fi/overview/dexs?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "protocols": [
+            {
+              "total24h": 891726077,
+              "total7d": 5153397672,
+              "total14dto7d": 5193166650,
+              "name": "Aero Slipstream",
+              "category": "Dexs",
+              "parentProtocol": "parent#aero-protocol",
+              "linkedProtocols": [
+                "Aero",
+                "Velodrome V1",
+                "Velodrome V2",
+                "Aerodrome V1",
+                "Velodrome V3",
+                "Aerodrome Slipstream",
+                "Aero Slipstream",
+                "Aero Basic"
+              ]
+            },
+            {
+              "total24h": 714334810,
+              "total7d": 4561559998,
+              "total14dto7d": 4765954332,
+              "name": "Kalshi",
+              "category": "Prediction Market"
+            },
+            {
+              "total24h": 682616339,
+              "total7d": 3317262973,
+              "total14dto7d": 3920282424,
+              "name": "Uniswap V3",
+              "category": "Dexs",
+              "parentProtocol": "parent#uniswap",
+              "linkedProtocols": ["Uniswap", "Uniswap V1", "Uniswap V2", "Uniswap V3", "Uniswap V4", "Uniswap Auctions"]
+            },
+            {
+              "total24h": 635943800,
+              "total7d": 3797386344,
+              "total14dto7d": 3920387365,
+              "name": "Uniswap V4",
+              "category": "Dexs",
+              "parentProtocol": "parent#uniswap",
+              "linkedProtocols": ["Uniswap", "Uniswap V1", "Uniswap V2", "Uniswap V3", "Uniswap V4", "Uniswap Auctions"]
+            },
+            {
+              "total24h": 380729673,
+              "total7d": 2098807026,
+              "total14dto7d": 2181082909,
+              "name": "Metric V1",
+              "category": "Dexs",
+              "parentProtocol": "parent#metric",
+              "linkedProtocols": ["Metric", "Metric V0", "Metric V1"]
+            },
+            {
+              "total24h": 321373794,
+              "total7d": 1756567988,
+              "total14dto7d": 2185348286,
+              "name": "Pancake AMM V3",
+              "category": "Dexs",
+              "parentProtocol": "parent#pancakeswap",
+              "linkedProtocols": [
+                "Pancake",
+                "Pancake AMM",
+                "Pancake StableSwap",
+                "Pancake AMM V1",
+                "Pancake AMM V3",
+                "Pancake Infinity",
+                "Pancake Prediction",
+                "Pancake Lottery",
+                "Pancake X"
+              ]
+            },
+            {
+              "total24h": 202016807,
+              "total7d": 1222967681,
+              "total14dto7d": 712341507,
+              "name": "NEAR Intents",
+              "category": "Bridge",
+              "parentProtocol": "parent#near-protocol",
+              "linkedProtocols": ["NEAR Protocol", "NEAR Intents"]
+            },
+            {
+              "total24h": 184924002,
+              "total7d": 942011881,
+              "total14dto7d": 1090459366,
+              "name": "Orca DEX",
+              "category": "Dexs",
+              "parentProtocol": "parent#orca",
+              "linkedProtocols": ["Orca", "Orca DEX", "Orca Wavebreak"]
+            },
+            {
+              "total24h": 154892608,
+              "total7d": 709399294,
+              "total14dto7d": 779116541,
+              "name": "Hyperliquid Spot Orderbook",
+              "category": "Dexs",
+              "parentProtocol": "parent#hyperliquid",
+              "linkedProtocols": ["Hyperliquid", "Hyperliquid Spot Orderbook", "Hyperliquid Outcomes"]
+            },
+            {
+              "total24h": 154867432,
+              "total7d": 902243092,
+              "total14dto7d": 951353196,
+              "name": "Raydium AMM",
+              "category": "Dexs",
+              "parentProtocol": "parent#raydium",
+              "linkedProtocols": ["Raydium", "Raydium AMM", "LaunchLab"]
+            },
+            {
+              "total24h": 150836847,
+              "total7d": 1155372360,
+              "total14dto7d": 808262123,
+              "name": "PumpSwap",
+              "category": "Dexs",
+              "parentProtocol": "parent#pump",
+              "linkedProtocols": ["Pump", "pump.fun", "PumpSwap", "Terminal", "pump.fun Mobile App"]
+            },
+            {
+              "total24h": 140998663,
+              "total7d": 631374462,
+              "total14dto7d": 726701973,
+              "name": "Pancake Infinity",
+              "category": "Dexs",
+              "parentProtocol": "parent#pancakeswap",
+              "linkedProtocols": [
+                "Pancake",
+                "Pancake AMM",
+                "Pancake StableSwap",
+                "Pancake AMM V1",
+                "Pancake AMM V3",
+                "Pancake Infinity",
+                "Pancake Prediction",
+                "Pancake Lottery",
+                "Pancake X"
+              ]
+            },
+            {
+              "total24h": 131804719,
+              "total7d": 751747035,
+              "total14dto7d": 816580704,
+              "name": "BisonFi",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 129879764,
+              "total7d": 841004440,
+              "total14dto7d": 541872259,
+              "name": "THORChain DEX",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 118181049,
+              "total7d": 888017497,
+              "total14dto7d": 926642552,
+              "name": "Polymarket US",
+              "category": "Prediction Market",
+              "parentProtocol": "parent#polymarket",
+              "linkedProtocols": ["Polymarket", "Polymarket International", "Polymarket US", "Polymarket Combos"]
+            },
+            {
+              "total24h": 110515120,
+              "total7d": 693593473,
+              "total14dto7d": 356916331,
+              "name": "Manifest Trade",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 109168103,
+              "total7d": 549813549,
+              "total14dto7d": 528510011,
+              "name": "Fluid DEX",
+              "category": "Dexs",
+              "parentProtocol": "parent#fluid",
+              "linkedProtocols": ["Fluid", "Fluid DEX", "Fluid DEX Lite"]
+            },
+            {
+              "total24h": 101110386,
+              "total7d": 579153823,
+              "total14dto7d": 558779419,
+              "name": "pump.fun",
+              "category": "Launchpad",
+              "parentProtocol": "parent#pump",
+              "linkedProtocols": ["Pump", "pump.fun", "PumpSwap", "Terminal", "pump.fun Mobile App"]
+            },
+            {
+              "total24h": 99229428,
+              "total7d": 549891079,
+              "total14dto7d": 623955832,
+              "name": "Meteora DLMM",
+              "category": "Dexs",
+              "parentProtocol": "parent#meteora",
+              "linkedProtocols": [
+                "Meteora",
+                "Meteora DAMM V1",
+                "Meteora DLMM",
+                "Meteora DAMM V2",
+                "Meteora Dynamic Bonding Curve",
+                "Meteora DLMM Pro"
+              ]
+            },
+            {
+              "total24h": 86200890,
+              "total7d": 387453248,
+              "total14dto7d": 437518134,
+              "name": "Unit",
+              "category": "Bridge"
+            },
+            {
+              "total24h": 74831373,
+              "total7d": 570588597,
+              "total14dto7d": 471121143,
+              "name": "Deriverse",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 74453128,
+              "total7d": 395039952,
+              "total14dto7d": 374673453,
+              "name": "Scorch",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 63741400,
+              "total7d": 538170702,
+              "total14dto7d": 231018754,
+              "name": "Lista DEX",
+              "category": "Dexs",
+              "parentProtocol": "parent#lista-dao",
+              "linkedProtocols": ["Lista DAO", "Lista DEX"]
+            },
+            {
+              "total24h": 62480941,
+              "total7d": 404743109,
+              "total14dto7d": 438737324,
+              "name": "Polymarket International",
+              "category": "Prediction Market",
+              "parentProtocol": "parent#polymarket",
+              "linkedProtocols": ["Polymarket", "Polymarket International", "Polymarket US", "Polymarket Combos"]
+            },
+            {
+              "total24h": 61128253,
+              "total7d": 275206857,
+              "total14dto7d": 232377003,
+              "name": "Jupiterz",
+              "category": "Dexs",
+              "parentProtocol": "parent#jupiter",
+              "linkedProtocols": [
+                "Jupiter",
+                "Ape Jupiter",
+                "Jupiter Prediction",
+                "Jupiterz",
+                "Jupiter Gacha",
+                "Jupiter Lend DEX"
+              ]
+            },
+            {
+              "total24h": 60559238,
+              "total7d": 313362368,
+              "total14dto7d": 386050469,
+              "name": "Curve DEX",
+              "category": "Dexs",
+              "parentProtocol": "parent#curve-finance",
+              "linkedProtocols": ["Curve Finance", "Curve DEX", "Curve LlamaLend", "Curve Stellar"]
+            },
+            {
+              "total24h": 45708014,
+              "total7d": 241231748,
+              "total14dto7d": 381284387,
+              "name": "Project X",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 34169949,
+              "total7d": 153080539,
+              "total14dto7d": 138766304,
+              "name": "Goliath AMM",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 33445100,
+              "total7d": 280822661,
+              "total14dto7d": 238661680,
+              "name": "Pancake AMM",
+              "category": "Dexs",
+              "parentProtocol": "parent#pancakeswap",
+              "linkedProtocols": [
+                "Pancake",
+                "Pancake AMM",
+                "Pancake StableSwap",
+                "Pancake AMM V1",
+                "Pancake AMM V3",
+                "Pancake Infinity",
+                "Pancake Prediction",
+                "Pancake Lottery",
+                "Pancake X"
+              ]
+            },
+            {
+              "total24h": 28243594,
+              "total7d": 126068824,
+              "total14dto7d": 103570277,
+              "name": "GMGN",
+              "category": "Trading App"
+            },
+            {
+              "total24h": 28042205,
+              "total7d": 196457021,
+              "total14dto7d": 205285334,
+              "name": "SolFi V2",
+              "category": "Dexs",
+              "parentProtocol": "parent#solfi",
+              "linkedProtocols": ["SolFi", "SolFi V1", "SolFi V2"]
+            },
+            {
+              "total24h": 27653470,
+              "total7d": 173475686,
+              "total14dto7d": 177328767,
+              "name": "Axiom",
+              "category": "Trading App",
+              "parentProtocol": "parent#axiom",
+              "linkedProtocols": ["Axiom Pro", "Axiom"]
+            },
+            {
+              "total24h": 26415088,
+              "total7d": 141313696,
+              "total14dto7d": 165087072,
+              "name": "GoonFi",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 26269700,
+              "total7d": 103802669,
+              "total14dto7d": 80818642,
+              "name": "Meteora DLMM Pro",
+              "category": "Dexs",
+              "parentProtocol": "parent#meteora",
+              "linkedProtocols": [
+                "Meteora",
+                "Meteora DAMM V1",
+                "Meteora DLMM",
+                "Meteora DAMM V2",
+                "Meteora Dynamic Bonding Curve",
+                "Meteora DLMM Pro"
+              ]
+            },
+            {
+              "total24h": 25809392,
+              "total7d": 149832620,
+              "total14dto7d": 159788539,
+              "name": "Stelaxis",
+              "category": "Dexs"
+            },
+            {
+              "total24h": 23765506,
+              "total7d": 146462234,
+              "total14dto7d": 131120209,
+              "name": "pump.fun Mobile App",
+              "category": "Interface",
+              "parentProtocol": "parent#pump",
+              "linkedProtocols": ["Pump", "pump.fun", "PumpSwap", "Terminal", "pump.fun Mobile App"]
+            },
+            {
+              "total24h": 22565139,
+              "total7d": 126707624,
+              "total14dto7d": 156267795,
+              "name": "Pharaoh V3",
+              "category": "Dexs",
+              "parentProtocol": "parent#pharaoh-exchange",
+              "linkedProtocols": [
+                "Pharaoh Exchange",
+                "Pharaoh CL",
+                "Pharaoh Legacy",
+                "Pharaoh V3 Legacy",
+                "Pharaoh V3",
+                "Pharaoh DLMM"
+              ]
+            },
+            {
+              "total24h": 21520527,
+              "total7d": 149367150,
+              "total14dto7d": 146351734,
+              "name": "Predict Fun",
+              "category": "Prediction Market"
+            },
+            {
+              "total24h": 21455134,
+              "total7d": 117139378,
+              "total14dto7d": 136735021,
+              "name": "fomo Wallet",
+              "category": "Trading App",
+              "parentProtocol": "parent#fomo",
+              "linkedProtocols": ["fomo", "fomo Wallet", "fomo Spot", "fomo Outcome"]
+            },
+            {
+              "total24h": 20282356,
+              "total7d": 138994990,
+              "total14dto7d": 96753227,
+              "name": "HumidiFi",
+              "category": "Dexs"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

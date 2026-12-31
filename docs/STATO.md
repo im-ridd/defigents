@@ -319,6 +319,7 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   grafici delle coin), Merkl (campagne di incentivi), Hyperliquid (classifica, conti e trade dei trader), Nansen
   (liste smart money, piano gratuito) e, per il contesto di mercato, Binance, Bybit, OKX, Coinbase, Deribit,
   alternative.me, Polymarket e CoinGecko ([ADR 0034](adr/0034-contesto-di-mercato.md)).
+  Dal 2026-12-31 anche valore di tutto il mercato, soldi nella DeFi, scambi sui DEX e soldi rubati negli hack.
 
 ## Cosa resta da fare
 

@@ -29,9 +29,13 @@ import {
   BybitOpenInterest,
   BYBIT_PUBLIC_URL,
   CoinbasePremium,
-  CoinGeckoDominance,
+  CoinGeckoGlobal,
+  DefiLlamaDexVolume,
+  DefiLlamaHacks,
   DefiLlamaStablecoinChains,
   DefiLlamaStablecoins,
+  DefiLlamaTvl,
+  DefiLlamaTvlChains,
   DeribitOptionsBook,
   DeribitVolatility,
   DydxMarket,
@@ -80,10 +84,23 @@ async function record(
   );
 }
 
+/** A row with only these fields. */
+const pickFields = (row: Record<string, unknown>, fields: ReadonlySet<string>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(row).filter(([key]) => fields.has(key)));
+
 /** CoinGecko's global figures cut to the ones read (the answer lists every fiat currency). */
 function trimGlobal(body: unknown): unknown {
-  const data = (body as { data: { market_cap_percentage: unknown; updated_at: unknown } }).data;
-  return { data: { market_cap_percentage: data.market_cap_percentage, updated_at: data.updated_at } };
+  const { data } = body as { data: Record<string, unknown> };
+  const usd = (value: unknown): unknown => ({ usd: (value as { usd: unknown }).usd });
+  return {
+    data: {
+      market_cap_percentage: data.market_cap_percentage,
+      total_market_cap: usd(data.total_market_cap),
+      total_volume: usd(data.total_volume),
+      market_cap_change_percentage_24h_usd: data.market_cap_change_percentage_24h_usd,
+      updated_at: data.updated_at,
+    },
+  };
 }
 
 function trimStablecoins(body: unknown): unknown {
@@ -176,8 +193,8 @@ if (wanted('binance-history')) await recordBinanceHistory();
 if (wanted('binance-futures')) await record('binance-futures', (http) => new BinanceFutures({ http }));
 if (wanted('bybit-account-ratio')) await record('bybit-account-ratio', (http) => new BybitAccountRatio({ http }));
 if (wanted('fear-greed')) await record('fear-greed', (http) => new FearGreedIndex({ http }));
-if (wanted('coingecko-dominance')) {
-  await record('coingecko-dominance', (http) => new CoinGeckoDominance({ http }), trimGlobal);
+if (wanted('coingecko-global')) {
+  await record('coingecko-global', (http) => new CoinGeckoGlobal({ http }), trimGlobal);
 }
 if (wanted('deribit-dvol')) await record('deribit-dvol', (http) => new DeribitVolatility({ http, clock }));
 if (wanted('defillama-stablecoins')) {
@@ -205,6 +222,45 @@ if (wanted('defillama-stablecoin-chains')) {
     trimStablecoinChains,
   );
 }
+/** The networks cut to the largest dozen; a history to its last 40 days. */
+function trimTvl(body: unknown): unknown {
+  const rows = body as Record<string, unknown>[];
+  if (!rows.some((r) => 'name' in r)) return rows.slice(-STABLECOIN_DAYS_KEPT);
+  return rows
+    .toSorted((a, b) => Number(b.tvl) - Number(a.tvl))
+    .slice(0, 12)
+    .map((r) => ({ name: r.name, tvl: r.tvl }));
+}
+if (wanted('defillama-tvl')) await record('defillama-tvl', (http) => new DefiLlamaTvl({ http }), trimTvl);
+if (wanted('defillama-tvl-chains')) {
+  await record('defillama-tvl-chains', (http) => new DefiLlamaTvlChains({ http, clock }), trimTvl);
+}
+
+const DEX_FIELDS = new Set('name category parentProtocol linkedProtocols total24h total7d total14dto7d'.split(' '));
+/** The 40 most traded of DefiLlama's DEX list, whatever they are, with the fields read. */
+function trimDexs(body: unknown): unknown {
+  const { protocols } = body as { protocols: Record<string, unknown>[] };
+  return {
+    protocols: protocols
+      .toSorted((a, b) => Number(b.total24h ?? 0) - Number(a.total24h ?? 0))
+      .slice(0, 40)
+      .map((p) => pickFields(p, DEX_FIELDS)),
+  };
+}
+if (wanted('defillama-dex-volume')) {
+  await record('defillama-dex-volume', (http) => new DefiLlamaDexVolume({ http, clock }), trimDexs);
+}
+
+/** The hacks of the last 70 days, with the fields read. */
+function trimHacks(body: unknown): unknown {
+  const since = recordedAt / 1000 - 70 * 86_400;
+  return (body as Record<string, unknown>[])
+    .filter((h) => Number(h.date) > since)
+    .map((h) => pickFields(h, new Set(['date', 'name', 'amount'])));
+}
+if (wanted('defillama-hacks')) {
+  await record('defillama-hacks', (http) => new DefiLlamaHacks({ http, clock }), trimHacks);
+}
 if (wanted('okx-market')) await record('okx-market', (http) => new OkxMarket({ http }), keepRows('instId'));
 if (wanted('bybit-open-interest')) {
   await record('bybit-open-interest', (http) => new BybitOpenInterest({ http }), keepRows('symbol'));
@@ -231,8 +287,6 @@ const PERP_FIELDS = new Set(
   ).split(' '),
 );
 const PERP_STATS = new Set(['markPrice', 'fundingRate', 'dailyVolume']);
-const pickFields = (row: Record<string, unknown>, fields: ReadonlySet<string>): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(row).filter(([key]) => fields.has(key)));
 
 /** Candles or trades of one market: kept as they are. */
 function isTape(body: unknown): boolean {

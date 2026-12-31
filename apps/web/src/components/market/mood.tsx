@@ -25,8 +25,8 @@ import { Stat, TextButton, WorkArea } from '../ui.tsx';
 import { FigureDetail, figureTitle, type Figure } from './mood-details.tsx';
 
 /**
- * The market's mood (SM-2e): the five figures most visits need, the others behind one tap. Each one
- * opens what is behind it and what it means.
+ * The market's mood (SM-2e): the five figures most visits need; behind one tap, the money in crypto
+ * and DeFi, then what the large traders expect. Each one opens what is behind it and what it means.
  */
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -138,6 +138,64 @@ function stablecoins({ stablecoins: read }: MarketResponse, money: Money): MoodF
   };
 }
 
+function cryptoMarket({ marketCap: read }: MarketResponse, money: Money): MoodFigure | undefined {
+  if (!read) return undefined;
+  return {
+    figure: { kind: 'cap' },
+    label: 'Crypto market',
+    value: money.format(read.valueUsd, 'compact'),
+    hint:
+      read.change24h === null ? (
+        'All coins'
+      ) : (
+        <>
+          <Change value={read.change24h} /> in 24h
+        </>
+      ),
+  };
+}
+
+function inDefi({ defiTvl: read }: MarketResponse, money: Money): MoodFigure | undefined {
+  if (!read) return undefined;
+  return {
+    figure: { kind: 'defi' },
+    label: 'In DeFi',
+    value: money.format(read.valueUsd, 'compact'),
+    hint: (
+      <>
+        <Change value={read.change30d ?? read.change7d} /> in {read.change30d === null ? '7d' : '30d'}
+      </>
+    ),
+  };
+}
+
+function dexVolume({ dexVolume: read }: MarketResponse, money: Money): MoodFigure | undefined {
+  if (!read) return undefined;
+  return {
+    figure: { kind: 'dex' },
+    label: 'DEX volume',
+    value: money.format(read.volume24hUsd, 'compact'),
+    hint:
+      read.change7d === null ? (
+        '24h'
+      ) : (
+        <>
+          24h · <Change value={read.change7d} /> in 7d
+        </>
+      ),
+  };
+}
+
+function stolen({ hacks: read }: MarketResponse, money: Money): MoodFigure | undefined {
+  if (!read) return undefined;
+  return {
+    figure: { kind: 'hacks' },
+    label: 'Hacks',
+    value: money.format(read.lostUsd, 'compact'),
+    hint: `${whole.format(read.count)} in 30d`,
+  };
+}
+
 /** What US buyers do, against the rest of the world (SM-2h). */
 function usDemand({ coinbasePremium }: MarketResponse): MoodFigure | undefined {
   const read = coinbasePremium[0];
@@ -178,7 +236,9 @@ function nextFed({ fed }: MarketResponse): MoodFigure | undefined {
 type Read = (data: MarketResponse, money: Money) => MoodFigure | undefined;
 
 const MAIN: readonly Read[] = [bitcoin, dominance, fearGreed, swings, liquidated];
-const OTHERS: readonly Read[] = [stablecoins, usDemand, optionsMood, nextFed];
+/** The money: how much there is, how much waits in dollars, how much works in DeFi, moves there and is lost. */
+const MONEY: readonly Read[] = [cryptoMarket, stablecoins, inDefi, dexVolume, stolen];
+const EXPECTED: readonly Read[] = [usDemand, optionsMood, nextFed];
 
 /** The figures that exist in this reading, in reading order. */
 const readAll = (reads: readonly Read[], data: MarketResponse, money: Money): MoodFigure[] =>
@@ -189,8 +249,8 @@ export function Mood({ data, all = false }: Readonly<{ data: MarketResponse; all
   const money = useMoney();
   const [more, setMore] = useState(all);
   const [open, setOpen] = useState<Figure>();
-  const others = readAll(OTHERS, data, money);
-  const shown = [...readAll(MAIN, data, money), ...(more ? others : [])];
+  const others = [MONEY, EXPECTED].map((reads) => readAll(reads, data, money)).filter((group) => group.length > 0);
+  const shown = [readAll(MAIN, data, money), ...(more ? others : [])];
   return (
     <WorkArea>
       <section className="space-y-4">
@@ -198,16 +258,23 @@ export function Mood({ data, all = false }: Readonly<{ data: MarketResponse; all
           <h2 className="text-lg font-semibold tracking-tight text-ink">The market today</h2>
           {data.updatedAt ? <span className="text-xs text-mute">Updated {formatAgo(data.updatedAt)}</span> : null}
         </header>
-        <div className="grid grid-cols-3 items-start gap-x-3 gap-y-5 sm:gap-x-4 @2xl:grid-cols-5">
-          {shown.map(({ figure, ...stat }) => (
-            <Stat
-              key={figure.kind}
-              compact
-              {...stat}
-              onClick={() => {
-                setOpen(figure);
-              }}
-            />
+        <div className="space-y-5">
+          {shown.map((group) => (
+            <div
+              key={group[0]?.figure.kind ?? 'none'}
+              className="grid grid-cols-3 items-start gap-x-3 gap-y-5 sm:gap-x-4 @2xl:grid-cols-5"
+            >
+              {group.map(({ figure, ...stat }) => (
+                <Stat
+                  key={figure.kind}
+                  compact
+                  {...stat}
+                  onClick={() => {
+                    setOpen(figure);
+                  }}
+                />
+              ))}
+            </div>
           ))}
         </div>
         {others.length > 0 ? (
@@ -216,7 +283,7 @@ export function Mood({ data, all = false }: Readonly<{ data: MarketResponse; all
               setMore(!more);
             }}
           >
-            {more ? 'Fewer figures' : 'Stablecoins, US demand, options, Fed'}
+            {more ? 'Fewer figures' : 'Market size, DeFi, hacks, US demand, Fed'}
           </TextButton>
         ) : null}
       </section>

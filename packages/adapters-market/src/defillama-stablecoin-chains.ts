@@ -1,7 +1,7 @@
 import { sumDecimals, type MarketMetric, type MarketMetricsProvider } from '@defigents/core';
 import { systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { DecimalNumber, figure, readJson } from './shared.ts';
+import { Cadence, DecimalNumber, figure, readJson } from './shared.ts';
 
 export const DEFILLAMA_STABLECOIN_CHAINS_URL = 'https://stablecoins.llama.fi/stablecoinchains';
 export const DEFILLAMA_STABLECOIN_CHART_URL = 'https://stablecoins.llama.fi/stablecoincharts';
@@ -35,17 +35,18 @@ export interface DefiLlamaStablecoinChainsOptions {
 export class DefiLlamaStablecoinChains implements MarketMetricsProvider {
   readonly id = 'defillama-stablecoin-chains';
   readonly #http: HttpClient;
-  readonly #clock: Clock;
-  #readAt: number | undefined;
+  readonly #cadence: Cadence;
 
   constructor(options: DefiLlamaStablecoinChainsOptions) {
     this.#http = options.http;
-    this.#clock = options.clock ?? systemClock;
+    this.#cadence = new Cadence(options.clock ?? systemClock, EVERY_MS);
   }
 
-  async metrics(): Promise<readonly MarketMetric[]> {
-    const now = this.#clock.now();
-    if (this.#readAt !== undefined && now - this.#readAt < EVERY_MS) return [];
+  metrics(): Promise<readonly MarketMetric[]> {
+    return this.#cadence.run(() => this.#read());
+  }
+
+  async #read(): Promise<readonly MarketMetric[]> {
     const chains = await readJson(this.#http, DEFILLAMA_STABLECOIN_CHAINS_URL, Chains, 'stablecoin chains');
     const total = (pegs: Readonly<Record<string, string>>): number =>
       Object.values(pegs).reduce((sum, v) => sum + Number(v), 0);
@@ -68,7 +69,6 @@ export class DefiLlamaStablecoinChains implements MarketMetricsProvider {
         );
       }
     }
-    this.#readAt = now;
     return out;
   }
 }

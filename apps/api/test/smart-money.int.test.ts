@@ -697,6 +697,27 @@ describe('market context (ADR 0034)', () => {
       figure('defillama', 'stablecoin-supply', 'market', '100', day(30)),
       figure('defillama', 'stablecoin-supply', 'Ethereum', '80', day(0)),
       figure('defillama', 'stablecoin-supply', 'Ethereum', '64', day(7)),
+      figure('coingecko', 'market-cap', 'market', '2000', hour(0)),
+      figure('coingecko', 'market-cap', 'market', '1600', day(7)),
+      figure('coingecko', 'market-cap-change-24h', 'market', '0.005', hour(0)),
+      figure('coingecko', 'volume-24h', 'market', '72', hour(0)),
+      figure('defillama', 'tvl', 'market', '60', day(0)),
+      figure('defillama', 'tvl', 'market', '80', day(30)),
+      figure('defillama', 'tvl', 'Base', '4', day(0)),
+      figure('defillama', 'tvl', 'Base', '5', day(7)),
+      figure('defillama', 'dex-volume-24h', 'market', '54', hour(0)),
+      figure('defillama', 'dex-volume-change-7d', 'market', '-0.036', hour(0)),
+      figure('defillama', 'dex-volume-24h', 'Orca', '2', hour(0)),
+      figure('defillama', 'dex-volume-24h', 'Uniswap', '13', hour(0)),
+      figure('defillama', 'dex-volume-change-7d', 'Uniswap', '0.1', hour(0)),
+      // Among the largest in an earlier reading, no longer in the last one.
+      { ...figure('defillama', 'dex-volume-24h', 'Gone', '9', hour(12)), updatedAt: hour(12) },
+      figure('defillama', 'hack-loss', 'Bridge', '100', day(3)),
+      figure('defillama', 'hack-loss', 'Exchange', '300', day(5)),
+      figure('defillama', 'hack-loss', 'Unknown amount', '0', day(6)),
+      figure('defillama', 'hack-loss', 'Month before', '50', day(40)),
+      // The same hack under the day it had before DefiLlama corrected it.
+      { ...figure('defillama', 'hack-loss', 'Exchange', '300', day(4)), updatedAt: hour(12) },
       figure('coingecko', 'dominance', 'BTC', '0.55', hour(0)),
       figure('coingecko', 'dominance', 'BTC', '0.53', day(7)),
       figure('binance', 'regime', 'BTC', '-1', hour(0)),
@@ -777,6 +798,33 @@ describe('market context (ADR 0034)', () => {
       change30d: '0.1',
       chains: [{ chain: 'Ethereum', valueUsd: '80', change7d: '0.25' }],
     });
+    expect(body.marketCap).toMatchObject({
+      valueUsd: '2000',
+      volume24hUsd: '72',
+      change24h: '0.005',
+      change7d: '0.25',
+      change30d: null,
+    });
+    expect(body.marketCap?.history.map((h) => h.value)).toEqual(['1600', '2000']);
+    expect(body.defiTvl).toMatchObject({
+      valueUsd: '60',
+      change7d: null,
+      change30d: '-0.25',
+      chains: [{ chain: 'Base', valueUsd: '4', change7d: '-0.2' }],
+    });
+    expect(body.dexVolume).toEqual({
+      volume24hUsd: '54',
+      change7d: '-0.036',
+      dexs: [
+        { name: 'Uniswap', volume24hUsd: '13', change7d: '0.1' },
+        { name: 'Orca', volume24hUsd: '2', change7d: null },
+      ],
+    });
+    expect(body.hacks).toMatchObject({ lostUsd: '400', count: 3, previousUsd: '50' });
+    expect(body.hacks?.largest.map((h) => [h.name, h.lostUsd])).toEqual([
+      ['Exchange', '300'],
+      ['Bridge', '100'],
+    ]);
     expect(body.volatility).toEqual([{ coin: 'BTC', value: '60', dayAgo: '50' }]);
     expect(body.dominance).toMatchObject({ coin: 'BTC', value: '0.55', dayAgo: null, weekAgo: '0.53' });
     expect(body.dominance?.history.map((h) => h.value)).toEqual(['0.53', '0.55']);

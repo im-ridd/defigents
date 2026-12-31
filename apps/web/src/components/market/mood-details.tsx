@@ -28,6 +28,8 @@ import {
 import { useMoney } from '@/lib/money.tsx';
 import { plainPercent } from '@/lib/smart-money.ts';
 import { Change, LiquidationSplit } from '../smart-money/figures.tsx';
+import { DefiTvlDetail, DexVolumeDetail, HacksDetail, MarketCapDetail } from './mood-defi.tsx';
+import { chainRows, Changes, Explain, MoneyRows, MonthLine } from './mood-parts.tsx';
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const ratio = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -50,10 +52,6 @@ function FearHistory({ history }: Readonly<{ history: FearGreedView['history'] }
       />
     </svg>
   );
-}
-
-function Explain({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
-  return <p className="text-sm text-sub">{children}</p>;
 }
 
 function TrendDetail({ regime }: Readonly<{ regime: RegimeView }>): JSX.Element {
@@ -96,28 +94,6 @@ function FearDetail({ fear }: Readonly<{ fear: FearGreedView }>): JSX.Element {
   );
 }
 
-/** A month of bitcoin's share, scaled to its own low and high so the moves show. */
-function DominanceHistory({ history }: Readonly<{ history: DominanceView['history'] }>): JSX.Element | null {
-  if (history.length < 2) return null;
-  const values = history.map((h) => Number(h.value));
-  const low = Math.min(...values);
-  const span = Math.max(...values) - low || 1;
-  const points = values
-    .map((v, i) => `${String((i / (values.length - 1)) * 100)},${String(38 - ((v - low) / span) * 36)}`)
-    .join(' ');
-  return (
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-14 w-full" role="img" aria-label="Last month">
-      <polyline
-        points={points}
-        fill="none"
-        className="stroke-accent"
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
-
 function DominanceDetail({ dominance }: Readonly<{ dominance: DominanceView }>): JSX.Element {
   const before = [
     dominance.dayAgo === null ? null : `24h ${pointsText(dominance.value, dominance.dayAgo)}`,
@@ -128,7 +104,7 @@ function DominanceDetail({ dominance }: Readonly<{ dominance: DominanceView }>):
     <>
       <p className="text-2xl font-semibold tabular-nums">{dominanceText(dominance.value)}</p>
       {before.length > 0 ? <p className="text-sm text-sub tabular-nums">{before.join(' · ')}</p> : null}
-      <DominanceHistory history={dominance.history} />
+      <MonthLine history={dominance.history} />
       <Explain>
         Bitcoin&apos;s share of the whole crypto market value, from CoinGecko (stablecoins count in the whole, so other
         sites may show a bit more). Rising: money leaves the other coins for bitcoin or for stablecoins, and altcoins
@@ -144,38 +120,14 @@ function StableDetail({ stable }: Readonly<{ stable: StablecoinsView }>): JSX.El
   return (
     <>
       <p className="text-2xl font-semibold tabular-nums">{money.format(stable.valueUsd, 'compact')}</p>
-      <p className="text-sm text-sub">
-        {stable.change7d === null ? null : (
-          <>
-            <Change value={stable.change7d} places={2} /> in 7 days
-          </>
-        )}
-        {stable.change7d !== null && stable.change30d !== null ? ' · ' : null}
-        {stable.change30d === null ? null : (
-          <>
-            <Change value={stable.change30d} places={2} /> in 30 days
-          </>
-        )}
-      </p>
-      {stable.chains.length > 0 ? (
-        <ul className="space-y-1.5">
-          {stable.chains.map((c) => (
-            <li key={c.chain} className="flex items-baseline justify-between gap-3 text-sm tabular-nums">
-              <span className="truncate text-sub">{c.chain}</span>
-              <span className="shrink-0">
-                {money.format(c.valueUsd, 'compact')}{' '}
-                <span className="text-xs">
-                  {c.change7d === null ? null : (
-                    <>
-                      <Change value={c.change7d} places={1} /> <span className="text-mute">7d</span>
-                    </>
-                  )}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <Changes
+        places={2}
+        changes={[
+          { over: '7 days', value: stable.change7d },
+          { over: '30 days', value: stable.change30d },
+        ]}
+      />
+      <MoneyRows rows={chainRows(stable.chains)} />
       <Explain>
         Stablecoins in circulation, from DefiLlama: money parked in dollars, ready to buy. A growing supply means money
         coming into crypto; a shrinking one, money leaving. By network: where that money sits and where it moves.
@@ -344,12 +296,32 @@ function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
 /** A figure of the mood: a trend by coin, or one of the others. */
 export type Figure =
   | { kind: 'trend'; coin: string }
-  | { kind: 'dominance' | 'fear' | 'stable' | 'vol' | 'premium' | 'options' | 'liquidations' | 'fed' };
+  | {
+      kind:
+        | 'dominance'
+        | 'fear'
+        | 'vol'
+        | 'liquidations'
+        | 'cap'
+        | 'stable'
+        | 'defi'
+        | 'dex'
+        | 'hacks'
+        | 'premium'
+        | 'options'
+        | 'fed';
+    };
 
-const TITLES: Readonly<Record<Exclude<Figure['kind'], 'trend'>, string>> = {
+type Kind = Exclude<Figure['kind'], 'trend'>;
+
+const TITLES: Readonly<Record<Kind, string>> = {
   dominance: 'BTC dominance',
   fear: 'Fear & Greed',
+  cap: 'Crypto market',
   stable: 'Stablecoins',
+  defi: 'Money in DeFi',
+  dex: 'DEX volume in 24h',
+  hacks: 'Stolen in hacks',
   vol: 'Expected swings',
   premium: 'US demand',
   options: 'Options',
@@ -362,28 +334,25 @@ export function figureTitle(figure: Figure): string {
   return figure.kind === 'trend' ? `${figure.coin} trend` : TITLES[figure.kind];
 }
 
+/** What each figure opens, null while it has not been read. */
+const DETAILS: Readonly<Record<Kind, (data: MarketResponse) => JSX.Element | null>> = {
+  dominance: ({ dominance }) => dominance && <DominanceDetail dominance={dominance} />,
+  fear: ({ fearGreed }) => fearGreed && <FearDetail fear={fearGreed} />,
+  vol: ({ volatility }) => <VolatilityDetail volatility={volatility} />,
+  liquidations: ({ liquidations }) => liquidations && <LiquidationsDetail liquidations={liquidations} />,
+  cap: ({ marketCap }) => marketCap && <MarketCapDetail cap={marketCap} />,
+  stable: ({ stablecoins }) => stablecoins && <StableDetail stable={stablecoins} />,
+  defi: ({ defiTvl }) => defiTvl && <DefiTvlDetail tvl={defiTvl} />,
+  dex: ({ dexVolume }) => dexVolume && <DexVolumeDetail volume={dexVolume} />,
+  hacks: ({ hacks }) => hacks && <HacksDetail hacks={hacks} />,
+  premium: ({ coinbasePremium }) => <PremiumDetail premium={coinbasePremium} />,
+  options: ({ options }) => <OptionsDetail options={options} />,
+  fed: ({ fed }) => fed && <FedDetail fed={fed} />,
+};
+
 /** The figures behind one of the mood, and what it means. */
 export function FigureDetail({ figure, data }: Readonly<{ figure: Figure; data: MarketResponse }>): JSX.Element | null {
-  switch (figure.kind) {
-    case 'trend': {
-      const regime = data.regimes.find((r) => r.coin === figure.coin);
-      return regime ? <TrendDetail regime={regime} /> : null;
-    }
-    case 'dominance':
-      return data.dominance ? <DominanceDetail dominance={data.dominance} /> : null;
-    case 'fear':
-      return data.fearGreed ? <FearDetail fear={data.fearGreed} /> : null;
-    case 'stable':
-      return data.stablecoins ? <StableDetail stable={data.stablecoins} /> : null;
-    case 'vol':
-      return <VolatilityDetail volatility={data.volatility} />;
-    case 'premium':
-      return <PremiumDetail premium={data.coinbasePremium} />;
-    case 'options':
-      return <OptionsDetail options={data.options} />;
-    case 'liquidations':
-      return data.liquidations ? <LiquidationsDetail liquidations={data.liquidations} /> : null;
-    case 'fed':
-      return data.fed ? <FedDetail fed={data.fed} /> : null;
-  }
+  if (figure.kind !== 'trend') return DETAILS[figure.kind](data);
+  const regime = data.regimes.find((r) => r.coin === figure.coin);
+  return regime ? <TrendDetail regime={regime} /> : null;
 }

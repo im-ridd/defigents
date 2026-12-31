@@ -1,12 +1,17 @@
 import type {
+  ChainPartView,
   CoinLiquidationsView,
   CrowdView,
+  DefiTvlView,
+  DexVolumeView,
   DominanceView,
   FearGreedView,
   FedView,
+  HacksView,
   LiquidationSidesView,
   LiquidationsView,
   MajorGaugeView,
+  MarketCapView,
   MarketCoinView,
   MarketSignalView,
   OpenInterestTotalView,
@@ -30,6 +35,7 @@ import {
   relativeChange,
   SIGNAL_KINDS,
   signalTrackRecord,
+  sumDecimals,
   WHOLE_MARKET,
   yearlyFunding,
   type DecimalString,
@@ -98,9 +104,12 @@ export function fearGreedView(snapshots: MarketSnapshots, history: readonly Metr
     value,
     weekAgo: read(snapshots.weekAgo),
     monthAgo: read(snapshots.monthAgo),
-    history: history.map((r) => ({ at: r.ts.toISOString(), value: decimal(r.value) })),
+    history: points(history),
   };
 }
+
+const points = (rows: readonly MetricRow[]): { at: string; value: DecimalString }[] =>
+  rows.map((r) => ({ at: r.ts.toISOString(), value: decimal(r.value) }));
 
 /** The coin whose share of the market is read, and where. */
 export const DOMINANCE = { venue: 'coingecko', metric: 'dominance', coin: 'BTC' } as const;
@@ -123,7 +132,84 @@ export function dominanceView(snapshots: MarketSnapshots, history: readonly Metr
     dayAgo: read(snapshots.dayAgo),
     weekAgo: read(snapshots.weekAgo),
     monthAgo: read(snapshots.monthAgo),
-    history: everyFourHours(history).map((r) => ({ at: r.ts.toISOString(), value: decimal(r.value) })),
+    history: points(everyFourHours(history)),
+  };
+}
+
+/** The whole market's value; its day comes from the source, the longer changes from the readings kept. */
+export function marketCapView(snapshots: MarketSnapshots, history: readonly MetricRow[]): MarketCapView | null {
+  const read = (s: FigureIndex): DecimalString | null => s.get('coingecko', 'market-cap', WHOLE_MARKET);
+  const valueUsd = read(snapshots.now);
+  if (valueUsd === null) return null;
+  return {
+    valueUsd,
+    volume24hUsd: snapshots.now.get('coingecko', 'volume-24h', WHOLE_MARKET),
+    change24h: snapshots.now.get('coingecko', 'market-cap-change-24h', WHOLE_MARKET),
+    change7d: relativeChange(valueUsd, read(snapshots.weekAgo)),
+    change30d: relativeChange(valueUsd, read(snapshots.monthAgo)),
+    history: points(everyFourHours(history)),
+  };
+}
+
+export function defiTvlView(snapshots: MarketSnapshots, history: readonly MetricRow[]): DefiTvlView | null {
+  const read = (s: FigureIndex): DecimalString | null => s.get('defillama', 'tvl', WHOLE_MARKET);
+  const valueUsd = read(snapshots.now);
+  if (valueUsd === null) return null;
+  return {
+    valueUsd,
+    change7d: relativeChange(valueUsd, read(snapshots.weekAgo)),
+    change30d: relativeChange(valueUsd, read(snapshots.monthAgo)),
+    history: points(history),
+    chains: chainParts(snapshots, 'tvl'),
+  };
+}
+
+/** One job writes every row of a source together, within this. */
+const SAME_READING_MS = 10 * 60_000;
+
+/** The rows the last reading wrote: what an earlier one wrote and this did not is no longer listed. */
+function ofLastReading(rows: readonly MetricRow[]): MetricRow[] {
+  const last = rows.reduce((max, r) => Math.max(max, r.updatedAt.getTime()), 0);
+  return rows.filter((r) => r.updatedAt.getTime() >= last - SAME_READING_MS);
+}
+
+const largestValueFirst = (a: MetricRow, b: MetricRow): number => compareDecimals(decimal(b.value), decimal(a.value));
+
+/** Trading on DEXs, from the volumes of the last days (every DEX read, and all of them together). */
+export function dexVolumeView(now: FigureIndex, volumes: readonly MetricRow[]): DexVolumeView | null {
+  const volume24hUsd = now.get('defillama', 'dex-volume-24h', WHOLE_MARKET);
+  if (volume24hUsd === null) return null;
+  const change = (name: string): DecimalString | null => now.get('defillama', 'dex-volume-change-7d', name);
+  return {
+    volume24hUsd,
+    change7d: change(WHOLE_MARKET),
+    dexs: ofLastReading(volumes)
+      .filter((r) => r.subject !== WHOLE_MARKET)
+      .toSorted(largestValueFirst)
+      .map((r) => ({ name: r.subject, volume24hUsd: decimal(r.value), change7d: change(r.subject) })),
+  };
+}
+
+/** The days a hack counts for. */
+export const HACKS_WINDOW_MS = 30 * 86_400_000;
+const LARGEST_HACKS = 8;
+
+/** Crypto stolen in the last 30 days, from the hacks of the last 60; null before any is read. */
+export function hacksView(rows: readonly MetricRow[], now: number): HacksView | null {
+  if (rows.length === 0) return null;
+  const listed = ofLastReading(rows);
+  const recent = listed.filter((r) => r.ts.getTime() > now - HACKS_WINDOW_MS);
+  const before = listed.filter((r) => r.ts.getTime() <= now - HACKS_WINDOW_MS);
+  const lost = (hacks: readonly MetricRow[]): DecimalString => sumDecimals(hacks.map((r) => decimal(r.value)));
+  return {
+    lostUsd: lost(recent),
+    count: recent.length,
+    previousUsd: lost(before),
+    largest: recent
+      .filter((r) => Number(r.value) > 0)
+      .toSorted(largestValueFirst)
+      .slice(0, LARGEST_HACKS)
+      .map((r) => ({ name: r.subject, at: r.ts.toISOString(), lostUsd: decimal(r.value) })),
   };
 }
 
@@ -135,19 +221,19 @@ export function stablecoinsView(snapshots: MarketSnapshots): StablecoinsView | n
     valueUsd,
     change7d: relativeChange(valueUsd, read(snapshots.weekAgo)),
     change30d: relativeChange(valueUsd, read(snapshots.monthAgo)),
-    chains: stablecoinChains(snapshots),
+    chains: chainParts(snapshots, 'stablecoin-supply'),
   };
 }
 
-/** Stablecoins on each network read, the largest first, with their change in a week. */
-function stablecoinChains(snapshots: MarketSnapshots): StablecoinsView['chains'] {
-  const supply = (f: MetricFigure): boolean =>
-    f.venue === 'defillama' && f.metric === 'stablecoin-supply' && f.subject !== WHOLE_MARKET;
+/** What each network read holds of a figure of DefiLlama's, the largest first, with the change in a week. */
+function chainParts(snapshots: MarketSnapshots, metric: 'stablecoin-supply' | 'tvl'): ChainPartView[] {
+  const ofChain = (f: MetricFigure): boolean =>
+    f.venue === 'defillama' && f.metric === metric && f.subject !== WHOLE_MARKET;
   return snapshots.now.figures
-    .filter(supply)
+    .filter(ofChain)
     .map((f) => {
       const valueUsd = decimal(f.value);
-      const weekAgo = snapshots.weekAgo.get('defillama', 'stablecoin-supply', f.subject);
+      const weekAgo = snapshots.weekAgo.get('defillama', metric, f.subject);
       return { chain: f.subject, valueUsd, change7d: relativeChange(valueUsd, weekAgo) };
     })
     .toSorted((a, b) => compareDecimals(b.valueUsd, a.valueUsd));

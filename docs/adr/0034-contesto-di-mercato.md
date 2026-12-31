@@ -82,6 +82,15 @@ un po' di storico.
   variazioni a 24 ore, 7 e 30 giorni compaiono man mano che si accumulano le letture. CoinGecko conta anche le
   stablecoin nel totale, quindi il valore è un po' più basso di quello di TradingView. Nella scheda la tile
   "BTC dominance" prende il posto del trend di ETH, che resta calcolato per i segnali.
+- **Aggiornamento (2026-12-31):** quattro cifre sull'insieme del mercato e della DeFi, tutte senza chiave.
+  - `market-cap`, `market-cap-change-24h` e `volume-24h` (soggetto `market`) dalla stessa chiamata a CoinGecko della dominance: `CoinGeckoDominance` diventa `CoinGeckoGlobal`.
+  - `tvl` da DefiLlama, un mese di giorni: tutto il mercato ogni ora (`DefiLlamaTvl`), le otto reti più grandi due volte al giorno (`DefiLlamaTvlChains`).
+  - `dex-volume-24h` e `dex-volume-change-7d` (`DefiLlamaDexVolume`, al più quattro volte al giorno: la risposta pesa circa 3 MB), in totale e per gli otto DEX più usati, con le versioni
+    di uno stesso DEX sommate. Si contano **solo le voci di categoria `Dexs`**: il totale che DefiLlama scrive comprende anche mercati di previsione, ponti e launchpad (6,6 miliardi invece di 5,4).
+  - `hack-loss` (`DefiLlamaHacks`, al più quattro volte al giorno), una riga per hack degli ultimi 61 giorni, al giorno dell'hack; 0 se l'importo non si conosce.
+  - Per i DEX e gli hack l'API tiene solo le righe scritte dall'ultima lettura (`updated_at`): un DEX uscito dai primi otto, o un hack che DefiLlama ha spostato di giorno, non resta contato.
+  - In *The market today* le cifre dietro il tocco sono in due gruppi: i soldi (valore del mercato, stablecoin, DeFi, scambi sui DEX, hack) e cosa si aspettano i grandi (domanda USA, opzioni, Fed).
+  - Fuori: volumi totali dei perp (da DefiLlama solo a pagamento) e flussi degli ETF, come sopra.
 
 ## Quando rivederla
 - Se la scheda serve per decidere (segnali, avvisi), le soglie della frase "folla contro trader migliori" vanno

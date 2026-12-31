@@ -46,6 +46,62 @@ export const dominanceView = z.object({
 });
 export type DominanceView = z.infer<typeof dominanceView>;
 
+/** The value of the whole crypto market in USD (CoinGecko), hourly. */
+export const marketCapView = z.object({
+  valueUsd: decimalString,
+  /** Traded over the last 24 hours, everywhere. */
+  volume24hUsd: decimalString.nullable(),
+  /** Changes as fractions; null without a reading then. */
+  change24h: decimalString.nullable(),
+  change7d: decimalString.nullable(),
+  change30d: decimalString.nullable(),
+  /** The last month, a point every 4 hours, oldest first. */
+  history: z.array(z.object({ at: isoDate, value: decimalString })),
+});
+export type MarketCapView = z.infer<typeof marketCapView>;
+
+/** What one network holds, in USD, with its change in a week as a fraction. */
+export const chainPartView = z.object({
+  chain: z.string(),
+  valueUsd: decimalString,
+  change7d: decimalString.nullable(),
+});
+export type ChainPartView = z.infer<typeof chainPartView>;
+
+/** Money deposited in DeFi, in USD (DefiLlama), daily. */
+export const defiTvlView = z.object({
+  valueUsd: decimalString,
+  change7d: decimalString.nullable(),
+  change30d: decimalString.nullable(),
+  /** The last month, a point a day, oldest first. */
+  history: z.array(z.object({ at: isoDate, value: decimalString })),
+  /** The networks holding the most, the largest first. */
+  chains: z.array(chainPartView),
+});
+export type DefiTvlView = z.infer<typeof defiTvlView>;
+
+/** Trading on DEXs over the last 24 hours, in USD (DefiLlama). */
+export const dexVolumeView = z.object({
+  volume24hUsd: decimalString,
+  /** The last 7 days against the 7 before, as a fraction. */
+  change7d: decimalString.nullable(),
+  /** The most used, the largest first. */
+  dexs: z.array(z.object({ name: z.string(), volume24hUsd: decimalString, change7d: decimalString.nullable() })),
+});
+export type DexVolumeView = z.infer<typeof dexVolumeView>;
+
+/** Crypto stolen in hacks over the last 30 days, in USD (DefiLlama). */
+export const hacksView = z.object({
+  lostUsd: decimalString,
+  /** Hacks counted, the ones without a known amount included. */
+  count: z.number().int(),
+  /** Stolen in the 30 days before. */
+  previousUsd: decimalString,
+  /** The largest of the last 30 days, the largest first. */
+  largest: z.array(z.object({ name: z.string(), at: isoDate, lostUsd: decimalString })),
+});
+export type HacksView = z.infer<typeof hacksView>;
+
 /** Stablecoins in circulation, in USD: money ready to buy. */
 export const stablecoinsView = z.object({
   valueUsd: decimalString,
@@ -53,7 +109,7 @@ export const stablecoinsView = z.object({
   change7d: decimalString.nullable(),
   change30d: decimalString.nullable(),
   /** The networks holding the most (SM-2h), the largest first. */
-  chains: z.array(z.object({ chain: z.string(), valueUsd: decimalString, change7d: decimalString.nullable() })),
+  chains: z.array(chainPartView),
 });
 export type StablecoinsView = z.infer<typeof stablecoinsView>;
 
@@ -215,7 +271,11 @@ export const marketResponse = z.object({
   regimes: z.array(regimeView),
   fearGreed: fearGreedView.nullable(),
   stablecoins: stablecoinsView.nullable(),
-  /** Null before the first reading. */
+  /** Null before the first reading, as the ones below. */
+  marketCap: marketCapView.nullable(),
+  defiTvl: defiTvlView.nullable(),
+  dexVolume: dexVolumeView.nullable(),
+  hacks: hacksView.nullable(),
   dominance: dominanceView.nullable(),
   /** Implied volatility of the options over the next 30 days, annualised, in percent (Deribit's DVOL). */
   volatility: z.array(majorGaugeView),

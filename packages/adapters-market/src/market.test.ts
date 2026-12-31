@@ -19,9 +19,13 @@ import {
   BybitAccountRatio,
   BybitOpenInterest,
   CoinbasePremium,
-  CoinGeckoDominance,
+  CoinGeckoGlobal,
+  DefiLlamaDexVolume,
+  DefiLlamaHacks,
   DefiLlamaStablecoinChains,
   DefiLlamaStablecoins,
+  DefiLlamaTvl,
+  DefiLlamaTvlChains,
   DeribitOptionsBook,
   DeribitVolatility,
   DydxMarket,
@@ -63,9 +67,25 @@ const SOURCES = {
     create: (fetch: FetchFn, clock: Clock) => new FearGreedIndex({ http: http(fetch, clock) }),
     metrics: ['fear-greed'],
   },
-  'coingecko-dominance': {
-    create: (fetch: FetchFn, clock: Clock) => new CoinGeckoDominance({ http: http(fetch, clock) }),
-    metrics: ['dominance'],
+  'coingecko-global': {
+    create: (fetch: FetchFn, clock: Clock) => new CoinGeckoGlobal({ http: http(fetch, clock) }),
+    metrics: ['market-cap', 'volume-24h', 'market-cap-change-24h', 'dominance'],
+  },
+  'defillama-tvl': {
+    create: (fetch: FetchFn, clock: Clock) => new DefiLlamaTvl({ http: http(fetch, clock) }),
+    metrics: ['tvl'],
+  },
+  'defillama-tvl-chains': {
+    create: (fetch: FetchFn, clock: Clock) => new DefiLlamaTvlChains({ http: http(fetch, clock), clock }),
+    metrics: ['tvl'],
+  },
+  'defillama-dex-volume': {
+    create: (fetch: FetchFn, clock: Clock) => new DefiLlamaDexVolume({ http: http(fetch, clock), clock }),
+    metrics: ['dex-volume-24h', 'dex-volume-change-7d'],
+  },
+  'defillama-hacks': {
+    create: (fetch: FetchFn, clock: Clock) => new DefiLlamaHacks({ http: http(fetch, clock), clock }),
+    metrics: ['hack-loss'],
   },
   'deribit-dvol': {
     create: (fetch: FetchFn, clock: Clock) => new DeribitVolatility({ http: http(fetch, clock), clock }),
@@ -173,15 +193,25 @@ describe('market context sources', () => {
     expect(Number(stable.at(-1)?.value)).toBeGreaterThan(1e11);
   });
 
-  it("reads Bitcoin's share of the market as a fraction, and refuses a share out of range", async () => {
-    expect((await read('coingecko-dominance')).map((f) => [f.venue, f.subject, f.value])).toEqual([
-      ['coingecko', 'BTC', '0.54265975'],
+  it("reads the market's value and Bitcoin's share as a fraction, and refuses a share out of range", async () => {
+    const answer = (btc: number) => ({
+      data: {
+        market_cap_percentage: { btc },
+        total_market_cap: { usd: 1.871e12 },
+        total_volume: { usd: 72e9 },
+        market_cap_change_percentage_24h_usd: -0.5,
+        updated_at: 1796740655,
+      },
+    });
+    const global = (body: unknown): CoinGeckoGlobal =>
+      new CoinGeckoGlobal({ http: http(() => Promise.resolve(jsonResponse(200, body)), new ManualClock()) });
+    expect((await global(answer(54.25)).metrics()).map((f) => [f.metric, f.subject, f.value])).toEqual([
+      ['market-cap', WHOLE_MARKET, '1871000000000'],
+      ['volume-24h', WHOLE_MARKET, '72000000000'],
+      ['market-cap-change-24h', WHOLE_MARKET, '-0.005'],
+      ['dominance', 'BTC', '0.5425'],
     ]);
-    const clock = new ManualClock();
-    const global = (btc: number) => ({ data: { market_cap_percentage: { btc }, updated_at: 1796740655 } });
-    const dominance = (body: unknown): CoinGeckoDominance =>
-      new CoinGeckoDominance({ http: http(() => Promise.resolve(jsonResponse(200, body)), clock) });
-    await expect(dominance(global(140)).metrics()).rejects.toThrow(/invalid global market/);
+    await expect(global(answer(140)).metrics()).rejects.toThrow(/invalid global market/);
   });
 
   it('reads the volatility index of BTC and ETH', async () => {
@@ -303,5 +333,86 @@ describe('stablecoins per network (SM-2h)', () => {
     expect(subjects(figures).size).toBe(8);
     expect(figures.filter((f) => f.subject === 'Ethereum')).toHaveLength(31);
     expect(await source.metrics()).toEqual([]);
+  });
+});
+
+describe('DeFi as a whole', () => {
+  /** A source over a recorded or written answer, at a moment of its own. */
+  const answering =
+    (body: unknown): FetchFn =>
+    () =>
+      Promise.resolve(jsonResponse(200, body));
+
+  it('reads a month of the money in DeFi, and of the eight networks holding the most, twice a day', async () => {
+    const whole = await read('defillama-tvl');
+    expect(whole).toHaveLength(31);
+    expect(subjects(whole)).toEqual(new Set([WHOLE_MARKET]));
+    expect(Number(whole.at(-1)?.value)).toBeGreaterThan(1e10);
+    const { recordedAt, exchanges } = fixture('defillama-tvl-chains');
+    const clock = new ManualClock(recordedAt.getTime());
+    const source = new DefiLlamaTvlChains({ http: http(replayFetch(exchanges), clock), clock });
+    const chains = await source.metrics();
+    expect(subjects(chains).size).toBe(8);
+    expect(chains.filter((f) => f.subject === 'Ethereum')).toHaveLength(31);
+    expect(await source.metrics()).toEqual([]);
+  });
+
+  it('adds up DEXs only, the versions of one together, and gives nothing before six hours', async () => {
+    const dex = (name: string, total24h: number, more: object = {}) => ({
+      name,
+      category: 'Dexs',
+      total24h,
+      total7d: total24h * 6,
+      total14dto7d: total24h * 8,
+      ...more,
+    });
+    const uniswap = { parentProtocol: 'parent#uniswap', linkedProtocols: ['Uniswap', 'Uniswap V3', 'Uniswap V4'] };
+    const clock = new ManualClock(1_798_728_241_000);
+    const body = {
+      protocols: [
+        dex('Orca DEX', 50),
+        dex('Uniswap V3', 40, uniswap),
+        dex('Uniswap V4', 30, uniswap),
+        dex('Kalshi', 900, { category: 'Prediction Market' }),
+        dex('New DEX', 5, { total7d: null, total14dto7d: null }),
+      ],
+    };
+    const source = new DefiLlamaDexVolume({ http: http(answering(body), clock), clock });
+    expect((await source.metrics()).map((f) => [f.metric, f.subject, f.value])).toEqual([
+      ['dex-volume-24h', WHOLE_MARKET, '125'],
+      ['dex-volume-change-7d', WHOLE_MARKET, '-0.25'],
+      ['dex-volume-24h', 'Uniswap', '70'],
+      ['dex-volume-change-7d', 'Uniswap', '-0.25'],
+      ['dex-volume-24h', 'Orca DEX', '50'],
+      ['dex-volume-change-7d', 'Orca DEX', '-0.25'],
+      ['dex-volume-24h', 'New DEX', '5'],
+    ]);
+    expect(await source.metrics()).toEqual([]);
+  });
+
+  it('reads the hacks of the last two months, zero without an amount, and tries again after a failure', async () => {
+    const day = 86_400;
+    const today = 1_798_675_200;
+    const clock = new ManualClock((today + 3600) * 1000);
+    const hacks = [
+      { date: today, name: 'Bridge', amount: 10 },
+      { date: today, name: 'Bridge', amount: 5 },
+      { date: today - 40 * day, name: 'Wallet', amount: null },
+      { date: today - 62 * day, name: 'Old one', amount: 7 },
+      { date: today + 2 * day, name: 'Not yet', amount: 7 },
+      { name: 'No day', amount: 7 },
+    ];
+    let failing = true;
+    const answer = answering(hacks);
+    const source = new DefiLlamaHacks({
+      http: http((...args) => (failing ? Promise.resolve(jsonResponse(404, {})) : answer(...args)), clock),
+      clock,
+    });
+    await expect(source.metrics()).rejects.toThrow();
+    failing = false;
+    expect((await source.metrics()).map((f) => [f.subject, f.value, f.at.getTime() / 1000])).toEqual([
+      ['Bridge', '15', today],
+      ['Wallet', '0', today - 40 * day],
+    ]);
   });
 });

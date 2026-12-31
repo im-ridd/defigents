@@ -1,0 +1,806 @@
+{
+  "recordedAt": "2026-12-31T16:06:36.933Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.llama.fi/hacks"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "date": 1792713600,
+            "name": "Initia",
+            "amount": 2600000
+          },
+          {
+            "date": 1792800000,
+            "name": "X100",
+            "amount": 4750000
+          },
+          {
+            "date": 1792886400,
+            "name": "Yapeswap",
+            "amount": 21900
+          },
+          {
+            "date": 1792972800,
+            "name": "Bloom Trading Bot",
+            "amount": 953000
+          },
+          {
+            "date": 1792972800,
+            "name": "Myriad Markets",
+            "amount": 0
+          },
+          {
+            "date": 1793059200,
+            "name": "Fence Finance",
+            "amount": 1010000
+          },
+          {
+            "date": 1793059200,
+            "name": "Predict Fun",
+            "amount": 400000
+          },
+          {
+            "date": 1793059200,
+            "name": "Zilliqa X-Bridge",
+            "amount": null
+          },
+          {
+            "date": 1793145600,
+            "name": "Hifi Finance",
+            "amount": null
+          },
+          {
+            "date": 1793145600,
+            "name": "zkLink Nova",
+            "amount": 783100
+          },
+          {
+            "date": 1793232000,
+            "name": "Binance CEX",
+            "amount": 6360000000
+          },
+          {
+            "date": 1793232000,
+            "name": "Polymarket International",
+            "amount": 2700000
+          },
+          {
+            "date": 1793404800,
+            "name": "b14g",
+            "amount": null
+          },
+          {
+            "date": 1793404800,
+            "name": "Sovryn Lend",
+            "amount": 914000
+          },
+          {
+            "date": 1793404800,
+            "name": "Talis Protocol",
+            "amount": 3100
+          },
+          {
+            "date": 1793404800,
+            "name": "Troves",
+            "amount": 666935
+          },
+          {
+            "date": 1793491200,
+            "name": "BTCPay Server",
+            "amount": null
+          },
+          {
+            "date": 1793491200,
+            "name": "Premia V3",
+            "amount": 437000
+          },
+          {
+            "date": 1793491200,
+            "name": "Sovryn Dex",
+            "amount": 538749
+          },
+          {
+            "date": 1793577600,
+            "name": "BitMart",
+            "amount": 391000
+          },
+          {
+            "date": 1793577600,
+            "name": "Mercado Bitcoin",
+            "amount": 40000000
+          },
+          {
+            "date": 1793664000,
+            "name": "DeFiChain",
+            "amount": null
+          },
+          {
+            "date": 1793836800,
+            "name": "Loopscale Lending",
+            "amount": null
+          },
+          {
+            "date": 1793836800,
+            "name": "TENDRIL",
+            "amount": 550000
+          },
+          {
+            "date": 1793923200,
+            "name": "Keplr Wallet (Web3Auth)",
+            "amount": null
+          },
+          {
+            "date": 1794009600,
+            "name": "LiquidCore",
+            "amount": 136664
+          },
+          {
+            "date": 1794096000,
+            "name": "ACryptoS",
+            "amount": 665429
+          },
+          {
+            "date": 1794096000,
+            "name": "LNbits",
+            "amount": null
+          },
+          {
+            "date": 1794182400,
+            "name": "Ankr Bridge",
+            "amount": 304500
+          },
+          {
+            "date": 1794268800,
+            "name": "Across",
+            "amount": null
+          },
+          {
+            "date": 1794268800,
+            "name": "Arcus Perps",
+            "amount": 2234391
+          },
+          {
+            "date": 1794268800,
+            "name": "Curve Finance (CowSwapBurner)",
+            "amount": 38206
+          },
+          {
+            "date": 1794268800,
+            "name": "Initia",
+            "amount": 615000
+          },
+          {
+            "date": 1794355200,
+            "name": "Rujira AMM Strategies",
+            "amount": 200000
+          },
+          {
+            "date": 1794441600,
+            "name": "Edel",
+            "amount": 300000
+          },
+          {
+            "date": 1794528000,
+            "name": "Pennysia",
+            "amount": 5131
+          },
+          {
+            "date": 1794614400,
+            "name": "Hyprearn Perps",
+            "amount": null
+          },
+          {
+            "date": 1794614400,
+            "name": "Kava Lend",
+            "amount": 3700000
+          },
+          {
+            "date": 1794700800,
+            "name": "Chain Games",
+            "amount": 20000
+          },
+          {
+            "date": 1794700800,
+            "name": "Luxor Commander",
+            "amount": null
+          },
+          {
+            "date": 1794787200,
+            "name": "Lighter user Key Compromise",
+            "amount": 10393057
+          },
+          {
+            "date": 1794787200,
+            "name": "MORE Markets",
+            "amount": 308000
+          },
+          {
+            "date": 1794787200,
+            "name": "Optimizely (OPTIMJACK)",
+            "amount": 2260
+          },
+          {
+            "date": 1794873600,
+            "name": "B18 TimeBank",
+            "amount": 404540
+          },
+          {
+            "date": 1794873600,
+            "name": "Hegic",
+            "amount": 1000000
+          },
+          {
+            "date": 1794960000,
+            "name": "Gonka AI",
+            "amount": 1050000
+          },
+          {
+            "date": 1794960000,
+            "name": "K3 Capital",
+            "amount": 3428800
+          },
+          {
+            "date": 1794960000,
+            "name": "LUKSO",
+            "amount": 496000
+          },
+          {
+            "date": 1794960000,
+            "name": "Peapods Finance",
+            "amount": null
+          },
+          {
+            "date": 1794960000,
+            "name": "RNT Lend",
+            "amount": 954703
+          },
+          {
+            "date": 1795046400,
+            "name": "CALC",
+            "amount": 26900
+          },
+          {
+            "date": 1795046400,
+            "name": "Fluidkey",
+            "amount": 1600000
+          },
+          {
+            "date": 1795046400,
+            "name": "The Moats",
+            "amount": 600000
+          },
+          {
+            "date": 1795132800,
+            "name": "Wagyu (XMR1)",
+            "amount": 13510000
+          },
+          {
+            "date": 1795219200,
+            "name": "Chainflip AMM",
+            "amount": 12600000
+          },
+          {
+            "date": 1795219200,
+            "name": "CyberConnect",
+            "amount": 968000
+          },
+          {
+            "date": 1795219200,
+            "name": "Krystal",
+            "amount": 310000
+          },
+          {
+            "date": 1795305600,
+            "name": "Endurance Bridge",
+            "amount": 1040000
+          },
+          {
+            "date": 1795478400,
+            "name": "Biswap V3",
+            "amount": 51000
+          },
+          {
+            "date": 1795478400,
+            "name": "Bullpen",
+            "amount": 2570000
+          },
+          {
+            "date": 1795651200,
+            "name": "Superfluid",
+            "amount": 950000
+          },
+          {
+            "date": 1795651200,
+            "name": "SVT",
+            "amount": 56800
+          },
+          {
+            "date": 1795737600,
+            "name": "Atoshi Bridge",
+            "amount": 60300
+          },
+          {
+            "date": 1795737600,
+            "name": "DiversiFi",
+            "amount": 353000
+          },
+          {
+            "date": 1795910400,
+            "name": "EYEONTHESKY (EOS)",
+            "amount": 68700
+          },
+          {
+            "date": 1795910400,
+            "name": "POTS Money",
+            "amount": 5724519
+          },
+          {
+            "date": 1795996800,
+            "name": "Permapod",
+            "amount": null
+          },
+          {
+            "date": 1796083200,
+            "name": "Electrum-LTC",
+            "amount": null
+          },
+          {
+            "date": 1796083200,
+            "name": "Unlock Protocol",
+            "amount": 19196
+          },
+          {
+            "date": 1796169600,
+            "name": "ApeChain Bridge",
+            "amount": 9870000
+          },
+          {
+            "date": 1796169600,
+            "name": "ICPSwap",
+            "amount": 11700
+          },
+          {
+            "date": 1796256000,
+            "name": "Hydration Lending",
+            "amount": 2230000
+          },
+          {
+            "date": 1796342400,
+            "name": "Moola Market",
+            "amount": null
+          },
+          {
+            "date": 1796342400,
+            "name": "PEAKDEFI",
+            "amount": 33820
+          },
+          {
+            "date": 1796428800,
+            "name": "Bebop",
+            "amount": 5300000
+          },
+          {
+            "date": 1796428800,
+            "name": "TokenWorks",
+            "amount": null
+          },
+          {
+            "date": 1796515200,
+            "name": "Dory",
+            "amount": 2314164
+          },
+          {
+            "date": 1796515200,
+            "name": "Hegic",
+            "amount": 1880000
+          },
+          {
+            "date": 1796515200,
+            "name": "IOTA EVM",
+            "amount": null
+          },
+          {
+            "date": 1796601600,
+            "name": "DorkFi",
+            "amount": 9250
+          },
+          {
+            "date": 1796601600,
+            "name": "MSTFinance",
+            "amount": 1185474
+          },
+          {
+            "date": 1796688000,
+            "name": "Astroport",
+            "amount": 6850
+          },
+          {
+            "date": 1796688000,
+            "name": "Skate AMM",
+            "amount": null
+          },
+          {
+            "date": 1796947200,
+            "name": "Hylo Protocol",
+            "amount": 5190000
+          },
+          {
+            "date": 1796515200,
+            "name": "Aquarius Stellar",
+            "amount": 119600
+          },
+          {
+            "date": 1797033600,
+            "name": "Bitpanda",
+            "amount": 37000000
+          },
+          {
+            "date": 1797120000,
+            "name": "Choice Exchange CLMM",
+            "amount": 36800
+          },
+          {
+            "date": 1797206400,
+            "name": "Dymension",
+            "amount": 379000
+          },
+          {
+            "date": 1797206400,
+            "name": "Omnipair",
+            "amount": 165000
+          },
+          {
+            "date": 1797206400,
+            "name": "Lavarage",
+            "amount": 262000
+          },
+          {
+            "date": 1797206400,
+            "name": "NiftyConnect",
+            "amount": 12900
+          },
+          {
+            "date": 1797292800,
+            "name": "PoolTogether V3",
+            "amount": 157000
+          },
+          {
+            "date": 1797292800,
+            "name": "YYDS",
+            "amount": 69121.66
+          },
+          {
+            "date": 1797379200,
+            "name": "Initia",
+            "amount": 3500000
+          },
+          {
+            "date": 1797379200,
+            "name": "Ammalgam DLEX",
+            "amount": 13000
+          },
+          {
+            "date": 1797465600,
+            "name": "CosmicSignatureGame",
+            "amount": 17200
+          },
+          {
+            "date": 1797465600,
+            "name": "Telos EVM",
+            "amount": null
+          },
+          {
+            "date": 1797465600,
+            "name": "Drift Trade",
+            "amount": 540096
+          },
+          {
+            "date": 1797465600,
+            "name": "Flex",
+            "amount": 1180.53
+          },
+          {
+            "date": 1797465600,
+            "name": "BFZ",
+            "amount": 127300
+          },
+          {
+            "date": 1797552000,
+            "name": "Auric Network",
+            "amount": null
+          },
+          {
+            "date": 1797552000,
+            "name": "stBNB",
+            "amount": 43166
+          },
+          {
+            "date": 1797552000,
+            "name": "TokenWorks",
+            "amount": null
+          },
+          {
+            "date": 1797552000,
+            "name": "Gala Bridge",
+            "amount": 4630000
+          },
+          {
+            "date": 1797552000,
+            "name": "Supra",
+            "amount": 200000
+          },
+          {
+            "date": 1797638400,
+            "name": "EVAA Protocol",
+            "amount": 1171793
+          },
+          {
+            "date": 1797638400,
+            "name": "Panoptic V2",
+            "amount": 404500
+          },
+          {
+            "date": 1797638400,
+            "name": "Gate Web3",
+            "amount": 50000
+          },
+          {
+            "date": 1797638400,
+            "name": "QuipuSwap V3",
+            "amount": null
+          },
+          {
+            "date": 1797638400,
+            "name": "GLIF",
+            "amount": null
+          },
+          {
+            "date": 1797724800,
+            "name": "Doge.gay Bridge",
+            "amount": 4900000
+          },
+          {
+            "date": 1797724800,
+            "name": "Kai Finance",
+            "amount": 448000
+          },
+          {
+            "date": 1797724800,
+            "name": "DexFi Aggregator",
+            "amount": 1200000
+          },
+          {
+            "date": 1797811200,
+            "name": "TAC Cross Chain Layer",
+            "amount": 4970000
+          },
+          {
+            "date": 1797811200,
+            "name": "SynFutures V3",
+            "amount": 610000
+          },
+          {
+            "date": 1797811200,
+            "name": "Reflecto USD (RUSD)",
+            "amount": 50000
+          },
+          {
+            "date": 1797897600,
+            "name": "CoTrader (Bancor LM fund)",
+            "amount": 13976.79
+          },
+          {
+            "date": 1797897600,
+            "name": "Jasper Vault PPO",
+            "amount": 21000
+          },
+          {
+            "date": 1797897600,
+            "name": "Paribu",
+            "amount": 13600000
+          },
+          {
+            "date": 1797897600,
+            "name": "Symbiosis",
+            "amount": 124993
+          },
+          {
+            "date": 1797897600,
+            "name": "Evernode",
+            "amount": 48000
+          },
+          {
+            "date": 1797897600,
+            "name": "Saturn Swap",
+            "amount": null
+          },
+          {
+            "date": 1797984000,
+            "name": "Terra Classic Hyperlane Warp Routes",
+            "amount": 10250
+          },
+          {
+            "date": 1798070400,
+            "name": "Butter Network",
+            "amount": 3300000
+          },
+          {
+            "date": 1798070400,
+            "name": "Onyx",
+            "amount": 29200
+          },
+          {
+            "date": 1798070400,
+            "name": "Gno.land (wugnot)",
+            "amount": 28800
+          },
+          {
+            "date": 1798156800,
+            "name": "Coinbase",
+            "amount": 86000000
+          },
+          {
+            "date": 1798156800,
+            "name": "Sifi",
+            "amount": 234000
+          },
+          {
+            "date": 1798156800,
+            "name": "HypeZion Finance",
+            "amount": 37900
+          },
+          {
+            "date": 1798156800,
+            "name": "Umbra Privacy V1",
+            "amount": 82450
+          },
+          {
+            "date": 1798156800,
+            "name": "Launchnodes (Lido)",
+            "amount": null
+          },
+          {
+            "date": 1798243200,
+            "name": "Curve DEX",
+            "amount": 55000
+          },
+          {
+            "date": 1798243200,
+            "name": "BOSS Token",
+            "amount": 36523.36
+          },
+          {
+            "date": 1798329600,
+            "name": "MOOAR",
+            "amount": null
+          },
+          {
+            "date": 1798329600,
+            "name": "Cashtab",
+            "amount": null
+          },
+          {
+            "date": 1798329600,
+            "name": "DeBank (DeBank Hi)",
+            "amount": 21128
+          },
+          {
+            "date": 1798416000,
+            "name": "Swerve",
+            "amount": 112837
+          },
+          {
+            "date": 1798243200,
+            "name": "Velo Finance",
+            "amount": 425451
+          },
+          {
+            "date": 1797984000,
+            "name": "BitMart",
+            "amount": null
+          },
+          {
+            "date": 1798416000,
+            "name": "Ultron (Bridge)",
+            "amount": 333392
+          },
+          {
+            "date": 1798329600,
+            "name": "Palm Economy",
+            "amount": 8376
+          },
+          {
+            "date": 1798070400,
+            "name": "Pala NFT Marketplace",
+            "amount": 751
+          },
+          {
+            "date": 1798070400,
+            "name": "O2 Exchange",
+            "amount": 497000
+          },
+          {
+            "date": 1797465600,
+            "name": "PlatON",
+            "amount": null
+          },
+          {
+            "date": 1798070400,
+            "name": "Magic Eden",
+            "amount": null
+          },
+          {
+            "date": 1798070400,
+            "name": "XimFlow (XMF)",
+            "amount": 20310.69
+          },
+          {
+            "date": 1797897600,
+            "name": "CoinTool (MultiSender)",
+            "amount": 353000
+          },
+          {
+            "date": 1797984000,
+            "name": "Opus",
+            "amount": 19
+          },
+          {
+            "date": 1798156800,
+            "name": "Vesta Finance",
+            "amount": 92355
+          },
+          {
+            "date": 1798070400,
+            "name": "Wombat Exchange",
+            "amount": 8600
+          },
+          {
+            "date": 1798416000,
+            "name": "Save",
+            "amount": 10000
+          },
+          {
+            "date": 1798502400,
+            "name": "Brasil Bitcoin",
+            "amount": 6700000
+          },
+          {
+            "date": 1798416000,
+            "name": "Ebisus Bay",
+            "amount": 3925
+          },
+          {
+            "date": 1798588800,
+            "name": "Bittensor",
+            "amount": 12360000
+          },
+          {
+            "date": 1798416000,
+            "name": "Parallel Lending",
+            "amount": 10679
+          },
+          {
+            "date": 1798588800,
+            "name": "Pumper Launchpad",
+            "amount": null
+          },
+          {
+            "date": 1798416000,
+            "name": "Nexion (LP Rewards)",
+            "amount": 840
+          },
+          {
+            "date": 1798156800,
+            "name": "Tizi",
+            "amount": 224894
+          }
+        ]
+      }
+    }
+  ]
+}

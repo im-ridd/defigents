@@ -32,6 +32,18 @@ export const MARKET_METRICS = [
   'stablecoin-supply',
   /** Share of the whole crypto market cap, 0 to 1 (stablecoins included in the whole). */
   'dominance',
+  /** USD value of the whole crypto market. */
+  'market-cap',
+  /** Its fraction of change over the last 24 hours. */
+  'market-cap-change-24h',
+  /** USD deposited in DeFi. */
+  'tvl',
+  /** USD traded on DEXs over the last 24 hours. */
+  'dex-volume-24h',
+  /** The last 7 days of trading on DEXs over the 7 before, minus one. */
+  'dex-volume-change-7d',
+  /** USD stolen in one hack (0 when not known), at its day. */
+  'hack-loss',
   /** Probability of one outcome of the next Fed decision, 0 to 1. */
   'fed-decision',
   /** 1 bull, 0 range, -1 bear (see `marketRegime`). */
@@ -60,7 +72,7 @@ export interface MarketMetric {
   /** Where the figure is measured: `hyperliquid`, `binance`, `bybit`, `deribit`, `polymarket`... */
   readonly venue: string;
   readonly metric: MarketMetricKind;
-  /** A coin (`BTC`), `market`, or for the Fed `meeting date|outcome` (`2026-12-10|25 bps increase`). */
+  /** A coin (`BTC`), `market`, a network or a DEX by name, who a hack hit, or for the Fed `meeting date|outcome` (`2026-12-10|25 bps increase`). */
   readonly subject: string;
   readonly value: DecimalString;
   /** When the figure was measured. */

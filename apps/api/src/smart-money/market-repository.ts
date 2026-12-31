@@ -37,8 +37,8 @@ export class MarketRepository {
     return marketSumsBetween(this.#db, metrics, since, at);
   }
 
-  /** One series since `since`, oldest first. */
-  series(venue: string, metric: string, subject: string, since: Date): Promise<MetricRow[]> {
+  /** One series since `since`, oldest first; without a subject, the ones of every subject. */
+  series(venue: string, metric: string, subject: string | undefined, since: Date): Promise<MetricRow[]> {
     const m = marketMetrics;
     return this.#db
       .select({
@@ -50,7 +50,14 @@ export class MarketRepository {
         updatedAt: m.updatedAt,
       })
       .from(m)
-      .where(and(eq(m.metric, metric), eq(m.subject, subject), eq(m.venue, venue), gte(m.ts, since)))
+      .where(
+        and(
+          eq(m.metric, metric),
+          subject === undefined ? undefined : eq(m.subject, subject),
+          eq(m.venue, venue),
+          gte(m.ts, since),
+        ),
+      )
       .orderBy(asc(m.ts));
   }
 

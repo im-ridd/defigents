@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-12-31T16:06:36.933Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.coingecko.com/api/v3/global"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "market_cap_percentage": {
+              "btc": 54.57058305672856,
+              "eth": 10.753354445939575,
+              "usdt": 9.23756283767087,
+              "usdc": 3.761594478320646,
+              "bnb": 3.336036809675891,
+              "xrp": 2.589086699201274,
+              "sol": 1.9475828150045345,
+              "figr_heloc": 1.6209844245257607,
+              "trx": 1.4846709505287017,
+              "zec": 0.9581553582454626
+            },
+            "total_market_cap": {
+              "usd": 1828921862258.3042
+            },
+            "total_volume": {
+              "usd": 72877547407.97981
+            },
+            "market_cap_change_percentage_24h_usd": -1.5588977275689493,
+            "updated_at": 1798733058
+          }
+        }
+      }
+    }
+  ]
+}

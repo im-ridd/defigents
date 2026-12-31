@@ -13,15 +13,20 @@ import {
 } from '@defigents/core';
 import type { SessionContext } from '../auth/session.ts';
 import { NotFoundError } from '../errors.ts';
-import type { MarketRepository } from './market-repository.ts';
+import type { MarketRepository, MetricRow } from './market-repository.ts';
 import {
   coinbasePremiumView,
   coinsView,
+  defiTvlView,
+  dexVolumeView,
   DOMINANCE,
   dominanceView,
   fearGreedView,
   fedView,
+  HACKS_WINDOW_MS,
+  hacksView,
   liquidationsView,
+  marketCapView,
   optionsView,
   regimesView,
   signalsView,
@@ -37,6 +42,8 @@ const DAY_MS = READING_WINDOWS.dayMs;
 const DAILY_SLACK_MS = DAY_MS + 2 * 3_600_000;
 /** Fear and greed, and bitcoin's share, of the last month. */
 const HISTORY_MS = 30 * DAY_MS;
+/** DEX volumes are read a few times a day: the last reading is within this. */
+const DEX_VOLUME_MS = READING_WINDOWS.freshMs;
 /** The track record covers the signals of the last 90 days. */
 const TRACK_RECORD_MS = 90 * DAY_MS;
 
@@ -46,6 +53,17 @@ export interface MarketDeps {
   readonly assetMeta: (ids: readonly string[]) => Promise<AssetMeta>;
   /** Injected in tests. */
   readonly now?: (() => Date) | undefined;
+}
+
+interface MarketSeries {
+  readonly fearGreed: MetricRow[];
+  readonly dominance: MetricRow[];
+  readonly marketCap: MetricRow[];
+  readonly tvl: MetricRow[];
+  /** Every DEX read, and all of them together. */
+  readonly dexVolumes: MetricRow[];
+  /** A row per hack. */
+  readonly hacks: MetricRow[];
 }
 
 /**
@@ -80,15 +98,29 @@ export class MarketService {
     return { snapshots: { now: new FigureIndex(rows), dayAgo, weekAgo, monthAgo, liquidations }, updatedAt };
   }
 
+  /** The stored rows behind the figures with a history or a list of names. */
+  async #series(now: number): Promise<MarketSeries> {
+    const repo = this.#deps.market;
+    const month = new Date(now - HISTORY_MS);
+    const [fearGreed, dominance, marketCap, tvl, dexVolumes, hacks] = await Promise.all([
+      repo.series('alternative.me', 'fear-greed', WHOLE_MARKET, month),
+      repo.series(DOMINANCE.venue, DOMINANCE.metric, DOMINANCE.coin, month),
+      repo.series('coingecko', 'market-cap', WHOLE_MARKET, month),
+      repo.series('defillama', 'tvl', WHOLE_MARKET, month),
+      repo.series('defillama', 'dex-volume-24h', undefined, new Date(now - DEX_VOLUME_MS)),
+      repo.series('defillama', 'hack-loss', undefined, new Date(now - 2 * HACKS_WINDOW_MS)),
+    ]);
+    return { fearGreed, dominance, marketCap, tvl, dexVolumes, hacks };
+  }
+
   async overview(session: SessionContext, tenantId: string): Promise<MarketResponse> {
     const role = await this.#deps.membershipRole(session.userId, tenantId);
     if (role === undefined) throw new NotFoundError('Workspace not found');
     const now = (this.#deps.now?.() ?? new Date()).getTime();
     const repo = this.#deps.market;
-    const [{ snapshots, updatedAt }, history, dominance, positioning, observations] = await Promise.all([
+    const [{ snapshots, updatedAt }, series, positioning, observations] = await Promise.all([
       this.#snapshots(now),
-      repo.series('alternative.me', 'fear-greed', WHOLE_MARKET, new Date(now - HISTORY_MS)),
-      repo.series(DOMINANCE.venue, DOMINANCE.metric, DOMINANCE.coin, new Date(now - HISTORY_MS)),
+      this.#series(now),
       repo.positioning(new Date(now - DAY_MS), new Date(now)),
       repo.observations(new Date(now - TRACK_RECORD_MS).toISOString().slice(0, 10)),
     ]);
@@ -103,9 +135,13 @@ export class MarketService {
     return {
       updatedAt: updatedAt?.toISOString() ?? null,
       regimes: regimesView(snapshots.now),
-      fearGreed: fearGreedView(snapshots, history),
+      fearGreed: fearGreedView(snapshots, series.fearGreed),
       stablecoins: stablecoinsView(snapshots),
-      dominance: dominanceView(snapshots, dominance),
+      marketCap: marketCapView(snapshots, series.marketCap),
+      defiTvl: defiTvlView(snapshots, series.tvl),
+      dexVolume: dexVolumeView(snapshots.now, series.dexVolumes),
+      hacks: hacksView(series.hacks, now),
+      dominance: dominanceView(snapshots, series.dominance),
       volatility: volatilityView(snapshots),
       coinbasePremium: coinbasePremiumView(snapshots),
       options: optionsView(snapshots),
