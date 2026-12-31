@@ -358,6 +358,13 @@ Chiesto dall'utente: segnare bene tutte le transazioni del nostro wallet, per ve
   rimborso di uno swap non riuscito parte alla scadenza dell'ora.
 - **Costo**: 6 transazioni, 0,0058 $ di rete. Il gas avanzato sull'indirizzo (circa 0,04 $) resta lì.
 
+### Seconda prova (2026-12-31, 20 USDC → ETH su Arbitrum): riuscita
+
+- Dal deposito visto all'ETH arrivato: **40 secondi**; arrivati 0,012143 ETH, poco più del previsto (0,012136). Nessuna attesa segnata.
+- 4 transazioni (gas, approvazione, swap con Velora, restituzione), **0,0134 $** di rete in tutto.
+- Wallet del gas: usciti 0,0467 $, rientrati 0,0346 $, quindi **-0,012 $**. Sull'indirizzo sono rimasti circa **0,033 $** di gas non usato:
+  è la perdita più grande, più delle commissioni. Da decidere dopo 3-4 swap (mandare meno gas, o recuperarlo).
+
 ## Valutato e messo da parte: tutto in una transazione (2026-12-30)
 L'utente ha chiesto se servono davvero 5 transazioni per uno scambio da un token (deposito, gas all'indirizzo, permesso, scambio, centesimi che tornano), e se non basta
 ricevere direttamente sul wallet del gas. Ricevere lì no: depositi uguali non si distinguono, e un errore toccherebbe i soldi di tutti.
