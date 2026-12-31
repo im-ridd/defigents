@@ -13,7 +13,7 @@ import {
 } from '@/components/earn/type-parts.tsx';
 import { noFigure, RefreshError } from '@/components/refresh-error.tsx';
 import { FilterTabs } from '@/components/swipe-sections.tsx';
-import { Columns, Empty, Section, Stat } from '@/components/ui.tsx';
+import { Columns, Empty, Section, Stat, WorkArea } from '@/components/ui.tsx';
 import {
   isSmall,
   MECHANISM_TABS,
@@ -197,23 +197,27 @@ export function Positions({
   const side = rewards.length + income.length > 0;
   return (
     <Columns side={side ? <Side filter={filter} rewards={rewards} income={income} /> : null}>
-      <div className="@container space-y-6">
-        <FilterTabs label="Type" options={FILTERS} value={filter} onChange={onFilter} />
-        <Figures filter={filter} earn={earn} positions={positions} />
-        {period}
-        <RefreshError requests={[earn, positions]} />
-      </div>
-      {loaded && working === 0 && !side ? <Empty>Nothing here for these wallets yet.</Empty> : null}
-      {tabs.map((tab) => (
-        <Working key={tab.mechanism} tab={tab} positions={own} sources={sources} small={small} />
-      ))}
-      <SmallToggle
-        count={shown.filter(isSmall).length}
-        shown={small}
-        onToggle={() => {
-          setSmall(!small);
-        }}
-      />
+      <WorkArea>
+        <div className="space-y-9">
+          <div className="space-y-6">
+            <FilterTabs label="Type" options={FILTERS} value={filter} onChange={onFilter} />
+            <Figures filter={filter} earn={earn} positions={positions} />
+            {period}
+            <RefreshError requests={[earn, positions]} />
+          </div>
+          {loaded && working === 0 && !side ? <Empty>Nothing here for these wallets yet.</Empty> : null}
+          {tabs.map((tab) => (
+            <Working key={tab.mechanism} tab={tab} positions={own} sources={sources} small={small} />
+          ))}
+          <SmallToggle
+            count={shown.filter(isSmall).length}
+            shown={small}
+            onToggle={() => {
+              setSmall(!small);
+            }}
+          />
+        </div>
+      </WorkArea>
     </Columns>
   );
 }
