@@ -62,7 +62,7 @@ function CoinRow({ item, onOpen }: Readonly<{ item: CoinItem; onOpen: () => void
   const { market } = item;
   const funding = fundingOn(market, 'hyperliquid');
   return (
-    <ListTableButton columns={COLUMNS} label={`${item.coin}: the market and who holds it`} onOpen={onOpen}>
+    <ListTableButton columns={COLUMNS} label={`${item.coin}: the market and the best traders`} onOpen={onOpen}>
       <div className="flex min-w-0 items-center gap-3">
         <TokenLogo url={item.logoUrl} symbol={item.coin} />
         <div className="min-w-0 flex-1">
@@ -107,8 +107,11 @@ function AboutCoins(): JSX.Element {
     <InfoButton title="Reading the list">
       <p>
         Which coins the best analysed traders on Hyperliquid bet on, and which way. The list holds the most traded perps
-        and every other coin they hold. Tap a coin to see who holds it (and follow them), the crowd on Binance and
-        Bybit, funding and the signals on it.
+        and every other coin they hold. Tap a coin for the crowd on Binance and Bybit, funding and the signals on it.
+      </p>
+      <p>
+        It shows how they are placed, it is no advice: in our first check, in December 2026, traders picked by recent
+        results did worse than traders picked at random.
       </p>
       <p>
         &quot;80% short · 12 traders&quot;: of the money the 12 best traders holding the coin have on it, 80% is short.
@@ -131,20 +134,12 @@ function AboutCoins(): JSX.Element {
  * Coins (SM-2e, SM-2f): where the best traders bet, coin by coin: the most traded perps and the
  * coins they hold, each with their side in words, the biggest bets first; a row opens the coin's panel.
  */
-export function Coins({
-  tenantId,
-  canEdit,
-  onFollowed,
-}: Readonly<{ tenantId: string; canEdit: boolean; onFollowed: () => Promise<void> }>): JSX.Element {
+export function Coins({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const loadMarket = useCallback(() => api.market(tenantId), [tenantId]);
   const market = useApiData(loadMarket, cacheKey('smart-market', tenantId));
   const loadPositioning = useCallback(() => api.positioning(tenantId), [tenantId]);
   const positioning = useApiData(loadPositioning, cacheKey('smart-positioning', tenantId));
   const [openAsset, setOpenAsset] = useState<string | null>(null);
-  const reloadPositioning = positioning.reload;
-  const followed = useCallback(async () => {
-    await Promise.all([reloadPositioning(), onFollowed()]);
-  }, [reloadPositioning, onFollowed]);
   const close = useCallback(() => {
     setOpenAsset(null);
   }, []);
@@ -188,13 +183,7 @@ export function Coins({
           ) : null}
         </Section>
       </Columns>
-      <CoinSheet
-        item={items.find((i) => i.asset === openAsset) ?? null}
-        tenantId={tenantId}
-        canEdit={canEdit}
-        onFollowed={followed}
-        onClose={close}
-      />
+      <CoinSheet item={items.find((i) => i.asset === openAsset) ?? null} tenantId={tenantId} onClose={close} />
     </div>
   );
 }

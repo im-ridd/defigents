@@ -12,24 +12,10 @@ import { Mood } from './mood.tsx';
 import { Signals } from './signals.tsx';
 
 /** The signals firing now; a coin opens its panel, with what the traders hold on it. */
-function SignalsWithCoin({
-  data,
-  tenantId,
-  canEdit,
-  onFollowed,
-}: Readonly<{
-  data: MarketResponse;
-  tenantId: string;
-  canEdit: boolean;
-  onFollowed: () => Promise<void>;
-}>): JSX.Element {
+function SignalsWithCoin({ data, tenantId }: Readonly<{ data: MarketResponse; tenantId: string }>): JSX.Element {
   const loadPositioning = useCallback(() => api.positioning(tenantId), [tenantId]);
   const positioning = useApiData(loadPositioning, cacheKey('smart-positioning', tenantId));
   const [openCoin, setOpenCoin] = useState<string>();
-  const reloadPositioning = positioning.reload;
-  const followed = useCallback(async () => {
-    await Promise.all([reloadPositioning(), onFollowed()]);
-  }, [reloadPositioning, onFollowed]);
   const close = useCallback(() => {
     setOpenCoin(undefined);
   }, []);
@@ -37,7 +23,7 @@ function SignalsWithCoin({
   return (
     <>
       <Signals data={data} onCoin={setOpenCoin} />
-      <CoinSheet item={item ?? null} tenantId={tenantId} canEdit={canEdit} onFollowed={followed} onClose={close} />
+      <CoinSheet item={item ?? null} tenantId={tenantId} onClose={close} />
     </>
   );
 }
@@ -48,15 +34,11 @@ function SignalsWithCoin({
  */
 export function Today({
   tenantId,
-  canEdit,
-  onFollowed,
   front,
   latest,
   requests = [],
 }: Readonly<{
   tenantId: string;
-  canEdit: boolean;
-  onFollowed: () => Promise<void>;
   /** The main stories, under the mood. */
   front?: ReactNode;
   /** The other stories: on phones after the signals. */
@@ -69,10 +51,7 @@ export function Today({
   const { data } = market;
   const read = data !== undefined && data.updatedAt !== null;
   return (
-    <Columns
-      side={read ? <SignalsWithCoin data={data} tenantId={tenantId} canEdit={canEdit} onFollowed={onFollowed} /> : null}
-      last={latest}
-    >
+    <Columns side={read ? <SignalsWithCoin data={data} tenantId={tenantId} /> : null} last={latest}>
       <div data-framed className="space-y-6">
         <RefreshError requests={[market, ...requests]} />
         {read ? <Mood data={data} all={front === undefined} /> : null}

@@ -99,11 +99,7 @@ function useFreshNews(): ApiData<NewsResponse> {
  * News, the first tab of Market (ADR 0066): the market's mood, the main stories, then the others by
  * day. For the operator only, for now.
  */
-export function News({
-  tenantId,
-  canEdit,
-  onFollowed,
-}: Readonly<{ tenantId: string; canEdit: boolean; onFollowed: () => Promise<void> }>): JSX.Element {
+export function News({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const news = useFreshNews();
   const loadCoins = useCallback(() => api.portfolio(tenantId, { includeHidden: 'false' }), [tenantId]);
   const { data: portfolio } = useApiData(loadCoins, cacheKey('portfolio', tenantId, undefined, false));
@@ -119,8 +115,6 @@ export function News({
     <>
       <Today
         tenantId={tenantId}
-        canEdit={canEdit}
-        onFollowed={onFollowed}
         requests={[news]}
         front={page ? <FrontPage stories={page.front} onOpen={setOpenId} /> : null}
         latest={

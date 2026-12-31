@@ -1,7 +1,7 @@
 import type { CoinPositioningView, MarketCoinView, MarketSignalView } from '@defigents/api-contract';
 
 /**
- * The Coins tab of Smart Money (SM-2e): the market's figures and the best traders' positioning of
+ * The Coins tab of Market (SM-2e): the market's figures and the best traders' positioning of
  * each coin in one list, read from the two answers already there. Display only.
  */
 
@@ -12,7 +12,7 @@ export interface CoinItem {
   readonly logoUrl: string | null;
   /** Null for a coin held by the best traders outside the most traded. */
   readonly market: MarketCoinView | null;
-  /** Null when neither the best traders nor the followed wallets hold it. */
+  /** Null when none of the best traders holds it. */
   readonly positioning: CoinPositioningView | null;
   /** The rules firing on it now. */
   readonly signals: readonly MarketSignalView[];
@@ -43,7 +43,7 @@ export function coinItems(
   return [
     ...market.map((m) => item(m.asset, m.coin, m.logoUrl, m, held.get(m.asset) ?? null)),
     ...positioning
-      .filter((p) => !traded.has(p.asset))
+      .filter((p) => p.top !== null && !traded.has(p.asset))
       .map((p) => item(p.asset, p.symbol ?? p.asset, p.logoUrl, null, p)),
   ];
 }

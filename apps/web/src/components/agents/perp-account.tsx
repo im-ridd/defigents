@@ -32,7 +32,7 @@ function TradingBadge({ venue, account }: Readonly<{ venue: PerpVenue; account: 
     const until = account.tradingKeyExpiresAt;
     const valid = until ? `The trading key is valid until ${formatDate(until)}.` : 'The signer holds the trading key.';
     return (
-      <span title={`${valid} ${venue.tradingKey}`}>
+      <span title={`${valid} ${venue.tradingKey}`} className="inline-flex">
         <Badge tone="good">Trading on</Badge>
       </span>
     );
@@ -193,8 +193,8 @@ function usualMoves(
 
 /**
  * The buttons of an account on a venue: Trade (or Enable trading first), Deposit, Withdraw, and
- * Spot ↔ Perp where the account has two balances. The liquidation guard is set from its line under the
- * positions; pausing, editing, exporting and deleting are the wallet's own, under the hero's menu.
+ * Spot ↔ Perp where the account has two balances. The liquidation guard is set from its badge beside
+ * "Trading on"; pausing, editing, exporting and deleting are the wallet's own, under the hero's menu.
  */
 export function PerpActions({
   venue,

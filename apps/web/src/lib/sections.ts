@@ -31,13 +31,9 @@ export function agentsTab(value: string | null, operator: boolean): AgentsTab {
   return agentsTabs(operator).find((t) => t.value === value)?.value ?? FORMER_AGENTS_TABS[value ?? ''] ?? 'overview';
 }
 
-export type MarketTab = 'news' | 'overview' | 'coins' | 'following' | 'discover';
+export type MarketTab = 'news' | 'overview' | 'coins';
 
-const MARKET_TABS: readonly TabOption<MarketTab>[] = [
-  { value: 'coins', label: 'Coins' },
-  { value: 'following', label: 'Following' },
-  { value: 'discover', label: 'Discover' },
-];
+const MARKET_TABS: readonly TabOption<MarketTab>[] = [{ value: 'coins', label: 'Coins' }];
 /** The first tab: the operator tries the news (ADR 0066) before everyone else, who has the same page without them. */
 const FIRST_MARKET_TAB: TabOption<MarketTab> = { value: 'overview', label: 'Overview' };
 const OPERATOR_FIRST_MARKET_TAB: TabOption<MarketTab> = { value: 'news', label: 'News' };
@@ -47,8 +43,10 @@ const MARKET_TABS_OF_OPERATOR = [OPERATOR_FIRST_MARKET_TAB, ...MARKET_TABS];
 /** Tabs of earlier versions, when this was Smart Money: an old link still opens where its content went. */
 const FORMER_MARKET_TABS: Readonly<Record<string, MarketTab>> = {
   positioning: 'coins',
-  feed: 'following',
-  traders: 'following',
+  feed: 'coins',
+  traders: 'coins',
+  following: 'coins',
+  discover: 'coins',
 };
 
 export const marketTabs = (operator: boolean): readonly TabOption<MarketTab>[] =>
@@ -104,7 +102,7 @@ const SECTIONS: readonly Section[] = [
   // Swaps with a deposit address (ADR 0056): only the operator sees them until they open to everyone.
   { id: 'swap', label: 'Swap', href: '/swap', tabs: () => [], operator: true },
   { id: 'earn', label: 'Earn', href: '/earn', tabs: () => EARN_TABS },
-  // News, coins and other people's wallets (ADR 0032): not scoped by the wallet switcher.
+  // News and coins: not scoped by the wallet switcher.
   { id: 'market', label: 'Market', href: '/market', tabs: marketTabs },
 ];
 
@@ -138,7 +136,6 @@ const PLACES: readonly { base: string; place: (query: Query, operator: boolean) 
   { base: '/swap', place: () => ({ section: 'swap' }) },
   { base: '/airdrops', place: () => ({ section: 'earn', tab: 'airdrops' }) },
   { base: '/earn', place: (query) => ({ section: 'earn', tab: earnPlace(query).tab }) },
-  { base: '/market/trader', place: () => ({ section: 'market' }) },
   {
     base: '/market',
     place: (query, operator) => ({ section: 'market', tab: marketTab(query.get('tab'), operator) }),

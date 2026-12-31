@@ -97,7 +97,7 @@ seconda è verso il 2027-01-02. Se ribalta il risultato, questo blocco si ridisc
 |---|---|
 | **News** | umore del mercato in alto (BTC, dominanza, Fear & Greed, volatilità, liquidazioni), poi le notizie dal blocco 5. Fino ad allora, umore e segnali |
 | **Coins** | come oggi: prezzi, funding, open interest, folla e posizioni dei trader |
-| **Traders** | i wallet seguiti e i loro movimenti; la ricerca di altri trader sotto, chiusa |
+| ~~**Traders**~~ | tolta il 2026-12-31 su richiesta dell'utente: niente singoli trader, niente *Follow* |
 
 - *Best traders* diventa *Analysed traders*, con una riga che dice com'è andata la misura.
 - Nessun dato raccolto si perde: i job restano accesi. Quali spegnere si decide dopo la seconda misura.

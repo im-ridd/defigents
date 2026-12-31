@@ -1,18 +1,14 @@
 'use client';
 
-import type { PositionedTraderView, PositioningCoinResponse, PositioningSideView } from '@defigents/api-contract';
-import Link from 'next/link';
+import type { PositioningCoinResponse, PositioningSideView } from '@defigents/api-contract';
 import { useCallback, useId, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
-import { shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
-import { signed, tone } from '@/lib/pnl.ts';
-import { longPercent, shareText, traderHref } from '@/lib/smart-money.ts';
+import { tone } from '@/lib/pnl.ts';
+import { longPercent } from '@/lib/smart-money.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { RefreshError } from '../refresh-error.tsx';
-import { Badge } from '../ui.tsx';
 import { TwoSides } from './figures.tsx';
-import { FollowButton } from './follow-button.tsx';
 
 /** The money held long (green) against short (red). */
 export function SideBar({ side }: Readonly<{ side: Pick<PositioningSideView, 'longUsd' | 'shortUsd'> }>): JSX.Element {
@@ -104,82 +100,11 @@ function NetHistory({ history }: Readonly<{ history: PositioningCoinResponse['hi
   );
 }
 
-function TraderRow({
-  trader,
-  tenantId,
-  canEdit,
-  onFollowed,
-}: Readonly<{
-  trader: PositionedTraderView;
-  tenantId: string;
-  canEdit: boolean;
-  onFollowed: () => Promise<void>;
-}>): JSX.Element {
-  const money = useMoney();
-  const pnl = money.convert(trader.unrealizedPnl);
-  return (
-    <li className="flex items-start justify-between gap-3 py-2.5">
-      <div className="min-w-0 space-y-0.5">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
-          <Link
-            prefetch={false}
-            href={traderHref(trader.address)}
-            className="truncate font-medium text-ink hover:underline"
-          >
-            {trader.name ?? shortAddress(trader.address)}
-          </Link>
-          {trader.top ? <Badge>Top trader</Badge> : null}
-        </p>
-        <p className="flex flex-wrap gap-x-3 text-xs text-sub tabular-nums">
-          <span className={trader.side === 'long' ? 'text-gain' : 'text-loss'}>
-            {trader.side === 'long' ? 'Long' : 'Short'} {money.format(trader.valueUsd, 'compact')}
-          </span>
-          {trader.accountShare === null ? null : <span>{shareText(trader.accountShare)}</span>}
-          {trader.leverage === null ? null : <span>{trader.leverage}×</span>}
-          {trader.entryPrice === null ? null : <span>entry {money.format(trader.entryPrice, 'fine')}</span>}
-          <span className={tone(pnl)}>uPnL {signed(pnl, money, 'compact')}</span>
-        </p>
-      </div>
-      <FollowButton
-        tenantId={tenantId}
-        address={trader.address}
-        name={trader.name}
-        followedId={trader.followedId}
-        canEdit={canEdit}
-        onFollowed={onFollowed}
-      />
-    </li>
-  );
-}
-
-/**
- * Who holds one coin (ADR 0033): the best traders' net exposure over the week, then the best traders
- * and the followed wallets, largest first, each with its Follow button.
- */
-export function CoinTraders({
-  tenantId,
-  symbol,
-  canEdit,
-  onFollowed,
-}: Readonly<{ tenantId: string; symbol: string; canEdit: boolean; onFollowed: () => Promise<void> }>): JSX.Element {
+/** How the best traders' net bet on one coin moved over the week (ADR 0033); nothing about who they are. */
+export function BestTradersBet({ tenantId, symbol }: Readonly<{ tenantId: string; symbol: string }>): JSX.Element {
   const load = useCallback(() => api.positioningCoin(tenantId, symbol), [tenantId, symbol]);
   const detail = useApiData(load, cacheKey('smart-positioning-coin', tenantId, symbol));
   if (!detail.data && detail.error !== undefined) return <RefreshError requests={[detail]} />;
   if (!detail.data) return <p className="text-sm text-mute">Loading…</p>;
-  const followed = async (): Promise<void> => {
-    await Promise.all([detail.reload(), onFollowed()]);
-  };
-  return (
-    <div className="space-y-3">
-      <NetHistory history={detail.data.history} />
-      {detail.data.traders.length === 0 ? (
-        <p className="text-sm text-sub">None of the best traders or of your followed wallets holds it now.</p>
-      ) : null}
-      <ul className="divide-y divide-line">
-        {detail.data.traders.map((trader) => (
-          <TraderRow key={trader.address} trader={trader} tenantId={tenantId} canEdit={canEdit} onFollowed={followed} />
-        ))}
-      </ul>
-    </div>
-  );
+  return <NetHistory history={detail.data.history} />;
 }

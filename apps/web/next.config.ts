@@ -32,6 +32,8 @@ const config: NextConfig = {
   /** Pages that moved: Smart Money, now Market; the activity log into Security; the addresses the Lab and its bots had before they moved under Agents; the query goes along. */
   redirects() {
     return Promise.resolve([
+      // Single traders are not shown any more: their old links, first of all.
+      { source: '/:section(smart-money|market)/trader', destination: '/market?tab=coins', permanent: false },
       { source: '/smart-money/:path*', destination: '/market/:path*', permanent: false },
       { source: '/audit', destination: '/security', permanent: false },
       { source: '/agents/lab', destination: '/agents?tab=lab', permanent: false },

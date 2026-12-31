@@ -62,7 +62,7 @@ export function Crowd({
             of the crowd sits on one side, a sharp move the other way gets more likely; when the best traders sit on the
             other side, the coin gets an <span className="text-warn">amber</span> tag.
           </p>
-          <p>Tap a coin for the crowd on each venue, funding and who holds it.</p>
+          <p>Tap a coin for the crowd on each venue and funding.</p>
         </InfoButton>
       }
     >

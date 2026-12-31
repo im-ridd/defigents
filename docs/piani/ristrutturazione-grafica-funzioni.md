@@ -88,7 +88,7 @@ selettore dei wallet e nel menu dell'account).
 - [x] *Positions (n)*: dimensione, ingresso, prezzo ora, PnL in USDC e %, liquidazione, uscite, *TP / SL*, *Close* (tutto o una parte, a mercato o limite).
 - [x] *TP / SL*: aggiungere, spostare, togliere; quota di posizione per ognuno; trailing stop, pareggio, orario di chiusura.
 - [x] *Orders (n)*: *Edit*, *Cancel*, ordini passati. *History*: realizzato, commissioni, funding, % sul margine, durata.
-- [x] *Liquidation guard*: avviso, riduzione, quanto chiudere. *Flatten* con conferma.
+- [x] *Liquidation guard* (etichetta accanto a *Trading on*, si apre con un tocco): avviso, riduzione, quanto chiudere. *Flatten* con conferma.
 
 **Ordine**
 - [x] Tutti i mercati del DEX, prezzo dal vivo, grafico con i periodi e le linee di ingresso, uscite e liquidazione: tutto dentro *Trade*, con la ricerca fra i mercati.
@@ -128,10 +128,10 @@ Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Q
 - [x] Umore: Fear & Greed, dominanza, volatilità, liquidazioni, stablecoin, domanda USA, Fed, opzioni, con la spiegazione di ognuno.
 - [x] Segnali ora e "Do the signals work?".
 - [x] Trader contro folla (spostato in *Coins*).
-- [ ] *Following*: *Follow a wallet*, elenco, mosse con filtri (importanza, fonte, tipo, dimensione), *Load older*.
-- [ ] *Discover*: stile, direzione, dimensione, solo Nansen, solo vault, bot, ordinamento.
-- [x] *Coins* e pannello della coin: funding, open interest, chi è long, liquidazioni, chi la tiene.
-- [ ] Pagina del trader: PnL e conto nel tempo, posizioni, storie, statistiche, vault, nome e nota, *Follow* / *Stop following*.
+- [x] **Tolto su richiesta dell'utente (2026-12-31).** *Following*: *Follow a wallet*, elenco, mosse con filtri (importanza, fonte, tipo, dimensione), *Load older*.
+- [x] **Tolto su richiesta dell'utente (2026-12-31).** *Discover*: stile, direzione, dimensione, solo Nansen, solo vault, bot, ordinamento.
+- [x] *Coins* e pannello della coin: funding, open interest, chi è long, liquidazioni, scommessa dei migliori trader (l'elenco di chi la tiene è tolto).
+- [x] **Tolta su richiesta dell'utente (2026-12-31).** Pagina del trader: PnL e conto nel tempo, posizioni, storie, statistiche, vault, nome e nota, *Follow* / *Stop following*.
 
 ## Passo 5 — Swap (per ultima)
 - [ ] Scelta della coin con ricerca anche per contratto, reti, inverti, quantità; tasso, minimo, differenza dal mercato, tempo.

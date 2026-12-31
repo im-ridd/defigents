@@ -239,35 +239,16 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   alto fra le coin tenute). Dove DefiLlama lo conosce, il link porta direttamente alla pagina di deposito del pool
   ([ADR 0036](adr/0036-link-di-deposito-dei-pool.md)).
 
-### Smart Money
-- Sezione per guardare trader bravi e le loro mosse ([ADR 0032](adr/0032-wallet-seguiti-smart-money.md)); i
-  wallet seguiti sono di altri e non contano mai nel portfolio. Quattro schede (Overview, Following, Discover,
-  Coins; SM-2e, SM-2f e SM-2g), ogni dato in un solo posto; i dettagli si aprono in pannelli dal basso e le spiegazioni
-  dietro un'icona "i". Le schede restano montate una volta aperte, così passare dall'una all'altra non scatta.
-- **Overview** (scheda d'apertura): striscia dell'umore del mercato (tendenza di BTC, dominanza di BTC, Fear & Greed,
-  stablecoin, volatilità attesa, domanda USA dal premium di Coinbase, skew delle opzioni su Deribit, liquidazioni delle 24 ore, Fed), segnali di adesso raggruppati per coin (tutti e la loro resa in un
-  pannello), trader migliori contro folla sulle cinque maggiori, le ultime 24 ore dei wallet seguiti.
-- **Coins** ("Where the best traders bet"): le perp più scambiate su Hyperliquid e le altre coin tenute dai trader
-  migliori, con il loro lato in parole ("80% short · 12 traders"), le scommesse più grosse per prime; il pannello
-  della coin ha prezzo, segnali, folla per piattaforma (anche OKX), funding su undici piattaforme con la differenza
-  più larga, open interest totale per piattaforma, chi la tiene (con "Follow") e la settimana della scommessa netta
-  (verde long, rosso short).
-- **Following**: striscia dei wallet seguiti (fino a 30; un tocco filtra il feed su quel trader, "+" ne segue un
-  altro) e sotto il feed, con le scelte in un solo pannello di filtri.
-- **Discover** (una sola lista dal 2026-12-09): conti della classifica di Hyperliquid ordinati per costanza
-  ("Steady") o per il mese ("Hot this month"); vault e trader smart money di Nansen nella stessa lista con il loro
-  badge, e due filtri per vederli da soli; filtri per dimensione, stile e direzione; bot e market maker nascosti di
-  default, i vault mai.
-- **Feed a storie** ([ADR 0033](adr/0033-smart-money-storie-posizionamento-contesto.md)): gli ordini di un trader
-  sulla stessa coin, a meno di 4 ore l'uno dall'altro, sono una storia (aperto, aumentato, ridotto, chiuso, girato)
-  con valore, peso sul conto, leva, prezzo medio, PnL o commissioni e come è andata da allora. Di default solo le
-  storie che pesano sul trader; il riassunto delle 24 ore sta in Overview. "All transactions"
-  mostra ancora ogni ordine, swap e trasferimento, con i filtri per tipo e valore. Le storie anche nella pagina del
-  trader.
-- **Posizionamento** (in Coins): i 100 migliori trader analizzati (letti ogni 15 minuti) e i wallet seguiti, long e
-  short, esposizione netta, variazione a 24 ore e 7 giorni. La pagina della coin ha la sua scheda "Smart money".
-- **Wallet seguiti**: conto Hyperliquid, PnL a 7 e 30 giorni e token EVM.
-- **Pagina del trader**: curva del PnL o del conto, posizioni aperte, analisi, etichette, token, gestione.
+### Market (prima Smart Money)
+- Due schede: **News** (solo per l'operatore; gli altri vedono **Overview**, con l'umore e i segnali senza notizie) e **Coins**.
+- **Umore del mercato e segnali:** tendenza e dominanza di BTC, Fear & Greed, stablecoin, volatilità attesa, domanda USA dal premium di Coinbase, skew delle opzioni,
+  liquidazioni delle 24 ore, Fed; segnali di adesso raggruppati per coin, con la loro resa.
+- **Coins** ("Where the best traders bet"): le perp più scambiate su Hyperliquid e le altre coin tenute dai 100 migliori trader analizzati (letti ogni 15 minuti), con il
+  loro lato in parole ("80% short · 12 traders"), scommessa netta, funding e prezzo; di lato il confronto con la folla. Il pannello ha segnali, folla per piattaforma,
+  funding con la differenza più larga, open interest, liquidazioni e la settimana della scommessa netta. La pagina di una coin dice quanti dei migliori la tengono.
+- **I singoli trader non si vedono più** (chiesto dall'utente il 2026-12-31): tolte *Following*, *Discover*, la pagina del trader, l'elenco di chi tiene una coin e i
+  pulsanti *Follow*. I vecchi link portano a *Coins*. API, tabelle, wallet già seguiti e letture restano fino alla seconda misura, che decide che cosa spegnere
+  ([ADR 0032](adr/0032-wallet-seguiti-smart-money.md), [0033](adr/0033-smart-money-storie-posizionamento-contesto.md)).
 
 ### Airdrops ([Fase 2](piani/fase-2.md), [ADR 0037](adr/0037-airdrop-da-canale-curato-e-modello-di-linguaggio.md))
 - Scheda **Airdrops** di Earn (fino al 2026-12-28 era una sezione del menu): catalogo uguale per tutti i workspace, diviso in
@@ -368,7 +349,7 @@ nell'app ([ADR 0060](adr/0060-arch-nell-app.md), accettato): il primo blocco, co
 - **Ristrutturazione grafica** ([piano](piani/ristrutturazione-grafica.md), [ADR 0067](adr/0067-regole-grafiche.md)): cinque passi. Il passo 1 (colori e carattere in un
   file solo) è pubblicato dal 2026-12-30. Il passo 2 (menu a sinistra sui computer, pagine larghe) lo stesso
   giorno. Il passo 3 (Portfolio, con Analytics, Activity, Wallets e la pagina di una coin) è pubblicato lo stesso
-  giorno. Il passo 4 (Agents e trading) è confermato, in tre parti: la 4a (Overview, Wallets, pagina di un wallet) è pubblicata dal 2026-12-30; la 4b (Perp e ordine) lo stesso giorno, e l'utente prova un ordine piccolo per DEX; la 4c (Bots e Lab, con linea o candele sotto il grafico di una coin) lo stesso giorno. Dopo la 4c l'utente ha chiesto delle correzioni (un solo menu a tendina con la ricerca, grafico del perp solo dentro *Trade*, pagina del wallet riordinata sui computer): pubblicate lo stesso giorno. Del passo 5 (Earn, airdrop, account) la parte 1 (Overview, Positions e Ideas di Earn) è scritta, insieme alle sezioni più distinte chieste dall'utente (fascia scura di lato, righe sottili, posizione aperta come linea), pubblicata il 2026-12-31; la parte 2 (Airdrops) pure; la parte 3 (Security, Telegram alerts, Invite people, Admin, ingresso) è pubblicata lo stesso giorno. *Market* (la vecchia Smart Money) ha un piano confermato in quattro parti: la prima (News) è pubblicata dal 2026-12-31; la seconda (Coins) è scritta e aspetta l'ok; *Traders* si fa dopo la seconda misura. Poi resta Swap. Earn sul telefono in una pagina sola, *Ideas* su due colonne e pagine senza sottotitoli sono pubblicati dal 2026-12-31.
+  giorno. Il passo 4 (Agents e trading) è confermato, in tre parti: la 4a (Overview, Wallets, pagina di un wallet) è pubblicata dal 2026-12-30; la 4b (Perp e ordine) lo stesso giorno, e l'utente prova un ordine piccolo per DEX; la 4c (Bots e Lab, con linea o candele sotto il grafico di una coin) lo stesso giorno. Dopo la 4c l'utente ha chiesto delle correzioni (un solo menu a tendina con la ricerca, grafico del perp solo dentro *Trade*, pagina del wallet riordinata sui computer): pubblicate lo stesso giorno. Del passo 5 (Earn, airdrop, account) la parte 1 (Overview, Positions e Ideas di Earn) è scritta, insieme alle sezioni più distinte chieste dall'utente (fascia scura di lato, righe sottili, posizione aperta come linea), pubblicata il 2026-12-31; la parte 2 (Airdrops) pure; la parte 3 (Security, Telegram alerts, Invite people, Admin, ingresso) è pubblicata lo stesso giorno. *Market* (la vecchia Smart Money) ha un piano confermato in quattro parti: la prima (News) è pubblicata dal 2026-12-31; la seconda (Coins) pure; *Traders* non si fa più: l'utente ha chiesto di togliere i singoli trader e *Follow* (scritto, aspetta l'ok, con l'etichetta della liquidation guard accanto a *Trading on*). Poi resta Swap. Earn sul telefono in una pagina sola, *Ideas* su due colonne e pagine senza sottotitoli sono pubblicati dal 2026-12-31.
   Con la 4a sono uscite alcune correzioni al passo 3 chieste dall'utente (periodo sotto i grafici, niente schede nel Portfolio sul telefono, filtro per coin in Activity, colori delle reti, scorrimento fra le schede che arriva fino in fondo).
 - **Smart moves** ([piano](piani/fase-agents-11.md)): un tasto che propone mosse in un click. Ferma dal 2026-12-28 per scelta dell'utente, finché le
   strategie non sono più affinate.
