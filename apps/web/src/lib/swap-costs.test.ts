@@ -1,6 +1,6 @@
 import type { OwnSwapCostView } from '@defigents/api-contract';
 import { describe, expect, it } from 'vitest';
-import { costTitle, hitchText, lasted, sentLines, signedCost, stageText } from './swap-costs.ts';
+import { costTitle, hitchText, lasted, sentLines, signedCost, stageText, swappedThrough } from './swap-costs.ts';
 
 const at = (seconds: number): string => new Date(Date.UTC(2026, 11, 30, 18, 0, seconds)).toISOString();
 type Sent = OwnSwapCostView['transactions'][number];
@@ -42,6 +42,11 @@ describe('what our swaps cost', () => {
     expect(stageText({ ...SWAP, stage: 'swapping' })).toBe('Swapping');
     const back = [sent(5, 70, { purpose: 'refund' })];
     expect(stageText({ ...SWAP, stage: 'refunded', transactions: back })).toBe('Refunded in 1 min 10 s');
+  });
+
+  it('tells who gave the price, once there is a swap', () => {
+    expect(swappedThrough(SWAP)).toBe('KyberSwap');
+    expect(swappedThrough({ transactions: SWAP.transactions.slice(0, 1) })).toBeNull();
   });
 
   it('tells the pace and the cost of each transaction', () => {

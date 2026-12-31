@@ -240,7 +240,6 @@ const AlertSchema = z.discriminatedUnion('kind', [
     kind: z.literal('swap.progress'),
     data: z.object({
       news: z.enum(['received', 'incomplete', 'rest-missing', 'refunding', 'delivered', 'refunded', 'failed', 'late']),
-      service: Text,
       sent: Text,
       promised: Text,
       arrived: Text.nullable(),

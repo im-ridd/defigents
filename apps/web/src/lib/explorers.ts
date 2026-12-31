@@ -47,6 +47,13 @@ export function explorerTxUrl(chainId: string, hash: string, block: string): str
   return base === undefined || virtual ? undefined : `${base}${hash}`;
 }
 
+/** Where an EVM explorer lists what a wallet received: its tokens, or the network's own coin paid by a contract. */
+export function explorerArrivalsUrl(chainId: string, address: string, native: boolean): string | undefined {
+  const base = TX_URL[chainId];
+  if (!chainId.startsWith('eip155:') || base?.endsWith('/tx/') !== true) return undefined;
+  return `${base.slice(0, -3)}address/${address}#${native ? 'internaltx' : 'tokentxns'}`;
+}
+
 /** EVM explorers open blocks at `/block/` next to `/tx/`. */
 function evmBlockUrl(chainId: string): string | undefined {
   const base = TX_URL[chainId];

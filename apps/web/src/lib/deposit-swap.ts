@@ -7,7 +7,6 @@ import type {
 } from '@defigents/api-contract';
 import { fromBaseUnits } from './agents-send.ts';
 import { formatAmount, formatDateTime, formatPercent } from './format.ts';
-import { swapProvider } from './swap-comparison.ts';
 
 /** The Swap page (ADR 0056): what is swapped for what, and how its quotes read. Every figure is for display. */
 
@@ -300,9 +299,7 @@ export function noRouteText(missing: readonly DepositSwapMissingView[]): string 
   const has = (reason: DepositSwapMissingView['reason']): boolean => missing.some((m) => m.reason === reason);
   if (has('too-small')) return 'This amount is too small to swap: try a larger one.';
   if (has('too-large')) return 'This amount is too large right now: try a smaller one.';
-  if (has('fee-too-high')) return 'No service leaves us this much on this swap: lower our fee.';
-  if (has('unavailable') || has('paused')) return 'The swap services did not answer: this page asks again in a minute.';
-  if (has('off')) return 'The providers of these two coins are turned off: choose them in Operator.';
+  if (has('unavailable') || has('paused')) return 'The prices did not arrive: this page asks again in a minute.';
   return 'Nobody swaps these two coins right now.';
 }
 
@@ -313,16 +310,15 @@ export const bestRoute = (routes: readonly DepositSwapRouteView[]): DepositSwapR
 /** Why the swap cannot be confirmed yet, or null when it can. */
 export function notReady(state: {
   readonly route: DepositSwapRouteView | undefined;
-  readonly withFee: boolean;
   /** Whether each address is good for its network; undefined while empty or not checked yet. */
   readonly recipient: boolean | undefined;
   readonly refundTo: boolean | undefined;
 }): string | null {
   if (state.route === undefined) return 'Type how much to send';
-  if (!state.route.opens) return 'No service can do this swap from here yet';
+  if (!state.route.opens) return 'This swap cannot be done from here yet';
   if (state.recipient !== true) return 'Add where to receive';
   if (state.refundTo !== true) return 'Add a refund address';
-  return state.withFee ? 'Set our fee back to none first' : null;
+  return null;
 }
 
 /** "0.02 BTC". */
@@ -338,9 +334,9 @@ const TROUBLES: Readonly<Record<DepositSwapTroubleName, string>> = {
   'wrong-amount': 'The amount that arrived was not the one agreed.',
   'wrong-coin': 'Another coin, or another network, was used for the deposit.',
   'too-late': 'The deposit arrived too late.',
-  blocked: 'The service stopped it for a check.',
-  'refund-stuck': 'The service could not send the refund by itself.',
-  other: 'The service gave no clear reason.',
+  blocked: 'It was stopped for a check.',
+  'refund-stuck': 'The refund could not be sent by itself.',
+  other: 'No clear reason was given.',
 };
 
 /** Where it reads differently when the address is ours. */
@@ -350,28 +346,24 @@ const OUR_TROUBLES: Partial<Readonly<Record<DepositSwapTroubleName, string>>> = 
   other: 'The network refused the swap more than once.',
 };
 
-/** Who holds the coins while they are swapped. */
-export const swappedBy = ({ provider, signed }: Pick<DepositSwapView, 'provider' | 'signed'>): string =>
-  signed ? 'DeFiGents' : swapProvider(provider);
-
-/** What to know before the address is made: who holds the coins meanwhile, and what can happen to them. */
+/**
+ * What to know before the address is made: who holds the coins meanwhile, and what can happen to them. Which service it
+ * is stays on the operator's page, like everywhere here; that it is not us is always said.
+ */
 export const custodyNote = (signed: boolean): string =>
   signed
     ? 'Check both addresses: a swap cannot be undone. While it swaps, your coins are on an address of DeFiGents made for this swap alone. If no price reaches the least shown here, they come back.'
-    : 'Check both addresses: a swap cannot be undone. While it swaps, the service holds your coins, not DeFiGents, and it may stop them for a check.';
+    : 'Check both addresses: a swap cannot be undone. While it swaps, a service we use holds your coins, not DeFiGents, and it may stop them for a check.';
 
 /** What happens when an exchange takes its fee out of the amount. */
 export const shortfallNote = (signed: boolean): string =>
   `From an exchange, check that its withdrawal fee is not taken out of the amount: if less arrives, it ${signed ? 'comes' : 'may come'} back instead of being swapped.`;
 
-/** The service has not answered for a while: what the page shows may be old. */
-function silence({ provider, signed, status: { silent, readAt } }: DepositSwapView): string | null {
+/** No news for a while: what the page shows may be old. */
+function silence({ signed, status: { silent, readAt } }: DepositSwapView): string | null {
   if (!silent) return null;
   if (signed) return 'We have not been able to look at it for a while: it goes on by itself as soon as we can.';
-  const service = swapProvider(provider);
-  return readAt === null
-    ? `${service} has not told us anything yet.`
-    : `${service} has not answered since ${formatDateTime(readAt)}.`;
+  return readAt === null ? 'No news of it yet.' : `No news of it since ${formatDateTime(readAt)}.`;
 }
 
 function waitingLine({ fromGasWallet, depositAddress }: DepositSwapView): string {
@@ -400,7 +392,7 @@ function stageLine(swap: DepositSwapView, sell: DepositSwapCoinView, buy: Deposi
     case 'refunded':
       return refunded === null ? 'Refunded' : `Refunded: ${amountOf(refunded, sell)}`;
     case 'failed':
-      return `Stopped: write to ${swappedBy(swap)} with the reference`;
+      return 'Stopped: write to us with the reference';
     case 'expired':
       return swap.fromGasWallet ? 'Nothing left the gas wallet: start it again' : 'Nothing arrived';
   }
@@ -423,7 +415,7 @@ function lateNote({ signed, status: { late } }: DepositSwapView): string | null 
   if (!late) return null;
   return signed
     ? 'Slower than expected. There is nothing to do: it goes on by itself, or your coins come back.'
-    : 'Slower than expected. If nothing arrives, write to the service with the reference.';
+    : 'Slower than expected. If nothing arrives, write to us with the reference.';
 }
 
 /** Why it went wrong, where that is still worth telling. */
@@ -442,7 +434,7 @@ export function swapStatusText(
   return { line: stageLine(swap, sell, buy), tone: toneOf(swap.status), notes };
 }
 
-/** Whether the user may have to give the reference to the service. */
+/** Whether the user may have to write to us with the reference. */
 export const needsReference = ({ status }: DepositSwapView): boolean => status.late || status.stage === 'failed';
 
 /** "0.75" as basis points; null when it is not a percentage we may keep. */

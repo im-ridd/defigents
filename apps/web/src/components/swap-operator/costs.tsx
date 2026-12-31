@@ -8,7 +8,15 @@ import { cn, Empty, Facts, Section, ShowMore, Stat } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { explorerTxUrl } from '@/lib/explorers.ts';
 import { formatDateTime, formatUsdFine, plural } from '@/lib/format.ts';
-import { costTitle, hitchText, sentLines, signedCost, stageText, type SentLine } from '@/lib/swap-costs.ts';
+import {
+  costTitle,
+  hitchText,
+  sentLines,
+  signedCost,
+  stageText,
+  swappedThrough,
+  type SentLine,
+} from '@/lib/swap-costs.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 
 type Spent = OwnSwapCostView['spent'];
@@ -108,7 +116,7 @@ function CostRow({ swap }: Readonly<{ swap: OwnSwapCostView }>): JSX.Element {
       <div className="min-w-0">
         <p className="font-medium text-ink">{title}</p>
         <p className="text-xs text-mute">
-          {formatDateTime(swap.createdAt)}
+          {[formatDateTime(swap.createdAt), swappedThrough(swap)].filter((part) => part !== null).join(' · ')}
           {swap.fromGasWallet ? ' · from the gas wallet' : ''}
         </p>
         <p className="text-xs text-sub @xl:hidden">

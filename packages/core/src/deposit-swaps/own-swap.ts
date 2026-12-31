@@ -221,7 +221,8 @@ function sweepOf(swap: OwnSwap, held: OwnHoldings, now: Date): OwnSwapStep | und
 
 /** What is bought goes to who receives it, then our part comes to us, and what is left goes back. */
 function afterSwap(swap: OwnSwap, swapped: OwnTransaction, held: OwnHoldings, left: bigint, now: Date): OwnSwapStep {
-  if (isSettling(swap, now)) return { do: 'wait', stage: 'swapping' };
+  // On Solana the delivery is a transaction of its own: once it went through, whoever receives has it.
+  if (isSettling(swap, now)) return { do: 'wait', stage: confirmed(swap, 'deliver') ? 'delivered' : 'swapping' };
   const delivery = deliveryOf(swap, swapped, held);
   if (delivery !== undefined) return delivery;
   if (left === 0n) return sweepOf(swap, held, now) ?? { do: 'rest', stage: 'delivered' };

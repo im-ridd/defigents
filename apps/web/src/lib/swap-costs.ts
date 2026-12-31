@@ -19,7 +19,8 @@ const PURPOSES: Readonly<Record<Sent['purpose'], string>> = {
   sweep: 'Gas left, back to the gas wallet',
 };
 
-const STAGES: Readonly<Record<OwnSwapCostView['stage'], string>> = {
+/** Where a swap stands, for the operator: whoever has to be written to is the service, not us. */
+export const STAGES: Readonly<Record<OwnSwapCostView['stage'], string>> = {
   waiting: 'Waiting for the deposit',
   incomplete: 'Less than agreed arrived',
   received: 'Deposit seen',
@@ -72,6 +73,12 @@ export function costTitle({ sell, buy, sellAmount }: Pick<OwnSwapCostView, 'sell
   const sent = sell === null ? 'A coin' : `${formatAmount(fromBaseUnits(sellAmount, sell.decimals))} ${sell.symbol}`;
   const pair = `${sent} to ${buy?.symbol ?? 'another coin'}`;
   return sell === null ? pair : `${pair} on ${sell.network}`;
+}
+
+/** "Velora": who gave the price it was swapped at, or tried at; null before. */
+export function swappedThrough({ transactions }: Pick<OwnSwapCostView, 'transactions'>): string | null {
+  const provider = transactions.findLast((t) => t.purpose === 'swap')?.provider ?? null;
+  return provider === null ? null : swapProvider(provider);
 }
 
 /** When the user had their money, or had it back; null while they still wait. */

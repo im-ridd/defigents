@@ -98,7 +98,6 @@ describe('what the user is told', () => {
         kind: 'swap.progress',
         data: {
           news: 'received',
-          service: 'Relay',
           sent: '0.02 BTC on Bitcoin',
           promised: '0.62 ETH on Ethereum',
           arrived: null,
@@ -113,7 +112,7 @@ describe('what the user is told', () => {
   it('puts what arrived next to what was promised', () => {
     expect(text({ news: 'delivered', arrived: '0.618 ETH' })).toBe(
       '<b>✅ Swap delivered</b>\n0.618 ETH arrived, for 0.02 BTC on Bitcoin.\n' +
-        'Promised: about 0.62 ETH on Ethereum.\nService: Relay.\n<a href="https://app.example/swap">Open DeFiGents</a>',
+        'Promised: about 0.62 ETH on Ethereum.\n<a href="https://app.example/swap">Open DeFiGents</a>',
     );
     expect(text({ news: 'delivered' })).toContain('0.02 BTC on Bitcoin, for about 0.62 ETH on Ethereum.');
   });
@@ -124,6 +123,7 @@ describe('what the user is told', () => {
     );
     expect(text({ news: 'failed', trouble: 'blocked' })).toContain('reference is on the Swap page');
     expect(text({ news: 'late' })).toContain('It may still arrive by itself');
+    expect(text({ news: 'failed', trouble: 'other' })).toContain('write to us');
     expect(text({ news: 'incomplete' })).toContain('goes back to your refund address');
   });
 

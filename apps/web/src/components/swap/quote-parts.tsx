@@ -1,25 +1,12 @@
 'use client';
 
-import type { DepositSwapCoinView, DepositSwapQuoteResponse, DepositSwapRouteView } from '@defigents/api-contract';
+import type { DepositSwapCoinView, DepositSwapRouteView } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
-import { cn, Fold, Toggle } from '@/components/ui.tsx';
+import { cn } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { swapRate } from '@/lib/agents-swap.ts';
-import { api } from '@/lib/api.ts';
-import {
-  arrivalTime,
-  bestRoute,
-  leastNote,
-  marketGap,
-  missingLines,
-  shareUsd,
-  shortSummary,
-  shortTime,
-} from '@/lib/deposit-swap.ts';
-import { formatAmount, formatPercent } from '@/lib/format.ts';
-import type { Money } from '@/lib/money.tsx';
-import { swapProvider } from '@/lib/swap-comparison.ts';
-import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { arrivalTime, leastNote, shortSummary } from '@/lib/deposit-swap.ts';
+import { formatAmount } from '@/lib/format.ts';
 
 export const DETAILS = 'divide-y divide-line text-sm';
 
@@ -69,7 +56,7 @@ type Quoted = Readonly<{
   buy: DepositSwapCoinView;
 }>;
 
-/** The rate and the least that arrives. What we lose against the market is for the operator, among the routes. */
+/** The rate and the least that arrives. What we lose against the market is on the operator's page, among the routes. */
 function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
   return (
     <>
@@ -125,130 +112,5 @@ export function QuotePanel({
         </>
       )}
     </dl>
-  );
-}
-
-const CELL = 'py-2 pr-3 align-top last:pr-0';
-
-function RouteRow({
-  route,
-  best,
-  buy,
-  sentUsd,
-  money,
-}: Readonly<{
-  route: DepositSwapRouteView;
-  best: boolean;
-  buy: DepositSwapCoinView;
-  sentUsd: string | null;
-  money: Money;
-}>): JSX.Element {
-  const keptUsd = shareUsd(route.kept, sentUsd);
-  return (
-    <tr className="border-t border-line">
-      <th scope="row" className={cn(CELL, 'text-left font-normal')}>
-        <span className="block font-medium text-ink">{swapProvider(route.provider)}</span>
-        {best ? <span className="block text-xs text-accent">Shown above</span> : null}
-        {route.opens ? null : <span className="block text-xs text-mute">Price only</span>}
-      </th>
-      <td className={cn(CELL, 'text-right tabular-nums')}>
-        <span className="block">
-          {formatAmount(fromBaseUnits(route.expectedBuy, buy.decimals))} {buy.symbol}
-        </span>
-        <span className="block text-xs text-mute">
-          {[route.cost === null ? '' : marketGap(route.cost), route.seconds === null ? '' : shortTime(route.seconds)]
-            .filter((part) => part !== '')
-            .join(' · ')}
-        </span>
-      </td>
-      <td className={cn(CELL, 'text-right tabular-nums', Number(route.kept) > 0 ? 'text-gain' : 'text-mute')}>
-        <span className="block">{keptUsd === null ? '—' : money.format(keptUsd)}</span>
-        <span className="block text-xs">{formatPercent(route.kept)}</span>
-      </td>
-    </tr>
-  );
-}
-
-/** The quotes with or without what we keep: how much that is, is chosen on the operator's page. */
-function FeeToggle({ withFee, onFee }: Readonly<{ withFee: boolean; onFee: (withFee: boolean) => void }>): JSX.Element {
-  const { data: fee } = useApiData(api.depositSwapFee, cacheKey('deposit-swap-fee'));
-  const options = [
-    { value: 'none', label: 'No fee' },
-    { value: 'ours', label: fee ? `With our ${formatPercent(String(fee.keepBps / 100))}` : 'With our fee' },
-  ] as const;
-  return (
-    <Toggle
-      label="Our fee"
-      options={options}
-      value={withFee ? 'ours' : 'none'}
-      onChange={(chosen) => {
-        onFee(chosen === 'ours');
-      }}
-      className="w-fit"
-    />
-  );
-}
-
-/** For the operator: every route with what it delivers and leaves us, with or without our fee (ADR 0056, section 9). */
-export function RoutesPanel({
-  quote,
-  buy,
-  sentUsd,
-  withFee,
-  onFee,
-  asking,
-  money,
-}: Readonly<{
-  /** Undefined while it is asked: the card stays, or it would fold up at every change. */
-  quote: DepositSwapQuoteResponse | undefined;
-  buy: DepositSwapCoinView;
-  sentUsd: string | null;
-  withFee: boolean;
-  onFee: (withFee: boolean) => void;
-  asking: boolean;
-  money: Money;
-}>): JSX.Element {
-  const offered = quote && bestRoute(quote.routes);
-  return (
-    <Fold bare title="Compare the routes">
-      <FeeToggle withFee={withFee} onFee={onFee} />
-      {quote === undefined || quote.routes.length === 0 ? null : (
-        <table className="w-full text-left text-sm text-ink">
-          <thead className="text-xs text-mute">
-            <tr>
-              <th scope="col" className={cn(CELL, 'font-medium')}>
-                Route
-              </th>
-              <th scope="col" className={cn(CELL, 'text-right font-medium')}>
-                User receives
-              </th>
-              <th scope="col" className={cn(CELL, 'text-right font-medium')}>
-                We keep
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {quote.routes.map((route) => (
-              <RouteRow
-                key={route.provider}
-                route={route}
-                best={route === offered}
-                buy={buy}
-                sentUsd={sentUsd}
-                money={money}
-              />
-            ))}
-          </tbody>
-        </table>
-      )}
-      {quote === undefined ? (
-        <p className="text-sm text-mute">{asking ? 'Asking…' : 'Type how much to send to compare them.'}</p>
-      ) : null}
-      {missingLines(quote?.missing ?? [], swapProvider).map((line) => (
-        <p key={line} className="text-xs text-mute">
-          {line}
-        </p>
-      ))}
-    </Fold>
   );
 }

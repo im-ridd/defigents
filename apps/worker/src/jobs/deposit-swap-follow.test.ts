@@ -69,16 +69,17 @@ describe('following the swaps with a deposit address', () => {
     expect(step).toMatchObject({ changed: false, read: true, seenAt: null, nextLookAt: new Date(NOW + 20_000) });
   });
 
-  it('tells of the deposit once, with names and amounts but no address', async () => {
+  it('tells of the deposit once, with coins and amounts but no address nor service', async () => {
     const first = await look({}, at({ stage: 'received', received: 2_000_000n }));
     expect(first.step).toMatchObject({ changed: true, seenAt: new Date(NOW) });
     expect(first.alert?.data).toMatchObject({
       news: 'received',
-      service: 'Relay',
       sent: '0.02 BTC on Bitcoin',
       promised: '0.62345679 ETH on Ethereum',
     });
     expect(JSON.stringify(first.alert)).not.toContain('secret-address');
+    // Who swaps it is for the operator's page.
+    expect(JSON.stringify(first.alert)).not.toMatch(/relay/iu);
     const next = await look({ known: first.step.progress, seenAt: new Date(NOW) }, at({ stage: 'swapping' }));
     expect(next.step).toMatchObject({ changed: true, progress: { stage: 'swapping', received: 2_000_000n } });
     expect(next.alert).toBeUndefined();

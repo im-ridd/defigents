@@ -46,6 +46,8 @@ const MINUTE = 60 * SECOND;
 /** Swaps moved on at the same time: the worker's queue also serves the users who wait. */
 const AT_ONCE = 3;
 const LOOK_AGAIN_MS = 5 * SECOND;
+/** After sending: most networks have taken it by then, and somebody is waiting for the news. */
+const FIRST_LOOK_MS = 2 * SECOND;
 /** After a route that gives less than agreed. */
 const RETRY_PRICE_MS = 15 * SECOND;
 /** When something else must change first: the signer locked or paused, a cap reached, no gas, the worker away. */
@@ -70,6 +72,8 @@ type Moving = Extract<OwnSwapStep, { do: 'fund' | 'swap' | 'deliver' | 'fee' | '
 interface Outcome {
   readonly stage: DepositSwapStage;
   readonly trouble?: DepositSwapTrouble | null;
+  /** What reached the recipient, when this look already read it. */
+  readonly delivered?: bigint;
   readonly missedAt?: Date | null;
   readonly ignored?: bigint;
   readonly sending?: NewTransaction;
@@ -259,13 +263,22 @@ export class OwnSwaps {
       case 'sweep':
         return this.#move(swap, step, held);
       case 'wait':
-        return { stage: step.stage };
+        return this.#waiting(swap, step.stage);
       case 'rest':
         return { stage: step.stage, trouble: step.trouble ?? null };
       case 'follow':
       case 'recheck':
         return { stage: swap.known.stage };
     }
+  }
+
+  /**
+   * Where the swap itself pays the recipient, they are told as soon as it is on their balance. Our own steps wait a
+   * little more, for the balances of the address to settle.
+   */
+  async #waiting(swap: StoredOwnSwap, stage: DepositSwapStage): Promise<Outcome> {
+    const delivered = stage === 'swapping' ? await this.#arrived(swap, swap.run) : null;
+    return delivered === null ? { stage } : { stage: 'delivered', delivered };
   }
 
   /** Builds and signs the next transaction; it is sent only once written down. */
@@ -285,7 +298,7 @@ export class OwnSwaps {
     const stage = purpose === 'gas' ? idle.stage : stageDuring(swap, purpose);
     // Once it goes back it goes back, also when its address needs gas first.
     const missedAt = step.do === 'swap' ? null : swap.run.missedAt;
-    return { stage, trouble: troubleOf(step), missedAt, sending, wait: LOOK_AGAIN_MS };
+    return { stage, trouble: troubleOf(step), missedAt, sending, wait: FIRST_LOOK_MS };
   }
 
   /** Our part cannot come to us: it goes back with the rest. */
@@ -437,8 +450,8 @@ export class OwnSwaps {
   }
 
   /** What the recipient got, once: only their balance tells it where the swap pays them itself. */
-  async #delivered(swap: StoredOwnSwap, run: StoredRun, stage: DepositSwapStage): Promise<bigint | null> {
-    if (stage !== 'delivered' || swap.known.stage === 'delivered' || isSolana(run.chain)) return null;
+  async #arrived(swap: StoredOwnSwap, run: StoredRun): Promise<bigint | null> {
+    if (swap.known.stage === 'delivered' || isSolana(run.chain)) return null;
     const before = run.transactions.findLast((t) => t.purpose === 'swap' && t.status === 'confirmed')?.before ?? null;
     const now = before === null ? null : await this.#heldByRecipient(swap);
     if (before === null || now === null) return null;
@@ -454,7 +467,7 @@ export class OwnSwaps {
   ): Promise<number | undefined> {
     const { run, held, step } = look;
     const { stage, trouble = null } = outcome;
-    const delivered = await this.#delivered(swap, run, stage);
+    const delivered = outcome.delivered ?? (stage === 'delivered' ? await this.#arrived(swap, run) : null);
     const progress = ownSwapProgress(run, swap.known, { stage, trouble, held: held?.sell, delivered });
     const at = this.#deps.now();
     const wait = outcome.wait ?? (step === undefined ? LOOK_AGAIN_MS : lookAtOwnSwapIn(run, step, at));

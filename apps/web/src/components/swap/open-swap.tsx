@@ -6,10 +6,9 @@ import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
-import { amountOf, arrivalTime, contractOf, custodyNote, priceWarning, swappedBy } from '@/lib/deposit-swap.ts';
+import { amountOf, arrivalTime, contractOf, custodyNote, priceWarning } from '@/lib/deposit-swap.ts';
 import { errorMessage, withReauth } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
-import { swapProvider } from '@/lib/swap-comparison.ts';
 import { keptReferralCode } from '@/lib/swap-referrals.ts';
 import { DETAILS, Row, SmallText } from './quote-parts.tsx';
 
@@ -93,13 +92,11 @@ export function OpenSwapSheet({
             <Owner name={nameOf(refundTo)} />
             <SmallText value={refundTo} />
           </Row>
-          {route ? <Row label="Swapped by">{swappedBy(route)}</Row> : null}
           {route ? <Row label="Arrives in">{arrivalTime(route.seconds)}</Row> : null}
         </dl>
         {route?.pricedOnArrival ? (
           <p className="text-xs text-sub">
-            {swapProvider(route.provider)} works the price out again when your deposit arrives: these amounts can still
-            change a little until then.
+            The price is worked out again when your deposit arrives: these amounts can still change a little until then.
           </p>
         ) : null}
         {unsure === null ? null : <Alert tone="warning">{unsure}</Alert>}

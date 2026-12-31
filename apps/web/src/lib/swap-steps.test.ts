@@ -77,12 +77,25 @@ describe('the steps of a swap', () => {
       'Swapped for ETH',
       '0.0749 ETH at your address',
     ]);
-    expect(done.map(({ tx }) => tx)).toEqual([
-      { hash: '0x1', chain: 'eip155:42161' },
+    // Our swap pays the address itself: its transaction stands under the swap, what arrived under the delivery.
+    expect(done.map(({ link }) => link)).toEqual([
+      { label: 'Transaction', url: 'https://arbiscan.io/tx/0x1' },
       null,
-      null,
-      { hash: '0x2', chain: 'eip155:1' },
+      { label: 'Transaction', url: 'https://etherscan.io/tx/0x2' },
+      { label: 'Your address', url: 'https://etherscan.io/address/to#tokentxns' },
     ]);
+  });
+
+  it('show the delivery of its own where there is one', () => {
+    const paid = { stage: 'delivered', over: true, payoutTx: '0x2' } as const;
+    const links = (view: DepositSwapView, bought: DepositSwapCoinView) =>
+      swapSteps(view, usdc, bought).map(({ link }) => link?.url ?? null);
+    expect(links(swap(paid, false), eth)).toEqual([null, null, null, 'https://etherscan.io/tx/0x2']);
+    const sol = { ...eth, chain: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp' };
+    expect(links(swap(paid), sol)).toEqual([null, null, null, 'https://solscan.io/tx/0x2']);
+    const native = { ...eth, asset: 'eip155:1/slip44:60' };
+    expect(links(swap(paid), native).at(-1)).toBe('https://etherscan.io/address/to#internaltx');
+    expect(links(swap({ stage: 'swapping' }), native)).toEqual([null, null, null, null]);
   });
 
   it('end with the refund when the coins come back, and say why under the swap', () => {

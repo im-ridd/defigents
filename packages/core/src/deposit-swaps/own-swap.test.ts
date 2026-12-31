@@ -223,6 +223,7 @@ describe('the next step of a swap through an address of ours', () => {
     const held = { sell: 0n, buy: 203_980_000n, native: 203_980_000n };
     expect(nextOwnSwapStep(coin, held, at(3))).toEqual({ do: 'deliver', amount: 200_000_000n });
     const delivered = { ...coin, transactions: [swapped, sent({ purpose: 'deliver' })] };
+    expect(nextOwnSwapStep(delivered, NOTHING, at(2.05))).toEqual({ do: 'wait', stage: 'delivered' });
     expect(nextOwnSwapStep(delivered, { ...held, native: 3_000_000n, buy: 3_000_000n }, at(3))).toEqual({
       do: 'rest',
       stage: 'delivered',
