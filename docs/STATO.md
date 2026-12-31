@@ -509,7 +509,7 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    quei centesimi in gas, è in produzione dal 2026-12-30 (18:39 UTC).
    **S-3f**, il costo vero di ogni nostra transazione e il perché delle attese, in produzione dal 2026-12-30 (19:43 UTC).
    Il primo scambio firmato da noi è riuscito il 2026-12-31 (20 USDC → ETH su Arbitrum, 40 secondi). **S-3g**, il gas avanzato che torna al
-   wallet del gas, è scritto e aspetta l'ok per la pubblicazione: cambia il signer.
+   wallet del gas, è in produzione dal 2026-12-31 (11:53 UTC): rientrati da soli gli avanzi dei due scambi già fatti (0,074 $).
    Con la stessa pubblicazione è uscito **S-5c**: i referral contano per link, senza i 12 mesi, e solo se l'operatore approva il link. Il resto di
    [Swap senza conto](piani/fase-swap-5.md) è una proposta da confermare.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal

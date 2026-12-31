@@ -378,6 +378,8 @@ circa 0,004 $ su Ethereum.
   scambio, una volta sola, dopo lo scambio o il rimborso. Se si comprano SOL, solo dopo la consegna: fino ad allora stanno sullo stesso indirizzo. Mai mentre è in pausa.
 - **Nel registro dei costi** compare come *Gas left, back to the gas wallet* e conta tra ciò che è tornato.
 - **Resta fuori:** l'affitto dei conti dei token aperti su Solana. E se il motore si ferma proprio tra la firma e il salvataggio, su Solana quell'avanzo resta lì.
+- **In produzione** dal 2026-12-31 (11:53 UTC). Un minuto dopo lo sblocco del signer sono rientrati i due avanzi già fermi: 0,0421 $ e 0,0315 $, 0,0007 $ di
+  commissione ciascuno. Il secondo scambio, tutto compreso, è costato 0,0141 $ contro i 0,0346 $ chiesti all'utente. Su Solana non è ancora provato.
 - **Dopo 3-4 scambi:** con l'avanzo che torna, la parte di gas chiesta all'utente (circa 0,035 $) può scendere verso il costo vero (circa 0,014 $).
 
 ## Valutato e messo da parte: tutto in una transazione (2026-12-30)
