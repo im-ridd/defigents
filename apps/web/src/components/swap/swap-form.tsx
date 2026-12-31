@@ -3,7 +3,7 @@
 import type { DepositSwapCoinView, DepositSwapView } from '@defigents/api-contract';
 import { useState, type JSX, type ReactNode } from 'react';
 import { valueOf } from '@/components/agents/swap-parts.tsx';
-import { Alert, Button, Card } from '@/components/ui.tsx';
+import { Alert, Button, Folds, WorkArea } from '@/components/ui.tsx';
 import { fromBaseUnits, toBaseUnits } from '@/lib/agents-send.ts';
 import {
   bestRoute,
@@ -112,20 +112,20 @@ export function SwapForm({
   const missing = notReady({ route: best, withFee, ...valid });
 
   return (
-    <div className="space-y-4">
-      <Card>
+    <div className="space-y-8">
+      <WorkArea>
         <form
-          className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-8 lg:gap-y-6"
+          className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @2xl:grid-rows-[auto_auto_1fr] @2xl:gap-x-8 @2xl:gap-y-6"
           autoComplete="off"
           onSubmit={(event) => {
             event.preventDefault();
             if (missing === null) setConfirming(true);
           }}
         >
-          <div className="space-y-3 lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:space-y-0">
+          <div className="space-y-3 @2xl:col-span-2 @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @2xl:items-center @2xl:space-y-0">
             <CoinBox
               label={
-                <label htmlFor="deposit-swap-amount" className="font-medium text-zinc-200">
+                <label htmlFor="deposit-swap-amount" className="font-medium text-ink">
                   You send
                 </label>
               }
@@ -145,7 +145,7 @@ export function SwapForm({
                 onChange={(event) => {
                   change({ typed: event.target.value });
                 }}
-                className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-zinc-50 tabular-nums placeholder:text-zinc-600 focus:outline-none lg:text-3xl"
+                className="min-w-0 flex-1 bg-transparent text-2xl font-semibold text-ink tabular-nums placeholder:text-mute focus:outline-none @2xl:text-3xl"
               />
             </CoinBox>
             <FlipButton
@@ -155,7 +155,7 @@ export function SwapForm({
               }}
             />
             <CoinBox
-              label={<span className="font-medium text-zinc-200">You receive</span>}
+              label={<span className="font-medium text-ink">You receive</span>}
               caption={about(valueOf(receives, quote?.buyPriceUsd ?? null), money)}
               coin={buy}
               pickLabel="Choose what to receive"
@@ -170,38 +170,40 @@ export function SwapForm({
             </CoinBox>
           </div>
           {/* On a phone one item after the other; on a computer what the swap gives stands beside the addresses. */}
-          <div className="contents lg:col-start-2 lg:block lg:space-y-4">
+          <div className="contents @2xl:col-start-2 @2xl:block @2xl:space-y-4">
             {amount !== null && best ? <QuoteSummary route={best} amount={amount} sell={sell} buy={buy} /> : null}
             <QuotePanel route={best} amount={amount} sell={sell} buy={buy} />
             {unsure === null ? null : <Alert tone="warning">{unsure}</Alert>}
             <OutcomeNote draft={draft} amount={amount} quoted={quoted} sell={sell} buy={buy} />
           </div>
-          <div className="space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:space-y-5">
+          <div className="space-y-4 @2xl:col-start-1 @2xl:row-span-2 @2xl:row-start-2 @2xl:space-y-5">
             <SwapAddresses draft={draft} sell={sell} buy={buy} valid={valid} onChange={change} />
           </div>
           <Button
             type="submit"
             disabled={missing !== null}
-            className="w-full self-start lg:col-start-2 lg:row-start-3 lg:py-3"
+            className="w-full self-start @2xl:col-start-2 @2xl:row-start-3 @2xl:py-3"
           >
             {missing ?? 'Review the swap'}
           </Button>
         </form>
-      </Card>
+      </WorkArea>
       {children}
-      <OperatorPanel
-        quote={quote}
-        asking={amount !== null && quoted.error === undefined}
-        buy={buy}
-        sentUsd={sentUsd}
-        withFee={withFee}
-        onFee={setWithFee}
-        onChosen={() => {
-          quoted.askAgain();
-          onProviders();
-        }}
-        money={money}
-      />
+      <Folds>
+        <OperatorPanel
+          quote={quote}
+          asking={amount !== null && quoted.error === undefined}
+          buy={buy}
+          sentUsd={sentUsd}
+          withFee={withFee}
+          onFee={setWithFee}
+          onChosen={() => {
+            quoted.askAgain();
+            onProviders();
+          }}
+          money={money}
+        />
+      </Folds>
       {confirming && amount !== null ? (
         <OpenSwapSheet
           route={best}

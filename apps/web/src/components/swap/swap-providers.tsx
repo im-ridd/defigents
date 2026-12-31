@@ -17,19 +17,19 @@ function ProviderBox({
 }: Readonly<{ provider: Provider; busy: boolean; onChange: (enabled: boolean) => void }>): JSX.Element {
   const { id, signed, enabled } = provider;
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-800 px-3 py-2">
+    <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-line px-3 py-2">
       <input
         type="checkbox"
         checked={enabled}
         disabled={busy}
-        className="size-4 shrink-0 accent-emerald-500"
+        className="size-4 shrink-0 accent-accent"
         onChange={() => {
           onChange(!enabled);
         }}
       />
       <span className="min-w-0">
-        <span className="block font-medium text-zinc-100">{swapProvider(id)}</span>
-        <span className="block text-xs text-zinc-500">{signed ? 'Signed by us' : 'Its own address'}</span>
+        <span className="block font-medium text-ink">{swapProvider(id)}</span>
+        <span className="block text-xs text-mute">{signed ? 'Signed by us' : 'Its own address'}</span>
       </span>
     </label>
   );
@@ -66,7 +66,7 @@ export function SwapProviders({ onChosen }: Readonly<{ onChosen: () => void }>):
         onClick={() => {
           setOpen(!open);
         }}
-        className="text-emerald-300 hover:text-emerald-200"
+        className="text-accent hover:text-ink"
       >
         {open ? 'Hide providers' : 'Choose providers'}
         {data === undefined ? '' : ` (${String(on)} of ${String(providers.length)} on)`}
@@ -84,7 +84,7 @@ export function SwapProviders({ onChosen }: Readonly<{ onChosen: () => void }>):
               />
             ))}
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-mute">
             It holds from the next quote on; swaps already open go on. One that fails three times in a row is left out
             by itself for five minutes.
           </p>

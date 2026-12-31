@@ -2,6 +2,7 @@
 
 import type { OperatorScansResponse, OperatorWallet, ScanChainState } from '@defigents/api-contract';
 import type { JSX } from 'react';
+import { NewsSources } from '@/components/news/sources.tsx';
 import { OperatorOnly } from '@/components/operator-only.tsx';
 import { RefreshError, type Refreshable } from '@/components/refresh-error.tsx';
 import { Badge, cn, Columns, Empty, Fold, Folds, Page, Section, Stat, WorkArea } from '@/components/ui.tsx';
@@ -177,7 +178,7 @@ function NeedsYou({ items, calm }: Readonly<{ items: readonly Attention[]; calm:
 }
 
 /**
- * The operator page (ADR 0031): what needs the operator, the signer, the background work and how the
+ * The operator page (ADR 0031): what needs the operator, the signer, the background work, the news channels and how the
  * scans of every workspace are going, for the platform's own account only. Names, networks, times and
  * errors; never addresses.
  */
@@ -206,6 +207,7 @@ function Admin(): JSX.Element {
             <BackupsPanel backups={backups} />
             <ExternalServices system={system} />
             <Queues system={system} />
+            <NewsSources />
           </>
         }
         last={<Scans scans={scans} />}

@@ -103,7 +103,7 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     Il codice di accesso, conferma e sblocco non cambia.
   - **Margine dei grafici sul telefono (chiesto il 2026-12-31):** linea e candele stanno nei margini della pagina, come il resto. Pubblicato lo stesso giorno.
   - **Fondo chiaro (`WorkArea`) su altre pagine:** scelto dall'utente il 2026-12-31 per Portfolio, coin, *Overview* di Earn e scheda di un airdrop, pubblicato lo stesso giorno.
-    Poi anche *Every coin* di Analytics, *Positions* di Earn e *Latest movements* di Agents (chiesto dall'utente lo stesso giorno; scritto, aspetta l'ok).
+    Poi anche *Every coin* di Analytics, *Positions* di Earn e *Latest movements* di Agents (chiesto dall'utente lo stesso giorno; pubblicato il 2026-12-31).
     Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab.
   - **Market (la pagina *Smart Money* di oggi): piano confermato dall'utente il 2026-12-31.** Voce del menu *Market*, con i vecchi indirizzi che continuano a funzionare. Quattro parti, ognuna con le schermate e l'ok:
     1. **News:** in alto l'umore del mercato (cinque cifre, le altre con un tocco) sul fondo chiaro; notizie al centro, segnali di lato. Chi non è operatore vede *Overview*, con umore e segnali senza notizie.
@@ -113,9 +113,9 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
        scommessa netta sta sotto il prezzo e il funding nel pannello.
     3. **Traders: non si fa più** (scelta dell'utente del 2026-12-31, senza aspettare la misura). Si tolgono *Following*, *Discover*, la pagina del trader, l'elenco di chi tiene una coin e
        *Follow*: Market resta con *News* e *Coins*. Resta il dato d'insieme (da che parte stanno i migliori trader), con una riga nelle spiegazioni sull'esito della prima misura.
-       Server, dati e wallet già seguiti restano: dopo la seconda misura (verso il 2027-01-02) si decide quali letture spegnere e se *Best traders* cambia nome. **Scritta, aspetta l'ok.**
+       Server, dati e wallet già seguiti restano: dopo la seconda misura (verso il 2027-01-02) si decide quali letture spegnere e se *Best traders* cambia nome. **Pubblicata il 2026-12-31.**
     4. **Sources** (blocco 5c delle [sistemazioni](fase-sistemazioni.md)): aggiungere e togliere un canale con la prova di lettura, accendere e spegnere le fonti, quante notizie tenute e scartate. Tocca
-       anche API e database. **Scritta il 2026-12-31, aspetta l'ok:** il pannello si apre da *News*, accanto ai filtri.
+       anche API e database. **Pubblicata il 2026-12-31:** il pannello si apriva da *News*. Lo stesso giorno l'utente ha chiesto di togliere filtri e *i* dalle notizie: l'elenco dei canali passa in *Admin*, *News channels*.
     - Una lettura che non riesce lascia la pagina e lo dice in una riga. Le notizie restano solo per l'operatore finché non si verifica se le immagini si possono mostrare. *Add a post from X* resta fuori.
   - **Earn sul telefono in una pagina sola (scelta dall'utente il 2026-12-31, variante A di tre disegni):** le schede non funzionavano. Sotto i 900 px non ci sono: totale, guadagno al
     giorno e premi da ritirare; *What you have*, con ogni tipo che si apre sul posto (posizioni ed entrate del periodo); *Earn more*, con *Ideas* e *Airdrops* come pagine loro e *← Earn* per
@@ -124,6 +124,14 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
     - **niente sottotitoli che spiegano una pagina o una sezione** (chiesto dall'utente): restano avvertenze, istruzioni dei moduli e dati; le regole utili di *Trade ideas*, *Eye test*, *Radar* e schede stanno dietro una *i*;
     - ***Ideas* su due colonne sui computer** (chiesto dall'utente), con le campagne di lato a *Find a pool*, che ha il fondo chiaro;
     - **nella pagina di un wallet di Agents** ciò che sta sotto le schede (Bots) segue l'altezza della scheda aperta: prima restava uno spazio vuoto.
+  - **Swap, piano confermato dall'utente il 2026-12-31,** con la pagina unica dell'operatore. Tre parti, ognuna con le schermate e l'ok. Si passa ai colori nuovi e si toglie `swap-colors.css`; il codice che chiede i prezzi e apre gli scambi non cambia.
+    1. **La pagina.** Sui computer *You send* e *You receive* restano affiancati, sul fondo chiaro; sotto, a sinistra gli indirizzi e a destra tempo, cambio, minimo e tasto. *Your swaps* diventa
+       una tabella (scambio, a che punto è, quando, *Show address*), sul telefono righe. Sul telefono il modulo resta com'è. Stesso stile per scelta della coin, *Review the swap* e indirizzo di deposito. **Scritta il 2026-12-31, aspetta l'ok.**
+    2. **My wallets** (blocco 3 delle [sistemazioni](fase-sistemazioni.md)): i propri wallet dentro il campo, al posto di *Paste* (tolto: il browser può negarlo), per l'arrivo e per il rimborso.
+    3. **Pagine intorno.** Una sola pagina dell'operatore con costi, gas e limiti, frase, pausa, commissione, fornitori e *Who to pay*; in Swap restano le strade del preventivo. *Invite and earn* e la pagina
+       dell'invito nello stesso stile.
+    - Da non perdere: reti in una riga che scorre, ricerca solo fra coin e reti che si possono scambiare, cambio che si inverte al clic, spunta per il rimborso allo stesso indirizzo, niente
+      confronto con il mercato né quota dei referral per gli utenti. La pagina deve reggere anche senza menu e senza sessione ([piano S-5](fase-swap-5.md)).
   - Verde solo per ciò che è già stato guadagnato: i rendimenti promessi dalle idee diventano bianchi, i rischi restano scritti e in ambra se c'è una nota.
 
 ## Come si incastra con gli altri lavori

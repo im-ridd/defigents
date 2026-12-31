@@ -45,21 +45,21 @@ function CoinRow({
       onClick={onPick}
       className={cn(
         'flex w-full items-center gap-4 rounded-xl px-3 py-2.5 text-left transition',
-        chosen ? 'bg-emerald-400/10' : 'hover:bg-white/5',
+        chosen ? 'bg-accent/10' : 'hover:bg-raised',
         busy && 'animate-pulse',
       )}
     >
       <CoinMark coin={coin} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="truncate font-medium text-zinc-100">{coin.symbol}</span>
-          {note ? <span className="shrink-0 text-xs text-amber-300">{note}</span> : null}
+          <span className="truncate font-medium text-ink">{coin.symbol}</span>
+          {note ? <span className="shrink-0 text-xs text-warn">{note}</span> : null}
         </span>
-        <span className="block truncate text-xs text-zinc-400">on {coin.network}</span>
-        {about === undefined ? null : <span className="block truncate text-xs text-zinc-500">{about}</span>}
+        <span className="block truncate text-xs text-sub">on {coin.network}</span>
+        {about === undefined ? null : <span className="block truncate text-xs text-mute">{about}</span>}
       </span>
       {chosen ? (
-        <span aria-hidden className="text-emerald-300">
+        <span aria-hidden className="text-accent">
           ✓
         </span>
       ) : null}
@@ -102,13 +102,13 @@ function MoreTokens({
   };
   const problem = failure ?? error;
   if (problem !== undefined) return <Alert tone="error">{errorMessage(problem)}</Alert>;
-  if (searching) return <p className="px-2 text-sm text-zinc-400">Searching more tokens…</p>;
+  if (searching) return <p className="px-2 text-sm text-sub">Searching more tokens…</p>;
   if (!tokens || tokens.length === 0) {
-    return nothing === null ? null : <p className="px-2 text-sm text-zinc-400">{nothing}</p>;
+    return nothing === null ? null : <p className="px-2 text-sm text-sub">{nothing}</p>;
   }
   return (
     <section aria-label="More tokens" className="space-y-1">
-      <h3 className="px-2 text-xs font-medium text-zinc-400">More tokens</h3>
+      <h3 className="px-2 text-xs font-medium text-sub">More tokens</h3>
       <ul className={LIST}>
         {tokens.map((token) => (
           <li key={token.asset}>
@@ -199,7 +199,7 @@ export function CoinPicker({
           onChange={(event) => {
             setSearch(event.target.value);
           }}
-          className="block w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+          className="block w-full rounded-xl border border-edge bg-panel px-3 py-2.5 text-base text-ink placeholder:text-mute focus:border-accent focus:outline-none"
         />
         <NetworkRow networks={networks} chosen={chain} onChoose={setChain} />
         {/* Always tall, so that the panel does not shrink while searching. */}

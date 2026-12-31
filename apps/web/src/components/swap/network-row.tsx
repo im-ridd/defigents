@@ -16,9 +16,7 @@ function NetworkButton({
       onClick={onChoose}
       className={cn(
         'flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap transition',
-        chosen
-          ? 'border-emerald-400/60 bg-emerald-400/10 text-zinc-50'
-          : 'border-white/10 bg-white/5 text-zinc-300 hover:border-white/25',
+        chosen ? 'border-accent/60 bg-accent/10 text-ink' : 'border-line bg-raised text-sub hover:border-edge',
       )}
     >
       {children}
@@ -31,7 +29,7 @@ function Arrow({ back, onMove }: Readonly<{ back: boolean; onMove: () => void }>
   return (
     <div
       className={cn(
-        'pointer-events-none absolute inset-y-0 hidden items-center from-zinc-950 from-60% to-transparent sm:flex',
+        'pointer-events-none absolute inset-y-0 hidden items-center from-page from-60% to-transparent sm:flex',
         back ? 'left-0 bg-linear-to-r pr-6' : 'right-0 bg-linear-to-l pl-6',
       )}
     >
@@ -40,7 +38,7 @@ function Arrow({ back, onMove }: Readonly<{ back: boolean; onMove: () => void }>
         tabIndex={-1}
         aria-label={back ? 'Previous networks' : 'More networks'}
         onClick={onMove}
-        className="pointer-events-auto grid size-8 place-items-center rounded-full border border-white/15 bg-zinc-800 text-zinc-100 hover:bg-zinc-700"
+        className="pointer-events-auto grid size-8 place-items-center rounded-full border border-edge bg-strong text-ink hover:bg-edge"
       >
         <span aria-hidden>{back ? '‹' : '›'}</span>
       </button>

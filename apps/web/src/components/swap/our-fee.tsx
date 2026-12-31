@@ -95,7 +95,7 @@ export function OurFee({
             onClick={() => {
               setEditing(true);
             }}
-            className="text-sm text-emerald-300 hover:text-emerald-200"
+            className="text-sm text-accent hover:text-ink"
           >
             Change %
           </button>
@@ -113,7 +113,7 @@ export function OurFee({
         />
       ) : null}
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      <p className="text-xs text-zinc-500">Only a comparison for now: swaps are opened without any fee.</p>
+      <p className="text-xs text-mute">Only a comparison for now: swaps are opened without any fee.</p>
     </div>
   );
 }
