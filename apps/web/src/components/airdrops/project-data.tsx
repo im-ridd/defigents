@@ -1,25 +1,8 @@
 import type { AirdropFactsView, AirdropHackView, AirdropRaiseView } from '@defigents/api-contract';
-import type { JSX, ReactNode } from 'react';
-import { Card } from '@/components/ui.tsx';
+import type { JSX } from 'react';
 import { ageLabel, raisedTotal } from '@/lib/airdrops.ts';
 import { formatAgo, formatMonth, formatPercent, formatUsd, formatUsdFine } from '@/lib/format.ts';
-
-function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>): JSX.Element {
-  return (
-    <div className="flex justify-between gap-3 py-2">
-      <dt className="shrink-0 text-sub">{label}</dt>
-      <dd className="min-w-0 text-right break-words text-ink">{children}</dd>
-    </div>
-  );
-}
-
-function External({ href, children }: Readonly<{ href: string; children: ReactNode }>): JSX.Element {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-      {children}
-    </a>
-  );
-}
+import { External, Part, Row, RowList, Under } from './rows.tsx';
 
 function Token({ token }: Readonly<{ token: AirdropFactsView['token'] }>): JSX.Element {
   if (token === null) return <span className="text-sub">Not launched</span>;
@@ -27,9 +10,7 @@ function Token({ token }: Readonly<{ token: AirdropFactsView['token'] }>): JSX.E
     <span>
       <External href={token.url}>{token.symbol ?? token.coingeckoId}</External>
       {token.priceUsd === null ? null : <span> · {formatUsdFine(token.priceUsd)}</span>}
-      {token.marketCapUsd === null ? null : (
-        <span className="block text-xs text-mute">Market cap {formatUsd(token.marketCapUsd, true)}</span>
-      )}
+      {token.marketCapUsd === null ? null : <Under>Market cap {formatUsd(token.marketCapUsd, true)}</Under>}
     </span>
   );
 }
@@ -61,11 +42,11 @@ function Rounds({ raises }: Readonly<{ raises: readonly AirdropRaiseView[] }>): 
               <span className="min-w-0 text-ink">{r.round ?? 'Round'}</span>
               <span className="shrink-0 text-ink">{r.amountUsd === null ? '—' : formatUsd(r.amountUsd, true)}</span>
             </span>
-            <span className="block text-xs text-mute">
+            <Under>
               {formatMonth(r.date)}
               {r.valuationUsd === null ? '' : ` · valued ${formatUsd(r.valuationUsd, true)}`}
               {investors.length > 0 ? ` · ${investors.join(', ')}` : ''}
-            </span>
+            </Under>
           </li>
         );
       })}
@@ -74,7 +55,7 @@ function Rounds({ raises }: Readonly<{ raises: readonly AirdropRaiseView[] }>): 
 }
 
 function Hacks({ hacks }: Readonly<{ hacks: readonly AirdropHackView[] }>): JSX.Element {
-  if (hacks.length === 0) return <span className="text-gain">None recorded</span>;
+  if (hacks.length === 0) return <span>None recorded</span>;
   return (
     <ul className="space-y-1 text-loss">
       {hacks.toReversed().map((h) => (
@@ -109,11 +90,11 @@ function Source({ facts, now }: Readonly<{ facts: AirdropFactsView; now: Date }>
 /** For the curator, when nothing is known about the project: how to link the card. */
 export function ProjectDataMissing(): JSX.Element {
   return (
-    <Card title="Project data">
+    <Part title="Project data">
       <p className="text-sm text-sub">
         Not found on DefiLlama by its name. Set its DefiLlama or CoinGecko id in Edit card.
       </p>
-    </Card>
+    </Part>
   );
 }
 
@@ -121,8 +102,8 @@ export function ProjectDataMissing(): JSX.Element {
 export function ProjectData({ facts, now }: Readonly<{ facts: AirdropFactsView; now: Date }>): JSX.Element {
   const raised = raisedTotal(facts.raises);
   return (
-    <Card title="Project data">
-      <dl className="divide-y divide-line text-sm">
+    <Part title="Project data">
+      <RowList>
         <Row label="Token">
           <Token token={facts.token} />
         </Row>
@@ -134,7 +115,7 @@ export function ProjectData({ facts, now }: Readonly<{ facts: AirdropFactsView; 
         {facts.since === null ? null : (
           <Row label="Around for">
             {ageLabel(facts.since, now)}
-            <span className="block text-xs text-mute">since {formatMonth(facts.since)}</span>
+            <Under>since {formatMonth(facts.since)}</Under>
           </Row>
         )}
         {raised === null ? null : <Row label="Raised">{formatUsd(raised, true)}</Row>}
@@ -144,8 +125,8 @@ export function ProjectData({ facts, now }: Readonly<{ facts: AirdropFactsView; 
             <Hacks hacks={facts.hacks} />
           </Row>
         )}
-      </dl>
+      </RowList>
       <Source facts={facts} now={now} />
-    </Card>
+    </Part>
   );
 }

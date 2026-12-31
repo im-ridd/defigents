@@ -99,8 +99,8 @@ function Header({
   const { analysis } = trader;
   return (
     <header className="space-y-3">
-      <Link href="/smart-money" className="text-sm text-sub hover:text-ink">
-        ← Smart Money
+      <Link href="/market" className="text-sm text-sub hover:text-ink">
+        ← Market
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight">{name(trader)}</h1>

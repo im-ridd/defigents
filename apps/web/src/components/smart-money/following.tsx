@@ -2,7 +2,7 @@
 
 import type { FollowedListResponse, FollowedWalletView } from '@defigents/api-contract';
 import Link from 'next/link';
-import { useState, type SubmitEvent, type JSX } from 'react';
+import { useCallback, useState, type SubmitEvent, type JSX } from 'react';
 import { api } from '@/lib/api.ts';
 import { shortAddress } from '@/lib/format.ts';
 import { useMoney } from '@/lib/money.tsx';
@@ -10,9 +10,15 @@ import { errorMessage } from '@/lib/passkeys.ts';
 import { signed, tone } from '@/lib/pnl.ts';
 import { usePageState } from '@/lib/preferences.ts';
 import { traderHref } from '@/lib/smart-money.ts';
+import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
+import { RefreshError } from '../refresh-error.tsx';
 import { Sheet } from '../sheet.tsx';
-import { Alert, Button, Card, cn, Field } from '../ui.tsx';
+import { Alert, Button, Card, cn, Field, Section } from '../ui.tsx';
 import { Feed } from './feed.tsx';
+import { SummaryFlows, summaryCounts } from './stories.tsx';
+
+/** Coins of the followed traders' day. */
+const FIRST_FLOWS = 5;
 
 /** Address and name: the app finds by itself where the wallet is active. */
 function FollowForm({
@@ -193,6 +199,23 @@ function EmptyFeed({ count, onDiscover }: Readonly<{ count: number; onDiscover: 
   );
 }
 
+/** Where the followed traders moved their money in the last day. */
+function LastDay({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element | null {
+  // The feed's own first page (same filters and cache key): one request for both.
+  const load = useCallback(() => api.stories(tenantId, { source: 'all', notable: 'true' }), [tenantId]);
+  const stories = useApiData(load, cacheKey('smart-stories', tenantId, undefined, 'all', 'true'));
+  if (!stories.data) return stories.error === undefined ? null : <RefreshError requests={[stories]} />;
+  const { summary } = stories.data;
+  return (
+    <Section
+      title="Your traders, last 24 hours"
+      hint={summary?.traders ? summaryCounts(summary) : 'None of them moved in the last day.'}
+    >
+      {summary?.traders ? <SummaryFlows summary={summary} limit={FIRST_FLOWS} /> : null}
+    </Section>
+  );
+}
+
 /**
  * Following (SM-2f): the followed traders in a strip and, under it, what they did. A tap on a
  * trader shows only their moves; "+" follows one more.
@@ -219,7 +242,7 @@ export function Following({
   // A trader no longer followed shows everyone again.
   const chosen = data.wallets.find((w) => w.id === picked);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <TraderStrip
         data={data}
         selected={chosen?.id ?? ''}
@@ -232,6 +255,7 @@ export function Following({
             : undefined
         }
       />
+      <p className="text-xs text-mute">These wallets are someone else&apos;s: they never count in your portfolio.</p>
       <Sheet open={adding} onClose={close} title="Follow a wallet">
         <FollowForm
           tenantId={tenantId}
@@ -242,6 +266,7 @@ export function Following({
           }}
         />
       </Sheet>
+      {data.wallets.length > 0 && chosen === undefined ? <LastDay tenantId={tenantId} /> : null}
       <Feed
         tenantId={tenantId}
         followedId={chosen?.id}

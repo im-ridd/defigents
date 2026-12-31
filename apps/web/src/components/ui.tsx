@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type JSX, type ReactNode } from 'react';
+import { InPageLink } from '@/components/in-page-link.tsx';
 
 /** Small set of UI primitives (shadcn/ui style, no extra dependencies). */
 
@@ -84,9 +84,9 @@ type Back = Readonly<{ href: string; label: string }>;
 /** The way back, above the title of a page inside another one. */
 export function BackLink({ href, label }: Back): JSX.Element {
   return (
-    <Link href={href} className="inline-flex text-sm text-sub hover:text-ink">
+    <InPageLink href={href} className="inline-flex text-sm text-sub hover:text-ink">
       ← {label}
-    </Link>
+    </InPageLink>
   );
 }
 
@@ -94,7 +94,10 @@ export type PageProps = Readonly<{
   /** The page it belongs to, linked above the title. */
   back?: Back;
   title: string;
+  /** A line of data about what the page shows; never what the page is for: the title says it. */
   description?: ReactNode;
+  /** The rules worth knowing, behind an `InfoButton` beside the title. */
+  info?: ReactNode;
   actions?: ReactNode;
   /** "narrow" for forms and lists of settings, "wide" for tables, "full" for grids that fill the screen. */
   width?: keyof typeof PAGE_WIDTHS;
@@ -102,13 +105,16 @@ export type PageProps = Readonly<{
 }>;
 
 /** A page with its title: one column, beside the menu on computers and centered without it. */
-export function Page({ back, title, description, actions, width = 'narrow', children }: PageProps): JSX.Element {
+export function Page({ back, title, description, info, actions, width = 'narrow', children }: PageProps): JSX.Element {
   return (
     <div className={cn('mx-auto space-y-6 nav:mx-0', PAGE_WIDTHS[width])}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           {back === undefined ? null : <BackLink {...back} />}
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            {info}
+          </div>
           {description ? <p className="text-sm text-sub">{description}</p> : null}
         </div>
         {actions}
@@ -156,6 +162,8 @@ export function Alert({ tone = 'info', children }: AlertProps): JSX.Element {
 
 const BADGE_TONES = {
   neutral: 'bg-strong text-sub',
+  /** Ours to point out: neither a gain nor a warning. */
+  info: 'bg-accent/15 text-accent',
   good: 'bg-gain/15 text-gain',
   warn: 'bg-warn/15 text-warn',
   bad: 'bg-loss/15 text-loss',
@@ -350,7 +358,7 @@ export function Columns({
   );
 }
 
-/** The part of a page where things are done, on a computer: a soft ground that fades, without a border. */
+/** What a page is mainly about, on a computer: a soft ground that fades, without a border. One a page, or it points at nothing. */
 export function WorkArea({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
     <div className="@container min-w-0 nav:-mx-3 nav:rounded-2xl nav:bg-linear-to-b nav:from-raised nav:to-page nav:to-[30rem] nav:p-5">

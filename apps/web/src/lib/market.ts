@@ -1,4 +1,5 @@
 import type {
+  FedView,
   DominanceView,
   LiquidationSidesView,
   MarketCoinView,
@@ -6,6 +7,7 @@ import type {
   MarketSignalView,
   RegimeView,
 } from '@defigents/api-contract';
+import { formatDay } from './format.ts';
 import { percentFormat } from './pnl.ts';
 
 /** Display words of the market tab (ADR 0034). Display only: the figures come exact from the API. */
@@ -60,6 +62,10 @@ const VENUE_NAMES: Readonly<Record<string, string>> = {
 export function venueName(venue: string): string {
   return VENUE_NAMES[venue] ?? venue;
 }
+
+/** What longs pay a year on a venue (a fraction), null where the coin is not listed. */
+export const fundingOn = (coin: Pick<MarketCoinView, 'funding'> | null, venue: string): string | null =>
+  coin?.funding.find((f) => f.venue === venue)?.yearly ?? null;
 
 /**
  * The widest funding gap between two venues (the list comes highest first): a short where funding
@@ -308,3 +314,6 @@ export function signalGroups(signals: readonly MarketSignalView[]): SignalGroup[
     (a, b) => Math.abs(balanceOf(b.signals)) - Math.abs(balanceOf(a.signals)) || b.signals.length - a.signals.length,
   );
 }
+
+/** "Dec 9": the meeting is a day, read at noon UTC so no time zone moves it. */
+export const meetingDay = ({ meeting }: Pick<FedView, 'meeting'>): string => formatDay(`${meeting}T12:00:00Z`);

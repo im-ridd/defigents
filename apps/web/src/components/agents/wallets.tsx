@@ -221,13 +221,7 @@ export function ManagedWallets({
     <div className="space-y-4">
       <SignerNotice signer={status.signer} />
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Section
-        title="Managed wallets"
-        count={wallets.length}
-        hint="Their keys are kept by the platform, so bots can use them."
-        actions={actions}
-        wideActions
-      >
+      <Section title="Managed wallets" count={wallets.length} actions={actions} wideActions>
         {wallets.length === 0 ? (
           <Empty>{status.canManage ? 'No wallet yet: create one or import one.' : 'No wallet yet.'}</Empty>
         ) : (

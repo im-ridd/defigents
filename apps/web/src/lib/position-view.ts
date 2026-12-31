@@ -180,6 +180,11 @@ export function weakestLoan(positions: readonly PositionView[]): { label: string
     .toSorted((a, b) => Number(a.factor) - Number(b.factor))[0];
 }
 
+/** How many loans are close enough to their liquidation to be shown in amber or red. */
+export const loansToWatch = (positions: readonly PositionView[]): number =>
+  positions.filter((p) => p.health !== null && p.health.factor !== null && healthTone(p.health.factor) !== 'text-ink')
+    .length;
+
 /** Below 1 the position can be liquidated: red under 1.1, amber under 1.5. */
 export function healthTone(factor: string): string {
   if (Number(factor) < 1.1) return 'text-loss';

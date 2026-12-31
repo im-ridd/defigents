@@ -85,17 +85,43 @@ Ogni passo va online da solo e si può fermare lì. Prima di ogni passo, le pagi
 - **Piano del 2026-12-30: la parte 1 è confermata dall'utente.** Tre parti, ognuna con le schermate e l'ok dell'utente; poi *Market* e Swap, con un piano loro.
   - **Parte 1, Earn (Overview, Positions, Ideas):** totale grande, guadagno al giorno e divisione per tipo; posizioni e idee in righe che si aprono con tutti i dettagli di oggi;
     premi da ritirare ed entrate del periodo di lato; filtri di *Find a pool* su una riga.
-    **Scritta il 2026-12-30, aspetta l'ok per la pubblicazione.** Rispetto ai disegni: *Earned* ha una colonna solo nelle deleghe (per le altre posizioni non si sa quanto ha reso ognuna, sarebbe stata
+    **Pubblicata il 2026-12-31.** Rispetto ai disegni: *Earned* ha una colonna solo nelle deleghe (per le altre posizioni non si sa quanto ha reso ognuna, sarebbe stata
     vuota); in *Find a pool* si vedono le prime 10 pool e le prime 5 campagne, il resto con *Show more*; il segno di una posizione è quello della sua rete. Le barre con cifre e date valgono anche per le
     commissioni in *Analytics*. Le regole delle righe stanno in `lib/position-view.ts` e `lib/pool-view.ts`, con i test.
   - **Sezioni che si distinguono (chieste e scelte dall'utente il 2026-12-30, variante C):** la colonna laterale sta su una fascia più scura, larga fino al bordo dello schermo; fra una sezione e l'altra c'è una
     riga sottile; solo il blocco in cui si agisce (*Spot* o il DEX) ha un fondo morbido. Vale per tutte le pagine a due colonne, da `Columns` e `WorkArea` in `components/ui.tsx`. Una posizione aperta è una linea
-    dallo stop al take profit, con quanto si perde o si guadagna; l'indirizzo del wallet su Arch sta in *Deposit*. Scritta il 2026-12-30, aspetta l'ok per la pubblicazione.
+    dallo stop al take profit, con quanto si perde o si guadagna; l'indirizzo del wallet su Arch sta in *Deposit*. Pubblicata il 2026-12-31.
   - **Grafici fino al bordo (chiesto dall'utente il 2026-12-30):** linea, candele e barre arrivano in fondo a destra; i valori in dollari stanno sopra il grafico, nel punto dove non passa niente
-    (`lib/chart-labels.ts`, con i test). Aspetta l'ok per la pubblicazione insieme al resto.
+    (`lib/chart-labels.ts`, con i test). Pubblicati il 2026-12-31 insieme al resto.
   - **Parte 2, Airdrops:** elenco in righe, con tutto quello che aspetta l'utente in alto; scheda in due colonne, con *My setup* in lettura e il modulo dietro *Edit*; pagine dell'operatore
     (*Radar*, candidato, revisione, modifica della scheda).
-  - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso.
+    **Pubblicata il 2026-12-31.** In alto *For you*: avvisi, punti da segnare e premi su Merkl. Punti e *Track* si usano anche dalla riga dell'elenco. Se una lettura non riesce,
+    la pagina resta e lo dice in una riga. "Claim open" e "New" sono azzurri: il verde resta per i guadagni.
+  - **Parte 3, Account:** *Security*, *Telegram alerts*, *Invite people*, *Admin*, ingresso e primo accesso. **Pubblicata il 2026-12-31:** niente riquadri, sezioni come nelle altre pagine.
+    *Security*: accessi (passkey, *Add a device*, sessioni) al centro, codici di recupero e attività di lato, registro in fondo. *Telegram alerts*: interruttori. *Invite people*: modulo e inviti in righe.
+    *Admin*: in alto ciò che richiede l'operatore (signer bloccato, lavori falliti), poi signer, lavori con i falliti per primi, scansioni che si aprono; code, servizi e backup di lato.
+    Il codice di accesso, conferma e sblocco non cambia.
+  - **Margine dei grafici sul telefono (chiesto il 2026-12-31):** linea e candele stanno nei margini della pagina, come il resto. Pubblicato lo stesso giorno.
+  - **Fondo chiaro (`WorkArea`) su altre pagine:** scelto dall'utente il 2026-12-31 per Portfolio, coin, *Overview* di Earn e scheda di un airdrop, pubblicato lo stesso giorno.
+    Uno solo per pagina, sotto ciò di cui la pagina parla; non nel Lab né dove ci sono solo elenchi.
+  - **Market (la pagina *Smart Money* di oggi): piano confermato dall'utente il 2026-12-31.** Voce del menu *Market*, con i vecchi indirizzi che continuano a funzionare. Quattro parti, ognuna con le schermate e l'ok:
+    1. **News:** in alto l'umore del mercato (cinque cifre, le altre con un tocco) sul fondo chiaro; notizie al centro, segnali di lato. Chi non è operatore vede *Overview*, con umore e segnali senza notizie.
+       **Pubblicata il 2026-12-31.** Fino alle parti 2 e 3 le schede sono quattro: *News*, *Coins* (con il confronto trader e folla di lato), *Following* (con le ultime 24 ore), *Discover*.
+    2. **Coins:** elenco in righe con prezzo, variazione, funding e da che parte stanno i trader; qui passa anche il confronto fra trader e folla. Il pannello della coin tiene tutto quello di oggi.
+       **Scritta il 2026-12-31, aspetta l'ok dell'utente.** Sui computer ogni coin è una riga con trader, scommessa netta, funding di Hyperliquid e prezzo; il pannello è in due colonne. Sul telefono la
+       scommessa netta sta sotto il prezzo e il funding nel pannello.
+    3. **Traders:** le ultime 24 ore dei wallet seguiti, le loro mosse con i filtri di oggi, la ricerca di altri trader sotto, chiusa; pagina del trader in due colonne. *Best traders* diventa
+       *Analysed traders*, con una riga sull'esito della misura. **Dopo la seconda misura** (verso il 2027-01-02): se ribalta la prima, questa parte si ridiscute.
+    4. **Sources** (blocco 5c delle [sistemazioni](fase-sistemazioni.md)): aggiungere e togliere un canale con la prova di lettura, accendere e spegnere le fonti, quante notizie tenute e scartate. Tocca
+       anche API e database.
+    - Una lettura che non riesce lascia la pagina e lo dice in una riga. Le notizie restano solo per l'operatore finché non si verifica se le immagini si possono mostrare. *Add a post from X* resta fuori.
+  - **Earn sul telefono in una pagina sola (scelta dall'utente il 2026-12-31, variante A di tre disegni):** le schede non funzionavano. Sotto i 900 px non ci sono: totale, guadagno al
+    giorno e premi da ritirare; *What you have*, con ogni tipo che si apre sul posto (posizioni ed entrate del periodo); *Earn more*, con *Ideas* e *Airdrops* come pagine loro e *← Earn* per
+    tornare. Gli indirizzi non cambiano: `?type=lending` apre quel tipo. Sul computer restano le voci del menu.
+    **Pubblicata il 2026-12-31**, insieme a:
+    - **niente sottotitoli che spiegano una pagina o una sezione** (chiesto dall'utente): restano avvertenze, istruzioni dei moduli e dati; le regole utili di *Trade ideas*, *Eye test*, *Radar* e schede stanno dietro una *i*;
+    - ***Ideas* su due colonne sui computer** (chiesto dall'utente), con le campagne di lato a *Find a pool*, che ha il fondo chiaro;
+    - **nella pagina di un wallet di Agents** ciò che sta sotto le schede (Bots) segue l'altezza della scheda aperta: prima restava uno spazio vuoto.
   - Verde solo per ciò che è già stato guadagnato: i rendimenti promessi dalle idee diventano bianchi, i rischi restano scritti e in ambra se c'è una nota.
 
 ## Come si incastra con gli altri lavori

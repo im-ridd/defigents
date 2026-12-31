@@ -29,9 +29,10 @@ const config: NextConfig = {
   rewrites() {
     return Promise.resolve([{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]);
   },
-  /** Pages that moved: the activity log into Security; the addresses the Lab and its bots had before they moved under Agents; the query goes along. */
+  /** Pages that moved: Smart Money, now Market; the activity log into Security; the addresses the Lab and its bots had before they moved under Agents; the query goes along. */
   redirects() {
     return Promise.resolve([
+      { source: '/smart-money/:path*', destination: '/market/:path*', permanent: false },
       { source: '/audit', destination: '/security', permanent: false },
       { source: '/agents/lab', destination: '/agents?tab=lab', permanent: false },
       { source: '/agents/bots', destination: '/agents?tab=lab', permanent: false },

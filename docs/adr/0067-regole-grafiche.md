@@ -39,6 +39,8 @@ non si notava più. Molte scritte erano di 10 o 11 px. Cambiare un colore signif
   perdita. Cambiato il 2026-12-30 su richiesta dell'utente: prima era un azzurro solo, sempre più tenue, e le parti si distinguevano male.
 - **Una barra di guadagno o perdita sta su un fondo grigio** lungo quanto la scala: si vede dove può arrivare.
 - **Il periodo di un grafico si sceglie sotto il grafico**, mai sopra né in testa alla pagina (richiesta dell'utente del 2026-12-30; `UNDER_CHART` in `components/range-picker.tsx`).
+- **Sotto un titolo non si spiega a cosa serve la pagina** (richiesta dell'utente del 2026-12-31): lo dice il titolo. Restano avvertenze, istruzioni di un modulo e dati; una regola che
+  serve davvero sta dietro la *i* accanto al titolo (`info` di `Page`).
 - **Le tabelle guardano lo spazio che hanno, non lo schermo** (`components/list-table.tsx`, passo 3): dove è poco diventano un elenco.
 - **Le cifre grandi scorrono quando cambiano** (NumberFlow, licenza MIT, versione esatta); con "riduci movimento" restano ferme.
 - **ESLint rifiuta** un colore o una misura di testo scritti a mano.

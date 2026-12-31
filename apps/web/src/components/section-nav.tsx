@@ -6,6 +6,7 @@ import type { JSX } from 'react';
 import { navSections, placeOf, type NavSection, type NavTab, type SectionId } from '@/lib/sections.ts';
 import { useSession } from '@/lib/session.tsx';
 import { useNavWallet } from '@/lib/wallet-scope.ts';
+import { InPageLink } from './in-page-link.tsx';
 import { cn } from './ui.tsx';
 
 /** Outline icons, 24×24, drawn with the text colour. */
@@ -14,7 +15,7 @@ const ICON_PATHS: Readonly<Record<SectionId, readonly string[]>> = {
   agents: ['M5 8h14v11H5z', 'M12 8V4', 'M10 4h4', 'M9.5 13v1', 'M14.5 13v1', 'M2 13v3', 'M22 13v3'],
   earn: ['M12 21v-9', 'M12 12C12 7 9 4 4 4c0 5 3 8 8 8z', 'M12 15c0-4 3-7 8-7 0 4-3 7-8 7z'],
   swap: ['M7 4v16', 'M7 20l-3-3', 'M7 20l3-3', 'M17 20V4', 'M17 4l-3 3', 'M17 4l3 3'],
-  smartMoney: ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],
+  market: ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],
 };
 
 function SectionIcon({ icon }: Readonly<{ icon: SectionId }>): JSX.Element {
@@ -45,30 +46,19 @@ function useSections(): NavSection[] {
   return navSections(placeOf(pathname, query, me.operator), wallet, me.operator);
 }
 
-/**
- * A tab of the page already open changes in place: a navigation would ask the server for the same page
- * again. It stays a step of the history, so going back returns to the tab before.
- */
 function TabLink({ tab }: Readonly<{ tab: NavTab }>): JSX.Element {
-  const pathname = usePathname();
   return (
-    <Link
+    <InPageLink
       prefetch={false}
       href={tab.href}
       aria-current={tab.active ? 'page' : undefined}
-      onNavigate={(event) => {
-        if (tab.href.split('?')[0] !== pathname) return;
-        event.preventDefault();
-        if (tab.href !== `${pathname}${window.location.search}`) window.history.pushState(null, '', tab.href);
-        window.scrollTo(0, 0);
-      }}
       className={cn(
         'flex min-h-9 items-center rounded-lg px-3 text-sm',
         tab.active ? 'font-medium text-accent' : 'text-mute hover:text-ink',
       )}
     >
       {tab.label}
-    </Link>
+    </InPageLink>
   );
 }
 

@@ -31,38 +31,39 @@ export function agentsTab(value: string | null, operator: boolean): AgentsTab {
   return agentsTabs(operator).find((t) => t.value === value)?.value ?? FORMER_AGENTS_TABS[value ?? ''] ?? 'overview';
 }
 
-export type SmartMoneyTab = 'news' | 'overview' | 'following' | 'discover' | 'coins';
+export type MarketTab = 'news' | 'overview' | 'coins' | 'following' | 'discover';
 
-const SMART_MONEY_TABS: readonly TabOption<SmartMoneyTab>[] = [
-  { value: 'overview', label: 'Overview' },
+const MARKET_TABS: readonly TabOption<MarketTab>[] = [
+  { value: 'coins', label: 'Coins' },
   { value: 'following', label: 'Following' },
   { value: 'discover', label: 'Discover' },
-  { value: 'coins', label: 'Coins' },
 ];
-/** The news (ADR 0066) open the page of the operator, who tries them before everyone else. */
-const SMART_MONEY_OPERATOR_TABS: typeof SMART_MONEY_TABS = [{ value: 'news', label: 'News' }, ...SMART_MONEY_TABS];
+/** The first tab: the operator tries the news (ADR 0066) before everyone else, who has the same page without them. */
+const FIRST_MARKET_TAB: TabOption<MarketTab> = { value: 'overview', label: 'Overview' };
+const OPERATOR_FIRST_MARKET_TAB: TabOption<MarketTab> = { value: 'news', label: 'News' };
+const MARKET_TABS_OF_ALL = [FIRST_MARKET_TAB, ...MARKET_TABS];
+const MARKET_TABS_OF_OPERATOR = [OPERATOR_FIRST_MARKET_TAB, ...MARKET_TABS];
 
-/** Tabs of earlier versions, so an old link still opens where its content went. */
-const FORMER_SMART_MONEY_TABS: Readonly<Record<string, SmartMoneyTab>> = {
-  market: 'overview',
+/** Tabs of earlier versions, when this was Smart Money: an old link still opens where its content went. */
+const FORMER_MARKET_TABS: Readonly<Record<string, MarketTab>> = {
   positioning: 'coins',
   feed: 'following',
   traders: 'following',
 };
 
-export const smartMoneyTabs = (operator: boolean): typeof SMART_MONEY_TABS =>
-  operator ? SMART_MONEY_OPERATOR_TABS : SMART_MONEY_TABS;
+export const marketTabs = (operator: boolean): readonly TabOption<MarketTab>[] =>
+  operator ? MARKET_TABS_OF_OPERATOR : MARKET_TABS_OF_ALL;
 
-/** The tab an address of Smart Money asks for; without one, the first. */
-export function smartMoneyTab(value: string | null, operator: boolean): SmartMoneyTab {
+/** The tab an address of Market asks for; without one, the first. */
+export function marketTab(value: string | null, operator: boolean): MarketTab {
   return (
-    smartMoneyTabs(operator).find((t) => t.value === value)?.value ??
-    FORMER_SMART_MONEY_TABS[value ?? ''] ??
+    marketTabs(operator).find((t) => t.value === value)?.value ??
+    FORMER_MARKET_TABS[value ?? ''] ??
     (operator ? 'news' : 'overview')
   );
 }
 
-export type SectionId = 'portfolio' | 'agents' | 'swap' | 'earn' | 'smartMoney';
+export type SectionId = 'portfolio' | 'agents' | 'swap' | 'earn' | 'market';
 
 interface Section {
   readonly id: SectionId;
@@ -103,8 +104,8 @@ const SECTIONS: readonly Section[] = [
   // Swaps with a deposit address (ADR 0056): only the operator sees them until they open to everyone.
   { id: 'swap', label: 'Swap', href: '/swap', tabs: () => [], operator: true },
   { id: 'earn', label: 'Earn', href: '/earn', tabs: () => EARN_TABS },
-  // Other people's wallets (ADR 0032): not scoped by the wallet switcher.
-  { id: 'smartMoney', label: 'Smart Money', href: '/smart-money', tabs: smartMoneyTabs },
+  // News, coins and other people's wallets (ADR 0032): not scoped by the wallet switcher.
+  { id: 'market', label: 'Market', href: '/market', tabs: marketTabs },
 ];
 
 type Query = Pick<URLSearchParams, 'get'>;
@@ -137,10 +138,10 @@ const PLACES: readonly { base: string; place: (query: Query, operator: boolean) 
   { base: '/swap', place: () => ({ section: 'swap' }) },
   { base: '/airdrops', place: () => ({ section: 'earn', tab: 'airdrops' }) },
   { base: '/earn', place: (query) => ({ section: 'earn', tab: earnPlace(query).tab }) },
-  { base: '/smart-money/trader', place: () => ({ section: 'smartMoney' }) },
+  { base: '/market/trader', place: () => ({ section: 'market' }) },
   {
-    base: '/smart-money',
-    place: (query, operator) => ({ section: 'smartMoney', tab: smartMoneyTab(query.get('tab'), operator) }),
+    base: '/market',
+    place: (query, operator) => ({ section: 'market', tab: marketTab(query.get('tab'), operator) }),
   },
 ];
 

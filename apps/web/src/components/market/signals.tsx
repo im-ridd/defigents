@@ -1,17 +1,17 @@
 'use client';
 
 import type { HorizonResultView, MarketResponse } from '@defigents/api-contract';
-import { Fragment, useState, type JSX } from 'react';
+import { Fragment, useState, type JSX, type ReactNode } from 'react';
 import { formatDate } from '@/lib/format.ts';
 import { RULE_NAMES, signalGroups, type SignalGroup } from '@/lib/market.ts';
 import { tone } from '@/lib/pnl.ts';
 import { fractionPercent, plainPercent } from '@/lib/smart-money.ts';
 import { InfoButton, Sheet, SheetSection } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
-import { Card } from '../ui.tsx';
-import { LeanChip, SignalLine } from './figures.tsx';
+import { Fold, Folds, Section, TextButton } from '../ui.tsx';
+import { LeanChip, SignalLine } from '../smart-money/figures.tsx';
 
-/** Coins shown on the overview before "All signals". */
+/** Coins shown before "All signals". */
 const FIRST_GROUPS = 4;
 
 /** "1 coin", "3 coins". */
@@ -134,28 +134,25 @@ function AboutSignals(): JSX.Element {
   );
 }
 
-/**
- * Signals now (SM-2e): the rules firing, coin by coin, the clearest first; a tap on a coin opens it.
- * Every signal in words and how the rules did so far sit in a panel behind "All signals".
- */
-export function SignalsCard({
+/** The coins with a signal, the clearest first, and the way to all of them. */
+function SignalGroups({
   data,
+  groups,
   onCoin,
-}: Readonly<{ data: MarketResponse; onCoin: (coin: string) => void }>): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const groups = signalGroups(data.signals);
+  onAll,
+  about,
+}: Readonly<{
+  data: MarketResponse;
+  groups: readonly SignalGroup[];
+  onCoin: (coin: string) => void;
+  onAll: () => void;
+  /** What the signals are, where no title holds it. */
+  about?: ReactNode;
+}>): JSX.Element {
   const logos = new Map(data.coins.map((c) => [c.coin, c.logoUrl]));
   const count = data.signals.length;
   return (
-    <Card
-      title="Signals now"
-      description={
-        count > 0
-          ? `${counted(count, 'rule fires', 'rules fire')} on ${counted(groups.length, 'coin', 'coins')}`
-          : undefined
-      }
-      actions={<AboutSignals />}
-    >
+    <>
       {groups.length === 0 ? (
         <p className="text-sm text-sub">No signal fires right now.</p>
       ) : (
@@ -172,15 +169,52 @@ export function SignalsCard({
           ))}
         </ul>
       )}
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-        }}
-        className="mt-3 rounded-lg px-2 py-1 text-xs font-medium text-sub hover:bg-strong hover:text-ink"
-      >
-        {count > 0 ? `All ${String(count)} signals and their results` : 'How the signals did'}
-      </button>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <TextButton onClick={onAll}>
+          {count > 0 ? `All ${String(count)} signals and their results` : 'How the signals did'}
+        </TextButton>
+        {about}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Signals now (SM-2e): the rules firing, coin by coin; a tap on a coin opens it. Beside the news on a
+ * computer; one line that opens where there is a single column, so the news stay near the top.
+ * Every signal in words and how the rules did so far sit in a panel behind "All signals".
+ */
+export function Signals({
+  data,
+  onCoin,
+}: Readonly<{ data: MarketResponse; onCoin: (coin: string) => void }>): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const groups = signalGroups(data.signals);
+  const count = data.signals.length;
+  const hint =
+    count > 0
+      ? `${counted(count, 'rule fires', 'rules fire')} on ${counted(groups.length, 'coin', 'coins')}`
+      : undefined;
+  const list = {
+    data,
+    groups,
+    onCoin,
+    onAll: () => {
+      setOpen(true);
+    },
+  };
+  return (
+    <div>
+      <Section title="Signals now" hint={hint} actions={<AboutSignals />} className="max-lg:hidden">
+        <SignalGroups {...list} />
+      </Section>
+      <div className="lg:hidden">
+        <Folds>
+          <Fold bare title="Signals now" hint={hint ?? 'None right now'}>
+            <SignalGroups {...list} about={<AboutSignals />} />
+          </Fold>
+        </Folds>
+      </div>
       <Sheet
         open={open}
         onClose={() => {
@@ -199,6 +233,6 @@ export function SignalsCard({
         ) : null}
         <TrackRecord record={data.trackRecord} />
       </Sheet>
-    </Card>
+    </div>
   );
 }

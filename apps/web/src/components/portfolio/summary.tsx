@@ -141,7 +141,7 @@ function HistoryChart({
   onActive: (point: ChartPoint | null) => void;
 }>): JSX.Element {
   if (history.data === undefined && history.error !== undefined) {
-    return <RefreshError requests={[history]} className="px-4 py-12 text-center" />;
+    return <RefreshError requests={[history]} className="py-12 text-center" />;
   }
   return (
     <ValueChart points={points} busy={history.data?.range !== range} onActive={onActive} format={money.formatAmount} />
@@ -211,7 +211,7 @@ export function Summary({
         </div>
         <AnalyticsButton href={analyticsHref} />
       </div>
-      <div className="-mx-4 mt-4 nav:mx-0">
+      <div className="mt-4">
         <HistoryChart history={history} points={points} range={range} money={money} onActive={setHovered} />
       </div>
       <RangePicker value={range} onChange={onRange} className={UNDER_CHART} />

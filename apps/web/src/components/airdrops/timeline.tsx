@@ -2,10 +2,11 @@
 
 import type { AirdropUpdateView } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Button, Card, Empty, Field } from '@/components/ui.tsx';
+import { Alert, Button, Empty, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDate } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { Part } from './rows.tsx';
 
 function AddUpdate({ projectId, onSaved }: Readonly<{ projectId: string; onSaved: () => Promise<void> }>): JSX.Element {
   const [text, setText] = useState('');
@@ -90,7 +91,7 @@ export function Timeline({
       });
   };
   return (
-    <Card title="Timeline">
+    <Part title="Timeline">
       {updates.length === 0 ? <Empty>No updates yet.</Empty> : null}
       <ol className="space-y-3">
         {updates.map((u) => (
@@ -127,6 +128,6 @@ export function Timeline({
         </div>
       ) : null}
       {curator ? <AddUpdate projectId={projectId} onSaved={onSaved} /> : null}
-    </Card>
+    </Part>
   );
 }

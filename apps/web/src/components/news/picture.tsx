@@ -34,7 +34,7 @@ export function StoryPicture({
         className,
       )}
     >
-      {story.coins[0]}
+      <span>{story.coins[0]}</span>
     </span>
   );
 }

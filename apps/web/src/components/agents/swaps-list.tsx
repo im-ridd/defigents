@@ -212,11 +212,7 @@ export function SwapsList({
   const chainNames = new Map((offer.data?.chains ?? []).map((c) => [c.chain, c.name]));
   return (
     <div>
-      <SectionTitle
-        title="Swaps"
-        count={swaps?.length}
-        hint="What this wallet swapped, and the orders waiting for their price."
-      />
+      <SectionTitle title="Swaps" count={swaps?.length} />
       {cancelError ? <Alert tone="error">{cancelError}</Alert> : null}
       {swaps === undefined ? <Empty>Loading…</Empty> : null}
       {swaps?.length === 0 ? <Empty>No swaps yet.</Empty> : null}

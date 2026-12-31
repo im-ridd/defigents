@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useState, type JSX } from 'react';
 import { CardForm } from '@/components/airdrops/card-form.tsx';
 import { CuratorOnly } from '@/components/airdrops/curator-only.tsx';
-import { Alert, Badge, Button, Card, Page } from '@/components/ui.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { InfoButton } from '@/components/sheet.tsx';
+import { Alert, Badge, Button, Page, Section } from '@/components/ui.tsx';
 import { bodyOf, draftOf, EMPTY_DRAFT, withProposal, type CardDraft } from '@/lib/airdrop-draft.ts';
 import { POST_KIND_LABELS, reviewHref } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
@@ -98,7 +100,7 @@ function PostItem({
       {proposal.summary ? <p className="text-sm text-sub">{proposal.summary}</p> : null}
       <details open={open}>
         <summary className="cursor-pointer text-xs text-sub">Post text</summary>
-        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-page p-3 text-sm break-words whitespace-pre-wrap text-sub">
+        <p className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-raised p-3 text-sm break-words whitespace-pre-wrap text-sub">
           {proposal.postText}
         </p>
       </details>
@@ -207,18 +209,24 @@ function Reviewer({ review }: Readonly<{ review: Review }>): JSX.Element {
   const several = group.proposals.length > 1;
   return (
     <Page
+      back={{ href: RADAR, label: 'Radar' }}
       title={card ? `Update ${card.name}` : `New card: ${group.name}`}
-      description={
-        card
-          ? 'The form shows the card with what the posts add. Correct it, then approve.'
-          : 'The form shows what the model read in the posts. Correct it, then approve.'
+      info={
+        <InfoButton title="Reviews">
+          <p>
+            {card
+              ? 'The form shows the card with what the posts add. Correct it, then approve.'
+              : 'The form shows what the model read in the posts. Correct it, then approve.'}
+          </p>
+        </InfoButton>
       }
-      actions={card ? <Badge tone="warn">Update</Badge> : <Badge tone="good">New card</Badge>}
+      actions={card ? <Badge tone="warn">Update</Badge> : <Badge tone="info">New card</Badge>}
     >
       <SameProject review={review} />
-      <Card
-        title={several ? `Posts (${String(group.proposals.length)})` : 'Post'}
-        description="Oldest first. Each post can add a line to the card's timeline, dated and linked to it."
+      <Section
+        title={several ? 'Posts' : 'Post'}
+        count={several ? group.proposals.length : undefined}
+        hint="Oldest first. Each post can add a line to the card's timeline, dated and linked to it."
       >
         <ul className="divide-y divide-line">
           {group.proposals.map((proposal) => (
@@ -241,7 +249,7 @@ function Reviewer({ review }: Readonly<{ review: Review }>): JSX.Element {
             />
           ))}
         </ul>
-      </Card>
+      </Section>
       <CardForm
         initial={initialDraft(review)}
         busy={busy}
@@ -276,8 +284,15 @@ function ReviewFromAddress(): JSX.Element {
     return { group, card, chosen };
   }, [id, tenantId, chosenId]);
   // Read fresh: the form starts from what is saved now.
-  const { data, error } = useApiData(load);
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
+  const request = useApiData(load);
+  const { data } = request;
+  if (!data && request.error !== undefined) {
+    return (
+      <Page back={{ href: RADAR, label: 'Radar' }} title="Review">
+        <RefreshError requests={[request]} />
+      </Page>
+    );
+  }
   if (!data) return <p className="text-sm text-mute">Loading…</p>;
   return <Reviewer key={`${data.group.proposals.map((p) => p.id).join()}/${data.card?.id ?? ''}`} review={data} />;
 }

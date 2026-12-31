@@ -2,8 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore, type JSX, type SubmitEvent } from 'react';
+import { FrontDoor } from '@/components/front-door.tsx';
 import { RecoveryCodesPanel } from '@/components/recovery-codes.tsx';
-import { Alert, Button, Card, Field } from '@/components/ui.tsx';
+import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { createPasskey, errorMessage } from '@/lib/passkeys.ts';
 
@@ -52,58 +53,54 @@ export default function SetupPage(): JSX.Element {
       });
   };
 
+  if (codes) {
+    return (
+      <FrontDoor title="Recovery codes" description="You only need them if you lose access to all your passkeys.">
+        <RecoveryCodesPanel
+          codes={codes}
+          onDone={() => {
+            router.replace('/');
+          }}
+        />
+      </FrontDoor>
+    );
+  }
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-lg space-y-6">
-        <h1 className="text-center text-2xl font-semibold tracking-tight">Welcome to DeFiGents</h1>
-        {codes ? (
-          <Card title="Recovery codes" description="You only need them if you lose access to all your passkeys.">
-            <RecoveryCodesPanel
-              codes={codes}
-              onDone={() => {
-                router.replace('/');
-              }}
-            />
-          </Card>
-        ) : (
-          <Card
-            title="Create your sign-in"
-            description="No passwords: you will use a passkey protected by your fingerprint, face or device PIN."
-          >
-            {token === '' ? (
-              <Alert tone="error">
-                Activation link missing. Create one from the terminal with <code>pnpm setup-link</code>.
-              </Alert>
-            ) : (
-              <form onSubmit={submit} className="space-y-4">
-                {error ? <Alert tone="error">{error}</Alert> : null}
-                <Field
-                  label="Your name"
-                  value={displayName}
-                  onChange={(event) => {
-                    setDisplayName(event.target.value);
-                  }}
-                  maxLength={80}
-                  required
-                  hint="Shown in your device's passkey list."
-                />
-                <Field
-                  label="Workspace name"
-                  value={workspaceName}
-                  onChange={(event) => {
-                    setWorkspaceName(event.target.value);
-                  }}
-                  maxLength={80}
-                  required
-                />
-                <Button type="submit" busy={busy} className="w-full py-3">
-                  Create passkey
-                </Button>
-              </form>
-            )}
-          </Card>
-        )}
-      </div>
-    </main>
+    <FrontDoor
+      title="Create your sign-in"
+      description="No passwords: you will use a passkey protected by your fingerprint, face or device PIN."
+    >
+      {token === '' ? (
+        <Alert tone="error">
+          Activation link missing. Create one from the terminal with <code>pnpm setup-link</code>.
+        </Alert>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          {error ? <Alert tone="error">{error}</Alert> : null}
+          <Field
+            label="Your name"
+            value={displayName}
+            onChange={(event) => {
+              setDisplayName(event.target.value);
+            }}
+            maxLength={80}
+            required
+            hint="Shown in your device's passkey list."
+          />
+          <Field
+            label="Workspace name"
+            value={workspaceName}
+            onChange={(event) => {
+              setWorkspaceName(event.target.value);
+            }}
+            maxLength={80}
+            required
+          />
+          <Button type="submit" busy={busy} className="w-full py-3">
+            Create passkey
+          </Button>
+        </form>
+      )}
+    </FrontDoor>
   );
 }

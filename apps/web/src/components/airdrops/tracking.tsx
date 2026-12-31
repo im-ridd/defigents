@@ -7,13 +7,15 @@ import type {
   TrackingState,
   WalletSummary,
 } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
+import { useCallback, useState, type JSX } from 'react';
 import { Picker } from '@/components/picker.tsx';
-import { Alert, Button, Card, cn, Field } from '@/components/ui.tsx';
+import { Sheet } from '@/components/sheet.tsx';
+import { Alert, Button, cn, Empty, Field, Section, TextButton } from '@/components/ui.tsx';
 import { TRACKING_LABELS } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { formatDateTime, formatUsd } from '@/lib/format.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
+import { Row, RowList } from './rows.tsx';
 
 const STATES = Object.keys(TRACKING_LABELS) as TrackingState[];
 
@@ -141,36 +143,30 @@ const accountsOf = (accounts: readonly AccountRow[]): AirdropAccount[] =>
     .map((a) => ({ label: a.label.trim(), address: a.address.trim() }))
     .filter((a) => a.label !== '' || a.address !== '');
 
-/** What the workspace has saved, for members who cannot change it. */
-function ReadOnly({
+/** What the workspace has saved. */
+function Saved({
   card,
   wallets,
 }: Readonly<{ card: AirdropCardResponse; wallets: readonly WalletSummary[] }>): JSX.Element {
   const { mine } = card;
-  if (!mine) return <p className="text-sm text-mute">This workspace does not track it.</p>;
+  if (!mine) return <Empty>This workspace does not track it.</Empty>;
   const used = wallets.filter((w) => mine.walletIds.includes(w.id)).map((w) => w.label);
   return (
-    <dl className="space-y-2 text-sm">
-      <div className="flex justify-between gap-3">
-        <dt className="text-sub">State</dt>
-        <dd className="text-ink">{TRACKING_LABELS[mine.state]}</dd>
-      </div>
-      <div className="flex justify-between gap-3">
-        <dt className="text-sub">Wallets</dt>
-        <dd className="text-right text-ink">{used.length > 0 ? used.join(', ') : '—'}</dd>
-      </div>
-      <div className="flex justify-between gap-3">
-        <dt className="text-sub">Spent</dt>
-        <dd className="text-ink">{formatUsd(mine.spentUsd)}</dd>
-      </div>
-      {mine.accounts.map((account) => (
-        <div key={`${account.label}-${account.address}`} className="flex justify-between gap-3">
-          <dt className="text-sub">{account.label}</dt>
-          <dd className="min-w-0 font-mono text-xs break-all text-ink">{account.address}</dd>
-        </div>
-      ))}
-      {mine.notes ? <p className="whitespace-pre-wrap text-sub">{mine.notes}</p> : null}
-    </dl>
+    <>
+      <RowList>
+        <Row label="State">{TRACKING_LABELS[mine.state]}</Row>
+        <Row label="Wallets used">{used.length > 0 ? used.join(', ') : 'None'}</Row>
+        {mine.accounts.length === 0 ? <Row label="Accounts on the project">None</Row> : null}
+        {mine.accounts.map((account) => (
+          <Row key={`${account.label}-${account.address}`} label={account.label}>
+            <span className="font-mono text-xs break-all">{account.address}</span>
+          </Row>
+        ))}
+        <Row label="Other spending">{mine.spentUsd === null ? 'None' : formatUsd(mine.spentUsd)}</Row>
+      </RowList>
+      {mine.notes ? <p className="mt-2 text-sm whitespace-pre-wrap text-sub">{mine.notes}</p> : null}
+      <p className="mt-2 text-xs text-mute">Saved {formatDateTime(mine.updatedAt)}</p>
+    </>
   );
 }
 
@@ -279,12 +275,11 @@ function TrackingForm({
           </Button>
         ) : null}
       </div>
-      {card.mine ? <p className="text-xs text-mute">Saved {formatDateTime(card.mine.updatedAt)}</p> : null}
     </form>
   );
 }
 
-/** What this workspace does about the card: owners and admins change it, other members read it. */
+/** What this workspace does about the card, to read; owners and admins change it in a panel. */
 export function TrackingCard({
   tenantId,
   card,
@@ -298,20 +293,33 @@ export function TrackingCard({
   canEdit: boolean;
   onSaved: () => Promise<void>;
 }>): JSX.Element {
+  const [editing, setEditing] = useState(false);
+  const close = useCallback(() => {
+    setEditing(false);
+  }, []);
+  const edit = (
+    <TextButton
+      onClick={() => {
+        setEditing(true);
+      }}
+    >
+      {card.mine ? 'Edit' : 'Start tracking'}
+    </TextButton>
+  );
   return (
-    <Card title="My setup" description="State, wallets and accounts used. Only this workspace sees it.">
-      {canEdit ? (
-        // Keyed by the save: the form starts again from what was saved.
+    <Section title="My setup" hint="Only this workspace sees it." actions={canEdit ? edit : null}>
+      <Saved card={card} wallets={wallets} />
+      <Sheet open={editing} title="My setup" onClose={close}>
         <TrackingForm
-          key={card.mine?.updatedAt ?? 'new'}
           tenantId={tenantId}
           card={card}
           wallets={wallets}
-          onSaved={onSaved}
+          onSaved={async () => {
+            await onSaved();
+            close();
+          }}
         />
-      ) : (
-        <ReadOnly card={card} wallets={wallets} />
-      )}
-    </Card>
+      </Sheet>
+    </Section>
   );
 }

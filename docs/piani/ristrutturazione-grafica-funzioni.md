@@ -114,19 +114,23 @@ selettore dei wallet e nel menu dell'account).
 - [x] *Overview*: in Earn ora, guadagnato, idea migliore, per tipo, guadagno al giorno, idee migliori.
 - [x] *Positions*: filtro per tipo, piccole nascoste, entrate del periodo, rendimento, *Health factor*, premi da ritirare, power down.
 - [x] *Ideas*: per coin, *Your networks* / *Other networks* / *Similar coins*, importo, *Trust*, *Hide*, *Manage*; *Find a pool* con tutti i filtri e l'ordinamento; campagne.
-- [ ] *Airdrops*: i miei, opportunità, finiti, avvisi con *Dismiss*, premi su Merkl.
-- [ ] Scheda di un airdrop: giudizio, rischi, compiti, link con referral, *My farming* (punti, costo per punto, storico), *My trading*, *My activity*, *My setup*, dati del progetto, scadenze, cronologia, piano punti.
-- [ ] **(op)** *Radar*, candidato, revisione dei post, unione dei doppioni, *Add from text*, *New card*, modifica, logo, *Publish*, *Back to draft*.
+- [x] *Airdrops*: i miei, opportunità, finiti, avvisi con *Dismiss*, premi su Merkl.
+- [x] Scheda di un airdrop: giudizio, rischi, compiti, link con referral, *My farming* (punti, costo per punto, storico), *My trading*, *My activity*, *My setup*, dati del progetto, scadenze, cronologia, piano punti.
+- [x] **(op)** *Radar*, candidato, revisione dei post, unione dei doppioni, *Add from text*, *New card*, modifica, logo, *Publish*, *Back to draft*.
+
+Sul telefono (2026-12-31) *Overview* e *Positions* sono una pagina sola. Il filtro per tipo è il tipo che si apre; *Top ideas* è la riga di *Ideas*; "Since …" e la cifra del prestito
+più a rischio non ci sono, ma *Lending* dice quanti prestiti sono da guardare e la cifra è nella posizione.
 
 ## Passo 5 — Smart Money, poi Market
 Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Qui c'è quello che oggi esiste: ciò che si toglie lo decide quel piano, non la grafica.
-- [ ] **News (op)**, prima scheda: notizie in apertura (sul telefono si scorrono col dito, sul PC una grande e le altre accanto); filtri per argomento e *My coins*; elenco per giorno;
+- [x] **News (op)**, prima scheda: notizie in apertura (sul telefono si scorrono col dito, sul PC una grande e le altre accanto); filtri per argomento e *My coins*; elenco per giorno;
       pannello di una notizia con i link ai post; *Left out* con il motivo; riga dei post in attesa; pulsante delle informazioni.
-- [ ] Umore: Fear & Greed, dominanza, volatilità, liquidazioni, stablecoin, domanda USA, Fed, opzioni, con la spiegazione di ognuno.
-- [ ] Segnali ora e "Do the signals work?"; trader contro folla.
+- [x] Umore: Fear & Greed, dominanza, volatilità, liquidazioni, stablecoin, domanda USA, Fed, opzioni, con la spiegazione di ognuno.
+- [x] Segnali ora e "Do the signals work?".
+- [x] Trader contro folla (spostato in *Coins*).
 - [ ] *Following*: *Follow a wallet*, elenco, mosse con filtri (importanza, fonte, tipo, dimensione), *Load older*.
 - [ ] *Discover*: stile, direzione, dimensione, solo Nansen, solo vault, bot, ordinamento.
-- [ ] *Coins* e pannello della coin: funding, open interest, chi è long, liquidazioni, chi la tiene.
+- [x] *Coins* e pannello della coin: funding, open interest, chi è long, liquidazioni, chi la tiene.
 - [ ] Pagina del trader: PnL e conto nel tempo, posizioni, storie, statistiche, vault, nome e nota, *Follow* / *Stop following*.
 
 ## Passo 5 — Swap (per ultima)
@@ -136,7 +140,7 @@ Le schede cambiano con il blocco 4 delle [sistemazioni](fase-sistemazioni.md). Q
 - [ ] Riquadro *Operator* **(op)**: tutte le strade, quanto resta a noi, *Our fee*, fornitori accesi e spenti.
 
 ## Passo 5 — Account
-- [ ] *Security*: passkey, *Add a device* con QR, codici di recupero, sessioni, attività, registro del workspace con la verifica.
-- [ ] *Telegram alerts*: collega, scollega, un interruttore per categoria. *Invite people*: crea, copia, revoca, stato.
-- [ ] *Admin* **(op)**: signer (imposta, sblocca, blocca, cambia frase), sistema (lavori, code, servizi esterni), scansioni, backup, workspace.
-- [ ] Ingresso con passkey o codice di recupero, primo accesso, aggiunta di un dispositivo.
+- [x] *Security*: passkey, *Add a device* con QR, codici di recupero, sessioni, attività, registro del workspace con la verifica.
+- [x] *Telegram alerts*: collega, scollega, un interruttore per categoria. *Invite people*: crea, copia, revoca, stato.
+- [x] *Admin* **(op)**: signer (imposta, sblocca, blocca, cambia frase), sistema (lavori, code, servizi esterni), scansioni, backup, workspace.
+- [x] Ingresso con passkey o codice di recupero, primo accesso, aggiunta di un dispositivo.

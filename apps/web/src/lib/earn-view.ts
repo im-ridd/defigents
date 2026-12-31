@@ -7,7 +7,6 @@ import type { EarnMechanism, EarnSource, PositionView, YieldSuggestion } from '@
 export interface MechanismTab {
   readonly mechanism: EarnMechanism;
   readonly label: string;
-  readonly blurb: string;
   /** Colour of the mechanism's dot, the same wherever it shows. */
   readonly accent: string;
 }
@@ -16,25 +15,21 @@ export const MECHANISM_TABS: readonly MechanismTab[] = [
   {
     mechanism: 'staking',
     label: 'Staking',
-    blurb: 'Coins locked to secure a network: Steem/Hive Power, liquid staking.',
     accent: 'bg-part-4',
   },
   {
     mechanism: 'delegation',
     label: 'Delegations',
-    blurb: 'Power lent to an account that pays you for it, with the yearly return it gives.',
     accent: 'bg-part-1',
   },
   {
     mechanism: 'lending',
     label: 'Lending',
-    blurb: 'Deposits and loans on lending protocols, savings interest.',
     accent: 'bg-part-3',
   },
   {
     mechanism: 'liquidity',
     label: 'Liquidity & farming',
-    blurb: 'Liquidity pools and farms, with their rewards.',
     accent: 'bg-part-2',
   },
 ];

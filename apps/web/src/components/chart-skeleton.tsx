@@ -14,7 +14,7 @@ const HEIGHTS = {
 
 export function ChartSkeleton({ size = 'usual' }: Readonly<{ size?: keyof typeof HEIGHTS }>): JSX.Element {
   return (
-    <div role="status" aria-label="Loading chart" className={cn('w-full px-4 sm:px-6', HEIGHTS[size])}>
+    <div role="status" aria-label="Loading chart" className={cn('w-full', HEIGHTS[size])}>
       <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-full w-full" aria-hidden>
         {[25, 50, 75].map((y) => (
           <line

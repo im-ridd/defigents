@@ -95,9 +95,9 @@ export function CoinPrice({ tenantId, coin }: Readonly<{ tenantId: string; coin:
         />
         {live && !hovered ? <LiveMark /> : null}
       </div>
-      <div className="-mx-4 mt-4 nav:mx-0">
+      <div className="mt-4">
         {history.data === undefined && history.error !== undefined ? (
-          <RefreshError requests={[history]} className="px-4 py-12 text-center" />
+          <RefreshError requests={[history]} className="py-12 text-center" />
         ) : (
           <PriceChart
             kind={kind}

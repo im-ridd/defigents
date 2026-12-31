@@ -7,6 +7,7 @@ import {
   dominanceText,
   fearGreedLabel,
   fundingGap,
+  fundingOn,
   longLiquidatedPercent,
   openInterestPart,
   premiumText,
@@ -168,6 +169,9 @@ describe('signal groups', () => {
     expect(gap?.low).toBe('okx');
     expect(gap?.yearly).toBeCloseTo(0.2);
     expect(fundingGap([{ venue: 'okx', yearly: '0.1' }])).toBeUndefined();
+    expect(fundingOn({ funding: [{ venue: 'okx', yearly: '0.1' }] }, 'okx')).toBe('0.1');
+    expect(fundingOn({ funding: [] }, 'okx')).toBeNull();
+    expect(fundingOn(null, 'okx')).toBeNull();
     expect([venueName('dydx'), venueName('new-venue')]).toEqual(['dYdX', 'new-venue']);
     expect(openInterestPart('25', '100')).toBe(25);
     expect(openInterestPart('25', '0')).toBe(0);

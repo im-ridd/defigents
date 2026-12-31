@@ -2,7 +2,7 @@
 
 import { LOGO_MAX_BYTES, logoMime, type AirdropCardResponse } from '@defigents/api-contract';
 import { useState, type JSX } from 'react';
-import { Alert, Button, Card } from '@/components/ui.tsx';
+import { Alert, Button, Section } from '@/components/ui.tsx';
 import { logoUrl } from '@/lib/airdrops.ts';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
@@ -26,7 +26,7 @@ export function ProjectLogo({
   size = 'small',
 }: Readonly<{ projectId: string; name: string; version: string | null; size?: keyof typeof SIZES }>): JSX.Element {
   const [failed, setFailed] = useState(false);
-  const box = `${SIZES[size]} shrink-0 rounded-xl`;
+  const box = `${SIZES[size]} shrink-0 rounded-full`;
   if (version === null || failed) {
     return (
       <span aria-hidden className={`${box} flex items-center justify-center bg-strong font-semibold text-sub`}>
@@ -92,7 +92,7 @@ export function LogoEditor({
     run(async () => api.setAirdropLogo(card.id, { mime: mime.data, data: await base64Of(file) }));
   };
   return (
-    <Card title="Logo">
+    <Section title="Logo">
       <div className="flex flex-wrap items-center gap-4">
         <ProjectLogo projectId={card.id} name={card.name} version={card.logoVersion} size="large" />
         <label className="cursor-pointer rounded-lg bg-strong px-4 py-2 text-sm font-medium text-ink hover:bg-edge">
@@ -125,6 +125,6 @@ export function LogoEditor({
           <Alert tone="error">{error}</Alert>
         </div>
       ) : null}
-    </Card>
+    </Section>
   );
 }

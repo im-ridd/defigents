@@ -1,9 +1,9 @@
 import type { AirdropCardResponse } from '@defigents/api-contract';
 import type { JSX } from 'react';
-import { Alert, Card } from '@/components/ui.tsx';
+import { Alert, Section } from '@/components/ui.tsx';
 import { idleDays } from '@/lib/airdrops.ts';
 import { formatDate, formatUsd } from '@/lib/format.ts';
-import { agoLabel, Row } from './rows.tsx';
+import { agoLabel, Row, RowList, Under } from './rows.tsx';
 
 /**
  * What the workspace's wallets did with the project (Fase 2 A4), from the history already read:
@@ -16,7 +16,7 @@ export function ActivityCard({ card, now }: Readonly<{ card: AirdropCardResponse
   const idle = idleDays(card.tracking, card.lastActivityAt, now);
   const scope = card.mine && card.mine.walletIds.length > 0 ? 'the wallets you use for it' : 'your wallets';
   return (
-    <Card title="My activity" description={`Transactions ${scope} sent to its contracts.`}>
+    <Section title="My activity" hint={`Transactions ${scope} sent to its contracts.`}>
       {idle === null ? null : (
         <div className="mb-3">
           <Alert tone="warning">Not used for {idle} days.</Alert>
@@ -25,35 +25,33 @@ export function ActivityCard({ card, now }: Readonly<{ card: AirdropCardResponse
       {activity.transactions === 0 || activity.lastAt === null || activity.firstAt === null ? (
         <p className="text-sm text-sub">None yet.</p>
       ) : (
-        <dl className="divide-y divide-line text-sm">
+        <RowList>
           <Row label="Last used">
             {agoLabel(activity.lastAt, now)}
-            <span className="block text-xs text-mute">{formatDate(activity.lastAt)}</span>
+            <Under>{formatDate(activity.lastAt)}</Under>
           </Row>
           <Row label="Transactions">
             {activity.transactions}
             {activity.wallets > 1 ? ` from ${String(activity.wallets)} wallets` : ''}
-            <span className="block text-xs text-mute">since {formatDate(activity.firstAt)}</span>
+            <Under>since {formatDate(activity.firstAt)}</Under>
           </Row>
           <Row label="Fees paid">
             {formatUsd(activity.feesUsd)}
-            {activity.unpricedFees > 0 ? (
-              <span className="block text-xs text-mute">{activity.unpricedFees} without a price</span>
-            ) : null}
+            {activity.unpricedFees > 0 ? <Under>{activity.unpricedFees} without a price</Under> : null}
           </Row>
-        </dl>
+        </RowList>
       )}
-    </Card>
+    </Section>
   );
 }
 
 /** For the curator: the card names no contracts, so no workspace sees its activity. */
 export function ActivityMissing(): JSX.Element {
   return (
-    <Card title="My activity">
+    <Section title="My activity">
       <p className="text-sm text-sub">
         Add the project's contracts or programs in Edit card to see what the wallets did with it.
       </p>
-    </Card>
+    </Section>
   );
 }

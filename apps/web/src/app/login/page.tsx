@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type JSX, type SubmitEvent } from 'react';
-import { Alert, Button, Card, Field } from '@/components/ui.tsx';
+import { FrontDoor } from '@/components/front-door.tsx';
+import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage, requestPasskey } from '@/lib/passkeys.ts';
 
@@ -39,60 +40,53 @@ export default function LoginPage(): JSX.Element {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6">
-        <h1 className="text-center text-2xl font-semibold tracking-tight">
-          DeFi<span className="text-accent">Gents</span>
-        </h1>
-        <Card>
-          <div className="space-y-4">
-            {error ? <Alert tone="error">{error}</Alert> : null}
-            {recovery ? (
-              <form onSubmit={submitRecoveryCode} className="space-y-4">
-                <Field
-                  label="Recovery code"
-                  value={code}
-                  onChange={(event) => {
-                    setCode(event.target.value);
-                  }}
-                  placeholder="XXXX-XXXX-XXXX-XXXX"
-                  autoComplete="off"
-                  spellCheck={false}
-                  required
-                />
-                <Button type="submit" busy={busy} className="w-full">
-                  Sign in with the code
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => {
-                    setRecovery(false);
-                  }}
-                >
-                  Back to passkey
-                </Button>
-              </form>
-            ) : (
-              <>
-                <Button busy={busy} className="w-full py-3" onClick={signIn}>
-                  Sign in with passkey
-                </Button>
-                <p className="text-center text-xs text-mute">Fingerprint, face, device PIN or your phone (QR code).</p>
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => {
-                    setRecovery(true);
-                  }}
-                >
-                  Lost your passkey? Use a recovery code
-                </Button>
-              </>
-            )}
-          </div>
-        </Card>
+    <FrontDoor title="Welcome back">
+      <div className="space-y-4">
+        {error ? <Alert tone="error">{error}</Alert> : null}
+        {recovery ? (
+          <form onSubmit={submitRecoveryCode} className="space-y-4">
+            <Field
+              label="Recovery code"
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value);
+              }}
+              placeholder="XXXX-XXXX-XXXX-XXXX"
+              autoComplete="off"
+              spellCheck={false}
+              required
+            />
+            <Button type="submit" busy={busy} className="w-full">
+              Sign in with the code
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                setRecovery(false);
+              }}
+            >
+              Back to passkey
+            </Button>
+          </form>
+        ) : (
+          <>
+            <Button busy={busy} className="w-full py-3" onClick={signIn}>
+              Sign in with passkey
+            </Button>
+            <p className="text-center text-xs text-mute">Fingerprint, face, device PIN or your phone (QR code).</p>
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                setRecovery(true);
+              }}
+            >
+              Lost your passkey? Use a recovery code
+            </Button>
+          </>
+        )}
       </div>
-    </main>
+    </FrontDoor>
   );
 }

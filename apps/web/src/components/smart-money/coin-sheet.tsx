@@ -6,10 +6,10 @@ import type { CoinItem } from '@/lib/coins.ts';
 import { crowdVerdict, fundingGap, openInterestPart, venueName } from '@/lib/market.ts';
 import { useMoney } from '@/lib/money.tsx';
 import { percentFormat, signed, tone } from '@/lib/pnl.ts';
-import { sidesText } from '@/lib/smart-money.ts';
+import { fractionPercent, sidesText } from '@/lib/smart-money.ts';
 import { Sheet, SheetSection } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
-import { cn } from '../ui.tsx';
+import { cn, Stat } from '../ui.tsx';
 import { Change, LiquidationSplit, ShareBar, SignalLine } from './figures.tsx';
 import { CoinTraders } from './holders.tsx';
 
@@ -17,24 +17,27 @@ import { CoinTraders } from './holders.tsx';
 function MarketFacts({ coin }: Readonly<{ coin: MarketCoinView }>): JSX.Element {
   const money = useMoney();
   return (
-    <div className="grid grid-cols-2 gap-3 text-sm">
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div>
-        <p className="text-2xl font-semibold tabular-nums">{money.format(coin.price, 'fine')}</p>
-        <p className="text-xs text-sub">
+        <p className="text-3xl font-semibold tracking-tight tabular-nums">{money.format(coin.price, 'fine')}</p>
+        <p className="mt-1 text-sm text-sub">
           <Change value={coin.change24h} /> in 24h
         </p>
       </div>
-      <dl className="space-y-1 text-right text-xs text-sub tabular-nums">
-        <div>
-          <dt className="inline">Volume (HL) </dt>
-          <dd className="inline text-ink">{money.format(coin.volume24hUsd, 'compact')}</dd>
-        </div>
-        <div>
-          <dt className="inline">Open interest (HL) </dt>
-          <dd className="inline text-ink">{money.format(coin.openInterestUsd, 'compact')}</dd>{' '}
-          <Change value={coin.openInterestChange24h} />
-        </div>
-      </dl>
+      <div className="flex gap-8">
+        <Stat bare compact label="Volume, 24h" value={money.format(coin.volume24hUsd, 'compact')} hint="Hyperliquid" />
+        <Stat
+          bare
+          compact
+          label="Open interest"
+          value={money.format(coin.openInterestUsd, 'compact')}
+          hint={
+            <>
+              Hyperliquid <Change value={coin.openInterestChange24h} />
+            </>
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -72,11 +75,11 @@ function Funding({ funding }: Readonly<{ funding: MarketCoinView['funding'] }>):
   const gap = fundingGap(funding);
   return (
     <SheetSection title="Funding a year">
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
         {funding.map((f) => (
           <li key={f.venue} className="flex justify-between gap-2 tabular-nums">
             <span className="text-sub">{venueName(f.venue)}</span>
-            <Change value={f.yearly} />
+            <span className="text-ink">{fractionPercent(f.yearly)}</span>
           </li>
         ))}
       </ul>
@@ -178,6 +181,54 @@ function Exposure({ item }: Readonly<{ item: CoinItem }>): JSX.Element | null {
   );
 }
 
+/** What there is on a coin; on a computer the market beside the people. */
+function CoinDetails({
+  item,
+  tenantId,
+  canEdit,
+  onFollowed,
+}: Readonly<{
+  item: CoinItem;
+  tenantId: string;
+  canEdit: boolean;
+  onFollowed: () => Promise<void>;
+}>): JSX.Element {
+  const { market, signals } = item;
+  const holders = (
+    <SheetSection title="Who holds it">
+      <Exposure item={item} />
+      <CoinTraders tenantId={tenantId} symbol={item.coin} canEdit={canEdit} onFollowed={onFollowed} />
+    </SheetSection>
+  );
+  return (
+    <div className="space-y-6">
+      {market ? <MarketFacts coin={market} /> : null}
+      {signals.length > 0 ? (
+        <SheetSection title="Signals now">
+          <ul className="divide-y divide-line">
+            {signals.map((signal) => (
+              <SignalLine key={signal.kind} signal={signal} />
+            ))}
+          </ul>
+        </SheetSection>
+      ) : null}
+      {market ? (
+        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
+          <div className="min-w-0 space-y-6">
+            <Sides coin={market} />
+            {market.liquidations24h ? <Liquidations liquidations={market.liquidations24h} /> : null}
+          </div>
+          <div className="min-w-0 space-y-6">
+            <Funding funding={market.funding} />
+            {market.openInterestTotal ? <OpenInterest total={market.openInterestTotal} /> : null}
+          </div>
+        </div>
+      ) : null}
+      {holders}
+    </div>
+  );
+}
+
 /**
  * Everything about one coin (SM-2e), in a panel over the list: price and size, the signals on it,
  * who is long, funding on each venue, and who holds it, with the Follow button.
@@ -199,6 +250,7 @@ export function CoinSheet({
     <Sheet
       open={item !== null}
       onClose={onClose}
+      wide={item?.market !== null}
       title={
         item ? (
           <>
@@ -208,28 +260,7 @@ export function CoinSheet({
         ) : null
       }
     >
-      {item ? (
-        <>
-          {item.market ? <MarketFacts coin={item.market} /> : null}
-          {item.signals.length > 0 ? (
-            <SheetSection title="Signals now">
-              <ul className="divide-y divide-line">
-                {item.signals.map((signal) => (
-                  <SignalLine key={signal.kind} signal={signal} />
-                ))}
-              </ul>
-            </SheetSection>
-          ) : null}
-          {item.market ? <Sides coin={item.market} /> : null}
-          {item.market ? <Funding funding={item.market.funding} /> : null}
-          {item.market?.openInterestTotal ? <OpenInterest total={item.market.openInterestTotal} /> : null}
-          {item.market?.liquidations24h ? <Liquidations liquidations={item.market.liquidations24h} /> : null}
-          <SheetSection title="Who holds it">
-            <Exposure item={item} />
-            <CoinTraders tenantId={tenantId} symbol={item.coin} canEdit={canEdit} onFollowed={onFollowed} />
-          </SheetSection>
-        </>
-      ) : null}
+      {item ? <CoinDetails item={item} tenantId={tenantId} canEdit={canEdit} onFollowed={onFollowed} /> : null}
     </Sheet>
   );
 }

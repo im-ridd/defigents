@@ -74,10 +74,13 @@ export function CandidateRow({
   const posts = `${String(candidate.posts)} ${candidate.posts === 1 ? 'post' : 'posts'}`;
   return (
     <li className="py-3">
-      <Link href={candidateHref(candidate.id)} className="flex items-start justify-between gap-3">
+      <Link
+        href={candidateHref(candidate.id)}
+        className="flex items-start justify-between gap-4 rounded-lg hover:opacity-80"
+      >
         <span className="min-w-0">
           <Badges candidate={candidate} showState={showState} now={now} />
-          {line ? <span className="mt-1 block text-xs text-sub">{line}</span> : null}
+          {line ? <span className="mt-1 block text-sub">{line}</span> : null}
           {candidate.note === '' ? null : <span className="mt-1 block text-xs text-sub">Note: {candidate.note}</span>}
           {candidate.similarTo === null ? null : (
             <span className="mt-1 block text-xs text-warn">Maybe the same as {candidate.similarTo}</span>

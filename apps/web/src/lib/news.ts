@@ -57,21 +57,20 @@ export const isMine = (story: Pick<NewsStoryView, 'coins'>, held: ReadonlySet<st
 
 /**
  * The page: the stories of the front page and the others, newest first. A filter searches them all,
- * without a front page.
+ * the ones of the front page too, which stay where they are.
  */
 export function newsPage(
   { front, stories }: Pick<NewsResponse, 'front' | 'stories'>,
   filter: NewsFilter,
   held: ReadonlySet<string>,
 ): { front: NewsStoryView[]; rest: NewsStoryView[] } {
-  if (filter === 'mine') return { front: [], rest: stories.filter((story) => isMine(story, held)) };
-  if (filter !== 'all') return { front: [], rest: stories.filter((story) => story.topic === filter) };
   const byId = new Map(stories.map((story) => [story.id, story]));
   const leading = new Set(front);
-  return {
-    front: front.flatMap((id) => byId.get(id) ?? []),
-    rest: stories.filter((story) => !leading.has(story.id)),
+  const listed = (story: NewsStoryView): boolean => {
+    if (filter === 'all') return !leading.has(story.id);
+    return filter === 'mine' ? isMine(story, held) : story.topic === filter;
   };
+  return { front: front.flatMap((id) => byId.get(id) ?? []), rest: stories.filter(listed) };
 }
 
 const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long', day: 'numeric', month: 'short' });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type JSX } from 'react';
-import { Alert, Button, Card, Field } from '@/components/ui.tsx';
+import { Alert, Button, Field, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 
@@ -30,9 +30,9 @@ export function AddFromText({ onSaved }: Readonly<{ onSaved: () => Promise<void>
       });
   };
   return (
-    <Card
+    <Section
       title="Add from text"
-      description="Paste a post or an announcement found elsewhere: it is read like the channel's."
+      hint="Paste a post or an announcement found elsewhere: it is read like the channel's."
     >
       <form
         className="space-y-3"
@@ -67,6 +67,6 @@ export function AddFromText({ onSaved }: Readonly<{ onSaved: () => Promise<void>
           Add
         </Button>
       </form>
-    </Card>
+    </Section>
   );
 }

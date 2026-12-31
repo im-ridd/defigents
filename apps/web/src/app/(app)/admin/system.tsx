@@ -1,54 +1,16 @@
 'use client';
 
 import type { OperatorSystemResponse } from '@defigents/api-contract';
-import { useEffect, type JSX } from 'react';
-import { Alert, Badge, Card, Empty, Stat } from '@/components/ui.tsx';
-import { api } from '@/lib/api.ts';
-import { formatAgo } from '@/lib/format.ts';
-import { errorMessage } from '@/lib/passkeys.ts';
-import { useApiData } from '@/lib/use-api-data.ts';
+import { useState, type JSX } from 'react';
+import { ListTable, ListTableItem, type ColumnTitle } from '@/components/list-table.tsx';
+import { RefreshError } from '@/components/refresh-error.tsx';
+import { Badge, Empty, Section, ShowMore, Stat } from '@/components/ui.tsx';
+import { jobLabel, sortedJobs, sortedProviders, type Job, type Provider } from '@/lib/admin.ts';
+import { formatAgo, formatTime } from '@/lib/format.ts';
+import type { ApiData } from '@/lib/use-api-data.ts';
 
-/** The page reads again this often while it is open. */
-const POLL_MS = 30_000;
-
-/** What each kind of job does, in words. */
-const JOB_LABEL: Readonly<Record<string, string>> = {
-  'plan-snapshots': 'Plan the balance readings',
-  'snapshot-wallet': 'Balances of a wallet',
-  'refresh-prices': 'Prices',
-  'refresh-workspace': 'Refresh button',
-  'check-exchange': 'Exchange key check',
-  'plan-history': 'Plan the history steps',
-  'sync-history': 'History step of a wallet',
-  'backfill-prices': 'Past prices',
-  'refresh-yields': 'Pool yields',
-  'refresh-protocols': 'Protocols and hacks',
-  'refresh-candles': 'Price candles',
-  'refresh-live-candles': 'Live candles',
-  'refresh-campaigns': 'Merkl campaigns',
-  'refresh-pool-links': 'Pool deposit pages',
-  'read-followed-positions': 'Followed traders: positions',
-  'read-followed-fills': 'Followed traders: moves',
-  'read-followed-curves': 'Followed traders: PnL curves',
-  'refresh-trader-candidates': 'Trader leaderboard',
-  'analyze-trader-candidates': 'Trader analysis',
-  'read-top-positioning': 'Top traders positioning',
-  'read-market-fast': 'Market: Hyperliquid',
-  'read-market-hourly': 'Market: crowd, sentiment, macro',
-  'record-market-signals': 'Market signals',
-  'refresh-smart-money-lists': 'Nansen smart money lists',
-  'discover-followed-chains': 'Followed wallets: EVM networks',
-  'read-followed-evm-moves': 'Followed wallets: EVM moves',
-  'read-followed-evm-balances': 'Followed wallets: EVM balances',
-  'resolve-name': 'Name lookup',
-  'accounts-exist': 'Account lookup',
-  'find-trade-ideas': 'Trade ideas',
-  'record-swap-quotes': 'Swap price comparison',
-  'refresh-swap-coins': 'Swap coins',
-};
-
-type Job = OperatorSystemResponse['jobs'][number];
-type Provider = OperatorSystemResponse['providers'][number];
+/** Of the jobs, those shown before asking for the others. */
+const JOBS_SHOWN = 8;
 
 function every(ms: number | null): string {
   if (ms === null) return 'on demand';
@@ -66,28 +28,54 @@ function megabytes(bytes: number): string {
   return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(bytes / 1_048_576)} MB`;
 }
 
+const OUTCOME = {
+  ok: { label: 'ok', tone: 'good' },
+  failed: { label: 'failed', tone: 'bad' },
+  none: { label: 'not run yet', tone: 'neutral' },
+} as const;
+
+function outcomeOf(ok: boolean | null): (typeof OUTCOME)[keyof typeof OUTCOME] {
+  if (ok === null) return OUTCOME.none;
+  return ok ? OUTCOME.ok : OUTCOME.failed;
+}
+
+const COLUMNS = '@xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_8.5rem]';
+const HEAD: readonly ColumnTitle[] = [
+  { label: 'Job' },
+  { label: 'Last run', align: 'left' },
+  { label: 'How often', align: 'left' },
+  { label: 'Result' },
+];
+
 function JobRow({ job }: Readonly<{ job: Job }>): JSX.Element {
-  let tone: 'good' | 'bad' | 'neutral' = 'neutral';
-  if (job.lastOk === true) tone = 'good';
-  else if (job.lastOk === false) tone = 'bad';
-  let outcome = 'not run yet';
-  if (job.lastOk === true) outcome = 'ok';
-  else if (job.lastOk === false) outcome = 'failed';
+  const outcome = outcomeOf(job.lastOk);
+  const last = formatAgo(job.lastFinishedAt);
+  const result = job.lastResult === null ? '' : ` · result ${String(job.lastResult)}`;
+  const took = `took ${duration(job.durationMs)}${result}`;
+  const next = job.nextAt ? `next ${formatTime(job.nextAt)}` : '';
+  const count = `${String(job.runs)} runs, ${String(job.failures)} failed`;
   return (
-    <li className="py-2.5 text-sm">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-medium text-ink">{JOB_LABEL[job.job] ?? job.job}</span>
-        <Badge tone={tone}>{outcome}</Badge>
-        <span className="text-xs text-mute">{every(job.everyMs)}</span>
+    <ListTableItem columns={COLUMNS}>
+      <div className="min-w-0">
+        <p className="font-medium text-ink">{jobLabel(job.job)}</p>
+        <p className="mt-0.5 text-xs text-mute @xl:hidden">
+          {[`last ${last}`, took, every(job.everyMs), next].filter((part) => part !== '').join(' · ')}
+        </p>
+        {job.lastError ? <p className="mt-0.5 text-xs break-words text-loss">{job.lastError}</p> : null}
       </div>
-      <p className="mt-0.5 text-xs text-mute">
-        last {formatAgo(job.lastFinishedAt)} · took {duration(job.durationMs)}
-        {job.lastResult === null ? '' : ` · result ${String(job.lastResult)}`}
-        {job.nextAt ? ` · next ${new Date(job.nextAt).toLocaleTimeString('en-US')}` : ''} · {job.runs} runs,{' '}
-        {job.failures} failed
-      </p>
-      {job.lastError ? <p className="mt-0.5 break-words text-xs text-loss">{job.lastError}</p> : null}
-    </li>
+      <div className="hidden @xl:block">
+        <p className="text-ink">{last}</p>
+        <p className="text-xs text-mute">{took}</p>
+      </div>
+      <div className="hidden @xl:block">
+        <p className="text-ink">{every(job.everyMs)}</p>
+        <p className="text-xs text-mute">{next}</p>
+      </div>
+      <div className="text-right">
+        <Badge tone={outcome.tone}>{outcome.label}</Badge>
+        <p className="mt-1 text-xs text-mute">{count}</p>
+      </div>
+    </ListTableItem>
   );
 }
 
@@ -119,8 +107,9 @@ function SystemFigures({ data }: Readonly<{ data: OperatorSystemResponse }>): JS
   const failing = data.jobs.filter((j) => j.lastOk === false).length;
   const short = (version: string): string => (version.length > 10 ? version.slice(0, 7) : version);
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+    <div className="mb-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
       <Stat
+        compact
         label="Worker"
         value={data.worker ? 'running' : 'not reporting'}
         hint={
@@ -129,20 +118,11 @@ function SystemFigures({ data }: Readonly<{ data: OperatorSystemResponse }>): JS
             : 'No report in 5 min'
         }
       />
-      <Stat label="API" value={short(data.api.version)} hint="Version deployed" />
-      <Stat label="Failing jobs" value={String(failing)} hint={failing === 0 ? 'None' : 'Last run failed'} />
-      <Stat label="Database" value={megabytes(data.database.sizeBytes)} />
+      <Stat compact label="API" value={short(data.api.version)} hint="Version deployed" />
+      <Stat compact label="Failing jobs" value={String(failing)} hint={failing === 0 ? 'None' : 'Last run failed'} />
+      <Stat compact label="Database" value={megabytes(data.database.sizeBytes)} />
     </div>
   );
-}
-
-/** Services with something to say first (paused, failing, busiest); the ones not called yet apart. */
-function sortedProviders(providers: readonly Provider[]): { used: Provider[]; idle: Provider[] } {
-  const trouble = (p: Provider): number => (p.breaker === 'closed' ? 0 : 2) + (p.failures > 0 ? 1 : 0);
-  const used = providers
-    .filter((p) => p.calls > 0 || p.breaker !== 'closed')
-    .toSorted((a, b) => trouble(b) - trouble(a) || b.calls - a.calls);
-  return { used, idle: providers.filter((p) => !used.includes(p)) };
 }
 
 function Providers({ providers }: Readonly<{ providers: readonly Provider[] }>): JSX.Element {
@@ -162,52 +142,71 @@ function Providers({ providers }: Readonly<{ providers: readonly Provider[] }>):
   );
 }
 
-/** The background work (ADR 0031, A2 and A3): jobs, queues, external services, versions. */
-export function SystemStatus(): JSX.Element {
-  const { data, error, reload } = useApiData(api.operatorSystem);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      reload().catch(() => undefined);
-    }, POLL_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [reload]);
-  if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
-  if (!data) return <p className="text-sm text-mute">Loading…</p>;
+type System = Readonly<{ system: ApiData<OperatorSystemResponse> }>;
+
+/** Its place while it loads, or when it could not. */
+function Waiting({ system }: System): JSX.Element {
+  return system.error === undefined ? <Empty>Loading…</Empty> : <RefreshError requests={[system]} />;
+}
+
+/** The background work (ADR 0031, A2 and A3): versions and jobs, the failed ones always shown. */
+export function BackgroundJobs({ system }: System): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const { data } = system;
+  const jobs = sortedJobs(data?.jobs ?? []);
+  const first = Math.max(JOBS_SHOWN, jobs.filter((j) => j.lastOk === false).length);
+  const shown = open ? jobs : jobs.slice(0, first);
   return (
-    <>
-      <SystemFigures data={data} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card
-          title="Background jobs"
-          description="The last run of each kind of job, and when the recurring ones run again."
-        >
-          <ul className="divide-y divide-line">
-            {data.jobs.map((j) => (
+    <Section title="Background work">
+      {data === undefined ? (
+        <Waiting system={system} />
+      ) : (
+        <>
+          <RefreshError requests={[system]} className="mb-3" />
+          <SystemFigures data={data} />
+          <ListTable columns={COLUMNS} head={HEAD}>
+            {shown.map((j) => (
               <JobRow key={`${j.queue}|${j.job}`} job={j} />
             ))}
-          </ul>
-        </Card>
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Queues">
-            <ul className="divide-y divide-line text-sm">
-              {data.queues.length === 0 ? <li className="py-2 text-mute">No queue to read.</li> : null}
-              {data.queues.map((q) => (
-                <li key={q.name} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span className="font-medium text-ink">{q.name}</span>
-                  <span className="text-xs text-sub">
-                    {q.waiting} waiting · {q.active} running · {q.delayed} planned · {q.failed} failed
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <Card title="External services" description="Since the worker started: calls, failures and budgets used.">
-            <Providers providers={data.providers} />
-          </Card>
-        </div>
-      </div>
-    </>
+          </ListTable>
+          <ShowMore
+            hidden={jobs.length - shown.length}
+            open={open}
+            what="jobs"
+            onToggle={() => {
+              setOpen(!open);
+            }}
+          />
+        </>
+      )}
+    </Section>
+  );
+}
+
+export function Queues({ system }: System): JSX.Element {
+  const { data } = system;
+  return (
+    <Section title="Queues">
+      {data === undefined ? <Waiting system={system} /> : null}
+      {data?.queues.length === 0 ? <Empty>No queue to read.</Empty> : null}
+      <ul className="divide-y divide-line text-sm">
+        {(data?.queues ?? []).map((q) => (
+          <li key={q.name} className="py-2.5">
+            <p className="font-medium text-ink">{q.name}</p>
+            <p className="text-xs text-sub">
+              {q.waiting} waiting · {q.active} running · {q.delayed} planned · {q.failed} failed
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function ExternalServices({ system }: System): JSX.Element {
+  return (
+    <Section title="External services" hint="Since the worker started.">
+      {system.data === undefined ? <Waiting system={system} /> : <Providers providers={system.data.providers} />}
+    </Section>
   );
 }
