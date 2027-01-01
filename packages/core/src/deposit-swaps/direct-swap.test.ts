@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAssetId, type ChainId } from '../ids/caip.ts';
+import { assetId, parseAssetId, type ChainId } from '../ids/caip.ts';
 import { SwapRefusedError, type SwapQuote, type SwapRequest, type SwapRouteProvider } from '../trading/swap.ts';
 import { DEPOSIT_SWAP_COINS } from './coins.ts';
 import { DirectSwapQuotes, type OwnSwapCosts } from './direct-swap.ts';
@@ -117,15 +117,23 @@ describe('a direct swap of the deposits', () => {
     const jupiter = () => new Route('jupiter', { networkFeeInBuy: null }, 'solana');
     const token = { ...REQUEST, sell: usdcSolana.asset, buy: sol.asset, appFeeBps: 0 };
 
-    it('takes from what arrives all the SOL we send to the address, accounts included', async () => {
+    it('takes from what arrives the SOL that is spent, not all that is sent to the address', async () => {
+      const costIn: OwnSwapCosts['costs']['costIn'] = (_coin, { native }) => Promise.resolve(native);
+      const quote = await opened(jupiter(), costIn).quote(token);
+      // Five transactions of 50,000 lamports, out of 1 SOL and out of the deposit alike.
+      expect([quote.expectedBuy, quote.minBuy]).toEqual([999_750_000n, 989_750_000n]);
+      expect(quote.keeps).toEqual({ gas: (token.amount * 250_000n) / 1_000_000_000n, fee: 0n });
+    });
+
+    it('counts the account of a token that is bought on Solana, which stays open', async () => {
       const costs: unknown[] = [];
       const costIn = (...asked: unknown[]) => {
         costs.push(asked);
-        return Promise.resolve(gas.swap);
+        return Promise.resolve(64_000n);
       };
-      const quote = await opened(jupiter(), costIn).quote(token);
-      expect([quote.expectedBuy, quote.minBuy]).toEqual([996_500_000n, 986_500_000n]);
-      expect(costs).toEqual([[sol.asset, { chain: parseAssetId(sol.asset).chainId, gas: 0n, native: gas.swap }]]);
+      const bought = assetId(parseAssetId(sol.asset).chainId, 'token', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB');
+      await opened(jupiter(), costIn).quote({ ...token, buy: bought });
+      expect(costs).toEqual([[bought, { chain: parseAssetId(bought).chainId, gas: 0n, native: 1_050_000n }]]);
     });
 
     it('is not offered when nobody can tell what that is worth', async () => {

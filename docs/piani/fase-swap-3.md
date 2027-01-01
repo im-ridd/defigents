@@ -149,7 +149,7 @@ rimborso con la spunta.
 **Il gas è nel preventivo** (chiesto dall'utente il 2026-12-30). Quanto si riceve è già al netto di quello che spendiamo per la rete:
 - Con ETH o SOL esce dal deposito stesso.
 - Con un token, su Ethereum e Arbitrum si contano tre transazioni al prezzo dello scambio. Su Solana si conta tutto il SOL che mandiamo all'indirizzo:
-  prima era circa un ventesimo del vero, perché mancavano i conti da aprire.
+  prima era circa un ventesimo del vero, perché mancavano i conti da aprire. Cambiato dopo il quarto swap vero (in fondo).
 - **Finché la commissione è spenta** il gas di un token lo anticipiamo noi, e la differenza va a chi riceve: arriva un po' più del previsto. Trattenerlo
   vuol dire mandarci una parte dello scambio, cioè lo stesso meccanismo della commissione: arriva con S-3e.
 - **Non contato:** il conto del token di chi riceve su Solana, se non ce l'ha (circa 0,0027 SOL).
@@ -412,3 +412,15 @@ Arbitrum, un altro *fee payer* su Solana). Provato solo in simulazione sulle ret
 - In cambio il signer dovrebbe firmare un tipo nuovo di autorizzazione, i soldi passerebbero da un contratto di altri, e su ogni rete tutti gli scambi farebbero la fila
   dietro al wallet del gas. Su Solana, in quattro prove su conti altrui, una è riuscita, una strada era troppo lunga per una transazione e due si sono fermate per il conto scelto (uno era bloccato) o per un errore di Jupiter non approfondito.
 - **Consiglio:** restare come oggi. Da riguardare se le prove vere mostrano passaggi che si bloccano o attese lunghe, o per il SOL che avanza sugli indirizzi di Solana.
+
+## Dopo il quarto swap vero (2027-01-01, 15 USDT → 0,243441646 SOL su Solana)
+
+Il primo su Solana con un indirizzo nostro: riuscito al primo tentativo, 36 secondi dal deposito visto alla consegna, e anche lì l'avanzo di gas è tornato
+al wallet del gas. Controllato sulla rete.
+
+- **Il gas trattenuto era troppo:** 0,216 $ su 15, contro 0,002 $ di commissioni vere. Si contava tutto il SOL mandato all'indirizzo, da prima che l'avanzo
+  tornasse. **Corretto, da pubblicare:** si contano cinque transazioni con un margine (0,00025 SOL, circa 0,015 $) e, se si compra un token, il conto che si
+  apre per riceverlo (0,0008 SOL, circa 0,05 $). Quanto SOL mandiamo e il signer non cambiano.
+- **Resta a nostro carico:** il conto del wallet del gas la prima volta che arriva un certo token, e quello di chi riceve se non ce l'ha (circa 0,046 $ l'uno).
+- **Il conto del token depositato** lo apre chi manda, a ogni scambio perché l'indirizzo è sempre nuovo: 0,000754 SOL (circa 0,046 $) che restano lì. Si
+  possono recuperare chiudendo il conto vuoto. Serve una firma in più del signer, quindi uno sblocco: da decidere con l'utente, anche a chi vanno.

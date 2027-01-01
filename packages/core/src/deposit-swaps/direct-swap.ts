@@ -19,6 +19,10 @@ const BPS = 10_000n;
 const SLIPPAGE_BPS = 100;
 /** A Solana transaction with a priority fee, in lamports: its routes do not tell the network cost. */
 export const SOLANA_TRANSACTION = 50_000n;
+/** Of a token swapped there from an address of ours: the gas sent, the swap, the delivery, our part, the gas that is left. */
+const SOLANA_TRANSACTIONS = 5n;
+/** The account of a token that is bought, in lamports: nobody closes it. Rounded up from the 767,350 of 2027-01-01. */
+const SOLANA_TOKEN_ACCOUNT = 800_000n;
 
 export interface DirectSwapOptions {
   readonly id?: string;
@@ -31,7 +35,7 @@ export interface DirectSwapOptions {
 
 /** What a swap through an address of ours needs from the network (ADR 0063). */
 export interface OwnSwapCosts {
-  /** A deposit in the network's own coin leaves some of itself out of the swap; a token is sent this from our wallet. */
+  /** A deposit in the network's own coin leaves some of itself out of the swap, to pay for it. */
   readonly gas: (chain: ChainId) => Promise<OwnSwapGas>;
   readonly costs: NetworkCosts;
 }
@@ -115,14 +119,15 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
   }
 
   /**
-   * What we would pay the network, in what is bought. Solana also wants a deposit for every account that is opened, far
-   * more than its fees: there we count all that is sent to the address.
+   * What we would pay the network, in what is bought. On Solana much more is sent to the address, and what is left comes
+   * back at the end: only what does not is counted, which for a token that is bought is mostly the account it arrives on.
    */
   async #networkCost(best: SwapQuote, chain: ChainId): Promise<bigint> {
     if (this.#own === undefined || chain !== OWN_SWAP_SOLANA) return transactions(best.sell) * networkCost(best, chain);
-    const { swap } = await this.#own.gas(chain);
+    const account = isOwnCoin(best.buy) ? 0n : SOLANA_TOKEN_ACCOUNT;
+    const native = SOLANA_TRANSACTIONS * SOLANA_TRANSACTION + account;
     try {
-      return await this.#own.costs.costIn(best.buy, { chain, gas: 0n, native: swap });
+      return await this.#own.costs.costIn(best.buy, { chain, gas: 0n, native });
     } catch (error) {
       throw new DepositSwapRefusedError('no-route', 'The network cost has no price in this coin', { cause: error });
     }
