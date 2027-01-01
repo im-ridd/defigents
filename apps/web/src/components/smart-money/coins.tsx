@@ -12,6 +12,7 @@ import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { Cut } from '../cut-list.tsx';
 import { ListTable, ListTableButton, type ColumnTitle } from '../list-table.tsx';
 import { Crowd } from '../market/crowd.tsx';
+import { Signals } from '../market/signals.tsx';
 import { RefreshError } from '../refresh-error.tsx';
 import { InfoButton } from '../sheet.tsx';
 import { TokenLogo } from '../token-logo.tsx';
@@ -133,6 +134,7 @@ function AboutCoins(): JSX.Element {
 /**
  * Coins (SM-2e, SM-2f): where the best traders bet, coin by coin: the most traded perps and the
  * coins they hold, each with their side in words, the biggest bets first; a row opens the coin's panel.
+ * With them the signals firing now and the crowd's side.
  */
 export function Coins({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const loadMarket = useCallback(() => api.market(tenantId), [tenantId]);
@@ -150,11 +152,22 @@ export function Coins({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element
   const openCoin = (coin: string): void => {
     setOpenAsset(items.find((i) => i.coin === coin)?.asset ?? null);
   };
+  const read = market.data && market.data.updatedAt !== null ? market.data : undefined;
   const updated = market.data?.updatedAt ?? positioning.data?.updatedAt;
   return (
     <div className="space-y-4">
       <RefreshError requests={[market, positioning]} />
-      <Columns side={coins.some((c) => c.crowd !== null) ? <Crowd coins={coins} onCoin={openCoin} /> : null}>
+      {read ? <Signals data={read} place="line" onCoin={openCoin} /> : null}
+      <Columns
+        side={
+          read ? (
+            <>
+              <Signals data={read} place="side" onCoin={openCoin} />
+              <Crowd coins={coins} onCoin={openCoin} />
+            </>
+          ) : null
+        }
+      >
         <Section
           title="Where the best traders bet"
           hint={updated ? `Hyperliquid, read ${formatAgo(updated)}` : undefined}

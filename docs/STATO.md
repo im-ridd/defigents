@@ -240,9 +240,10 @@ motivate stanno negli [ADR](adr/README.md), i piani delle fasi in [piani/](piani
   ([ADR 0036](adr/0036-link-di-deposito-dei-pool.md)).
 
 ### Market (prima Smart Money)
-- Due schede: **News** (solo per l'operatore; gli altri vedono **Overview**, con l'umore e i segnali senza notizie) e **Coins**.
-- **Umore del mercato e segnali:** tendenza e dominanza di BTC, Fear & Greed, stablecoin, volatilità attesa, domanda USA dal premium di Coinbase, skew delle opzioni,
-  liquidazioni delle 24 ore, Fed; segnali di adesso raggruppati per coin, con la loro resa.
+- Due schede: **News** (solo per l'operatore; gli altri vedono **Overview**, con le stesse cifre senza notizie) e **Coins**.
+- **Le cifre di oggi:** nove riquadri sopra un disegno dei loro dati: Bitcoin, valore del mercato, Fear & Greed, dominance, stablecoin, liquidazioni, soldi nella DeFi, scambi sui DEX, hack.
+- **Segnali:** in *Coins* dal 2027-01-01, raggruppati per coin, con la loro resa. Primo esame (6 dicembre - 1 gennaio, 1.302 misurati a un giorno): hanno avuto ragione il 50% delle volte,
+  e tolto l'andamento del mercato il 48%. Nessuna regola ha abbastanza casi separati per fidarsi; nessun bot e nessun avviso li usa.
 - **Coins** ("Where the best traders bet"): le perp più scambiate su Hyperliquid e le altre coin tenute dai 100 migliori trader analizzati (letti ogni 15 minuti), con il
   loro lato in parole ("80% short · 12 traders"), scommessa netta, funding e prezzo; di lato il confronto con la folla. Il pannello ha segnali, folla per piattaforma,
   funding con la differenza più larga, open interest, liquidazioni e la settimana della scommessa netta. La pagina di una coin dice quanti dei migliori la tengono.

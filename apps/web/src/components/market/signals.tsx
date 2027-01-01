@@ -180,14 +180,20 @@ function SignalGroups({
 }
 
 /**
- * Signals now (SM-2e): the rules firing, coin by coin; a tap on a coin opens it. Beside the news on a
- * computer; one line that opens where there is a single column, so the news stay near the top.
- * Every signal in words and how the rules did so far sit in a panel behind "All signals".
+ * Signals now (SM-2e): the rules firing, coin by coin; a tap on a coin opens it. Beside the coins on a
+ * computer; where there is a single column, one line over them that opens. Every signal in words and
+ * how the rules did so far sit in a panel behind "All signals".
  */
 export function Signals({
   data,
+  place,
   onCoin,
-}: Readonly<{ data: MarketResponse; onCoin: (coin: string) => void }>): JSX.Element {
+}: Readonly<{
+  data: MarketResponse;
+  /** `side`: a part of the side column, on a computer; `line`: one line that opens, in a single column. */
+  place: 'side' | 'line';
+  onCoin: (coin: string) => void;
+}>): JSX.Element {
   const [open, setOpen] = useState(false);
   const groups = signalGroups(data.signals);
   const count = data.signals.length;
@@ -204,17 +210,18 @@ export function Signals({
     },
   };
   return (
-    <div>
-      <Section title="Signals now" hint={hint} actions={<AboutSignals />} className="max-lg:hidden">
-        <SignalGroups {...list} />
-      </Section>
-      <div className="lg:hidden">
+    <div className={place === 'side' ? 'max-lg:hidden' : 'lg:hidden'}>
+      {place === 'side' ? (
+        <Section title="Signals now" hint={hint} actions={<AboutSignals />}>
+          <SignalGroups {...list} />
+        </Section>
+      ) : (
         <Folds>
           <Fold bare title="Signals now" hint={hint ?? 'None right now'}>
             <SignalGroups {...list} about={<AboutSignals />} />
           </Fold>
         </Folds>
-      </div>
+      )}
       <Sheet
         open={open}
         onClose={() => {
