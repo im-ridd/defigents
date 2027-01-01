@@ -30,7 +30,7 @@ function SignalsWithCoin({ data, tenantId }: Readonly<{ data: MarketResponse; te
 
 /**
  * The first tab of Market: its mood, then the news where there are any, with the signals beside
- * them. Without news the mood shows every figure it has.
+ * them.
  */
 export function Today({
   tenantId,
@@ -54,7 +54,7 @@ export function Today({
     <Columns side={read ? <SignalsWithCoin data={data} tenantId={tenantId} /> : null} last={latest}>
       <div data-framed className="space-y-6">
         <RefreshError requests={[market, ...requests]} />
-        {read ? <Mood data={data} all={front === undefined} /> : null}
+        {read ? <Mood data={data} /> : null}
         {data === undefined && market.error === undefined ? <Empty>Loading…</Empty> : null}
         {data?.updatedAt === null ? (
           <Empty>The market is read every hour: it shows up after the first reading.</Empty>

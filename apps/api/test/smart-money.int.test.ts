@@ -796,6 +796,7 @@ describe('market context (ADR 0034)', () => {
       valueUsd: '110',
       change7d: null,
       change30d: '0.1',
+      history: [expect.objectContaining({ value: '110' })],
       chains: [{ chain: 'Ethereum', valueUsd: '80', change7d: '0.25' }],
     });
     expect(body.marketCap).toMatchObject({
@@ -821,6 +822,8 @@ describe('market context (ADR 0034)', () => {
       ],
     });
     expect(body.hacks).toMatchObject({ lostUsd: '400', count: 3, previousUsd: '50' });
+    expect(body.hacks?.days).toHaveLength(30);
+    expect(body.hacks?.days.map((d) => d.value).filter((v) => v !== '0')).toEqual(['300', '100']);
     expect(body.hacks?.largest.map((h) => [h.name, h.lostUsd])).toEqual([
       ['Exchange', '300'],
       ['Bridge', '100'],

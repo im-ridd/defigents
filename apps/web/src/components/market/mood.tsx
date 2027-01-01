@@ -9,53 +9,38 @@ import {
   fearGreedLabel,
   fearGreedTone,
   longLiquidatedPercent,
-  meetingDay,
-  premiumText,
-  premiumWord,
   REGIME_WORDS,
-  skewText,
-  skewWord,
-  volatilityWord,
+  sharePercent,
 } from '@/lib/market.ts';
 import { useMoney, type Money } from '@/lib/money.tsx';
-import { plainPercent } from '@/lib/smart-money.ts';
 import { Sheet } from '../sheet.tsx';
 import { Change } from '../smart-money/figures.tsx';
-import { Stat, TextButton, WorkArea } from '../ui.tsx';
+import { WorkArea } from '../ui.tsx';
+import { BarsArt, DialArt, LineArt, RingArt, SidesArt } from './mood-art.tsx';
 import { FigureDetail, figureTitle, type Figure } from './mood-details.tsx';
 
 /**
- * The market's mood (SM-2e): the five figures most visits need; behind one tap, the money in crypto
- * and DeFi, then what the large traders expect. Each one opens what is behind it and what it means.
+ * The market's mood (SM-2e): nine figures anyone can read, each over a drawing of its own data. Each
+ * one opens what is behind it and what it means.
  */
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-
-/** Fear & Greed on a half dial, coloured as its band. */
-function Gauge({ value }: Readonly<{ value: string }>): JSX.Element {
-  const arc = 'M4 30 A26 26 0 0 1 56 30';
-  const filled = Math.min(100, Math.max(0, Number(value)));
-  return (
-    <svg viewBox="0 0 60 34" className="h-5 w-9 shrink-0" aria-hidden="true">
-      <path d={arc} pathLength={100} fill="none" stroke="currentColor" strokeWidth="7" className="text-strong" />
-      <path
-        d={arc}
-        pathLength={100}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="7"
-        strokeDasharray={`${String(filled)} 100`}
-        className={fearGreedTone(value)}
-      />
-    </svg>
-  );
-}
 
 interface MoodFigure {
   readonly figure: Figure;
   readonly label: string;
   readonly value: ReactNode;
   readonly hint: ReactNode;
+  /** The drawing behind it, from its own data. */
+  readonly art: JSX.Element | null;
+}
+
+const numbers = (history: readonly { value: string }[]): number[] => history.map((h) => Number(h.value));
+
+/** Green for a rise, red for a fall, as the change written over it. */
+function changeTone(change: string | null): string {
+  if (change === null || Number(change) === 0) return 'text-accent';
+  return Number(change) > 0 ? 'text-gain' : 'text-loss';
 }
 
 /** Bitcoin's price and trend: its trend only, when the coins have not been read. */
@@ -64,77 +49,16 @@ function bitcoin(data: MarketResponse, money: Money): MoodFigure | undefined {
   if (!regime) return undefined;
   const coin = data.coins.find((c) => c.coin === 'BTC');
   const words = REGIME_WORDS[regime.regime];
-  const trend = <span className={words.tone}>{words.label}</span>;
   return {
     figure: { kind: 'trend', coin: 'BTC' },
     label: 'Bitcoin',
-    value: coin ? money.format(coin.price, 'compact') : trend,
+    value: coin ? money.format(coin.price, 'compact') : <span className={words.tone}>{words.label}</span>,
     hint: (
       <>
-        <Change value={regime.return30d} /> in 30d{coin ? <> · {trend}</> : null}
+        <Change value={regime.return30d} /> in 30d
       </>
     ),
-  };
-}
-
-function dominance({ dominance: read }: MarketResponse): MoodFigure | undefined {
-  if (!read) return undefined;
-  return {
-    figure: { kind: 'dominance' },
-    label: `${read.coin} dominance`,
-    value: dominanceText(read.value),
-    hint: dominanceMove(read) ?? 'of the market',
-  };
-}
-
-function fearGreed({ fearGreed: read }: MarketResponse): MoodFigure | undefined {
-  if (!read) return undefined;
-  return {
-    figure: { kind: 'fear' },
-    label: 'Fear & Greed',
-    value: (
-      <span className="flex items-center gap-1.5">
-        <Gauge value={read.value} />
-        <span className={fearGreedTone(read.value)}>{read.value}</span>
-      </span>
-    ),
-    hint: fearGreedLabel(read.value),
-  };
-}
-
-function swings({ volatility }: MarketResponse): MoodFigure | undefined {
-  const read = volatility[0];
-  if (!read) return undefined;
-  return {
-    figure: { kind: 'vol' },
-    label: `${read.coin} swings`,
-    value: `${whole.format(Number(read.value))}%`,
-    hint: volatilityWord(read.value),
-  };
-}
-
-function liquidated({ liquidations: read }: MarketResponse, money: Money): MoodFigure | undefined {
-  if (!read) return undefined;
-  const longs = longLiquidatedPercent(read);
-  return {
-    figure: { kind: 'liquidations' },
-    label: 'Liquidations',
-    value: money.format(String(Number(read.longUsd) + Number(read.shortUsd)), 'compact'),
-    hint: longs === null ? '24h' : `24h · longs ${String(longs)}%`,
-  };
-}
-
-function stablecoins({ stablecoins: read }: MarketResponse, money: Money): MoodFigure | undefined {
-  if (!read) return undefined;
-  return {
-    figure: { kind: 'stable' },
-    label: 'Stablecoins',
-    value: money.format(read.valueUsd, 'compact'),
-    hint: (
-      <>
-        <Change value={read.change30d ?? read.change7d} places={1} /> in {read.change30d === null ? '7d' : '30d'}
-      </>
-    ),
+    art: <LineArt values={numbers(data.bitcoinPrices)} tone={changeTone(regime.return30d)} />,
   };
 }
 
@@ -152,23 +76,78 @@ function cryptoMarket({ marketCap: read }: MarketResponse, money: Money): MoodFi
           <Change value={read.change24h} /> in 24h
         </>
       ),
+    art: <LineArt values={numbers(read.history)} tone={changeTone(read.change24h)} />,
+  };
+}
+
+function fearGreed({ fearGreed: read }: MarketResponse): MoodFigure | undefined {
+  if (!read) return undefined;
+  const tone = fearGreedTone(read.value);
+  return {
+    figure: { kind: 'fear' },
+    label: 'Fear & Greed',
+    value: <span className={tone}>{read.value}</span>,
+    hint: fearGreedLabel(read.value),
+    art: <DialArt value={Number(read.value)} tone={tone} />,
+  };
+}
+
+function dominance({ dominance: read }: MarketResponse): MoodFigure | undefined {
+  if (!read) return undefined;
+  return {
+    figure: { kind: 'dominance' },
+    label: `${read.coin} dominance`,
+    value: dominanceText(read.value),
+    hint: dominanceMove(read) ?? 'of the market',
+    art: <RingArt percent={sharePercent(read.value)} />,
+  };
+}
+
+function stablecoins({ stablecoins: read }: MarketResponse, money: Money): MoodFigure | undefined {
+  if (!read) return undefined;
+  const change = read.change30d ?? read.change7d;
+  return {
+    figure: { kind: 'stable' },
+    label: 'Stablecoins',
+    value: money.format(read.valueUsd, 'compact'),
+    hint: (
+      <>
+        <Change value={change} places={2} /> in {read.change30d === null ? '7d' : '30d'}
+      </>
+    ),
+    art: <LineArt values={numbers(read.history)} tone={changeTone(change)} />,
+  };
+}
+
+function liquidated({ liquidations: read }: MarketResponse, money: Money): MoodFigure | undefined {
+  if (!read) return undefined;
+  const longs = longLiquidatedPercent(read);
+  return {
+    figure: { kind: 'liquidations' },
+    label: 'Liquidations',
+    value: money.format(String(Number(read.longUsd) + Number(read.shortUsd)), 'compact'),
+    hint: longs === null ? '24h' : `${String(longs)}% longs, 24h`,
+    art: longs === null ? null : <SidesArt percent={longs} />,
   };
 }
 
 function inDefi({ defiTvl: read }: MarketResponse, money: Money): MoodFigure | undefined {
   if (!read) return undefined;
+  const change = read.change30d ?? read.change7d;
   return {
     figure: { kind: 'defi' },
     label: 'In DeFi',
     value: money.format(read.valueUsd, 'compact'),
     hint: (
       <>
-        <Change value={read.change30d ?? read.change7d} /> in {read.change30d === null ? '7d' : '30d'}
+        <Change value={change} /> in {read.change30d === null ? '7d' : '30d'}
       </>
     ),
+    art: <LineArt values={numbers(read.history)} tone={changeTone(change)} />,
   };
 }
 
+/** What is traded on DEXs in a day; behind it, a bar for each of the most used. */
 function dexVolume({ dexVolume: read }: MarketResponse, money: Money): MoodFigure | undefined {
   if (!read) return undefined;
   return {
@@ -180,12 +159,14 @@ function dexVolume({ dexVolume: read }: MarketResponse, money: Money): MoodFigur
         '24h'
       ) : (
         <>
-          24h · <Change value={read.change7d} /> in 7d
+          <Change value={read.change7d} /> in 7d
         </>
       ),
+    art: <BarsArt values={read.dexs.map((d) => Number(d.volume24hUsd))} tone="text-accent" />,
   };
 }
 
+/** What hacks took in a month; behind it, a bar a day. */
 function stolen({ hacks: read }: MarketResponse, money: Money): MoodFigure | undefined {
   if (!read) return undefined;
   return {
@@ -193,64 +174,53 @@ function stolen({ hacks: read }: MarketResponse, money: Money): MoodFigure | und
     label: 'Hacks',
     value: money.format(read.lostUsd, 'compact'),
     hint: `${whole.format(read.count)} in 30d`,
-  };
-}
-
-/** What US buyers do, against the rest of the world (SM-2h). */
-function usDemand({ coinbasePremium }: MarketResponse): MoodFigure | undefined {
-  const read = coinbasePremium[0];
-  if (!read) return undefined;
-  const word = premiumWord(read.value);
-  return {
-    figure: { kind: 'premium' },
-    label: 'US demand',
-    value: <span className={word.tone}>{word.label}</span>,
-    hint: `${read.coin} ${premiumText(read.value)}`,
-  };
-}
-
-/** What the options say (SM-2h). */
-function optionsMood({ options }: MarketResponse): MoodFigure | undefined {
-  const read = options.find((o) => o.skew25d !== null);
-  if (!read?.skew25d) return undefined;
-  const word = skewWord(read.skew25d);
-  return {
-    figure: { kind: 'options' },
-    label: `${read.coin} options`,
-    value: <span className={word.tone}>{word.label}</span>,
-    hint: `Skew ${skewText(read.skew25d)}`,
-  };
-}
-
-function nextFed({ fed }: MarketResponse): MoodFigure | undefined {
-  const likely = fed?.outcomes[0];
-  if (!fed || !likely) return undefined;
-  return {
-    figure: { kind: 'fed' },
-    label: `Fed · ${meetingDay(fed)}`,
-    value: plainPercent(likely.probability),
-    hint: likely.outcome,
+    art: <BarsArt values={numbers(read.days)} tone="text-loss" />,
   };
 }
 
 type Read = (data: MarketResponse, money: Money) => MoodFigure | undefined;
 
-const MAIN: readonly Read[] = [bitcoin, dominance, fearGreed, swings, liquidated];
-/** The money: how much there is, how much waits in dollars, how much works in DeFi, moves there and is lost. */
-const MONEY: readonly Read[] = [cryptoMarket, stablecoins, inDefi, dexVolume, stolen];
-const EXPECTED: readonly Read[] = [usDemand, optionsMood, nextFed];
+/** Three rows: how the market goes, where the money is, DeFi. */
+const FIGURES: readonly Read[] = [
+  bitcoin,
+  cryptoMarket,
+  fearGreed,
+  dominance,
+  stablecoins,
+  liquidated,
+  inDefi,
+  dexVolume,
+  stolen,
+];
 
-/** The figures that exist in this reading, in reading order. */
-const readAll = (reads: readonly Read[], data: MarketResponse, money: Money): MoodFigure[] =>
-  reads.flatMap((read) => read(data, money) ?? []);
+function MoodTile({
+  label,
+  value,
+  hint,
+  art,
+  onOpen,
+}: Readonly<Omit<MoodFigure, 'figure'> & { onOpen: () => void }>): JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="relative flex h-30 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel px-2 py-2.5 text-left transition hover:border-edge sm:h-36 sm:p-4"
+    >
+      <span aria-hidden="true">{art}</span>
+      <span className="relative block">
+        <span className="block text-xs whitespace-nowrap text-sub sm:text-sm">{label}</span>
+        <span className="block text-lg font-medium tracking-tight text-ink tabular-nums sm:text-2xl">{value}</span>
+        <span className="block text-xs text-sub">{hint}</span>
+      </span>
+    </button>
+  );
+}
 
-/** The market's mood on the page's light ground; `all` when nothing else on the page needs the room. */
-export function Mood({ data, all = false }: Readonly<{ data: MarketResponse; all?: boolean }>): JSX.Element {
+/** The market's mood on the page's light ground. */
+export function Mood({ data }: Readonly<{ data: MarketResponse }>): JSX.Element {
   const money = useMoney();
-  const [more, setMore] = useState(all);
   const [open, setOpen] = useState<Figure>();
-  const others = [MONEY, EXPECTED].map((reads) => readAll(reads, data, money)).filter((group) => group.length > 0);
-  const shown = [readAll(MAIN, data, money), ...(more ? others : [])];
+  const figures = FIGURES.flatMap((read) => read(data, money) ?? []);
   return (
     <WorkArea>
       <section className="space-y-4">
@@ -258,34 +228,17 @@ export function Mood({ data, all = false }: Readonly<{ data: MarketResponse; all
           <h2 className="text-lg font-semibold tracking-tight text-ink">The market today</h2>
           {data.updatedAt ? <span className="text-xs text-mute">Updated {formatAgo(data.updatedAt)}</span> : null}
         </header>
-        <div className="space-y-5">
-          {shown.map((group) => (
-            <div
-              key={group[0]?.figure.kind ?? 'none'}
-              className="grid grid-cols-3 items-start gap-x-3 gap-y-5 sm:gap-x-4 @2xl:grid-cols-5"
-            >
-              {group.map(({ figure, ...stat }) => (
-                <Stat
-                  key={figure.kind}
-                  compact
-                  {...stat}
-                  onClick={() => {
-                    setOpen(figure);
-                  }}
-                />
-              ))}
-            </div>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {figures.map(({ figure, ...tile }) => (
+            <MoodTile
+              key={figure.kind}
+              {...tile}
+              onOpen={() => {
+                setOpen(figure);
+              }}
+            />
           ))}
         </div>
-        {others.length > 0 ? (
-          <TextButton
-            onClick={() => {
-              setMore(!more);
-            }}
-          >
-            {more ? 'Fewer figures' : 'Market size, DeFi, hacks, US demand, Fed'}
-          </TextButton>
-        ) : null}
       </section>
       <Sheet
         open={open !== undefined}

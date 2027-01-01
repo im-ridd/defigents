@@ -91,6 +91,10 @@ un po' di storico.
   - Per i DEX e gli hack l'API tiene solo le righe scritte dall'ultima lettura (`updated_at`): un DEX uscito dai primi otto, o un hack che DefiLlama ha spostato di giorno, non resta contato.
   - In *The market today* le cifre dietro il tocco sono in due gruppi: i soldi (valore del mercato, stablecoin, DeFi, scambi sui DEX, hack) e cosa si aspettano i grandi (domanda USA, opzioni, Fed).
   - Fuori: volumi totali dei perp (da DefiLlama solo a pagamento) e flussi degli ETF, come sopra.
+- **Aggiornamento (2027-01-01):** le cifre di *The market today* diventano nove riquadri, scelti con l'utente, ognuno sopra un disegno dei suoi dati: Bitcoin, valore del
+  mercato, Fear & Greed; dominance, stablecoin, liquidazioni; soldi nella DeFi, scambi sui DEX, hack. Escono dalla pagina, perché difficili da leggere, domanda USA, opzioni,
+  oscillazioni attese e Fed: le loro letture restano (premio di Coinbase e opzioni servono ai segnali) e l'API le dà ancora. Per i disegni l'API aggiunge il prezzo di Bitcoin
+  e le stablecoin dell'ultimo mese e quanto è stato rubato ogni giorno. Una linea copre almeno il 3% del valore: una cifra quasi ferma si vede ferma.
 
 ## Quando rivederla
 - Se la scheda serve per decidere (segnali, avvisi), le soglie della frase "folla contro trader migliori" vanno

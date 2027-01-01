@@ -8,6 +8,9 @@ import { storyAsset } from './smart-money.ts';
  * coins, with the best traders' side next to the crowd's. Fractions as decimal strings (0.05 = 5%).
  */
 
+/** A figure at a moment. */
+const pointView = z.object({ at: isoDate, value: decimalString });
+
 export const marketRegimes = ['bull', 'bear', 'range'] as const;
 
 /** The trend of a major from its daily closes. */
@@ -27,7 +30,7 @@ export const fearGreedView = z.object({
   weekAgo: decimalString.nullable(),
   monthAgo: decimalString.nullable(),
   /** The last month, oldest first. */
-  history: z.array(z.object({ at: isoDate, value: decimalString })),
+  history: z.array(pointView),
 });
 export type FearGreedView = z.infer<typeof fearGreedView>;
 
@@ -42,7 +45,7 @@ export const dominanceView = z.object({
   weekAgo: decimalString.nullable(),
   monthAgo: decimalString.nullable(),
   /** The last month, a point every 4 hours, oldest first. */
-  history: z.array(z.object({ at: isoDate, value: decimalString })),
+  history: z.array(pointView),
 });
 export type DominanceView = z.infer<typeof dominanceView>;
 
@@ -56,7 +59,7 @@ export const marketCapView = z.object({
   change7d: decimalString.nullable(),
   change30d: decimalString.nullable(),
   /** The last month, a point every 4 hours, oldest first. */
-  history: z.array(z.object({ at: isoDate, value: decimalString })),
+  history: z.array(pointView),
 });
 export type MarketCapView = z.infer<typeof marketCapView>;
 
@@ -74,7 +77,7 @@ export const defiTvlView = z.object({
   change7d: decimalString.nullable(),
   change30d: decimalString.nullable(),
   /** The last month, a point a day, oldest first. */
-  history: z.array(z.object({ at: isoDate, value: decimalString })),
+  history: z.array(pointView),
   /** The networks holding the most, the largest first. */
   chains: z.array(chainPartView),
 });
@@ -97,6 +100,8 @@ export const hacksView = z.object({
   count: z.number().int(),
   /** Stolen in the 30 days before. */
   previousUsd: decimalString,
+  /** Stolen on each of the last 30 days, oldest first, the days without a hack included. */
+  days: z.array(pointView),
   /** The largest of the last 30 days, the largest first. */
   largest: z.array(z.object({ name: z.string(), at: isoDate, lostUsd: decimalString })),
 });
@@ -108,6 +113,8 @@ export const stablecoinsView = z.object({
   /** Change as a fraction; null without a reading then. */
   change7d: decimalString.nullable(),
   change30d: decimalString.nullable(),
+  /** The last month, a point a day, oldest first. */
+  history: z.array(pointView),
   /** The networks holding the most (SM-2h), the largest first. */
   chains: z.array(chainPartView),
 });
@@ -269,6 +276,8 @@ export const marketResponse = z.object({
   /** The newest figure; null before the first reading. */
   updatedAt: isoDate.nullable(),
   regimes: z.array(regimeView),
+  /** Bitcoin's price over the last month, a point every 4 hours, oldest first. */
+  bitcoinPrices: z.array(pointView),
   fearGreed: fearGreedView.nullable(),
   stablecoins: stablecoinsView.nullable(),
   /** Null before the first reading, as the ones below. */

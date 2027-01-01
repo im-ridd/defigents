@@ -1,5 +1,4 @@
 import type {
-  FedView,
   DominanceView,
   LiquidationSidesView,
   MarketCoinView,
@@ -7,7 +6,6 @@ import type {
   MarketSignalView,
   RegimeView,
 } from '@defigents/api-contract';
-import { formatDay } from './format.ts';
 import { percentFormat } from './pnl.ts';
 
 /** Display words of the market tab (ADR 0034). Display only: the figures come exact from the API. */
@@ -250,37 +248,6 @@ export function dominanceMove(view: DominanceView): string | null {
   return null;
 }
 
-/** The Coinbase premium that counts as US buying or selling: the signal's threshold (0.1%). */
-const PREMIUM_STRONG = 0.001;
-
-/** What US buyers do, from the Coinbase premium. */
-export function premiumWord(fraction: string): { label: string; tone: string } {
-  const n = Number(fraction);
-  if (n >= PREMIUM_STRONG) return { label: 'US buying', tone: 'text-gain' };
-  if (n <= -PREMIUM_STRONG) return { label: 'US selling', tone: 'text-loss' };
-  return { label: 'Neutral', tone: 'text-sub' };
-}
-
-/** The skews the signal reads as fear and greed, in points. */
-const SKEW_FEAR = 8;
-const SKEW_GREED = -4;
-
-/** The options' mood, from the month's 25-delta skew. */
-export function skewWord(points: string): { label: string; tone: string } {
-  const n = Number(points);
-  if (n >= SKEW_FEAR) return { label: 'Fearful', tone: 'text-loss' };
-  if (n <= SKEW_GREED) return { label: 'Greedy', tone: 'text-gain' };
-  return { label: 'Balanced', tone: 'text-sub' };
-}
-
-/** Options imply big swings from this yearly volatility up (bitcoin's DVOL, in percent). */
-const BIG_SWINGS = 60;
-
-/** What the options market expects, in two words. */
-export function volatilityWord(value: string): string {
-  return Number(value) >= BIG_SWINGS ? 'Big swings' : 'Calm';
-}
-
 /** Which way a set of signals points: more up than down, the reverse, or as many each way. */
 export type SignalLean = 'up' | 'down' | 'mixed';
 
@@ -314,6 +281,3 @@ export function signalGroups(signals: readonly MarketSignalView[]): SignalGroup[
     (a, b) => Math.abs(balanceOf(b.signals)) - Math.abs(balanceOf(a.signals)) || b.signals.length - a.signals.length,
   );
 }
-
-/** "Dec 9": the meeting is a day, read at noon UTC so no time zone moves it. */
-export const meetingDay = ({ meeting }: Pick<FedView, 'meeting'>): string => formatDay(`${meeting}T12:00:00Z`);

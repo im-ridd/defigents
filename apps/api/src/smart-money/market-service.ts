@@ -21,6 +21,7 @@ import {
   dexVolumeView,
   DOMINANCE,
   dominanceView,
+  everyFourHours,
   fearGreedView,
   fedView,
   HACKS_WINDOW_MS,
@@ -28,6 +29,7 @@ import {
   liquidationsView,
   marketCapView,
   optionsView,
+  points,
   regimesView,
   signalsView,
   stablecoinsView,
@@ -57,6 +59,9 @@ export interface MarketDeps {
 
 interface MarketSeries {
   readonly fearGreed: MetricRow[];
+  /** Bitcoin's price. */
+  readonly bitcoin: MetricRow[];
+  readonly stablecoins: MetricRow[];
   readonly dominance: MetricRow[];
   readonly marketCap: MetricRow[];
   readonly tvl: MetricRow[];
@@ -102,15 +107,17 @@ export class MarketService {
   async #series(now: number): Promise<MarketSeries> {
     const repo = this.#deps.market;
     const month = new Date(now - HISTORY_MS);
-    const [fearGreed, dominance, marketCap, tvl, dexVolumes, hacks] = await Promise.all([
+    const [fearGreed, bitcoin, stablecoins, dominance, marketCap, tvl, dexVolumes, hacks] = await Promise.all([
       repo.series('alternative.me', 'fear-greed', WHOLE_MARKET, month),
+      repo.series(HYPERLIQUID, 'price', 'BTC', month),
+      repo.series('defillama', 'stablecoin-supply', WHOLE_MARKET, month),
       repo.series(DOMINANCE.venue, DOMINANCE.metric, DOMINANCE.coin, month),
       repo.series('coingecko', 'market-cap', WHOLE_MARKET, month),
       repo.series('defillama', 'tvl', WHOLE_MARKET, month),
       repo.series('defillama', 'dex-volume-24h', undefined, new Date(now - DEX_VOLUME_MS)),
       repo.series('defillama', 'hack-loss', undefined, new Date(now - 2 * HACKS_WINDOW_MS)),
     ]);
-    return { fearGreed, dominance, marketCap, tvl, dexVolumes, hacks };
+    return { fearGreed, bitcoin, stablecoins, dominance, marketCap, tvl, dexVolumes, hacks };
   }
 
   async overview(session: SessionContext, tenantId: string): Promise<MarketResponse> {
@@ -135,8 +142,9 @@ export class MarketService {
     return {
       updatedAt: updatedAt?.toISOString() ?? null,
       regimes: regimesView(snapshots.now),
+      bitcoinPrices: points(everyFourHours(series.bitcoin)),
       fearGreed: fearGreedView(snapshots, series.fearGreed),
-      stablecoins: stablecoinsView(snapshots),
+      stablecoins: stablecoinsView(snapshots, series.stablecoins),
       marketCap: marketCapView(snapshots, series.marketCap),
       defiTvl: defiTvlView(snapshots, series.tvl),
       dexVolume: dexVolumeView(snapshots.now, series.dexVolumes),

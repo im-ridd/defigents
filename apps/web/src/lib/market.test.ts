@@ -11,15 +11,12 @@ import {
   longLiquidatedPercent,
   openInterestPart,
   premiumText,
-  premiumWord,
   sharePercent,
   signalGroups,
   signalLean,
   signalText,
   skewText,
-  skewWord,
   venueName,
-  volatilityWord,
 } from './market.ts';
 
 const crowd = (topTraders: string | null) => ({
@@ -108,16 +105,10 @@ describe('signal words', () => {
     expect(longLiquidatedPercent({ longUsd: '0', shortUsd: '0' })).toBeNull();
   });
 
-  it('reads the Coinbase premium and the options skew in words', () => {
+  it('writes the Coinbase premium and the options skew', () => {
     expect(premiumText('-0.000402')).toBe('−0.04%');
     expect(premiumText('0.0012')).toBe('+0.12%');
     expect(skewText('-4.25')).toBe('−4.3 pts');
-    expect(premiumWord('0.001').label).toBe('US buying');
-    expect(premiumWord('-0.0004').label).toBe('Neutral');
-    expect(premiumWord('-0.002').label).toBe('US selling');
-    expect(skewWord('15.72').label).toBe('Fearful');
-    expect(skewWord('2').label).toBe('Balanced');
-    expect(skewWord('-4').label).toBe('Greedy');
   });
 
   it("tells bitcoin's share of the market and its longest move", () => {
@@ -156,7 +147,6 @@ describe('signal groups', () => {
   it('says which way a coin leans, nothing without signals', () => {
     expect(signalLean([at('X', 'up'), at('X', 'up', 'crowd-short'), at('X', 'down', 'crowd-long')])).toBe('up');
     expect(signalLean([])).toBeUndefined();
-    expect([volatilityWord('45.2'), volatilityWord('60')]).toEqual(['Calm', 'Big swings']);
   });
 
   it('finds the widest funding gap between two venues, and names the venues', () => {

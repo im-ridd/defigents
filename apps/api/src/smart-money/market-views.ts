@@ -108,7 +108,8 @@ export function fearGreedView(snapshots: MarketSnapshots, history: readonly Metr
   };
 }
 
-const points = (rows: readonly MetricRow[]): { at: string; value: DecimalString }[] =>
+/** A series as the web draws it. */
+export const points = (rows: readonly MetricRow[]): { at: string; value: DecimalString }[] =>
   rows.map((r) => ({ at: r.ts.toISOString(), value: decimal(r.value) }));
 
 /** The coin whose share of the market is read, and where. */
@@ -116,7 +117,7 @@ export const DOMINANCE = { venue: 'coingecko', metric: 'dominance', coin: 'BTC' 
 const HISTORY_STEP_MS = 4 * 3_600_000;
 
 /** The last reading of each 4-hour step: a month of hourly readings is too many points to draw. */
-function everyFourHours(rows: readonly MetricRow[]): MetricRow[] {
+export function everyFourHours(rows: readonly MetricRow[]): MetricRow[] {
   const last = new Map<number, MetricRow>();
   for (const row of rows) last.set(Math.floor(row.ts.getTime() / HISTORY_STEP_MS), row);
   return [...last.values()];
@@ -190,9 +191,21 @@ export function dexVolumeView(now: FigureIndex, volumes: readonly MetricRow[]): 
   };
 }
 
+const DAY_MS = 86_400_000;
+const HACK_DAYS = 30;
 /** The days a hack counts for. */
-export const HACKS_WINDOW_MS = 30 * 86_400_000;
+export const HACKS_WINDOW_MS = HACK_DAYS * DAY_MS;
 const LARGEST_HACKS = 8;
+
+/** What was stolen on each of the last 30 days, oldest first. */
+function hackDays(hacks: readonly MetricRow[], now: number): HacksView['days'] {
+  const today = Math.floor(now / DAY_MS);
+  return Array.from({ length: HACK_DAYS }, (_, i) => {
+    const day = today - (HACK_DAYS - 1 - i);
+    const lost = hacks.filter((r) => Math.floor(r.ts.getTime() / DAY_MS) === day).map((r) => decimal(r.value));
+    return { at: new Date(day * DAY_MS).toISOString(), value: sumDecimals(lost) };
+  });
+}
 
 /** Crypto stolen in the last 30 days, from the hacks of the last 60; null before any is read. */
 export function hacksView(rows: readonly MetricRow[], now: number): HacksView | null {
@@ -205,6 +218,7 @@ export function hacksView(rows: readonly MetricRow[], now: number): HacksView | 
     lostUsd: lost(recent),
     count: recent.length,
     previousUsd: lost(before),
+    days: hackDays(recent, now),
     largest: recent
       .filter((r) => Number(r.value) > 0)
       .toSorted(largestValueFirst)
@@ -213,7 +227,7 @@ export function hacksView(rows: readonly MetricRow[], now: number): HacksView | 
   };
 }
 
-export function stablecoinsView(snapshots: MarketSnapshots): StablecoinsView | null {
+export function stablecoinsView(snapshots: MarketSnapshots, history: readonly MetricRow[]): StablecoinsView | null {
   const read = (s: FigureIndex): DecimalString | null => s.get('defillama', 'stablecoin-supply', WHOLE_MARKET);
   const valueUsd = read(snapshots.now);
   if (valueUsd === null) return null;
@@ -221,6 +235,7 @@ export function stablecoinsView(snapshots: MarketSnapshots): StablecoinsView | n
     valueUsd,
     change7d: relativeChange(valueUsd, read(snapshots.weekAgo)),
     change30d: relativeChange(valueUsd, read(snapshots.monthAgo)),
+    history: points(history),
     chains: chainParts(snapshots, 'stablecoin-supply'),
   };
 }

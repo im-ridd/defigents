@@ -3,36 +3,25 @@
 import type {
   DominanceView,
   FearGreedView,
-  FedView,
   LiquidationsView,
   MarketResponse,
   RegimeView,
   StablecoinsView,
 } from '@defigents/api-contract';
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 import {
   averageText,
   dominanceText,
   fearGreedLabel,
   fearGreedTone,
-  meetingDay,
   pointsText,
-  premiumText,
-  premiumWord,
   REGIME_WORDS,
-  sharePercent,
-  skewText,
-  skewWord,
   venueName,
 } from '@/lib/market.ts';
 import { useMoney } from '@/lib/money.tsx';
-import { plainPercent } from '@/lib/smart-money.ts';
 import { Change, LiquidationSplit } from '../smart-money/figures.tsx';
 import { DefiTvlDetail, DexVolumeDetail, HacksDetail, MarketCapDetail } from './mood-defi.tsx';
 import { chainRows, Changes, Explain, MoneyRows, MonthLine } from './mood-parts.tsx';
-
-const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const ratio = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** A month of Fear & Greed, on its 0 to 100 scale. */
 function FearHistory({ history }: Readonly<{ history: FearGreedView['history'] }>): JSX.Element | null {
@@ -136,105 +125,6 @@ function StableDetail({ stable }: Readonly<{ stable: StablecoinsView }>): JSX.El
   );
 }
 
-function VolatilityDetail({ volatility }: Readonly<{ volatility: MarketResponse['volatility'] }>): JSX.Element {
-  return (
-    <>
-      <ul className="space-y-1.5">
-        {volatility.map((v) => (
-          <li key={v.coin} className="flex items-baseline justify-between text-sm tabular-nums">
-            <span className="text-sub">{v.coin}</span>
-            <span>
-              <span className="text-lg font-semibold">{whole.format(Number(v.value))}%</span>{' '}
-              <span className="text-xs text-mute">
-                {v.dayAgo === null ? '' : `${whole.format(Number(v.dayAgo))}% a day ago`}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <Explain>
-        How big the moves the options market expects on Deribit (DVOL), over a year: 60% or more means big swings ahead,
-        in either direction.
-      </Explain>
-    </>
-  );
-}
-
-/** A figure of each major with the day before, as the details list them. */
-function MajorRows({
-  rows,
-}: Readonly<{
-  rows: readonly { coin: string; value: string; before: string | null; word?: ReactNode }[];
-}>): JSX.Element {
-  return (
-    <ul className="space-y-1.5">
-      {rows.map((r) => (
-        <li key={r.coin} className="flex items-baseline justify-between gap-3 text-sm tabular-nums">
-          <span className="text-sub">
-            {r.coin} {r.word}
-          </span>
-          <span>
-            <span className="text-lg font-semibold">{r.value}</span>{' '}
-            <span className="text-xs text-mute">{r.before === null ? '' : `${r.before} a day ago`}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function PremiumDetail({ premium }: Readonly<{ premium: MarketResponse['coinbasePremium'] }>): JSX.Element {
-  const rows = premium.map((p) => {
-    const word = premiumWord(p.value);
-    return {
-      coin: p.coin,
-      value: premiumText(p.value),
-      before: p.dayAgo === null ? null : premiumText(p.dayAgo),
-      word: <span className={`text-xs ${word.tone}`}>{word.label}</span>,
-    };
-  });
-  return (
-    <>
-      <MajorRows rows={rows} />
-      <Explain>
-        The price on Coinbase, where US buyers and funds trade, against Binance&apos;s. Above +0.1% the US is buying
-        harder than the rest of the world, which has often carried rallies; below −0.1% it is stepping back.
-      </Explain>
-    </>
-  );
-}
-
-function OptionsDetail({ options }: Readonly<{ options: MarketResponse['options'] }>): JSX.Element {
-  return (
-    <>
-      <ul className="space-y-3">
-        {options.map((o) => {
-          const word = o.skew25d === null ? null : skewWord(o.skew25d);
-          return (
-            <li key={o.coin} className="space-y-0.5 text-sm tabular-nums">
-              <p className="flex items-baseline justify-between gap-3">
-                <span className="text-sub">
-                  {o.coin} {word ? <span className={`text-xs ${word.tone}`}>{word.label}</span> : null}
-                </span>
-                <span className="text-lg font-semibold">{o.skew25d === null ? '—' : skewText(o.skew25d)}</span>
-              </p>
-              <p className="flex justify-between gap-3 text-xs text-mute">
-                <span>Put/call {o.putCallRatio === null ? '—' : ratio.format(Number(o.putCallRatio))}</span>
-                <span>{o.skew25dDayAgo === null ? '' : `${skewText(o.skew25dDayAgo)} a day ago`}</span>
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-      <Explain>
-        From Deribit&apos;s options. The skew compares how much traders pay to protect against a fall with what they pay
-        to bet on a rise, a month out: well above zero is fear, which often comes near lows; below zero, greed. Put/call
-        counts the contracts open: above 1, more protection than bets.
-      </Explain>
-    </>
-  );
-}
-
 function LiquidationsDetail({ liquidations }: Readonly<{ liquidations: LiquidationsView }>): JSX.Element {
   const money = useMoney();
   const format = (usd: string): string => money.format(usd, 'compact');
@@ -270,46 +160,11 @@ function LiquidationsDetail({ liquidations }: Readonly<{ liquidations: Liquidati
   );
 }
 
-function FedDetail({ fed }: Readonly<{ fed: FedView }>): JSX.Element {
-  const shown = fed.outcomes.filter((o) => Number(o.probability) >= 0.01);
-  return (
-    <>
-      <p className="text-sm text-sub">Decision on {meetingDay(fed)}</p>
-      <ul className="space-y-2">
-        {shown.map((o) => (
-          <li key={o.outcome} className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-3 text-sm">
-            <div className="min-w-0">
-              <p className="truncate text-ink">{o.outcome}</p>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-strong" aria-hidden="true">
-                <div className="h-1.5 bg-accent/70" style={{ width: `${String(sharePercent(o.probability))}%` }} />
-              </div>
-            </div>
-            <span className="text-right text-sub tabular-nums">{plainPercent(o.probability)}</span>
-          </li>
-        ))}
-      </ul>
-      <Explain>Odds on Polymarket. Higher rates usually weigh on crypto, cuts help it.</Explain>
-    </>
-  );
-}
-
 /** A figure of the mood: a trend by coin, or one of the others. */
 export type Figure =
   | { kind: 'trend'; coin: string }
   | {
-      kind:
-        | 'dominance'
-        | 'fear'
-        | 'vol'
-        | 'liquidations'
-        | 'cap'
-        | 'stable'
-        | 'defi'
-        | 'dex'
-        | 'hacks'
-        | 'premium'
-        | 'options'
-        | 'fed';
+      kind: 'dominance' | 'fear' | 'liquidations' | 'cap' | 'stable' | 'defi' | 'dex' | 'hacks';
     };
 
 type Kind = Exclude<Figure['kind'], 'trend'>;
@@ -322,11 +177,7 @@ const TITLES: Readonly<Record<Kind, string>> = {
   defi: 'Money in DeFi',
   dex: 'DEX volume in 24h',
   hacks: 'Stolen in hacks',
-  vol: 'Expected swings',
-  premium: 'US demand',
-  options: 'Options',
   liquidations: 'Liquidations in 24h',
-  fed: 'Next Fed decision',
 };
 
 /** The title of a figure's panel. */
@@ -338,16 +189,12 @@ export function figureTitle(figure: Figure): string {
 const DETAILS: Readonly<Record<Kind, (data: MarketResponse) => JSX.Element | null>> = {
   dominance: ({ dominance }) => dominance && <DominanceDetail dominance={dominance} />,
   fear: ({ fearGreed }) => fearGreed && <FearDetail fear={fearGreed} />,
-  vol: ({ volatility }) => <VolatilityDetail volatility={volatility} />,
   liquidations: ({ liquidations }) => liquidations && <LiquidationsDetail liquidations={liquidations} />,
   cap: ({ marketCap }) => marketCap && <MarketCapDetail cap={marketCap} />,
   stable: ({ stablecoins }) => stablecoins && <StableDetail stable={stablecoins} />,
   defi: ({ defiTvl }) => defiTvl && <DefiTvlDetail tvl={defiTvl} />,
   dex: ({ dexVolume }) => dexVolume && <DexVolumeDetail volume={dexVolume} />,
   hacks: ({ hacks }) => hacks && <HacksDetail hacks={hacks} />,
-  premium: ({ coinbasePremium }) => <PremiumDetail premium={coinbasePremium} />,
-  options: ({ options }) => <OptionsDetail options={options} />,
-  fed: ({ fed }) => fed && <FedDetail fed={fed} />,
 };
 
 /** The figures behind one of the mood, and what it means. */
