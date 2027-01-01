@@ -53,8 +53,11 @@ export const OWN_SWAP_WATCHED_MS = 30 * DAY;
 /** Confirmed with the user on 2026-12-29: this long we look for a price, or for the rest of a deposit. */
 export const OWN_SWAP_PATIENCE_MS = 10 * MINUTE;
 
-/** `sweep`: the gas we sent and nobody used, back to the wallet it came from. */
-export type OwnSwapPurpose = 'fund' | 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'refund' | 'sweep';
+/**
+ * `sweep`: what is ours and nobody used, back to the wallet it came from. `account`: that wallet opens the token account
+ * of the deposit, where tokens need one.
+ */
+export type OwnSwapPurpose = 'fund' | 'account' | 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'refund' | 'sweep';
 /** `dropped`: the network never took it, or refused it when it was sent. */
 export type OwnTransactionStatus = 'pending' | 'confirmed' | 'failed' | 'dropped';
 
@@ -103,6 +106,8 @@ export interface OwnHoldings {
   readonly buy: bigint;
   /** The network's own coin; the same as `sell` or `buy` when that is the one. */
   readonly native: bigint;
+  /** Token accounts that are open and empty, each with a rent in it (Solana). */
+  readonly accounts: number;
 }
 
 export type OwnSwapStep =
@@ -111,13 +116,15 @@ export type OwnSwapStep =
   | { readonly do: 'wait'; readonly stage: DepositSwapStage }
   /** The deposit itself, from the gas wallet. */
   | { readonly do: 'fund' }
+  /** The token account of the deposit, from the gas wallet: whoever sends would pay for it, and it stays ours. */
+  | { readonly do: 'account' }
   | { readonly do: 'swap' }
   /** Undefined: everything it holds of the coin bought. */
   | { readonly do: 'deliver'; readonly amount: bigint | undefined }
   /** Our part, once whoever receives was paid. */
   | { readonly do: 'fee'; readonly amount: bigint; readonly to: string }
   | { readonly do: 'refund'; readonly trouble: DepositSwapTrouble | null }
-  /** Undefined: all the gas that is left, when none of it can be anybody else's. */
+  /** Undefined: all the gas that is left, when none of it can be anybody else's. Empty accounts are closed with it. */
   | { readonly do: 'sweep'; readonly amount: bigint | undefined }
   /** The deposit is gone and nothing of ours explains it: something the network seemed to refuse may have gone through. */
   | { readonly do: 'recheck' }
@@ -126,8 +133,10 @@ export type OwnSwapStep =
 
 /** Times a swap may fail on the network before the deposit goes back: each one costs gas. */
 export const OWN_SWAP_ATTEMPTS = 3;
-/** The gas left on an address is looked after this long from its end: it is worth cents. */
+/** The gas left on an address is looked after this long from its end: it is worth cents. On Solana, as it is watched. */
 export const OWN_SWAP_SWEEP_MS = 3 * DAY;
+/** The account of the deposit is opened within this long, or whoever sends does it: then it changes nothing. */
+const ACCOUNT_OPENED_WITHIN_MS = 5 * MINUTE;
 /** How many times gas is sent to one address: more would mean that something else is wrong. */
 export const OWN_SWAP_GAS_TOP_UPS = 4;
 
@@ -204,19 +213,41 @@ function feeOf(swap: OwnSwap, left: bigint): OwnSwapStep | undefined {
   return { do: 'fee', amount: left < amount ? left : amount, to };
 }
 
+/** Paid by the gas wallet, and not out of what the address holds. */
+const LEAVES_GAS_WALLET: ReadonlySet<OwnSwapPurpose> = new Set(['gas', 'fund', 'account']);
+
+/** The gas that is still there, by our own count: what was sent since the last time it was taken back, less the fees. */
+function gasLeft({ transactions }: OwnSwap): bigint {
+  const swept = transactions.findLastIndex((t) => t.purpose === 'sweep' && t.status === 'confirmed');
+  const reached = transactions.slice(swept + 1).filter((t) => t.status === 'confirmed' || t.status === 'failed');
+  const sent = sumOf(reached.filter((t) => t.purpose === 'gas' && t.status === 'confirmed').map((t) => t.amount));
+  return sent - sumOf(reached.filter((t) => !LEAVES_GAS_WALLET.has(t.purpose)).map((t) => t.fee));
+}
+
 /**
- * The gas we sent and its transactions did not use, once nothing else is left to do there. Never more than that: what
- * somebody sent there by mistake is not ours. Like our part, it is signed once.
+ * Whether what is left may be taken back (again). On Solana each time is another transaction: what comes late leaves
+ * something behind too, and an account that is empty is still worth its rent.
+ */
+function canSweep(swap: OwnSwap, now: Date): boolean {
+  if (isNative(swap.sell)) return false;
+  if (!isSolana(swap.chain)) return since(swap.expiresAt, now) < OWN_SWAP_SWEEP_MS && canTryAgain(swap, 'sweep');
+  return (
+    now.getTime() < swap.watchUntil.getTime() &&
+    swap.transactions.filter((t) => t.purpose === 'sweep').length < OWN_SWAP_ATTEMPTS
+  );
+}
+
+/**
+ * The gas we sent and its transactions did not use, once nothing else is left to do there, and the rent of the accounts
+ * that are empty. Never more than that: what somebody sent there by mistake is not ours.
  */
 function sweepOf(swap: OwnSwap, held: OwnHoldings, now: Date): OwnSwapStep | undefined {
-  if (isNative(swap.sell) || since(swap.expiresAt, now) >= OWN_SWAP_SWEEP_MS) return undefined;
-  const reached = swap.transactions.filter((t) => t.status === 'confirmed' || t.status === 'failed');
-  const sent = sumOf(reached.filter((t) => t.purpose === 'gas' && t.status === 'confirmed').map((t) => t.amount));
-  const spent = sumOf(reached.filter((t) => t.purpose !== 'gas' && t.purpose !== 'fund').map((t) => t.fee));
-  if (held.native === 0n || sent <= spent || !canTryAgain(swap, 'sweep')) return undefined;
-  const ours = sent - spent;
+  const ours = gasLeft(swap);
+  const isThere = held.accounts > 0 ? held.native === 0n || ours > 0n : held.native > 0n && ours > 0n;
+  if (!isThere || !canSweep(swap, now)) return undefined;
   // The fees are those estimated: a tenth more than expected is still ours.
-  return { do: 'sweep', amount: held.native * 10n <= ours * 11n ? undefined : ours };
+  const isAllOurs = held.native === 0n || held.native * 10n <= ours * 11n;
+  return { do: 'sweep', amount: isAllOurs ? undefined : ours };
 }
 
 /** What is bought goes to who receives it, then our part comes to us, and what is left goes back. */
@@ -247,15 +278,25 @@ export function nextOwnSwapStep(swap: OwnSwap, held: OwnHoldings, now: Date): Ow
   if (confirmed(swap, 'refund') !== undefined) return afterRefund(swap, held, left, now);
   if (left > 0n) return depositStep(swap, left, now);
   if (swap.seenAt !== null && swap.ignored === 0n) return { do: 'recheck' };
-  if (now.getTime() < swap.expiresAt.getTime()) return beforeDeposit(swap);
-  return tookAnother(swap, held)
-    ? { do: 'rest', stage: 'failed', trouble: 'wrong-coin' }
-    : { do: 'rest', stage: 'expired' };
+  if (now.getTime() < swap.expiresAt.getTime()) return beforeDeposit(swap, held, now);
+  if (tookAnother(swap, held)) return { do: 'rest', stage: 'failed', trouble: 'wrong-coin' };
+  // Nobody sent anything: the account we opened goes home.
+  const sweep = isSettling(swap, now) ? undefined : sweepOf(swap, held, now);
+  return sweep ?? { do: 'rest', stage: 'expired' };
+}
+
+/** Once, and only where the deposit needs it: whoever was faster has opened it, and then there is nothing to do. */
+function wantsAccount(swap: OwnSwap, held: OwnHoldings, now: Date): boolean {
+  if (!isSolana(swap.chain) || isNative(swap.sell) || held.accounts > 0 || swap.seenAt !== null) return false;
+  const openedAt = swap.expiresAt.getTime() - OWN_SWAP_LIFE_MS;
+  return now.getTime() - openedAt < ACCOUNT_OPENED_WITHIN_MS && !swap.transactions.some((t) => t.purpose === 'account');
 }
 
 /** Our own deposit is sent once, as the signer signs it once: when it is lost, the operator asks for another swap. */
-function beforeDeposit(swap: OwnSwap): OwnSwapStep {
-  if (!swap.fromGasWallet) return { do: 'wait', stage: 'waiting' };
+function beforeDeposit(swap: OwnSwap, held: OwnHoldings, now: Date): OwnSwapStep {
+  if (!swap.fromGasWallet) {
+    return wantsAccount(swap, held, now) ? { do: 'account' } : { do: 'wait', stage: 'waiting' };
+  }
   const sent = swap.transactions.findLast((t) => t.purpose === 'fund');
   if (sent === undefined) return { do: 'fund' };
   return sent.status === 'confirmed' ? { do: 'wait', stage: 'waiting' } : { do: 'rest', stage: 'expired' };
@@ -263,7 +304,7 @@ function beforeDeposit(swap: OwnSwap): OwnSwapStep {
 
 /** Something was sent there, and not the coin agreed. Only the other coins we read are noticed. */
 function tookAnother(swap: OwnSwap, held: OwnHoldings): boolean {
-  if (swap.transactions.length > 0 || swap.ignored > 0n) return false;
+  if (swap.transactions.some((t) => t.purpose !== 'account') || swap.ignored > 0n) return false;
   return held.buy > 0n || (held.native > 0n && !isNative(swap.sell));
 }
 

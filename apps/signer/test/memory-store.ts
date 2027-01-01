@@ -82,7 +82,7 @@ function createMemoryTickets(): MemoryTickets {
         recent.filter(({ purpose }) => purpose === what).reduce((sum, { gasValue }) => sum + gasValue, 0n);
       return Promise.resolve({
         swapped: [...swapped].reduce((sum, id) => sum + (tickets.opened.get(id)?.value ?? 0n), 0n),
-        gas: spentOn('gas'),
+        gas: spentOn('gas') + spentOn('account'),
         funded: spentOn('fund'),
       });
     },

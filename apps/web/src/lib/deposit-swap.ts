@@ -197,6 +197,14 @@ export function marketGap(cost: string): string {
 export const shortSummary = ({ seconds }: Pick<DepositSwapRouteView, 'seconds'>): string =>
   seconds === null ? 'Time not estimated' : `Arrives in about ${shortTime(seconds)}`;
 
+/** Who receives, once their address is known to be good: only on Solana does it change what the swap costs. */
+export const quotedRecipient = (
+  { chain }: Pick<DepositSwapCoinView, 'chain'>,
+  typed: string,
+  valid: boolean | undefined,
+): { readonly recipient?: string } =>
+  valid === true && chain.startsWith('solana:') ? { recipient: typed.trim() } : {};
+
 /** From this loss on, in percent, the user is warned before going on. */
 const DEAR = 3;
 

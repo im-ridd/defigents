@@ -64,6 +64,14 @@ ma gli farebbe dare permessi agli aggregatori e chiederebbe una seconda strada d
   dopo l'ultimo backup.
 - **Gli accordi li scrive il signer** in tabelle sue: l'app non li legge e nessun ruolo li può cambiare.
 
+*Aggiunte con S-3h, confermate dall'utente il 2027-01-01 (solo Solana, dove ogni token sta in un conto che tiene fermo un po' di SOL):*
+- **Il wallet del gas apre il conto del token depositato:** una volta per scambio, solo per quel token e quell'indirizzo, prima della scadenza, dentro il tetto
+  del gas al giorno. Altrimenti lo paga chi manda, e quel SOL resta su un indirizzo che non si usa più.
+- **L'ultimo invio chiude i conti vuoti** e porta via tutto il SOL: verso il wallet del gas o, se si era mandato SOL, verso l'indirizzo di rimborso fissato. Il
+  signer ammette la chiusura solo se il SOL del conto torna all'indirizzo stesso; la rete la rifiuta se dentro ci sono ancora token. Fino a tre volte per scambio,
+  ogni volta per non più del gas mandato e dei conti chiusi; anche dopo la scadenza, se il deposito non è mai arrivato.
+- *Alternativa scartata:* far pagare l'apertura a chi scambia. È un costo fisso, che pesa troppo su uno scambio da 5 $, e si può recuperare.
+
 Un worker compromesso quindi non può mandare i fondi altrove. È lo stesso schema degli swap di Agents.
 
 ### 5. La commissione la tratteniamo noi

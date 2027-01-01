@@ -37,6 +37,10 @@ const MAX_FEE_BPS = 1000;
 const BPS = 10_000n;
 /** The least that what the gas wallet gets back must be worth, against what it gives. */
 const FUND_LEAST_BPS = 9_500n;
+/** The most a token account holds as rent, in lamports: of the newer token program, before the cut of 2026. */
+export const MAX_ACCOUNT_RENT = 2_100_000n;
+/** On Solana nothing excludes a transaction that was lost, so the last one may be signed again this many times. */
+const SOLANA_SWEEPS = 3;
 const EVM_ADDRESS = /^0x[0-9a-f]{40}$/u;
 const EVM_TOKEN = /^eip155:\d+\/erc20:(0x[0-9a-f]{40})$/u;
 const ZERO = `0x${'0'.repeat(40)}`;
@@ -139,6 +143,8 @@ export interface Moved {
   asset: string | undefined;
   amount: bigint;
   slot: string;
+  /** Empty token accounts closed on the way, whose rent is in the amount: on Solana only. */
+  closed?: number;
 }
 
 /** What was sent, back to where the ticket says: always, also paused or expired. */
@@ -170,23 +176,50 @@ export function gasRefusals(ticket: Ticket, moved: Moved): string[] {
   return ticket.sellAsset === native || moved.asset !== native ? ['pair'] : [];
 }
 
+/**
+ * The token account of what is deposited, opened by the gas wallet before anything arrives: once, and only for the coin
+ * and the address of the ticket. Without it whoever sends pays for an account that stays ours.
+ */
+export function accountRefusals(
+  ticket: Ticket,
+  opened: { owner: string; mint: string; slot: string },
+  signed: readonly TicketSignature[],
+  now: Date,
+): string[] {
+  const reasons = lifeRefusals(ticket, now);
+  const { chain, sellAsset, depositAddress } = ticket;
+  if (chain !== SOLANA_CHAIN || sellAsset === SOL_ASSET || solanaMintOf(sellAsset) !== opened.mint)
+    reasons.push('pair');
+  if (opened.owner !== depositAddress) reasons.push('address');
+  if (signed.some(({ purpose, slot }) => purpose === 'account' && slot !== opened.slot)) reasons.push('twice');
+  return reasons;
+}
+
 /** Whether nothing of the user can still be on the address in the network's own coin. */
-function isServed({ chain, buyAsset }: Ticket, signed: readonly TicketSignature[]): boolean {
+function isServed(ticket: Ticket, signed: readonly TicketSignature[], now: Date): boolean {
+  const { chain, buyAsset } = ticket;
   const did = (wanted: TicketSignature['purpose']): boolean => signed.some(({ purpose }) => purpose === wanted);
   // On Solana what was bought stays there until it is delivered.
   if (chain === SOLANA_CHAIN && buyAsset === SOL_ASSET && did('swap')) return did('deliver');
-  return did('swap') || did('refund');
+  // Past its time it can no longer be swapped: only gas of ours can be there.
+  return did('swap') || did('refund') || lifeRefusals(ticket, now).length > 0;
 }
 
-/** The gas that was left, back to the gas wallet: at the end, never more than was sent, and once. */
-export function sweepRefusals(ticket: Ticket, moved: Moved, signed: readonly TicketSignature[]): string[] {
+/** Whether another one may be signed: where transactions are numbered only one goes through, on Solana each could. */
+function isSweptEnough({ chain }: Ticket, slot: string, signed: readonly TicketSignature[]): boolean {
+  const others = new Set(signed.filter((s) => s.purpose === 'sweep' && s.slot !== slot).map((s) => s.slot));
+  return others.size >= (chain === SOLANA_CHAIN ? SOLANA_SWEEPS : 1);
+}
+
+/** What was left, back to the gas wallet: at the end, and never more than was sent and the rent of what it closes. */
+export function sweepRefusals(ticket: Ticket, moved: Moved, signed: readonly TicketSignature[], now: Date): string[] {
   const native = nativeAssetOf(ticket.chain);
   const reasons: string[] = [];
   if (ticket.sellAsset === native || moved.asset !== native) reasons.push('pair');
   const sent = signed.filter(({ purpose }) => purpose === 'gas').reduce((sum, { amount }) => sum + amount, 0n);
-  if (moved.amount > sent) reasons.push('amount');
-  if (!isServed(ticket, signed)) reasons.push('not-over');
-  if (signed.some(({ purpose, slot }) => purpose === 'sweep' && slot !== moved.slot)) reasons.push('twice');
+  if (moved.amount > sent + BigInt(moved.closed ?? 0) * MAX_ACCOUNT_RENT) reasons.push('amount');
+  if (!isServed(ticket, signed, now)) reasons.push('not-over');
+  if (isSweptEnough(ticket, moved.slot, signed)) reasons.push('twice');
   return reasons;
 }
 

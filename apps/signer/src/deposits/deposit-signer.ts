@@ -12,7 +12,13 @@ import {
 } from '../errors.ts';
 import type { ConfirmationAnswer, SigningKeys } from '../keys/index.ts';
 import { MAX_TRANSFER_GAS, nonceOf } from '../signing/evm.ts';
-import { prepareEvmTransfer, prepareSolanaTransfer, type PreparedTransfer } from '../signing/transfer.ts';
+import {
+  prepareEvmTransfer,
+  prepareSolanaAccountOpening,
+  prepareSolanaEmptying,
+  prepareSolanaTransfer,
+  type PreparedTransfer,
+} from '../signing/transfer.ts';
 import { evmAssetOf, evmChainOf, SOLANA_CHAIN } from '../swaps/assets.ts';
 import { decodeEvmApproval, NATIVE_TOKEN } from '../swaps/evm-routers.ts';
 import { assetValue, swapValue } from '../swaps/policy.ts';
@@ -22,12 +28,14 @@ import { formatUnits } from '../venues/decimal.ts';
 import type { KeyedQueue } from '../vault/serial.ts';
 import { GAS_KEY_INDEX, type KeyFamily, type NewPhrase, type PhraseKeeper } from './phrase.ts';
 import {
+  accountRefusals,
   approvalRefusals,
   capRefusals,
   deliveryRefusals,
   feeRefusals,
   fundRefusals,
   gasRefusals,
+  MAX_ACCOUNT_RENT,
   nativeAssetOf,
   refundRefusals,
   swapRefusals,
@@ -93,7 +101,9 @@ export interface DepositSigner {
   gas(request: TicketTransaction): Promise<SignedStep>;
   /** The deposit itself, when what is sold are the tokens of the gas wallet. */
   fund(request: TicketTransaction): Promise<SignedStep>;
-  /** The gas that was left on the ticket's address, back to the gas wallet. */
+  /** From the gas wallet, the token account where the deposit will arrive (Solana). */
+  account(request: TicketTransaction): Promise<SignedStep>;
+  /** What was left on the ticket's address, back to the gas wallet: on Solana with the accounts that are empty. */
   sweep(request: TicketTransaction): Promise<SignedStep>;
 }
 
@@ -183,6 +193,18 @@ function prepareTransfer(
     : prepareEvmTransfer({ transaction, destination, chainId: Number(chainIdOf(ticket)) }, keys);
 }
 
+/** The last transaction of an address on Solana takes its SOL and closes its empty accounts together. */
+function prepareEmptying(
+  ticket: Ticket,
+  transaction: string,
+  destination: string,
+  keys: SigningKeys,
+): PreparedTransfer & { closed?: number } {
+  return familyOf(ticket.chain) === 'solana'
+    ? prepareSolanaEmptying({ transaction, destination }, keys)
+    : prepareTransfer(ticket, transaction, destination, keys);
+}
+
 function movedAsset({ chain }: Ticket, token: string | null): string | undefined {
   if (token === null) return nativeAssetOf(chain);
   const chainId = evmChainOf(chain);
@@ -239,16 +261,19 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
     request: TicketTransaction,
     purpose: 'deliver' | 'refund' | 'fee' | 'sweep',
     destinationOf: (ticket: Ticket) => string | null,
-    refusals: (ticket: Ticket, moved: Moved, signed: readonly TicketSignature[]) => string[],
+    refusals: (ticket: Ticket, moved: Moved, signed: readonly TicketSignature[], now: Date) => string[],
   ): Promise<SignedStep> => {
     const ticket = await ticketOf(request.ticketId);
     const destination = destinationOf(ticket) ?? refused(['no-fee']);
     const signed = await tickets.signaturesOf(ticket.id);
+    // Of a deposit in SOL what goes back is all there is, and of a token the gas that was left.
+    const empties = purpose === 'sweep' || (purpose === 'refund' && ticket.sellAsset === nativeAssetOf(ticket.chain));
+    const prepare = empties ? prepareEmptying : prepareTransfer;
     const step = await withTicketKey(ticket, (keys): Step => {
-      const prepared = prepareTransfer(ticket, request.transaction, destination, keys);
-      const { amount } = prepared;
+      const prepared: PreparedTransfer & { closed?: number } = prepare(ticket, request.transaction, destination, keys);
+      const { amount, closed = 0 } = prepared;
       const slot = slotOf(prepared.nonce, request.transaction);
-      allow(refusals(ticket, { asset: movedAsset(ticket, prepared.token), amount, slot }, signed));
+      allow(refusals(ticket, { asset: movedAsset(ticket, prepared.token), amount, slot, closed }, signed, now()));
       return { ...prepared.sign(), amount, slot };
     });
     return record(ticket, purpose, step);
@@ -329,25 +354,51 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
     return record(ticket, 'approve', { ...done, amount, slot: nonceOf(parsed).toString() });
   };
 
-  const gas = async (request: TicketTransaction): Promise<SignedStep> => {
-    const ticket = await ticketOf(request.ticketId);
-    const native = nativeAssetOf(ticket.chain) ?? refused(['chain']);
+  /** What leaves the gas wallet is worth, in the network's own coin: refused over the limit of the day. */
+  const gasValuer = async ({ chain }: Ticket): Promise<(amount: bigint) => bigint> => {
+    const native = nativeAssetOf(chain) ?? refused(['chain']);
     const prices = await deps.store.latestPrices([native]);
     const { gas: spent } = await signedToday();
+    return (amountIn) => {
+      const facts = { chain, sellAsset: native, buyAsset: native, amountIn, minOut: 0n };
+      const value = swapValue(facts, prices, now());
+      if (value === undefined) within(['unpriced']);
+      if (spent + (value ?? 0n) > caps.gasPerDay) within(['gas-cap']);
+      return value ?? 0n;
+    };
+  };
+
+  const gas = async (request: TicketTransaction): Promise<SignedStep> => {
+    const ticket = await ticketOf(request.ticketId);
+    const valueOf = await gasValuer(ticket);
     let gasValue = 0n;
     const step = await phrase.withAccount(familyOf(ticket.chain), GAS_KEY_INDEX, (keys): Step => {
       const prepared = prepareTransfer(ticket, request.transaction, ticket.depositAddress, keys);
       const { amount, maxFee } = prepared;
       const slot = slotOf(prepared.nonce, request.transaction);
       allow(gasRefusals(ticket, { asset: movedAsset(ticket, prepared.token), amount, slot }));
-      const facts = { chain: ticket.chain, sellAsset: native, buyAsset: native, amountIn: amount + maxFee, minOut: 0n };
-      const value = swapValue(facts, prices, now());
-      if (value === undefined) within(['unpriced']);
-      gasValue = value ?? 0n;
-      if (spent + gasValue > caps.gasPerDay) within(['gas-cap']);
+      gasValue = valueOf(amount + maxFee);
       return { ...prepared.sign(), amount, slot };
     });
     return record(ticket, 'gas', step, gasValue);
+  };
+
+  const account = async (request: TicketTransaction): Promise<SignedStep> => {
+    await requireReady();
+    const ticket = await ticketOf(request.ticketId);
+    const valueOf = await gasValuer(ticket);
+    const signed = await tickets.signaturesOf(ticket.id);
+    let gasValue = 0n;
+    const step = await phrase.withAccount(familyOf(ticket.chain), GAS_KEY_INDEX, (keys): Step => {
+      const opening = prepareSolanaAccountOpening(request.transaction, keys);
+      const { owner, mint, maxFee } = opening;
+      const slot = slotOf(undefined, request.transaction);
+      allow(accountRefusals(ticket, { owner, mint, slot }, signed, now()));
+      // The message does not say what the network asks for the account: the most it can is counted.
+      gasValue = valueOf(MAX_ACCOUNT_RENT + maxFee);
+      return { ...opening.sign(), amount: MAX_ACCOUNT_RENT, slot };
+    });
+    return record(ticket, 'account', step, gasValue);
   };
 
   const fund = async (request: TicketTransaction): Promise<SignedStep> => {
@@ -405,6 +456,7 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
         return transfer(request, 'fee', (t) => t.feeTo, feeRefusals);
       }),
     gas: (request) => inTurn(() => gas(request)),
+    account: (request) => inTurn(() => account(request)),
     fund: (request) => inTurn(() => fund(request)),
     sweep: (request) =>
       inTurn(async () => {

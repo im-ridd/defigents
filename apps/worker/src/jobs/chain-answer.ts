@@ -32,3 +32,20 @@ export async function firstAnswer<P extends ChainScopedProvider, T>(
   }
   throw outage;
 }
+
+/** The same for what is only read: whoever fails passes to the next one. */
+export async function fromAny<P extends ChainScopedProvider, T>(
+  providers: readonly P[],
+  chain: ChainId,
+  read: (provider: P) => Promise<T>,
+): Promise<T> {
+  let outage: unknown = new Error(`nobody reads ${chain}`);
+  for (const provider of providers.filter((p) => p.supportsChain(chain))) {
+    try {
+      return await read(provider);
+    } catch (error) {
+      outage = error;
+    }
+  }
+  throw outage;
+}

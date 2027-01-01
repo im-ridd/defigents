@@ -47,4 +47,5 @@ export {
 } from './message.ts';
 export { derivedAddress, programAddress, type DerivedAddress } from './program.ts';
 export { SolanaTransfers, type SolanaTransfersOptions } from './transfers.ts';
+export { SolanaTokenAccounts, type SolanaTokenAccountsOptions } from './token-accounts.ts';
 export { WHIRLPOOL_PROGRAM, whirlpoolPositions, type PoolToken, type WhirlpoolPosition } from './whirlpools.ts';

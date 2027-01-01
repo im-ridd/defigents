@@ -424,3 +424,42 @@ al wallet del gas. Controllato sulla rete.
 - **Resta a nostro carico:** il conto del wallet del gas la prima volta che arriva un certo token, e quello di chi riceve se non ce l'ha (circa 0,046 $ l'uno).
 - **Il conto del token depositato** lo apre chi manda, a ogni scambio perché l'indirizzo è sempre nuovo: 0,000754 SOL (circa 0,046 $) che restano lì. Si
   possono recuperare chiudendo il conto vuoto. Serve una firma in più del signer, quindi uno sblocco: da decidere con l'utente, anche a chi vanno.
+
+### S-3h — Niente briciole sugli indirizzi usa e getta di Solana (confermato il 2027-01-01, scritto, da pubblicare)
+Chiesto dall'utente il 2027-01-01: gli indirizzi sono usa e getta, quindi non ci deve restare niente; il preventivo ha già dentro ogni costo; quello che
+si recupera non si fa pagare, perché un costo fisso pesa molto su uno scambio da 5 $.
+
+1. **Il conto del token depositato lo apriamo noi**, dal wallet del gas, appena l'indirizzo è pronto. Prima lo pagava chi manda (0,000754 SOL, circa 0,046 $),
+   fuori dal nostro preventivo: con il conto già aperto paga solo la commissione della rete.
+2. **Alla fine si chiude tutto in una transazione sola**, quella che oggi riporta l'avanzo di gas: chiude il conto del token depositato e quello del token
+   comprato, e manda tutto il SOL al wallet del gas. L'indirizzo resta a zero.
+3. **Se si manda SOL** quei costi escono dal deposito, quindi ciò che si recupera torna a chi ha mandato, insieme al resto che già gli torna oggi.
+   Il SOL messo da parte prima dello scambio scende da circa 0,50 $ a circa 0,15 $: i depositi dei conti si leggono dalla rete invece di usare cifre vecchie.
+4. **Se il deposito non arriva**, alla scadenza il conto si chiude e il SOL torna: lo scambio mancato ci costa circa 0,001 $.
+5. **Il preventivo** conta solo le commissioni di rete (circa 0,01 $ con un margine). Se chi riceve non ha il conto del token comprato si aggiunge quello
+   (circa 0,046 $), scritto nel dettaglio: resta suo, quindi non si può recuperare.
+
+**Signer** (uno sblocco). Due aggiunte strette: dal wallet del gas aprire il conto del token di uno scambio, solo per il suo indirizzo, dentro il tetto di 20 $ al
+giorno; nell'ultimo invio, chiudere i conti dell'indirizzo con il SOL che resta all'indirizzo stesso e poi va al wallet del gas (o, se si è mandato SOL, a chi
+ha mandato). La rete non lascia chiudere un conto che contiene ancora token.
+
+**Provato** in simulazione sulla rete il 2027-01-01, senza firmare né mandare: apertura 0,000754 SOL; chiusura del conto rimasto dal quarto swap, riuscita.
+
+**Limiti:** prima di aprire Swap a tutti serve un tetto agli indirizzi chiesti e mai usati, perché ognuno tiene fermi 0,046 $ fino alla scadenza. Su Ethereum e
+Arbitrum non ci sono conti da aprire; lì può restare meno di quanto costa mandarlo (circa 0,001 $ nel terzo swap).
+
+**Come è stato scritto, e dove cambia dal piano**
+- L'indirizzo si mostra subito e il motore apre il conto nei secondi dopo. Se chi manda è più veloce paga lui l'apertura, come prima; se l'apertura non riesce,
+  lo scambio va avanti lo stesso. Il motore ci prova solo nei primi cinque minuti.
+- Il signer conta ogni apertura per il massimo possibile (0,0021 SOL) dentro i 20 $ al giorno, perché la transazione non dice quanto chiede la rete.
+- Su Solana l'ultimo invio si può rifare fino a tre volte, perché lì una transazione persa non blocca le altre. Ogni invio porta al massimo il gas mandato e i
+  depositi dei conti che chiude. Su Ethereum e Arbitrum resta uno.
+- Un indirizzo con un conto vuoto e senza SOL riceve prima quel poco che serve a chiuderlo, e torna indietro anche quello.
+- L'indirizzo di chi riceve serve al preventivo solo per leggere sulla rete se ha già il conto: a nessun servizio viene detto.
+- Migrazione 0200 (un nome in più tra i tipi di transazione). Lettura, apertura e chiusura provate anche sulla rete vera con indirizzi pubblici, in simulazione:
+  le risposte sono registrate nei test.
+
+**Resta fuori:** il conto del wallet del gas per un token nuovo (0,046 $ una volta sola, resta nostro); i token mandati per sbaglio o troppo pochi per valere
+l'invio, che tengono aperto il loro conto; se si manda SOL, il conto di chi riceve esce dall'avanzo che tornerebbe a chi manda, e il preventivo non lo dice.
+
+**Prove:** test di motore, signer e prezzo; poi 5 $ USDT → SOL e 5 $ SOL → USDC, con l'indirizzo a zero alla fine. Lo stesso passo svuota anche l'indirizzo del quarto swap.

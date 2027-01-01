@@ -90,8 +90,8 @@ describe('the quotes of the Swap page', () => {
     );
     expect(quoteDepositSwapResult.parse(result)).toEqual({
       quotes: [
-        { provider: 'best', expectedBuy: '1000', minBuy: '990', seconds: 60, opens: true },
-        { provider: 'small', expectedBuy: '900', minBuy: '890', seconds: 60, opens: false },
+        { provider: 'best', expectedBuy: '1000', minBuy: '990', seconds: 60, opens: true, accountCost: null },
+        { provider: 'small', expectedBuy: '900', minBuy: '890', seconds: 60, opens: false, accountCost: null },
       ],
       missing: [
         { provider: 'other', reason: 'unsupported' },
@@ -124,6 +124,27 @@ describe('the quotes of the Swap page', () => {
       },
     ]);
     expect(result).toMatchObject({ quotes: [], sellPrice: null, buyPrice: null });
+  });
+
+  it('tells who receives to our own routes alone, and what paying them for the first time takes', async () => {
+    const { usdcSolana, sol } = DEPOSIT_SWAP_COINS;
+    const asked: [string, string | undefined, string][] = [];
+    const curious = (id: string) =>
+      service(id, async (request) => {
+        asked.push([id, request.arrivesAt, request.recipient]);
+        return answer(id, 1000n, { accountCost: id === 'jupiter' ? 46n : undefined }).quote(request);
+      });
+    const at = services([curious('jupiter'), curious('relay')]);
+    const data = { ...DATA, sell: sol.asset, buy: usdcSolana.asset, recipient: 'the user' };
+    const { quotes } = await quoteDepositSwap(at, data);
+    expect(asked).toEqual([
+      ['jupiter', 'the user', 'public-eth'],
+      ['relay', undefined, 'public-eth'],
+    ]);
+    expect(quotes.map(({ provider, accountCost }) => [provider, accountCost])).toEqual([
+      ['jupiter', '46'],
+      ['relay', null],
+    ]);
   });
 
   it('takes what the best service says the coins are worth, only where the market has no price', async () => {

@@ -19,10 +19,12 @@ const BPS = 10_000n;
 const SLIPPAGE_BPS = 100;
 /** A Solana transaction with a priority fee, in lamports: its routes do not tell the network cost. */
 export const SOLANA_TRANSACTION = 50_000n;
-/** Of a token swapped there from an address of ours: the gas sent, the swap, the delivery, our part, the gas that is left. */
-const SOLANA_TRANSACTIONS = 5n;
-/** The account of a token that is bought, in lamports: nobody closes it. Rounded up from the 767,350 of 2027-01-01. */
-const SOLANA_TOKEN_ACCOUNT = 800_000n;
+/**
+ * Of a token swapped there from an address of ours: its account opened, the gas sent, the swap, the delivery, our part,
+ * and the last one, which takes back the rest. Lamports of each: three times what the first real ones took.
+ */
+const OWN_TRANSACTIONS = 6n;
+const OWN_TRANSACTION = 20_000n;
 
 export interface DirectSwapOptions {
   readonly id?: string;
@@ -38,6 +40,15 @@ export interface OwnSwapCosts {
   /** A deposit in the network's own coin leaves some of itself out of the swap, to pay for it. */
   readonly gas: (chain: ChainId) => Promise<OwnSwapGas>;
   readonly costs: NetworkCosts;
+  /** What opening the recipient's account of a coin takes, in the network's own; zero when it is there. */
+  readonly opening: (chain: ChainId, asset: AssetId, owner: string) => Promise<bigint>;
+}
+
+/** In base units of what is bought. */
+interface NetworkCost {
+  readonly total: bigint;
+  /** The part of it that opens the recipient's account. */
+  readonly account: bigint;
 }
 
 /**
@@ -79,7 +90,8 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
     const kept = await this.#keptFor(sell, chain);
     if (kept >= amount) throw new DepositSwapRefusedError('too-small', 'The costs would take all of it');
     const best = await this.#best({ ...request, amount: amount - kept }, chain);
-    const network = kept > 0n ? 0n : await this.#networkCost(best, chain);
+    const { total: network, account } =
+      kept > 0n ? { total: 0n, account: 0n } : await this.#networkCost(best, chain, request.arrivesAt);
     const costs = network + (best.expectedBuy * BigInt(appFeeBps)) / BPS;
     const expectedBuy = best.expectedBuy - costs;
     const minBuy = best.minBuy - costs;
@@ -93,6 +105,7 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
       minBuy,
       appFeeBps,
       keeps: await this.#keeps(request, { chain, network, gross: best.expectedBuy }),
+      ...(account > 0n && { accountCost: account }),
       seconds: ownSwapSeconds(chain),
       expiresAt: best.expiresAt,
     };
@@ -119,15 +132,20 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
   }
 
   /**
-   * What we would pay the network, in what is bought. On Solana much more is sent to the address, and what is left comes
-   * back at the end: only what does not is counted, which for a token that is bought is mostly the account it arrives on.
+   * What we would pay the network, in what is bought. On Solana much more is sent to the address, and it comes back at
+   * the end with the rent of its accounts: only what does not is counted, which is the fees, and the account of a
+   * recipient who never held that coin.
    */
-  async #networkCost(best: SwapQuote, chain: ChainId): Promise<bigint> {
-    if (this.#own === undefined || chain !== OWN_SWAP_SOLANA) return transactions(best.sell) * networkCost(best, chain);
-    const account = isOwnCoin(best.buy) ? 0n : SOLANA_TOKEN_ACCOUNT;
-    const native = SOLANA_TRANSACTIONS * SOLANA_TRANSACTION + account;
+  async #networkCost(best: SwapQuote, chain: ChainId, arrivesAt: string | undefined): Promise<NetworkCost> {
+    if (this.#own === undefined || chain !== OWN_SWAP_SOLANA) {
+      return { total: transactions(best.sell) * networkCost(best, chain), account: 0n };
+    }
+    const { costs, opening } = this.#own;
+    const rent = arrivesAt === undefined || isOwnCoin(best.buy) ? 0n : await opening(chain, best.buy, arrivesAt);
+    const costOf = (native: bigint): Promise<bigint> => costs.costIn(best.buy, { chain, gas: 0n, native });
     try {
-      return await this.#own.costs.costIn(best.buy, { chain, gas: 0n, native });
+      const total = await costOf(OWN_TRANSACTIONS * OWN_TRANSACTION + rent);
+      return { total, account: rent === 0n ? 0n : await costOf(rent) };
     } catch (error) {
       throw new DepositSwapRefusedError('no-route', 'The network cost has no price in this coin', { cause: error });
     }

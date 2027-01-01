@@ -18,6 +18,11 @@ export interface DepositSwapRequest {
   readonly recipient: string;
   readonly refundTo: string;
   /**
+   * Who really receives, when `recipient` is only a public address to ask with. Told to our own routes alone, which
+   * read on the chain what paying them costs: no service hears of it before a swap is opened.
+   */
+  readonly arrivesAt?: string | undefined;
+  /**
    * Our fee, in basis points, asked to the service with the quote and never added afterwards: some
    * services keep a part of it in place of their own fee, so the user's cost does not grow by all of it.
    */
@@ -38,6 +43,8 @@ export interface DepositSwapQuote {
   readonly appFeeBps: number;
   /** Of a swap through an address of ours, the parts of the amounts' costs that would come to us. */
   readonly keeps?: OwnSwapKeep | undefined;
+  /** Of what is taken out, in base units of `buy`: the opening of the account where the recipient will hold it. */
+  readonly accountCost?: bigint | undefined;
   /** Seconds from the deposit to the delivery, as the service estimates them. */
   readonly seconds: number | null;
   /** What the service says the two amounts are worth, in dollars: used only where the market price is not known. */

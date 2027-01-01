@@ -51,7 +51,16 @@ const BODY = { sell: sol.asset, buy: usdcSolana.asset, amount: '10000000000', wi
 
 /** SOL at 100 dollars: 995.80 USDC for 1,000 dollars. */
 const ANSWER: QuoteDepositSwapResult = {
-  quotes: [{ provider: 'near-intents', expectedBuy: '995800000', minBuy: '985800000', seconds: 30, opens: true }],
+  quotes: [
+    {
+      provider: 'near-intents',
+      expectedBuy: '995800000',
+      minBuy: '985800000',
+      seconds: 30,
+      opens: true,
+      accountCost: null,
+    },
+  ],
   missing: [{ provider: 'relay', reason: 'too-small' }],
   sellPrice: '100',
   buyPrice: '1',
@@ -282,6 +291,7 @@ describe('the Swap page (ADR 0056)', () => {
           kept: '0',
           opens: true,
           pricedOnArrival: false,
+          accountCost: null,
         },
       ],
       missing: [{ provider: 'relay', reason: 'too-small' }],
@@ -292,6 +302,13 @@ describe('the Swap page (ADR 0056)', () => {
     // The same on every route: the worker asks more where the service keeps a part.
     expect(withFee.routes[0]?.kept).toBe('1');
     expect(asker.asked.map((a) => a.keepBps)).toEqual([0, 100]);
+  });
+
+  it('asks with who receives only when their address is good', async () => {
+    asker.asked.length = 0;
+    const recipient = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
+    for (const typed of [recipient, EVM]) await alice.client.post(QUOTE, { ...BODY, recipient: typed });
+    expect(asker.asked.map((a) => a.recipient)).toEqual([recipient, undefined]);
   });
 
   it('lets the operator alone choose what we keep, with a passkey', async () => {
@@ -503,7 +520,14 @@ describe('a swap through an address of ours (ADR 0063)', () => {
   beforeEach(() => {
     asker.opening.length = 0;
     depositSwapSigner.refusal = undefined;
-    const quote = { provider: 'jupiter', expectedBuy: '299500000', minBuy: '296505000', seconds: 60, opens: true };
+    const quote = {
+      provider: 'jupiter',
+      expectedBuy: '299500000',
+      minBuy: '296505000',
+      seconds: 60,
+      opens: true,
+      accountCost: null,
+    };
     asker.answer = { ...ANSWER, quotes: [quote], missing: [] };
   });
 

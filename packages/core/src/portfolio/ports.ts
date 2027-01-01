@@ -53,6 +53,10 @@ export interface LiveHoldingsRequest {
 export interface LiveHoldingsReader extends ChainScopedProvider {
   /** An asset looked at and not held is in the answer with 0; one that could not be read is left out. */
   liveHoldings(request: LiveHoldingsRequest): Promise<ReadonlyMap<AssetId, bigint>>;
+  /** The same look, where tokens live in accounts of their own: also how many of those are open and empty. */
+  holdingsAndAccounts?(
+    request: LiveHoldingsRequest,
+  ): Promise<{ readonly holdings: ReadonlyMap<AssetId, bigint>; readonly emptyAccounts: number }>;
 }
 
 /** Positions of a wallet on some chains (Fase 3): staking, delegations, lending, liquidity. */

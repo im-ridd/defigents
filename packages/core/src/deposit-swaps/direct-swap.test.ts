@@ -111,7 +111,14 @@ describe('a direct swap of the deposits', () => {
 
   describe('that can really be opened', () => {
     const gas = { swap: 3_500_000n, send: 1_500_000n, more: 2_700_000n, reserve: 8_300_000n };
-    const own = (costIn: OwnSwapCosts['costs']['costIn']) => ({ gas: () => Promise.resolve(gas), costs: { costIn } });
+    const own = (costIn: OwnSwapCosts['costs']['costIn']): OwnSwapCosts => ({
+      gas: () => Promise.resolve(gas),
+      costs: { costIn },
+      opening: (_chain, _asset, owner) => {
+        if (owner === 'down') return Promise.reject(new Error('502'));
+        return Promise.resolve(owner === 'newcomer' ? 754_475n : 0n);
+      },
+    });
     const opened = (route: Route, costIn: OwnSwapCosts['costs']['costIn'] = () => Promise.resolve(420_000n)) =>
       new DirectSwapQuotes({ routes: [route], now: () => NOW, own: own(costIn) });
     const jupiter = () => new Route('jupiter', { networkFeeInBuy: null }, 'solana');
@@ -120,20 +127,24 @@ describe('a direct swap of the deposits', () => {
     it('takes from what arrives the SOL that is spent, not all that is sent to the address', async () => {
       const costIn: OwnSwapCosts['costs']['costIn'] = (_coin, { native }) => Promise.resolve(native);
       const quote = await opened(jupiter(), costIn).quote(token);
-      // Five transactions of 50,000 lamports, out of 1 SOL and out of the deposit alike.
-      expect([quote.expectedBuy, quote.minBuy]).toEqual([999_750_000n, 989_750_000n]);
-      expect(quote.keeps).toEqual({ gas: (token.amount * 250_000n) / 1_000_000_000n, fee: 0n });
+      // Six transactions of 20,000 lamports, out of 1 SOL and out of the deposit alike.
+      expect([quote.expectedBuy, quote.minBuy]).toEqual([999_880_000n, 989_880_000n]);
+      expect(quote.keeps).toEqual({ gas: (token.amount * 120_000n) / 1_000_000_000n, fee: 0n });
+      expect(quote.accountCost).toBeUndefined();
     });
 
-    it('counts the account of a token that is bought on Solana, which stays open', async () => {
-      const costs: unknown[] = [];
-      const costIn = (...asked: unknown[]) => {
-        costs.push(asked);
-        return Promise.resolve(64_000n);
-      };
+    it('counts the account of a token that is bought only for who has none, and tells it', async () => {
+      const costIn: OwnSwapCosts['costs']['costIn'] = (_coin, { native }) => Promise.resolve(native);
       const bought = assetId(parseAssetId(sol.asset).chainId, 'token', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB');
-      await opened(jupiter(), costIn).quote({ ...token, buy: bought });
-      expect(costs).toEqual([[bought, { chain: parseAssetId(bought).chainId, gas: 0n, native: 1_050_000n }]]);
+      const quoted = async (arrivesAt?: string, buy = bought) => {
+        const quote = await opened(jupiter(), costIn).quote({ ...token, buy, arrivesAt });
+        return [quote.expectedBuy, quote.accountCost];
+      };
+      expect(await quoted('newcomer')).toEqual([1_000_000_000n - 120_000n - 754_475n, 754_475n]);
+      for (const other of ['holder', undefined]) expect(await quoted(other)).toEqual([999_880_000n, undefined]);
+      // SOL needs no account.
+      expect(await quoted('newcomer', sol.asset)).toEqual([999_880_000n, undefined]);
+      await expect(quoted('down')).rejects.toThrow('502');
     });
 
     it('is not offered when nobody can tell what that is worth', async () => {

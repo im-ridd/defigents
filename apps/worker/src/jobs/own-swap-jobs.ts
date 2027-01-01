@@ -5,6 +5,7 @@ import {
   decimal,
   formatUnits,
   lacksOwnSwapGas,
+  OWN_SWAP_SOLANA,
   multiplyDecimals,
   ownSwapCoin,
   ownSwapGas,
@@ -16,9 +17,12 @@ import {
   type DepositSwapCoin,
   type LiveHoldingsReader,
   type OwnSwapGas,
+  type OwnSwapGasReads,
   type PriceProvider,
   type SwapRequest,
+  type TokenAccountProvider,
   type TransferProvider,
+  type UnsignedTransfer,
 } from '@defigents/core';
 import {
   prepareOwnStepData,
@@ -29,7 +33,7 @@ import {
   type ReadHoldingsResult,
 } from '@defigents/jobs';
 import { errorText, log } from '../log.ts';
-import { firstAnswer } from './chain-answer.ts';
+import { firstAnswer, fromAny } from './chain-answer.ts';
 import { nextOfSwap, type RouteDeps } from './swap-jobs.ts';
 
 /**
@@ -40,6 +44,8 @@ import { nextOfSwap, type RouteDeps } from './swap-jobs.ts';
 export interface OwnSwapJobDeps {
   readonly readers: readonly LiveHoldingsReader[];
   readonly transfers: readonly TransferProvider[];
+  /** Where tokens live in accounts of their own (Solana). */
+  readonly accounts: readonly TokenAccountProvider[];
   readonly routes: RouteDeps;
   /** What a unit of gas costs now, tip included. */
   readonly gasPrice: (chain: ChainId) => Promise<bigint>;
@@ -82,20 +88,30 @@ export async function readHoldings(deps: Pick<OwnSwapJobDeps, 'readers'>, data: 
   let outage: unknown = new Error(`no reader of ${chain}`);
   for (const reader of deps.readers.filter((r) => r.supportsChain(chain))) {
     try {
-      const held = await reader.liveHoldings({ wallet, chain, tokens: assets.filter((a) => a !== native) });
+      const look = { wallet, chain, tokens: assets.filter((a) => a !== native) };
+      const { holdings: held, emptyAccounts: accounts } = (await reader.holdingsAndAccounts?.(look)) ?? {
+        holdings: await reader.liveHoldings(look),
+        emptyAccounts: 0,
+      };
       const unitsOf = (id: AssetId): string => {
         const units = held.get(id);
         // Taken for nothing, a coin that was not read would look like a deposit that is gone.
         if (units === undefined) throw new Error(`${id} was not read`);
         return units.toString();
       };
-      return { native: unitsOf(native), held: assets.map(unitsOf) };
+      return { native: unitsOf(native), held: assets.map(unitsOf), accounts };
     } catch (error) {
       outage = error;
     }
   }
   throw outage;
 }
+
+/** From the first node that answers. */
+export const rentsOf =
+  (providers: readonly TokenAccountProvider[]): OwnSwapGasReads['rents'] =>
+  (chain) =>
+    fromAny(providers, chain, (provider) => provider.rents(chain));
 
 interface Asked extends Omit<PrepareOwnStepData, 'chain' | 'sell' | 'buy'> {
   readonly chain: ChainId;
@@ -105,16 +121,31 @@ interface Asked extends Omit<PrepareOwnStepData, 'chain' | 'sell' | 'buy'> {
   readonly gas: OwnSwapGas;
 }
 
+const readyOf = ({ transaction, ...ready }: UnsignedTransfer): PrepareTransferResult => {
+  const [amount, fee, maxFee] = [ready.amount, ready.fee, ready.maxFee].map(String) as [string, string, string];
+  return { status: 'ready', amount, fee, maxFee, transaction };
+};
+
 const transferOf = (
   deps: OwnSwapJobDeps,
   asked: Asked,
   sent: { readonly asset: AssetId; readonly from: string; readonly to: string; readonly amount: bigint | 'max' },
 ): Promise<PrepareTransferResult> =>
-  firstAnswer(deps.transfers, asked.chain, async (provider) => {
-    const { transaction, ...ready } = await provider.prepare({ chain: asked.chain, ...sent });
-    const [amount, fee, maxFee] = [ready.amount, ready.fee, ready.maxFee].map(String) as [string, string, string];
-    return { status: 'ready' as const, amount, fee, maxFee, transaction };
-  });
+  firstAnswer(deps.transfers, asked.chain, async (provider) =>
+    readyOf(await provider.prepare({ chain: asked.chain, ...sent })),
+  );
+
+/** The last transaction of an address: its coin, and on Solana the rent of its empty accounts with it. */
+const emptyingOf = (
+  deps: OwnSwapJobDeps,
+  asked: Asked,
+  sent: { readonly to: string; readonly amount: bigint | 'max' },
+): Promise<PrepareTransferResult> =>
+  asked.chain === OWN_SWAP_SOLANA
+    ? firstAnswer(deps.accounts, asked.chain, async (provider) =>
+        readyOf(await provider.prepareEmptying({ chain: asked.chain, from: asked.address, ...sent })),
+      )
+    : transferOf(deps, asked, { asset: asked.native, from: asked.address, ...sent });
 
 const nativeHeld = async (deps: OwnSwapJobDeps, chain: ChainId, address: string): Promise<bigint> =>
   BigInt((await readHoldings(deps, { chain, address, assets: [] })).native);
@@ -128,6 +159,18 @@ async function prepareFund(deps: OwnSwapJobDeps, asked: Asked): Promise<PrepareO
   if (BigInt(held[0] ?? '0') < amount) return refused('insufficient-funds', 'The gas wallet does not hold that much');
   const prepared = await transferOf(deps, asked, { asset: sell, from: gasWallet, to: address, amount });
   if (prepared.status === 'ready') return { ...prepared, purpose: 'fund', provider: null };
+  if (!lacksGas(prepared)) return prepared;
+  deps.onLowGas(chain, true);
+  return refused('no-gas', 'The gas wallet has too little for this swap');
+}
+
+/** The token account of the deposit, before anything is sent there: its rent is ours, and comes back at the end. */
+async function prepareAccount(deps: OwnSwapJobDeps, asked: Asked): Promise<PrepareOwnStepResult> {
+  const { chain, sell, address, gasWallet } = asked;
+  const prepared = await firstAnswer(deps.accounts, chain, async (provider) =>
+    readyOf(await provider.prepareOpening({ chain, asset: sell, owner: address, payer: gasWallet })),
+  );
+  if (prepared.status === 'ready') return { ...prepared, purpose: 'account', provider: null };
   if (!lacksGas(prepared)) return prepared;
   deps.onLowGas(chain, true);
   return refused('no-gas', 'The gas wallet has too little for this swap');
@@ -225,17 +268,25 @@ async function prepareSend(
     if (spare < amount) amount = spare;
   }
   const sent = { asset: step === 'deliver' ? asked.buy : asked.sell, from: address, to, amount };
-  const prepared = await transferOf(deps, asked, sent);
+  // A deposit in the network's own coin paid for the accounts too: their rent goes back with the rest.
+  const empties = purpose === 'refund' && asked.sell === asked.native;
+  const prepared = await (empties ? emptyingOf(deps, asked, { to, amount }) : transferOf(deps, asked, sent));
   return prepared.status === 'refused' ? prepared : { ...prepared, purpose, provider: null };
 }
 
-/** The gas that was left, back to the gas wallet: only when most of it gets there. */
+/** What was left, back to the gas wallet: only when most of it gets there. */
 async function prepareSweep(deps: OwnSwapJobDeps, asked: Asked): Promise<PrepareOwnStepResult> {
+  const { chain, address, gas } = asked;
   const amount = asked.amount === 'max' ? ('max' as const) : BigInt(asked.amount);
-  const sent = { asset: asked.native, from: asked.address, to: asked.gasWallet, amount };
-  const prepared = await transferOf(deps, asked, sent);
+  const prepared = await emptyingOf(deps, asked, { to: asked.gasWallet, amount });
   const notWorth = refused('not-worth', 'Too little gas is left to send it back');
-  if (prepared.status === 'refused') return lacksGas(prepared) ? notWorth : prepared;
+  if (prepared.status === 'refused') {
+    if (!lacksGas(prepared)) return prepared;
+    const { native, accounts } = await readHoldings(deps, { chain, address, assets: [] });
+    // An account holds many times what closing it costs: what is sent for it comes back too.
+    const missing = gas.send - BigInt(native);
+    return accounts > 0 && missing > 0n ? sendGas(deps, asked, missing) : notWorth;
+  }
   if (BigInt(prepared.amount) < SWEEP_WORTH_TIMES * BigInt(prepared.fee)) return notWorth;
   return { ...prepared, purpose: 'sweep', provider: null };
 }
@@ -251,7 +302,10 @@ const written = (chain: ChainId, address: string): string =>
 export async function prepareOwnStep(deps: OwnSwapJobDeps, data: unknown): Promise<PrepareOwnStepResult> {
   const parsed = prepareOwnStepData.parse(data);
   const chain = parsed.chain as ChainId;
-  const [native, gas] = [nativeOf(chain), await ownSwapGas(chain, deps.gasPrice)];
+  const [native, gas] = [
+    nativeOf(chain),
+    await ownSwapGas(chain, { gasPrice: deps.gasPrice, rents: rentsOf(deps.accounts) }),
+  ];
   const asked: Asked = {
     ...parsed,
     chain,
@@ -264,7 +318,8 @@ export async function prepareOwnStep(deps: OwnSwapJobDeps, data: unknown): Promi
     gas,
   };
   if (asked.step === 'fund') return prepareFund(deps, asked);
-  // Before the gas is counted: sending some to take the rest back would make no sense.
+  if (asked.step === 'account') return prepareAccount(deps, asked);
+  // Before the gas is counted: sending some only to take the rest back would make no sense.
   if (asked.step === 'sweep') return prepareSweep(deps, asked);
   const paysForItself = asked.sell === native;
   if (asked.step === 'refund' && !paysForItself && !(await isWorthSending(deps, asked))) {

@@ -10,13 +10,14 @@ type Hitch = OwnSwapCostView['hitches'][number];
 
 const PURPOSES: Readonly<Record<Sent['purpose'], string>> = {
   fund: 'Tokens of the gas wallet sent',
+  account: 'Token account opened',
   gas: 'Gas sent to the address',
   approve: 'Token approved',
   swap: 'Swap',
   deliver: 'Sent to the recipient',
   fee: 'Our part to the gas wallet',
   refund: 'Sent back',
-  sweep: 'Gas left, back to the gas wallet',
+  sweep: 'What was left, back to the gas wallet',
 };
 
 /** Where a swap stands, for the operator: whoever has to be written to is the service, not us. */

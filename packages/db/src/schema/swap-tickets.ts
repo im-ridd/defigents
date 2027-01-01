@@ -94,7 +94,7 @@ export const swapTicketSignatures = pgTable(
     index('swap_ticket_signatures_recent_idx').on(t.signedAt),
     check(
       'swap_ticket_signatures_purpose',
-      sql`${t.purpose} IN ('swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund', 'sweep')`,
+      sql`${t.purpose} IN ('swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund', 'sweep', 'account')`,
     ),
   ],
 );

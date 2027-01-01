@@ -275,7 +275,17 @@ export class DepositSwapService {
     const { asker, repository } = this.#deps;
     const [{ coins, off }, keepBps] = await Promise.all([this.#catalogue(), body.withFee ? repository.keepBps() : 0]);
     const [sell, buy] = swapped(coins, body);
-    const result = await asker.quote({ sell: sell.asset, buy: buy.asset, amount: body.amount, keepBps, off: [...off] });
+    // Typed by hand: one that cannot receive is nobody's, and the quote goes without.
+    const isGood = body.recipient !== undefined && canReceive(buy.asset, body.recipient, coins);
+    const recipient = isGood ? body.recipient : undefined;
+    const result = await asker.quote({
+      sell: sell.asset,
+      buy: buy.asset,
+      amount: body.amount,
+      keepBps,
+      off: [...off],
+      recipient,
+    });
     const { sellPrice, buyPrice, missing } = result;
     const routeOf = async (
       quote: QuoteDepositSwapResult['quotes'][number],

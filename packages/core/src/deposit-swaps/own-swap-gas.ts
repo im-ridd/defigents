@@ -1,5 +1,6 @@
 import type { ChainId } from '../ids/caip.ts';
 import { OWN_SWAP_SOLANA } from './own-swap.ts';
+import type { AccountRents } from './token-accounts.ts';
 
 /**
  * The network's own coin that an address of ours needs for what it signs (ADR 0063), in base units. For a token it
@@ -22,20 +23,18 @@ const SEND_GAS = 100_000n;
 /** A transaction must be able to pay twice the gas price of the moment. */
 const FEE_ROOM = 2n;
 
-/** Lamports: the least an account may hold, a token account to open (its size in the newer program), and the fees. */
-const LEAST = 890_880n;
-const TOKEN_ACCOUNT = 2_074_080n;
+/** Lamports, for the fees of an address: many times what they take on a usual day. What is not used comes back. */
 const FEES = 600_000n;
 
-const ON_SOLANA: OwnSwapGas = {
-  // The account of what is bought.
-  swap: LEAST + TOKEN_ACCOUNT + FEES,
-  send: LEAST + FEES,
+const onSolana = ({ least, token }: AccountRents): OwnSwapGas => ({
+  // The account of what is bought, or for a moment that of SOL itself.
+  swap: least + token + FEES,
+  send: least + FEES,
   // The account of who receives, when they have none yet.
-  more: TOKEN_ACCOUNT + FEES,
-  // The two accounts of the swap (one of them for SOL itself, for a moment), and the recipient's.
-  reserve: LEAST + 3n * TOKEN_ACCOUNT + 2n * FEES,
-};
+  more: token + FEES,
+  // Two accounts at a time: that of SOL gives its place to the recipient's.
+  reserve: least + 2n * token + FEES,
+});
 
 /**
  * Whether an address is sent gas before its step is even tried. The gas price moves all the time and an approval spends
@@ -46,9 +45,15 @@ export function lacksOwnSwapGas(chain: ChainId, held: bigint, needed: bigint): b
   return held < (chain === OWN_SWAP_SOLANA ? needed : needed / FEE_ROOM);
 }
 
-/** `gasPrice`: what a unit of gas costs now, tip included; not asked on Solana. */
-export async function ownSwapGas(chain: ChainId, gasPrice: (chain: ChainId) => Promise<bigint>): Promise<OwnSwapGas> {
-  if (chain === OWN_SWAP_SOLANA) return ON_SOLANA;
+export interface OwnSwapGasReads {
+  /** What a unit of gas costs now, tip included; not asked on Solana. */
+  readonly gasPrice: (chain: ChainId) => Promise<bigint>;
+  /** What accounts hold on Solana: the network lowers it from time to time. */
+  readonly rents: (chain: ChainId) => Promise<AccountRents>;
+}
+
+export async function ownSwapGas(chain: ChainId, { gasPrice, rents }: OwnSwapGasReads): Promise<OwnSwapGas> {
+  if (chain === OWN_SWAP_SOLANA) return onSolana(await rents(chain));
   const price = (await gasPrice(chain)) * FEE_ROOM;
   const [swap, send] = [SWAP_GAS * price, SEND_GAS * price];
   return { swap, send, more: swap, reserve: swap };

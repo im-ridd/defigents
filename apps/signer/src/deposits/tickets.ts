@@ -35,7 +35,8 @@ export interface Ticket extends TicketTerms {
   value: bigint;
 }
 
-export type TicketPurpose = 'swap' | 'approve' | 'deliver' | 'refund' | 'fee' | 'gas' | 'fund' | 'sweep';
+/** `account`: the gas wallet opens, on the ticket's address, the token account of what is deposited (Solana). */
+export type TicketPurpose = 'swap' | 'approve' | 'deliver' | 'refund' | 'fee' | 'gas' | 'fund' | 'sweep' | 'account';
 
 /** One signature, written before it leaves the signer. */
 export interface TicketSignature {

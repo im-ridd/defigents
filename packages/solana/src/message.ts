@@ -84,6 +84,12 @@ export const instructions = {
     accounts: [meta(source, true), meta(token.mint, false), meta(destination, true), meta(owner, false, true)],
     data: concat(Uint8Array.of(12), u64(amount), Uint8Array.of(token.decimals)),
   }),
+  /** Closes an empty token account of `owner`: its rent goes back to them. */
+  closeAccount: (program: string, account: string, owner: string): Instruction => ({
+    program,
+    accounts: [meta(account, true), meta(owner, true), meta(owner, false, true)],
+    data: Uint8Array.of(9),
+  }),
   /** Opens `owner`'s token account for `mint` if missing, paid by `payer`; does nothing if it exists. */
   createAccountIdempotent: (
     token: { program: string; mint: string },

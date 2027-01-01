@@ -1,6 +1,8 @@
 import {
   decimal,
+  DEPOSIT_SWAP_COINS,
   depositSwapCoin,
+  OWN_SWAP_SOLANA,
   ownSwapGas,
   SwapRefusedError,
   TransferRefusedError,
@@ -11,11 +13,13 @@ import {
   type SwapRequest,
   type SwapRouteProvider,
   type TransferDraft,
+  type TokenAccountProvider,
   type TransferProvider,
+  type UnsignedTransfer,
 } from '@defigents/core';
 import { prepareOwnStepResult, readHoldingsResult } from '@defigents/jobs';
 import { describe, expect, it } from 'vitest';
-import { prepareOwnStep, readHoldings, type OwnSwapJobDeps } from './own-swap-jobs.ts';
+import { prepareOwnStep, readHoldings, rentsOf, type OwnSwapJobDeps } from './own-swap-jobs.ts';
 
 const NOW = new Date(Date.UTC(2026, 11, 30, 12));
 const ARBITRUM = 'eip155:42161' as ChainId;
@@ -28,7 +32,10 @@ const OPERATOR = '0x4444444444444444444444444444444444444444';
 const USER = '0x3333333333333333333333333333333333333333';
 const ROUTER = '0x6131b5fae19ea4f9d964eac0408e4408b66337b5';
 const GWEI = 10n ** 9n;
-const { swap: SWAP_GAS, send: SEND_GAS } = await ownSwapGas(ARBITRUM, () => Promise.resolve(GWEI));
+const { swap: SWAP_GAS, send: SEND_GAS } = await ownSwapGas(ARBITRUM, {
+  gasPrice: () => Promise.resolve(GWEI),
+  rents: () => Promise.reject(new Error('not asked')),
+});
 const RICH = 10n ** 18n;
 
 const ASK = {
@@ -115,6 +122,7 @@ function scene(input: Scene) {
   const deps: OwnSwapJobDeps = {
     readers: [reader],
     transfers: [provider],
+    accounts: [],
     routes: {
       routes: [route],
       calls: [
@@ -163,14 +171,24 @@ describe('what a deposit address holds', () => {
   const ask = { chain: ARBITRUM, address: DEPOSIT, assets: [USDC, ETH] };
 
   it('reads the coins asked and the one that pays the network', async () => {
-    expect(readHoldingsResult.parse(await readHoldings(deps, ask))).toEqual({ native: '7', held: ['5', '7'] });
+    expect(readHoldingsResult.parse(await readHoldings(deps, ask))).toEqual({
+      native: '7',
+      held: ['5', '7'],
+      accounts: 0,
+    });
+  });
+
+  it('counts the empty token accounts where the chain has them', async () => {
+    const holdingsAndAccounts = () => Promise.resolve({ holdings: new Map([[ETH, 7n]]), emptyAccounts: 2 });
+    const readers = [{ ...deps.readers[0]!, holdingsAndAccounts }];
+    expect(await readHoldings({ readers }, { ...ask, assets: [] })).toEqual({ native: '7', held: [], accounts: 2 });
   });
 
   it('asks the next node when one is down, and never takes a coin it could not read for nothing', async () => {
     const down = { ...deps.readers[0]!, liveHoldings: () => Promise.reject(new Error('502')) };
     const silent = { ...deps.readers[0]!, liveHoldings: () => Promise.resolve(new Map([[ETH, 7n]])) };
     const readers = [down, silent, ...deps.readers];
-    expect(await readHoldings({ readers }, ask)).toEqual({ native: '7', held: ['5', '7'] });
+    expect(await readHoldings({ readers }, ask)).toEqual({ native: '7', held: ['5', '7'], accounts: 0 });
     await expect(readHoldings({ readers: [silent] }, ask)).rejects.toThrow('was not read');
     await expect(readHoldings(deps, { ...ask, chain: 'eip155:1' })).rejects.toThrow('no reader');
   });
@@ -361,5 +379,104 @@ describe('the gas that is left', () => {
     expect(await none.step(sweep)).toMatchObject({ status: 'refused', reason: 'not-worth' });
     const odd = scene({ held: {}, refuse: new TransferRefusedError('rejected', 'the network says no') });
     expect(await odd.step(sweep)).toMatchObject({ status: 'refused', reason: 'rejected' });
+  });
+});
+
+describe('the token accounts of an address on Solana', () => {
+  const SOLANA = OWN_SWAP_SOLANA as ChainId;
+  /** Public programs, good as addresses. */
+  const AT = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+  const OURS = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+  const SOL = DEPOSIT_SWAP_COINS.sol.asset;
+  const TOKEN = DEPOSIT_SWAP_COINS.usdcSolana.asset;
+  const RENTS = { least: 329_600n, token: 767_350n };
+  const SEND = RENTS.least + 600_000n;
+  const on = { chain: SOLANA, address: AT, gasWallet: OURS, sell: TOKEN, buy: SOL, to: 'user' };
+  const sweep = { ...on, step: 'sweep', amount: 'max', minimum: '0', to: OURS };
+
+  function solana({ native = 0n, empty = 0, refuse }: { native?: bigint; empty?: number; refuse?: Error }) {
+    const base = scene({ held: {} });
+    const sent: unknown[] = [];
+    const low: boolean[] = [];
+    const answer = (draft: { chain: ChainId; amount?: bigint | 'max' }): Promise<UnsignedTransfer> => {
+      sent.push(draft);
+      if (refuse) return Promise.reject(refuse);
+      return Promise.resolve({
+        chain: draft.chain,
+        asset: SOL,
+        amount: 754_475n,
+        fee: 5n,
+        maxFee: 5n,
+        transaction: 'AQ==',
+      });
+    };
+    const accounts: TokenAccountProvider = {
+      id: 'rpc',
+      supportsChain: (chain) => chain === SOLANA,
+      rents: () => Promise.resolve(RENTS),
+      openingCost: () => Promise.resolve(0n),
+      prepareOpening: answer,
+      prepareEmptying: answer,
+    };
+    const holdingsAndAccounts = ({ wallet, tokens }: Parameters<LiveHoldingsReader['liveHoldings']>[0]) =>
+      Promise.resolve({
+        holdings: new Map([
+          [SOL, wallet.address === AT ? native : RICH] as const,
+          ...tokens.map((token) => [token, 5n] as const),
+        ]),
+        emptyAccounts: empty,
+      });
+    const deps: OwnSwapJobDeps = {
+      ...base.deps,
+      readers: [{ ...base.deps.readers[0]!, supportsChain: () => true, holdingsAndAccounts }],
+      transfers: [{ ...base.deps.transfers[0]!, supportsChain: () => true }],
+      accounts: [accounts],
+      onLowGas: (_chain, isEmpty) => low.push(isEmpty),
+    };
+    const step = async (asked: object) =>
+      prepareOwnStepResult.parse(await prepareOwnStep(deps, { ...ASK, ...on, ...asked }));
+    return { step, sent, low, transfers: base.transfers };
+  }
+
+  it('opens the one of the deposit from the gas wallet', async () => {
+    const { step, sent } = solana({});
+    const opening = { step: 'account', amount: '0', minimum: '0', to: AT };
+    expect(await step(opening)).toMatchObject({ status: 'ready', purpose: 'account', amount: '754475' });
+    expect(sent).toEqual([{ chain: SOLANA, asset: TOKEN, owner: AT, payer: OURS }]);
+    const poor = solana({ refuse: new TransferRefusedError('insufficient-funds', 'Not enough SOL') });
+    expect(await poor.step(opening)).toMatchObject({ status: 'refused', reason: 'no-gas' });
+    expect(poor.low).toEqual([true]);
+  });
+
+  it('empties the address with its last transaction, of our gas or of a deposit in SOL', async () => {
+    const { step, sent, transfers } = solana({ native: 100_000n, empty: 1 });
+    expect(await step(sweep)).toMatchObject({ status: 'ready', purpose: 'sweep', amount: '754475' });
+    expect(await step({ ...sweep, amount: '20' })).toMatchObject({ purpose: 'sweep' });
+    const back = { step: 'refund', sell: SOL, buy: TOKEN, amount: 'max', minimum: '0' };
+    expect(await step(back)).toMatchObject({ status: 'ready', purpose: 'refund' });
+    const from = { chain: SOLANA, from: AT };
+    expect(sent).toEqual([
+      { ...from, to: OURS, amount: 'max' },
+      { ...from, to: OURS, amount: 20n },
+      { ...from, to: 'user', amount: 'max' },
+    ]);
+    expect(transfers).toEqual([]);
+  });
+
+  it('sends the gas to close an account where there is none, and nothing where there is no account', async () => {
+    const refuse = new TransferRefusedError('insufficient-funds', 'Not enough SOL');
+    const closing = solana({ native: 9n, empty: 1, refuse });
+    expect(await closing.step(sweep)).toMatchObject({ status: 'ready', purpose: 'gas', amount: String(SEND - 9n) });
+    expect(closing.transfers).toMatchObject([{ asset: SOL, from: OURS, to: AT }]);
+    const bare = solana({ native: 9n, refuse });
+    expect(await bare.step(sweep)).toMatchObject({ status: 'refused', reason: 'not-worth' });
+  });
+
+  it('reads the rents from the next node when one is down', async () => {
+    const down = { supportsChain: () => true, rents: () => Promise.reject(new Error('502')) } as never;
+    const up = { supportsChain: () => true, rents: () => Promise.resolve(RENTS) } as never;
+    expect(await rentsOf([down, up])(SOLANA)).toEqual(RENTS);
+    await expect(rentsOf([down])(SOLANA)).rejects.toThrow('502');
+    await expect(rentsOf([])(SOLANA)).rejects.toThrow('nobody reads');
   });
 });

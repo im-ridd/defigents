@@ -88,6 +88,26 @@ describe('SolanaLiveHoldings', () => {
     expect(bodies.every((b) => b.includes('"commitment":"confirmed"'))).toBe(true);
   });
 
+  it('counts the token accounts that are open and empty', async () => {
+    const empty = {
+      account: { data: { parsed: { info: { mint: FUNGIBLE, tokenAmount: { amount: '0', decimals: 6 } } } } },
+    };
+    const fetch: FetchFn = (_url, init) => {
+      const value = typeof init.body === 'string' && init.body.includes('getBalance') ? 5 : [empty];
+      return Promise.resolve(jsonResponse(200, { jsonrpc: '2.0', id: 1, result: { value } }));
+    };
+    const reader = create(fetch, new ManualClock());
+    const look = { wallet, chain: SOLANA_MAINNET, tokens: [splToken(FUNGIBLE)] };
+    // One in each token program.
+    expect(await reader.holdingsAndAccounts(look)).toEqual({
+      holdings: new Map([
+        [SOL, 5n],
+        [splToken(FUNGIBLE), 0n],
+      ]),
+      emptyAccounts: 2,
+    });
+  });
+
   it('keeps an NFT the balances already count', async () => {
     expect((await look(node().fetch, [splToken(NFT)])).get(splToken(NFT))).toBe(1n);
   });

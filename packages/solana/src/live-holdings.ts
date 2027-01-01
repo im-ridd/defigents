@@ -1,6 +1,6 @@
 import type { AssetId, ChainId, LiveHoldingsReader, LiveHoldingsRequest } from '@defigents/core';
 import { jsonRpc, ProviderError, type HttpClient } from '@defigents/providers';
-import { tokenHoldings, type TokenHolding } from './accounts.ts';
+import { tokenAccounts, type TokenHolding } from './accounts.ts';
 import { SOL, SOLANA_MAINNET, splToken } from './chain.ts';
 import { lamportsOf } from './rpc-adapters.ts';
 
@@ -33,24 +33,30 @@ export class SolanaLiveHoldings implements LiveHoldingsReader {
   }
 
   async liveHoldings(request: LiveHoldingsRequest): Promise<ReadonlyMap<AssetId, bigint>> {
+    return (await this.holdingsAndAccounts(request)).holdings;
+  }
+
+  async holdingsAndAccounts(
+    request: LiveHoldingsRequest,
+  ): Promise<{ readonly holdings: ReadonlyMap<AssetId, bigint>; readonly emptyAccounts: number }> {
     const { http, url } = this.#options;
     const { wallet, chain, tokens } = request;
     if (chain !== SOLANA_MAINNET || wallet.namespace !== 'solana') {
       throw new ProviderError(http.service, 'rejected', `${this.id}: chain or wallet not supported`);
     }
-    const [native, held] = await Promise.all([
+    const [native, accounts] = await Promise.all([
       jsonRpc(http, url, 'getBalance', [wallet.address, { commitment: COMMITMENT }]),
-      tokenHoldings(http, url, wallet.address, COMMITMENT),
+      tokenAccounts(http, url, wallet.address, COMMITMENT),
     ]);
     // The node lists the tokens held: one asked and not listed is not held.
     const holdings = new Map<AssetId, bigint>(
       tokens.filter((token) => token.startsWith(`${SOLANA_MAINNET}/token:`)).map((token) => [token, 0n]),
     );
     holdings.set(SOL, lamportsOf(http.service, native));
-    for (const token of held) {
+    for (const token of accounts.tokens) {
       const asset = splToken(token.mint);
       if (!isNft(token) || holdings.has(asset)) holdings.set(asset, token.raw);
     }
-    return holdings;
+    return { holdings, emptyAccounts: accounts.empty };
   }
 }

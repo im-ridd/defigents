@@ -828,7 +828,13 @@ export {
   type OwnSwapSpending,
   type OwnSwapSpent,
 } from './deposit-swaps/own-swap-spent.ts';
-export { lacksOwnSwapGas, ownSwapGas, type OwnSwapGas } from './deposit-swaps/own-swap-gas.ts';
+export { lacksOwnSwapGas, ownSwapGas, type OwnSwapGas, type OwnSwapGasReads } from './deposit-swaps/own-swap-gas.ts';
+export type {
+  AccountRents,
+  EmptyingDraft,
+  TokenAccountOpening,
+  TokenAccountProvider,
+} from './deposit-swaps/token-accounts.ts';
 export { keptShareBps, type OwnSwapKeep } from './deposit-swaps/own-swap-keep.ts';
 export { depositSwapAlert, type DepositSwapAlert, type ToldDepositSwap } from './alerts/deposit-swap-alert.ts';
 export {

@@ -39,6 +39,20 @@ describe('what a swap through an address of ours cost', () => {
     expect(ownSwapSpent([t('sweep', '0.01')]).complete).toBe(false);
   });
 
+  it('counts the account opened for the deposit, whose rent comes back at the end', () => {
+    const opened = [t('account', '0.001', '0.046'), t('gas', '0.001', '0.1'), t('swap', '0.002')];
+    const closed = [...opened, t('sweep', '0.001', '0.143')];
+    expect(ownSwapSpent(closed)).toEqual({
+      networkUsd: '0.005',
+      unusedUsd: '0',
+      backUsd: '0.143',
+      walletUsd: '-0.005',
+      complete: true,
+    });
+    expect(ownSwapSpent(opened).unusedUsd).toBe('0.144');
+    expect(ownSwapSpent([t('account', '0.001')]).complete).toBe(false);
+  });
+
   it('takes nothing from the gas wallet when the deposit pays for itself', () => {
     expect(ownSwapSpent([t('swap', '0.15')])).toMatchObject({ networkUsd: '0.15', walletUsd: '0', unusedUsd: '0' });
   });

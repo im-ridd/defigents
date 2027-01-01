@@ -48,6 +48,8 @@ const AT_ONCE = 3;
 const LOOK_AGAIN_MS = 5 * SECOND;
 /** After sending: most networks have taken it by then, and somebody is waiting for the news. */
 const FIRST_LOOK_MS = 2 * SECOND;
+/** After the account of a deposit could not be opened: whoever sends can do without, and is looked for all the same. */
+const RETRY_ACCOUNT_MS = 15 * SECOND;
 /** After a route that gives less than agreed. */
 const RETRY_PRICE_MS = 15 * SECOND;
 /** When something else must change first: the signer locked or paused, a cap reached, no gas, the worker away. */
@@ -66,7 +68,7 @@ const PASSING = new Set(['DEPOSITS_PAUSED', 'DEPOSITS_NOT_READY', 'PLATFORM_LIMI
 
 type Refused = Extract<PrepareOwnStepResult, { status: 'refused' }>;
 type Ready = Extract<PrepareOwnStepResult, { status: 'ready' }>;
-type Moving = Extract<OwnSwapStep, { do: 'fund' | 'swap' | 'deliver' | 'fee' | 'refund' | 'sweep' }>;
+type Moving = Extract<OwnSwapStep, { do: 'fund' | 'account' | 'swap' | 'deliver' | 'fee' | 'refund' | 'sweep' }>;
 
 /** What a look found or did, to be written down. */
 interface Outcome {
@@ -87,12 +89,15 @@ const pendingOf = (run: StoredRun): StoredTransaction | undefined =>
   run.transactions.find((t) => t.status === 'pending');
 const isSwapped = (run: StoredRun): boolean =>
   run.transactions.some((t) => t.purpose === 'swap' && t.status === 'confirmed');
+const isRefunded = (run: StoredRun): boolean =>
+  run.transactions.some((t) => t.purpose === 'refund' && t.status === 'confirmed');
 const isSolana = (chain: ChainId): boolean => chain === OWN_SWAP_SOLANA;
 const isOutage = (error: unknown): boolean =>
   error instanceof SignerUnavailableError || error instanceof SwapNetworkUnavailableError;
 
 /** Its transactions take their numbers one after the other. */
-const leavesGasWallet = (purpose: StoredTransaction['purpose']): boolean => purpose === 'gas' || purpose === 'fund';
+const leavesGasWallet = (purpose: StoredTransaction['purpose']): boolean =>
+  purpose === 'gas' || purpose === 'fund' || purpose === 'account';
 
 /** Why a whole look came to nothing. */
 function lookHitch(error: unknown): OwnSwapHitch {
@@ -102,12 +107,18 @@ function lookHitch(error: unknown): OwnSwapHitch {
   return { step: 'look', reason: 'error', message };
 }
 
+/** Nothing of the user is there any more, or nothing ever was. */
+function stageOnceOver(run: StoredRun): DepositSwapStage {
+  if (isSwapped(run)) return 'delivered';
+  return isRefunded(run) ? 'refunded' : 'expired';
+}
+
 /** Where a swap stands while a step is on its way. */
 function stageDuring(swap: StoredOwnSwap, purpose: StoredTransaction['purpose']): DepositSwapStage {
   if (leavesGasWallet(purpose)) return swap.known.stage;
   // Whoever receives was paid already.
   if (purpose === 'fee') return 'delivered';
-  if (purpose === 'sweep') return isSwapped(swap.run) ? 'delivered' : 'refunded';
+  if (purpose === 'sweep') return stageOnceOver(swap.run);
   if (purpose !== 'refund') return 'swapping';
   // What goes back after a swap is what was left of it.
   return isSwapped(swap.run) ? 'delivered' : 'refunding';
@@ -243,19 +254,20 @@ export class OwnSwaps {
   }
 
   async #holdings({ depositAddress, sell, buy, run }: StoredOwnSwap): Promise<OwnHoldings> {
-    const { native, held } = await this.#deps.network.holdings({
+    const { native, held, accounts } = await this.#deps.network.holdings({
       chain: run.chain,
       address: depositAddress,
       assets: [sell, buy],
     });
     const [sold, bought] = held;
     if (sold === undefined || bought === undefined) throw new SwapNetworkUnavailableError('the address was not read');
-    return { sell: BigInt(sold), buy: BigInt(bought), native: BigInt(native) };
+    return { sell: BigInt(sold), buy: BigInt(bought), native: BigInt(native), accounts };
   }
 
   async #act(swap: StoredOwnSwap, step: OwnSwapStep, held: OwnHoldings): Promise<Outcome> {
     switch (step.do) {
       case 'fund':
+      case 'account':
       case 'swap':
       case 'deliver':
       case 'fee':
@@ -339,6 +351,8 @@ export class OwnSwaps {
     switch (step.do) {
       case 'fund':
         return { ...asked, step: 'fund', amount: swap.sellAmount.toString(), to: swap.depositAddress };
+      case 'account':
+        return { ...asked, step: 'account', amount: '0', to: swap.depositAddress };
       case 'swap':
         return {
           ...asked,
@@ -426,6 +440,7 @@ export class OwnSwaps {
     const hitch = { step: purpose, reason: code, message };
     const stage = idleStage(swap, step);
     if (step.do === 'sweep') return { stage, hitch, wait: this.#restWait(swap.run, stage) };
+    if (step.do === 'account') return { stage, hitch, wait: RETRY_ACCOUNT_MS };
     if (step.do !== 'swap' || passing) return { stage, hitch, wait: RETRY_LATER_MS };
     return { stage, hitch, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };
   }
@@ -444,6 +459,7 @@ export class OwnSwaps {
     if (reason === 'not-worth') return { stage, ignored: held.sell, wait: LOOK_AGAIN_MS };
     log.warn('own swap step refused', { swapId: swap.run.id, step: step.do, reason, message });
     const hitch = { step: step.do, reason, message };
+    if (step.do === 'account') return { stage, hitch, wait: RETRY_ACCOUNT_MS };
     if (reason === 'no-gas') return { stage, hitch, wait: RETRY_LATER_MS };
     if (step.do !== 'swap') return { stage, hitch, trouble: troubleOf(step), wait: RETRY_STUCK_MS };
     return { stage, hitch, missedAt: swap.run.missedAt ?? this.#deps.now(), wait: RETRY_PRICE_MS };

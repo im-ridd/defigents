@@ -48,6 +48,7 @@ export const data = {
   transfer: (amount: bigint): Uint8Array => Uint8Array.from([3, ...u64(amount)]),
   transferChecked: (amount: bigint, decimals: number): Uint8Array => Uint8Array.from([12, ...u64(amount), decimals]),
   createIdempotent: (): Uint8Array => Uint8Array.of(1),
+  closeAccount: (): Uint8Array => Uint8Array.of(9),
   computeLimit: (units: number): Uint8Array => Uint8Array.from([2, ...u32(units)]),
   computePrice: (microLamports: bigint): Uint8Array => Uint8Array.from([3, ...u64(microLamports)]),
 };

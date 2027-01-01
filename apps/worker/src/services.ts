@@ -68,6 +68,7 @@ import type {
   SmartTraderListProvider,
   TraderLeaderboardProvider,
   TransactionCostReader,
+  TokenAccountProvider,
   TransferProvider,
   ChainCallProvider,
   SwapRouteProvider,
@@ -352,6 +353,7 @@ import {
   SolanaRpcActivity,
   SolanaRpcBalances,
   SolanaStakes,
+  SolanaTokenAccounts,
   SolanaTransfers,
 } from '@defigents/solana';
 import {
@@ -379,7 +381,8 @@ import type { WorkerConfig } from './config.ts';
 import type { BasketSources } from './jobs/basket-market.ts';
 import type { FollowedEvmServices } from './jobs/followed-evm-jobs.ts';
 import type { LookupServices } from './jobs/lookup-jobs.ts';
-import type { OwnSwapJobDeps } from './jobs/own-swap-jobs.ts';
+import { fromAny } from './jobs/chain-answer.ts';
+import { rentsOf, type OwnSwapJobDeps } from './jobs/own-swap-jobs.ts';
 import type { PortfolioServices } from './jobs/portfolio-jobs.ts';
 import type { SwapCoinSources } from './jobs/swap-coins.ts';
 import { swapPrices } from './jobs/swap-prices.ts';
@@ -809,6 +812,17 @@ function transferProviders(ctx: BuildContext): (TransferProvider & ChainCallProv
   return providers;
 }
 
+/** The token accounts of the addresses we use once (plan S-3h): the same nodes as the transfers of Solana. */
+function tokenAccountProviders(ctx: BuildContext): TokenAccountProvider[] {
+  const { helius } = ctx.config.keys;
+  const solana = (id: string, service: string, url: string) =>
+    new SolanaTokenAccounts({ id, http: ctx.http(service, { rpc: true, precise: true }), url, clock: ctx.clock });
+  return [
+    ...(helius === undefined ? [] : [solana('helius-rpc', 'helius', heliusRpcUrl(helius))]),
+    solana('solana-rpc', 'solana-public', SOLANA_PUBLIC_RPC),
+  ];
+}
+
 /** A look that takes longer is worth less than the next one. */
 const LIVE_TIMEOUT_MS = 8000;
 
@@ -900,8 +914,10 @@ function ownSwapCosts(
   const gasPrice = networkGasPrice(ctx);
   if (gasPrice === undefined) return undefined;
   const { clock } = ctx;
+  const accounts = tokenAccountProviders(ctx);
   return {
-    gas: (chain) => ownSwapGas(chain, gasPrice),
+    gas: (chain) => ownSwapGas(chain, { gasPrice, rents: rentsOf(accounts) }),
+    opening: (chain, asset, owner) => fromAny(accounts, chain, (p) => p.openingCost({ chain, asset, owner })),
     costs: new MarketNetworkCosts({
       gasPrice,
       prices,
@@ -921,7 +937,13 @@ function ownSwapReads(
 ): OwnSwapReads | undefined {
   const gasPrice = networkGasPrice(ctx);
   if (gasPrice === undefined) return undefined;
-  return { readers: liveHoldingsReaders(ctx), gasPrice, prices, coin: (asset) => coins.coin(asset) };
+  return {
+    readers: liveHoldingsReaders(ctx),
+    accounts: tokenAccountProviders(ctx),
+    gasPrice,
+    prices,
+    coin: (asset) => coins.coin(asset),
+  };
 }
 
 /**

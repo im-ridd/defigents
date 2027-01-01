@@ -67,6 +67,12 @@ function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
         {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
         <span className="block text-xs text-mute">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
       </Row>
+      {route.accountCost === null ? null : (
+        <Row label={`Opens a ${buy.symbol} account`}>
+          {formatAmount(fromBaseUnits(route.accountCost, buy.decimals))} {buy.symbol}
+          <span className="block text-xs text-mute">first time at this address, already counted</span>
+        </Row>
+      )}
     </>
   );
 }

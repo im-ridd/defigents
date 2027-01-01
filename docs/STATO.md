@@ -512,6 +512,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    **S-3f**, il costo vero di ogni nostra transazione e il perché delle attese, in produzione dal 2026-12-30 (19:43 UTC).
    Il primo scambio firmato da noi è riuscito il 2026-12-31 (20 USDC → ETH su Arbitrum, 40 secondi). **S-3g**, il gas avanzato che torna al
    wallet del gas, è in produzione dal 2026-12-31 (11:53 UTC): rientrati da soli gli avanzi dei due scambi già fatti (0,074 $).
+   Il primo scambio su Solana è riuscito il 2027-01-01 (15 USDT → SOL, 36 secondi). **S-3h**, niente briciole sugli indirizzi di Solana: il conto del token lo
+   apriamo noi, alla fine si chiude tutto e l'indirizzo resta a zero; il preventivo conta solo i costi che non tornano. Scritto il 2027-01-01, **da pubblicare**
+   (migrazione 0200, signer da sbloccare).
    Con la stessa pubblicazione è uscito **S-5c**: i referral contano per link, senza i 12 mesi, e solo se l'operatore approva il link. Il resto di
    [Swap senza conto](piani/fase-swap-5.md) è una proposta da confermare.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal

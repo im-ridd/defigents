@@ -13,6 +13,8 @@ const TOKEN_PROGRAMS = new Set([SPL_CLASSIC_PROGRAM, SPL_2022_PROGRAM]);
 /** System program `Transfer`, token program `TransferChecked`, compute budget limit and price. */
 const SYSTEM_TRANSFER = 2;
 const TRANSFER_CHECKED = 12;
+/** Token program `CloseAccount`: the network refuses it while the account still holds tokens. */
+const CLOSE_ACCOUNT = 9;
 const SET_COMPUTE_UNIT_LIMIT = 2;
 const SET_COMPUTE_UNIT_PRICE = 3;
 /** A transfer needs far less; more would only let a bad request burn the wallet's SOL in fees. */
@@ -275,26 +277,76 @@ function createAccount(instruction: Instruction, payer: string): { owner: string
   return { owner: owner ?? '', account: expected, mint: mint ?? '' };
 }
 
-/**
- * Reads a legacy Solana message signed only by `payer` (this wallet), and keeps it only if it is
- * one plain transfer: SOL, or a token with `TransferChecked` (optionally creating the recipient's
- * associated account first), plus a bounded compute budget.
- */
-export function parseSolanaMessage(message: Uint8Array, payer: string): SolanaTransfer {
+/** `CloseAccount` of a token account of this wallet, whose rent comes back to this same wallet. Returns the account. */
+function closeAccount({ data, accounts }: Instruction, payer: string): string {
+  const [account, destination, owner] = accounts;
+  if (data.length !== 1 || accounts.length !== 3 || owner !== payer || destination !== payer) {
+    refuse('a token account may be closed only towards this wallet');
+  }
+  return account ?? '';
+}
+
+/** What a legacy message does, instruction by instruction, each already known to be of an allowed kind. */
+interface MessageParts {
+  transfers: SolanaTransfer[];
+  created: { owner: string; account: string; mint: string }[];
+  /** Token accounts of this wallet that are closed. */
+  closed: string[];
+}
+
+/** Reads a legacy message signed only by `payer` (this wallet), with a bounded compute budget. */
+function partsOf(message: Uint8Array, payer: string): MessageParts {
   const { signers, keys, instructions } = readMessage(message);
   if (signers !== 1 || keys[0] !== payer) refuse('the message must be paid and signed by this wallet alone');
   const budget: Budget = { limit: undefined, price: 0n };
-  const transfers: SolanaTransfer[] = [];
-  const created: { owner: string; account: string; mint: string }[] = [];
+  const parts: MessageParts = { transfers: [], created: [], closed: [] };
   for (const instruction of instructions) {
     if (instruction.program === COMPUTE_BUDGET_PROGRAM) readBudget(instruction, budget);
-    else if (instruction.program === SYSTEM_PROGRAM) transfers.push(systemTransfer(instruction, payer));
-    else if (TOKEN_PROGRAMS.has(instruction.program)) transfers.push(tokenTransfer(instruction, payer));
-    else if (instruction.program === ASSOCIATED_TOKEN_PROGRAM) created.push(createAccount(instruction, payer));
+    else if (instruction.program === SYSTEM_PROGRAM) parts.transfers.push(systemTransfer(instruction, payer));
+    else if (TOKEN_PROGRAMS.has(instruction.program)) tokenInstruction(instruction, payer, parts);
+    else if (instruction.program === ASSOCIATED_TOKEN_PROGRAM) parts.created.push(createAccount(instruction, payer));
     else refuse('the message calls a program a transfer does not need');
   }
   checkBudget(budget);
+  return parts;
+}
+
+function tokenInstruction(instruction: Instruction, payer: string, parts: MessageParts): void {
+  if (instruction.data[0] === CLOSE_ACCOUNT) parts.closed.push(closeAccount(instruction, payer));
+  else parts.transfers.push(tokenTransfer(instruction, payer));
+}
+
+/**
+ * Keeps a message only if it is one plain transfer: SOL, or a token with `TransferChecked` (optionally creating
+ * the recipient's associated account first).
+ */
+export function parseSolanaMessage(message: Uint8Array, payer: string): SolanaTransfer {
+  const { transfers, created, closed } = partsOf(message, payer);
+  if (closed.length > 0) refuse('a transfer closes no token account');
   return withCreatedAccount(onlyTransfer(transfers), created);
+}
+
+/** Keeps a message only if it is one SOL transfer, with the token accounts of this wallet that it closes before. */
+export function parseSolanaEmptying(
+  message: Uint8Array,
+  payer: string,
+): { recipient: string; amount: bigint; closed: number } {
+  const { transfers, created, closed } = partsOf(message, payer);
+  const transfer = onlyTransfer(transfers);
+  if (transfer.kind !== 'sol' || created.length > 0) {
+    throw new TransactionRefusedError('only SOL leaves with the accounts that are closed');
+  }
+  return { recipient: transfer.recipient, amount: transfer.amount, closed: new Set(closed).size };
+}
+
+/** Keeps a message only if all it does is open one associated token account. */
+export function parseSolanaAccountOpening(message: Uint8Array, payer: string): { owner: string; mint: string } {
+  const { transfers, created, closed } = partsOf(message, payer);
+  const [account] = created;
+  if (account === undefined || created.length !== 1 || transfers.length + closed.length > 0) {
+    throw new TransactionRefusedError('the message must only open one token account');
+  }
+  return { owner: account.owner, mint: account.mint };
 }
 
 function onlyTransfer(transfers: readonly SolanaTransfer[]): SolanaTransfer {

@@ -12,6 +12,7 @@ import {
   noRouteText,
   notReady,
   priceWarning,
+  quotedRecipient,
   refundOf,
   shareAddress,
   tokenWarning,
@@ -97,7 +98,10 @@ export function SwapForm({
   const valid = useCheckedAddresses(draft);
   const own = useOwnWallets(swaps);
   const amount = toBaseUnits(draft.typed, sell.decimals);
-  const quoted = useQuote(amount === null ? null : { sell: sell.asset, buy: buy.asset, amount, withFee: false });
+  const recipient = quotedRecipient(buy, draft.recipient, valid.recipient);
+  const quoted = useQuote(
+    amount === null ? null : { sell: sell.asset, buy: buy.asset, amount, withFee: false, ...recipient },
+  );
   const { quote } = quoted;
   const best = quote && bestRoute(quote.routes);
   const receives = best ? fromBaseUnits(best.expectedBuy, buy.decimals) : null;

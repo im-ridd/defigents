@@ -60,6 +60,8 @@ export const depositSwapQuoteBody = z
     amount: z.string().regex(/^[1-9]\d{0,77}$/),
     /** With our fee inside, to see what it would change: nobody pays it yet (ADR 0056, section 7). */
     withFee: z.boolean(),
+    /** Who would receive, once it is typed and valid: on Solana paying somebody new costs more. */
+    recipient: address.optional(),
   })
   .refine((body) => body.sell !== body.buy, { message: 'Choose two different coins', path: ['buy'] });
 export type DepositSwapQuoteBody = z.infer<typeof depositSwapQuoteBody>;
@@ -81,6 +83,8 @@ export const depositSwapRoute = z.object({
   opens: z.boolean(),
   /** The service works the price out again when the deposit arrives: `minBuy` may still change until then. */
   pricedOnArrival: z.boolean(),
+  /** What opening the recipient's account of the coin took out of the amounts, in base units of `buy` (Solana). */
+  accountCost: baseUnits.nullable(),
 });
 export type DepositSwapRouteView = z.infer<typeof depositSwapRoute>;
 
@@ -362,7 +366,7 @@ export const ownSwapCostsResponse = z.object({
       spent: ownSwapSpentView,
       transactions: z.array(
         z.object({
-          purpose: z.enum(['fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep']),
+          purpose: z.enum(['fund', 'account', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep']),
           provider: z.string().nullable(),
           status: z.enum(['pending', 'confirmed', 'failed', 'dropped']),
           hash: z.string(),

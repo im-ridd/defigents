@@ -40,29 +40,38 @@ const AccountsSchema = z.object({
 });
 
 /**
- * The tokens of a wallet, from its accounts in both token programs; `confirmed` sees them some
- * seconds before the node's default.
+ * The tokens of a wallet, from its accounts in both token programs, and how many of those accounts are empty;
+ * `confirmed` sees them some seconds before the node's default.
  */
-export async function tokenHoldings(
+export async function tokenAccounts(
   http: HttpClient,
   url: string,
   owner: string,
   commitment?: 'confirmed',
-): Promise<TokenHolding[]> {
+): Promise<{ readonly tokens: TokenHolding[]; readonly empty: number }> {
   const byMint = new Map<string, TokenHolding>();
+  let empty = 0;
   const config = { encoding: 'jsonParsed', ...(commitment === undefined ? {} : { commitment }) };
   for (const programId of TOKEN_PROGRAMS) {
     const raw = await jsonRpc(http, url, 'getTokenAccountsByOwner', [owner, { programId }, config]);
     const parsed = TokenAccountsSchema.safeParse(raw);
     if (!parsed.success) throw new ProviderError(http.service, 'invalid-response', 'token accounts');
     for (const { mint, tokenAmount } of parsed.data.value.map((entry) => entry.account.data.parsed.info)) {
+      if (/^0+$/u.test(tokenAmount.amount)) empty += 1;
       // A wallet may hold several accounts of the same mint: they add up.
       const held = (byMint.get(mint)?.raw ?? 0n) + BigInt(tokenAmount.amount);
       if (held > 0n) byMint.set(mint, { mint, raw: held, decimals: tokenAmount.decimals });
     }
   }
-  return [...byMint.values()];
+  return { tokens: [...byMint.values()], empty };
 }
+
+export const tokenHoldings = async (
+  http: HttpClient,
+  url: string,
+  owner: string,
+  commitment?: 'confirmed',
+): Promise<TokenHolding[]> => (await tokenAccounts(http, url, owner, commitment)).tokens;
 
 /** Where the program of a DEX describes the position held by an NFT, the same way for Orca and Raydium. */
 export const nftPositionAddress = (mint: string, program: string): string =>

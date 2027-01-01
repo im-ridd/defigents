@@ -17,6 +17,7 @@ import {
   noRouteText,
   notReady,
   priceWarning,
+  quotedRecipient,
   receiveHint,
   refundHint,
   refundOf,
@@ -246,6 +247,15 @@ describe('the services without a price', () => {
   });
 });
 
+describe('who receives', () => {
+  it('is told with the quote only when good, and only where it changes the price', () => {
+    const solana = { chain: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp' };
+    expect(quotedRecipient(solana, ' somebody ', true)).toEqual({ recipient: 'somebody' });
+    for (const valid of [false, undefined]) expect(quotedRecipient(solana, 'somebody', valid)).toEqual({});
+    expect(quotedRecipient({ chain: 'eip155:1' }, '0x1', true)).toEqual({});
+  });
+});
+
 describe('the route offered', () => {
   const route = (provider: string, opens: boolean): DepositSwapRouteView => ({
     provider,
@@ -257,6 +267,7 @@ describe('the route offered', () => {
     kept: '0',
     opens,
     pricedOnArrival: false,
+    accountCost: null,
   });
 
   it('is the best one that can be opened, or the best price when none can', () => {

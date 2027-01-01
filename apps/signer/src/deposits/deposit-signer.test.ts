@@ -781,6 +781,134 @@ describe('swapping from a deposit address on Solana', () => {
     await expect(back(SOL_REFUND)).resolves.toBeDefined();
   });
 
+  describe('the accounts that hold the coins', () => {
+    const at = { ticketId: ticketId(1) };
+    const SPARE_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+    const RENT = 754_475n;
+    const sellUsdc = (over: Partial<TicketTerms> = {}) =>
+      vault.deposits.open(
+        solTerms({ sellAsset: SOLANA_USDC, buyAsset: SOL_ASSET, sellAmount: 150_000_000n, minBuy: 1n, ...over }),
+      );
+    const wallet = async (): Promise<string> => (await vault.deposits.status()).gasWallet?.solana ?? '';
+    const create = (payer: string, owner: string, mint = SOLANA_USDC_MINT): TestInstruction => ({
+      program: ASSOCIATED_TOKEN_PROGRAM,
+      accounts: [payer, ata(owner, mint), owner, mint, SYSTEM_PROGRAM, SPL_CLASSIC_PROGRAM],
+      data: data.createIdempotent(),
+    });
+    const close = (owner: string, over: { to?: string; by?: string; mint?: string } = {}): TestInstruction => ({
+      program: SPL_CLASSIC_PROGRAM,
+      accounts: [ata(owner, over.mint ?? SOLANA_USDC_MINT), over.to ?? owner, over.by ?? owner],
+      data: data.closeAccount(),
+    });
+    const opening = (payer: string, ...instructions: TestInstruction[]): string =>
+      base64(legacyMessage(payer, instructions));
+    const account = (transaction: string) => vault.deposits.account({ ...at, transaction });
+    const sweep = (transaction: string) => vault.deposits.sweep({ ...at, transaction });
+
+    it('opens the one of the deposit, from the gas wallet, and counts it among the gas', async () => {
+      const { address } = await sellUsdc();
+      const ours = await wallet();
+      const transaction = opening(ours, create(ours, address));
+      await expect(account(transaction)).resolves.toBeDefined();
+      await expect(account(transaction)).resolves.toBeDefined();
+      expect(purposes()).toEqual(['account', 'account']);
+      // 2,100,000 lamports and 5,000 of signature, at 150: the most an account can take.
+      expect(store.tickets.signed[0]?.gasValue).toBe(usd('0.31575'));
+      expect((await vault.deposits.status()).limits.gasToday).toBe('0.6315');
+    });
+
+    it('opens it once, for the coin and the address of the ticket alone', async () => {
+      const { address } = await sellUsdc();
+      const ours = await wallet();
+      await expect(account(opening(ours, create(ours, SOL_THIEF)))).rejects.toThrow(/address/u);
+      await expect(account(opening(ours, create(ours, address, SPARE_MINT)))).rejects.toThrow(/pair/u);
+      await expect(account(opening(address, create(address, address)))).rejects.toBeInstanceOf(TransactionRefusedError);
+      const twice = opening(ours, create(ours, address), create(ours, SOL_THIEF));
+      await expect(account(twice)).rejects.toBeInstanceOf(TransactionRefusedError);
+      const paying = solTransfer(ours, SOL_THIEF, 5n, [create(ours, address)]);
+      await expect(account(paying)).rejects.toBeInstanceOf(TransactionRefusedError);
+      await expect(account(solTransfer(ours, address, 5n))).rejects.toBeInstanceOf(TransactionRefusedError);
+      expect(purposes()).toEqual([]);
+
+      await account(opening(ours, create(ours, address)));
+      const budget = { program: COMPUTE_BUDGET_PROGRAM, accounts: [], data: data.computeLimit(50_000) };
+      await expect(account(opening(ours, budget, create(ours, address)))).rejects.toThrow(/twice/u);
+    });
+
+    it('opens none for a deposit in SOL, past its time, while paused or over the limit of the day', async () => {
+      const { address } = await vault.deposits.open(solTerms());
+      const ours = await wallet();
+      await expect(account(opening(ours, create(ours, address)))).rejects.toThrow(/pair/u);
+      const other = await sellUsdc({ id: ticketId(2) });
+      const transaction = opening(ours, create(ours, other.address));
+      const second = () => vault.deposits.account({ ticketId: ticketId(2), transaction });
+      await vault.deposits.pause();
+      await expect(second()).rejects.toThrow(/paused/u);
+      await vault.deposits.resume();
+      store.prices.set(SOL_ASSET, price('15000', null));
+      await expect(second()).rejects.toBeInstanceOf(PlatformLimitError);
+      store.prices.set(SOL_ASSET, price('150', null));
+      now = new Date(now.getTime() + 3_600_000);
+      await expect(second()).rejects.toThrow(/expired/u);
+    });
+
+    it('closes them with the last transaction, towards the address itself, and takes their rent home', async () => {
+      const { address } = await sellUsdc({ buyAsset: `${SOLANA_CHAIN}/token:${SPARE_MINT}`, minBuy: 1_000n });
+      const ours = await wallet();
+      await vault.deposits.gas({ ...at, transaction: solTransfer(ours, address, 1_000_000n) });
+      await vault.deposits.refund({
+        ...at,
+        transaction: base64(
+          legacyMessage(address, [
+            {
+              program: SPL_CLASSIC_PROGRAM,
+              accounts: [ata(address, SOLANA_USDC_MINT), SOLANA_USDC_MINT, ata(SOL_REFUND, SOLANA_USDC_MINT), address],
+              data: data.transferChecked(1n, 6),
+            },
+          ]),
+        ),
+      });
+      const both = [close(address), close(address, { mint: SPARE_MINT })];
+      const all = 1_000_000n + 2n * RENT;
+      for (const wrong of [
+        solTransfer(address, ours, all, [close(address, { to: SOL_THIEF })]),
+        solTransfer(address, ours, all, [close(address, { by: SOL_THIEF })]),
+        solTransfer(address, SOL_THIEF, all, both),
+        solTransfer(address, ours, all, [create(address, SOL_THIEF)]),
+        base64(legacyMessage(address, both)),
+      ]) {
+        await expect(sweep(wrong)).rejects.toBeInstanceOf(TransactionRefusedError);
+      }
+      await expect(sweep(solTransfer(address, ours, all))).rejects.toThrow(/amount/u);
+      await expect(sweep(solTransfer(address, ours, 1_000_000n + 4_200_001n, both))).rejects.toThrow(/amount/u);
+      await expect(sweep(solTransfer(address, ours, all, both))).resolves.toBeDefined();
+    });
+
+    it('may be tried three times, as nothing on Solana says that one was lost', async () => {
+      const { address } = await sellUsdc();
+      const ours = await wallet();
+      await expect(sweep(solTransfer(address, ours, RENT, [close(address)]))).rejects.toThrow(/not-over/u);
+      // Nobody sent anything: past its time the account goes back too.
+      now = new Date(now.getTime() + 3_600_000);
+      store.prices.set(SOL_ASSET, price('150', null));
+      for (const less of [0n, 1n, 2n]) await sweep(solTransfer(address, ours, RENT - less, [close(address)]));
+      await expect(sweep(solTransfer(address, ours, RENT, [close(address)]))).resolves.toBeDefined();
+      await expect(sweep(solTransfer(address, ours, RENT - 3n, [close(address)]))).rejects.toThrow(/twice/u);
+    });
+
+    it('closes them when SOL goes back to who sent it, and never with any other transfer', async () => {
+      const { address } = await vault.deposits.open(solTerms({ feeBps: 100, feeTo: SOL_THIEF }));
+      const back = solTransfer(address, SOL_REFUND, 5n, [close(address)]);
+      await expect(vault.deposits.refund({ ...at, transaction: back })).resolves.toBeDefined();
+      const elsewhere = solTransfer(address, SOL_THIEF, 5n, [close(address)]);
+      await expect(vault.deposits.refund({ ...at, transaction: elsewhere })).rejects.toThrow(/destination/u);
+      await vault.deposits.swap({ ...at, transaction: sellSol(address) });
+      await expect(vault.deposits.fee({ ...at, transaction: elsewhere })).rejects.toThrow(/closes no/u);
+      const gas = solTransfer(await wallet(), address, 5n, [close(await wallet())]);
+      await expect(vault.deposits.gas({ ...at, transaction: gas })).rejects.toBeInstanceOf(TransactionRefusedError);
+    });
+  });
+
   it('counts the priority fee of the gas it sends', async () => {
     const { address } = await vault.deposits.open(
       solTerms({ sellAsset: SOLANA_USDC, buyAsset: SOL_ASSET, sellAmount: 150_000_000n, minBuy: 1n }),

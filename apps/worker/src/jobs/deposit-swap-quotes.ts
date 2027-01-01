@@ -176,7 +176,7 @@ function ownQuoterOf(
 }
 
 export async function quoteDepositSwap(services: DepositSwapServices, data: unknown): Promise<QuoteDepositSwapResult> {
-  const { keepBps, off, ...asked } = quoteDepositSwapData.parse(data);
+  const { keepBps, off, recipient: arrivesAt, ...asked } = quoteDepositSwapData.parse(data);
   const [sell, buy] = [asked.sell as AssetId, asked.buy as AssetId];
   const request: DepositSwapRequest = {
     sell,
@@ -188,7 +188,13 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
   };
   const [prices, answers] = await Promise.all([
     marketPrices(services, [sell, buy]),
-    Promise.all(services.quoters.map((quoter) => ask(services, quoter, request, off))),
+    Promise.all(
+      services.quoters.map((quoter) => {
+        // Nobody else is told who receives before a swap is opened.
+        const isOurs = ownQuoterOf(services, { provider: quoter.id, sell, buy }) !== undefined;
+        return ask(services, quoter, isOurs ? { ...request, arrivesAt } : request, off);
+      }),
+    ),
   ]);
   const { ranked, excluded } = rankDepositSwapQuotes(
     answers.flatMap((a) => ('quote' in a ? [a.quote] : [])),
@@ -199,13 +205,14 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
     services.openers.some((opener) => opener.id === provider && opener.supports(sell, buy)) ||
     ownQuoterOf(services, { provider, sell, buy }) !== undefined;
   return {
-    quotes: ranked.map(({ provider, expectedBuy, minBuy, seconds }) => ({
+    quotes: ranked.map(({ provider, expectedBuy, minBuy, seconds, accountCost }) => ({
       provider,
       expectedBuy: expectedBuy.toString(),
       // The ranking leaves out the quotes without a minimum.
       minBuy: (minBuy ?? 0n).toString(),
       seconds,
       opens: opens(provider),
+      accountCost: accountCost?.toString() ?? null,
     })),
     missing: [
       ...answers.flatMap((a) => ('missing' in a ? [a.missing] : [])),
@@ -302,7 +309,8 @@ export async function agreeOwnSwap(services: DepositSwapServices, data: unknown)
   if (quoter === undefined) return { status: 'refused', reason: 'unsupported' };
   const native = ownSwapCoin(parseAssetId(sell).chainId);
   const prices = marketPrices(services, [...new Set([sell, buy, ...(native === undefined ? [] : [native])])]);
-  return offered(services, { provider, shown, opening: quoter.quote(request) }, async (quote, minBuy) => {
+  const opening = quoter.quote({ ...request, arrivesAt: request.recipient });
+  return offered(services, { provider, shown, opening }, async (quote, minBuy) => {
     await services.keepPrices?.(await prices);
     return {
       status: 'agreed',

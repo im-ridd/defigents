@@ -7,7 +7,14 @@ import {
 import type { SigningKeys } from '../keys/index.ts';
 import type { SigningContext, SigningFamily, WalletRef } from '../vault/key-store.ts';
 import { maxFeeOf, nonceOf, parseEvmTransaction, signEvmTransaction } from './evm.ts';
-import { associatedTokenAccount, parseSolanaMessage, signSolanaMessage, solanaFeeOf } from './solana.ts';
+import {
+  associatedTokenAccount,
+  parseSolanaAccountOpening,
+  parseSolanaEmptying,
+  parseSolanaMessage,
+  signSolanaMessage,
+  solanaFeeOf,
+} from './solana.ts';
 
 /**
  * A request to sign with the purpose `transfer` (Agents 2): an unsigned transaction built by the
@@ -104,11 +111,23 @@ export function prepareEvmTransfer(
   };
 }
 
-export function prepareSolanaTransfer(request: ClaimedTransfer, keys: Pick<SigningKeys, 'solana'>): PreparedTransfer {
-  const key = keys.solana;
+/** A message in base64, and the key that would sign it. */
+function solanaMessage(transaction: string, { solana: key }: Pick<SigningKeys, 'solana'>) {
   if (!key) throw new TransactionRefusedError('this wallet has no Solana key');
-  const message = Uint8Array.from(Buffer.from(request.transaction, 'base64'));
-  const transfer = parseSolanaMessage(message, key.address);
+  const message = Uint8Array.from(Buffer.from(transaction, 'base64'));
+  return {
+    message,
+    address: key.address,
+    sign: (): { signed: string; hash: string } => {
+      const { signed, hash } = signSolanaMessage(message, key.seed);
+      return { signed: Buffer.from(signed).toString('base64'), hash };
+    },
+  };
+}
+
+export function prepareSolanaTransfer(request: ClaimedTransfer, keys: Pick<SigningKeys, 'solana'>): PreparedTransfer {
+  const { message, address, sign } = solanaMessage(request.transaction, keys);
+  const transfer = parseSolanaMessage(message, address);
   // A token goes to the destination's associated account, the one any wallet app reads.
   const pays =
     transfer.kind === 'sol'
@@ -122,11 +141,29 @@ export function prepareSolanaTransfer(request: ClaimedTransfer, keys: Pick<Signi
     amount: transfer.amount,
     maxFee: solanaFeeOf(message),
     nonce: undefined,
-    sign: () => {
-      const { signed, hash } = signSolanaMessage(message, key.seed);
-      return { signed: Buffer.from(signed).toString('base64'), hash };
-    },
+    sign,
   };
+}
+
+/** SOL that leaves together with the rent of the empty token accounts closed by the same message. */
+export function prepareSolanaEmptying(
+  request: ClaimedTransfer,
+  keys: Pick<SigningKeys, 'solana'>,
+): PreparedTransfer & { /** How many accounts it closes. */ closed: number } {
+  const { message, address, sign } = solanaMessage(request.transaction, keys);
+  const { recipient, amount, closed } = parseSolanaEmptying(message, address);
+  if (recipient !== request.destination)
+    throw new TransactionRefusedError('the transaction does not pay the destination');
+  return { recipient, token: null, amount, closed, maxFee: solanaFeeOf(message), nonce: undefined, sign };
+}
+
+/** The opening of a token account of somebody else, paid by this wallet. */
+export function prepareSolanaAccountOpening(
+  transaction: string,
+  keys: Pick<SigningKeys, 'solana'>,
+): { owner: string; mint: string; maxFee: bigint; sign(): { signed: string; hash: string } } {
+  const { message, address, sign } = solanaMessage(transaction, keys);
+  return { ...parseSolanaAccountOpening(message, address), maxFee: solanaFeeOf(message), sign };
 }
 
 /**

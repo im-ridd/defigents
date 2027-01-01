@@ -196,7 +196,7 @@ export const depositSwapTransactions = pgTable(
       .where(sql`${t.status} = 'pending'`),
     check(
       'deposit_swap_transactions_purpose',
-      sql`${t.purpose} IN ('fund', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep')`,
+      sql`${t.purpose} IN ('fund', 'account', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep')`,
     ),
     check(
       'deposit_swap_transactions_status',

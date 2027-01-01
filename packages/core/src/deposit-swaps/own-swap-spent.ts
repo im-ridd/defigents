@@ -16,7 +16,7 @@ export interface OwnSwapSpending {
 export interface OwnSwapSpent {
   /** All that the networks took, whoever paid it. */
   readonly networkUsd: DecimalString;
-  /** Gas sent to the address, neither used nor taken back: it stays there, or opened an account on Solana. */
+  /** Gas sent to the address, neither used nor taken back: it stays there, or opened the recipient's account. */
   readonly unusedUsd: DecimalString;
   /** What came back to the gas wallet: from the deposit, and the gas that was left. */
   readonly backUsd: DecimalString;
@@ -28,7 +28,8 @@ export interface OwnSwapSpent {
 
 const NOTHING = decimal('0');
 const reachedChain = ({ status }: OwnSwapSpending): boolean => status === 'confirmed' || status === 'failed';
-const ofGasWallet = ({ purpose }: OwnSwapSpending): boolean => purpose === 'gas' || purpose === 'fund';
+const ofGasWallet = ({ purpose }: OwnSwapSpending): boolean =>
+  purpose === 'gas' || purpose === 'fund' || purpose === 'account';
 const paid = (all: readonly OwnSwapSpending[]): DecimalString => sumDecimals(all.map((t) => t.paidUsd ?? NOTHING));
 
 export function ownSwapSpent(transactions: readonly OwnSwapSpending[]): OwnSwapSpent {
@@ -37,7 +38,8 @@ export function ownSwapSpent(transactions: readonly OwnSwapSpending[]): OwnSwapS
     real.filter((t) => t.purpose === purpose && t.status === 'confirmed');
   const worth = (purpose: OwnSwapPurpose): DecimalString =>
     sumDecimals(moved(purpose).map((t) => t.amountUsd ?? NOTHING));
-  const gasSent = worth('gas');
+  // The rent of the account of the deposit comes back with the gas that was left.
+  const gasSent = sumDecimals([worth('gas'), worth('account')]);
   const swept = worth('sweep');
   const used = sumDecimals([paid(real.filter((t) => !ofGasWallet(t))), swept]);
   const left = subtractDecimals(gasSent, used);
@@ -51,7 +53,7 @@ export function ownSwapSpent(transactions: readonly OwnSwapSpending[]): OwnSwapS
     complete:
       transactions.every((t) => t.status !== 'pending') &&
       real.every((t) => t.paidUsd !== null) &&
-      [...moved('gas'), ...moved('fee'), ...moved('sweep')].every((t) => t.amountUsd !== null),
+      [...moved('gas'), ...moved('account'), ...moved('fee'), ...moved('sweep')].every((t) => t.amountUsd !== null),
   };
 }
 
