@@ -124,17 +124,35 @@ export interface SignalObservationRow {
   readonly after7d: string | null;
 }
 
-/** The coin's Hyperliquid price in the first 3 hours from `days` days after the signal. */
-const priceAfter = (days: number) => sql<string | null>`(
-  select m.value::text from market_metrics m
-   where m.venue = 'hyperliquid' and m.metric = 'price' and m.subject = ${marketSignals.subject}
-     and m.ts >= ${marketSignals.detectedAt} + make_interval(days => ${days})
-     and m.ts < ${marketSignals.detectedAt} + make_interval(days => ${days}, hours => 3)
-   order by m.ts limit 1)`;
-
-/** Every signal since `since` with the coin's price 1, 3 and 7 days later (null before that day). */
+/**
+ * Every signal since `since` with the coin's Hyperliquid price 1, 3 and 7 days later: the first one
+ * within 3 hours of that moment, null before it. The prices are read once and joined by their hour:
+ * looking each one up opened every chunk of the series for every signal.
+ */
 export function signalObservations(db: Executor, since: string): Promise<SignalObservationRow[]> {
   const s = marketSignals;
+  const m = marketMetrics;
+  const moment = sql`o.detected_at + make_interval(days => h.days)`;
+  const later = sql`(
+    select f.kind, f.subject, f.day,
+           max(f.value) filter (where f.days = 1)::text as after1d,
+           max(f.value) filter (where f.days = 3)::text as after3d,
+           max(f.value) filter (where f.days = 7)::text as after7d
+      from (
+        select distinct on (o.kind, o.subject, o.day, h.days) o.kind, o.subject, o.day, h.days, p.value
+          from ${s} o
+         cross join (values (1), (3), (7)) h(days)
+         cross join generate_series(0, 3) as i(hours)
+          join (
+            select ${m.subject}, ${m.ts}, ${m.value} from ${m}
+             where ${m.venue} = 'hyperliquid' and ${m.metric} = 'price' and ${m.ts} >= ${since}::date
+          ) p on p.subject = o.subject
+             and p.ts = date_trunc('hour', o.detected_at) + make_interval(days => h.days, hours => i.hours)
+         where o.day >= ${since}::date and p.ts >= ${moment} and p.ts < ${moment} + interval '3 hours'
+         order by o.kind, o.subject, o.day, h.days, p.ts
+      ) f
+     group by f.kind, f.subject, f.day
+  ) later`;
   return db
     .select({
       kind: s.kind,
@@ -142,10 +160,11 @@ export function signalObservations(db: Executor, since: string): Promise<SignalO
       direction: s.direction,
       detectedAt: s.detectedAt,
       price: s.price,
-      after1d: priceAfter(1),
-      after3d: priceAfter(3),
-      after7d: priceAfter(7),
+      after1d: sql<string | null>`later.after1d`,
+      after3d: sql<string | null>`later.after3d`,
+      after7d: sql<string | null>`later.after7d`,
     })
     .from(s)
+    .leftJoin(later, sql`later.kind = ${s.kind} and later.subject = ${s.subject} and later.day = ${s.day}`)
     .where(gte(s.day, since));
 }

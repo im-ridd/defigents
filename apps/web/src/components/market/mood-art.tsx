@@ -2,7 +2,7 @@ import { useId, type JSX } from 'react';
 
 /**
  * The drawings behind the market's figures: each one is the figure's own data, faint enough to read
- * the words over it. They fill the foot of their tile.
+ * the words over it.
  */
 
 const WIDTH = 100;
@@ -10,7 +10,8 @@ const HEIGHT = 40;
 /** Room for the line's own thickness. */
 const EDGE = 2;
 
-const FOOT = 'absolute inset-x-0 bottom-0 h-2/5 w-full';
+/** Under the last words on a phone; on the right of them where there is room. */
+const PLACE = 'absolute right-0 bottom-0 h-1/2 w-full opacity-30 sm:h-3/4 sm:w-3/5 sm:opacity-100 sm:mask-l-from-50%';
 
 /** The drawing covers at least this part of the value: a figure that hardly moved looks still. */
 const LEAST_SPAN = 0.03;
@@ -42,7 +43,7 @@ export function LineArt({ values, tone }: Readonly<{ values: readonly number[]; 
     })
     .join(' ');
   return (
-    <svg viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`} preserveAspectRatio="none" className={`${FOOT} ${tone}`}>
+    <svg viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`} preserveAspectRatio="none" className={`${PLACE} ${tone}`}>
       <defs>
         <linearGradient id={fill} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="currentColor" stopOpacity="0.28" />
@@ -67,7 +68,7 @@ export function BarsArt({ values, tone }: Readonly<{ values: readonly number[]; 
   const most = Math.max(0, ...values);
   if (most === 0) return null;
   return (
-    <div className={`${FOOT} flex items-end gap-px px-2 sm:gap-0.5 sm:px-4 ${tone}`}>
+    <div className={`${PLACE} flex items-end gap-px px-2 sm:gap-0.5 sm:pr-3 ${tone}`}>
       {values.map((v, i) => (
         <span
           // The bars have no name of their own, only a place.
@@ -85,7 +86,7 @@ export function RingArt({ percent }: Readonly<{ percent: number }>): JSX.Element
   return (
     <svg
       viewBox="0 0 60 60"
-      className="absolute right-2 bottom-2 size-9 -rotate-90 text-accent sm:right-4 sm:bottom-4 sm:size-16"
+      className="absolute top-1/2 right-2 size-6 -translate-y-1/2 -rotate-90 text-accent sm:right-4 sm:size-13"
     >
       <circle cx="30" cy="30" r="24" fill="none" strokeWidth="9" className="stroke-strong" />
       <circle
@@ -107,7 +108,7 @@ export function RingArt({ percent }: Readonly<{ percent: number }>): JSX.Element
 export function DialArt({ value, tone }: Readonly<{ value: number; tone: string }>): JSX.Element {
   const arc = 'M6 34 A26 26 0 0 1 58 34';
   return (
-    <svg viewBox="0 0 64 36" className={`absolute right-2 bottom-2 h-8 sm:right-4 sm:bottom-4 sm:h-14 ${tone}`}>
+    <svg viewBox="0 0 64 36" className={`absolute top-1/2 right-2 h-5 -translate-y-1/2 sm:right-4 sm:h-11 ${tone}`}>
       <path d={arc} pathLength={100} fill="none" strokeWidth="9" className="stroke-strong" />
       <path
         d={arc}
@@ -125,9 +126,9 @@ export function DialArt({ value, tone }: Readonly<{ value: number; tone: string 
 /** The longs liquidated against the shorts, as two blocks side by side; `percent`: the longs'. */
 export function SidesArt({ percent }: Readonly<{ percent: number }>): JSX.Element {
   return (
-    <div className="absolute inset-x-0 bottom-0 flex h-1/4 gap-0.5">
-      <span className="bg-linear-to-b from-loss/50 to-loss/15" style={{ width: `${String(percent)}%` }} />
-      <span className="flex-1 bg-linear-to-b from-gain/50 to-gain/15" />
+    <div className="absolute inset-x-0 bottom-0 flex h-1.5 gap-0.5 sm:h-2">
+      <span className="bg-linear-to-b from-loss/70 to-loss/40" style={{ width: `${String(percent)}%` }} />
+      <span className="flex-1 bg-linear-to-b from-gain/70 to-gain/40" />
     </div>
   );
 }

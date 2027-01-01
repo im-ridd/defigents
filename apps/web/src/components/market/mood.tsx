@@ -15,7 +15,7 @@ import {
 import { useMoney, type Money } from '@/lib/money.tsx';
 import { Sheet } from '../sheet.tsx';
 import { Change } from '../smart-money/figures.tsx';
-import { WorkArea } from '../ui.tsx';
+import { cn, WorkArea } from '../ui.tsx';
 import { BarsArt, DialArt, LineArt, RingArt, SidesArt } from './mood-art.tsx';
 import { FigureDetail, figureTitle, type Figure } from './mood-details.tsx';
 
@@ -55,7 +55,7 @@ function bitcoin(data: MarketResponse, money: Money): MoodFigure | undefined {
     value: coin ? money.format(coin.price, 'compact') : <span className={words.tone}>{words.label}</span>,
     hint: (
       <>
-        <Change value={regime.return30d} /> in 30d
+        <Change value={regime.return30d} /> 30d
       </>
     ),
     art: <LineArt values={numbers(data.bitcoinPrices)} tone={changeTone(regime.return30d)} />,
@@ -73,7 +73,7 @@ function cryptoMarket({ marketCap: read }: MarketResponse, money: Money): MoodFi
         'All coins'
       ) : (
         <>
-          <Change value={read.change24h} /> in 24h
+          <Change value={read.change24h} /> 24h
         </>
       ),
     art: <LineArt values={numbers(read.history)} tone={changeTone(read.change24h)} />,
@@ -96,7 +96,7 @@ function dominance({ dominance: read }: MarketResponse): MoodFigure | undefined 
   if (!read) return undefined;
   return {
     figure: { kind: 'dominance' },
-    label: `${read.coin} dominance`,
+    label: 'Dominance',
     value: dominanceText(read.value),
     hint: dominanceMove(read) ?? 'of the market',
     art: <RingArt percent={sharePercent(read.value)} />,
@@ -112,7 +112,7 @@ function stablecoins({ stablecoins: read }: MarketResponse, money: Money): MoodF
     value: money.format(read.valueUsd, 'compact'),
     hint: (
       <>
-        <Change value={change} places={2} /> in {read.change30d === null ? '7d' : '30d'}
+        <Change value={change} places={2} /> {read.change30d === null ? '7d' : '30d'}
       </>
     ),
     art: <LineArt values={numbers(read.history)} tone={changeTone(change)} />,
@@ -126,7 +126,7 @@ function liquidated({ liquidations: read }: MarketResponse, money: Money): MoodF
     figure: { kind: 'liquidations' },
     label: 'Liquidations',
     value: money.format(String(Number(read.longUsd) + Number(read.shortUsd)), 'compact'),
-    hint: longs === null ? '24h' : `${String(longs)}% longs, 24h`,
+    hint: longs === null ? '24h' : `${String(longs)}% longs`,
     art: longs === null ? null : <SidesArt percent={longs} />,
   };
 }
@@ -140,7 +140,7 @@ function inDefi({ defiTvl: read }: MarketResponse, money: Money): MoodFigure | u
     value: money.format(read.valueUsd, 'compact'),
     hint: (
       <>
-        <Change value={change} /> in {read.change30d === null ? '7d' : '30d'}
+        <Change value={change} /> {read.change30d === null ? '7d' : '30d'}
       </>
     ),
     art: <LineArt values={numbers(read.history)} tone={changeTone(change)} />,
@@ -159,7 +159,7 @@ function dexVolume({ dexVolume: read }: MarketResponse, money: Money): MoodFigur
         '24h'
       ) : (
         <>
-          <Change value={read.change7d} /> in 7d
+          <Change value={read.change7d} /> 7d
         </>
       ),
     art: <BarsArt values={read.dexs.map((d) => Number(d.volume24hUsd))} tone="text-accent" />,
@@ -193,6 +193,8 @@ const FIGURES: readonly Read[] = [
   stolen,
 ];
 
+const TILE = 'relative h-19 min-w-0 overflow-hidden rounded-xl border border-line bg-panel sm:h-21';
+
 function MoodTile({
   label,
   value,
@@ -204,15 +206,35 @@ function MoodTile({
     <button
       type="button"
       onClick={onOpen}
-      className="relative flex h-30 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel px-2 py-2.5 text-left transition hover:border-edge sm:h-36 sm:p-4"
+      className={cn(TILE, 'flex flex-col justify-center px-2 text-left transition hover:border-edge sm:px-4')}
     >
       <span aria-hidden="true">{art}</span>
-      <span className="relative block">
-        <span className="block text-xs whitespace-nowrap text-sub sm:text-sm">{label}</span>
-        <span className="block text-lg font-medium tracking-tight text-ink tabular-nums sm:text-2xl">{value}</span>
+      <span className="relative block whitespace-nowrap">
+        <span className="block text-xs text-sub">{label}</span>
+        <span className="block text-base leading-5.5 font-medium text-ink tabular-nums sm:text-xl sm:leading-7">
+          {value}
+        </span>
         <span className="block text-xs text-sub">{hint}</span>
       </span>
     </button>
+  );
+}
+
+const GRID = 'grid grid-cols-3 gap-1.5 sm:gap-3';
+
+/** The tiles before their figures: the page keeps its shape when they land. */
+export function MoodWaiting(): JSX.Element {
+  return (
+    <WorkArea>
+      <section className="space-y-4" aria-busy="true">
+        <h2 className="text-lg font-semibold tracking-tight text-ink">The market today</h2>
+        <div className={GRID}>
+          {FIGURES.map((_, place) => (
+            <div key={String(place)} className={TILE} />
+          ))}
+        </div>
+      </section>
+    </WorkArea>
   );
 }
 
@@ -228,7 +250,7 @@ export function Mood({ data }: Readonly<{ data: MarketResponse }>): JSX.Element 
           <h2 className="text-lg font-semibold tracking-tight text-ink">The market today</h2>
           {data.updatedAt ? <span className="text-xs text-mute">Updated {formatAgo(data.updatedAt)}</span> : null}
         </header>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className={GRID}>
           {figures.map(({ figure, ...tile }) => (
             <MoodTile
               key={figure.kind}

@@ -5,7 +5,7 @@ import { api } from '@/lib/api.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { RefreshError, type Refreshable } from '../refresh-error.tsx';
 import { Columns, Empty } from '../ui.tsx';
-import { Mood } from './mood.tsx';
+import { Mood, MoodWaiting } from './mood.tsx';
 
 /**
  * The first tab of Market: its mood, then the news where there are any.
@@ -33,7 +33,7 @@ export function Today({
       <div data-framed className="space-y-6">
         <RefreshError requests={[market, ...requests]} />
         {read ? <Mood data={data} /> : null}
-        {data === undefined && market.error === undefined ? <Empty>Loading…</Empty> : null}
+        {data === undefined && market.error === undefined ? <MoodWaiting /> : null}
         {data?.updatedAt === null ? (
           <Empty>The market is read every hour: it shows up after the first reading.</Empty>
         ) : null}
