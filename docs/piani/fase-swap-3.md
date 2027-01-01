@@ -460,6 +460,23 @@ Arbitrum non ci sono conti da aprire; lì può restare meno di quanto costa mand
   le risposte sono registrate nei test.
 
 **Resta fuori:** il conto del wallet del gas per un token nuovo (0,046 $ una volta sola, resta nostro); i token mandati per sbaglio o troppo pochi per valere
-l'invio, che tengono aperto il loro conto; se si manda SOL, il conto di chi riceve esce dall'avanzo che tornerebbe a chi manda, e il preventivo non lo dice.
+l'invio, che tengono aperto il loro conto.
+
+**Aggiunto il 2027-01-01, chiesto dall'utente:** anche quando si manda SOL il preventivo scrive quanto costa aprire il conto di chi riceve. La cifra che arriva non
+cambia, perché quel costo esce dal SOL messo da parte; quindi ne torna indietro di meno.
 
 **Prove:** test di motore, signer e prezzo; poi 5 $ USDT → SOL e 5 $ SOL → USDC, con l'indirizzo a zero alla fine. Lo stesso passo svuota anche l'indirizzo del quarto swap.
+
+### S-3i — Le coin sbagliate tornano da sole (proposta, da confermare)
+Oggi chi manda troppo, troppo poco o troppo tardi riceve indietro le sue coin da solo. Chi manda **un'altra coin** no: la notiamo solo se è quella comprata, ETH o
+SOL, solo a scambio scaduto, e per renderla serve la frase, a mano.
+
+1. **Si vede ogni token** arrivato all'indirizzo, anche prima della scadenza. Su Solana basta una lettura che facciamo già; su Ethereum e Arbitrum serve chiedere
+   l'elenco dei token dell'indirizzo a un fornitore.
+2. **Torna da sola** all'indirizzo di rimborso fissato all'apertura, se vale più del costo di rete. Sotto quella cifra resta lì, e la pagina lo dice.
+3. **La pagina e Telegram** dicono quale coin è arrivata e che sta tornando.
+4. **Token sconosciuti o di spam** non si toccano: si rende solo ciò che ha un prezzo; il resto lo decide l'operatore.
+5. **Signer** (uno sblocco): il rimborso vale per qualunque token, sempre e solo verso quell'indirizzo. La coin comprata si può rendere così solo se
+   nessuno scambio è stato firmato, altrimenti spetta a chi riceve.
+
+**Resta a mano, con la frase:** le coin mandate su una rete che non serviamo (per esempio USDC su Base allo stesso indirizzo). Le chiavi sono nostre, quindi non sono perse.

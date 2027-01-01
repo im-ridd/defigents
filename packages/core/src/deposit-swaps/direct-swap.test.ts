@@ -159,6 +159,18 @@ describe('a direct swap of the deposits', () => {
       expect(quote.expectedBuy).toBe(1_000_000_000n);
     });
 
+    it('tells who sends SOL what the account of the recipient takes, out of what is already kept', async () => {
+      const quoted = async (arrivesAt: string) => {
+        const request = { ...token, sell: sol.asset, buy: usdcSolana.asset, amount: 10n ** 9n, arrivesAt };
+        const { expectedBuy, accountCost } = await opened(jupiter()).quote(request);
+        return [expectedBuy, accountCost];
+      };
+      expect(await quoted('holder')).toEqual([1_000_000_000n, undefined]);
+      // 754,475 lamports at the price of this swap, and the amount stays the same.
+      const told = (1_000_000_000n * 754_475n) / (10n ** 9n - gas.reserve);
+      expect(await quoted('newcomer')).toEqual([1_000_000_000n, told]);
+    });
+
     it('goes by what the route tells on an EVM network', async () => {
       const quote = await opened(new Route('kyber', {})).quote({
         ...REQUEST,

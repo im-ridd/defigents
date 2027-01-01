@@ -90,8 +90,12 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
     const kept = await this.#keptFor(sell, chain);
     if (kept >= amount) throw new DepositSwapRefusedError('too-small', 'The costs would take all of it');
     const best = await this.#best({ ...request, amount: amount - kept }, chain);
+    const rent = await this.#rentFor(request, chain);
     const { total: network, account } =
-      kept > 0n ? { total: 0n, account: 0n } : await this.#networkCost(best, chain, request.arrivesAt);
+      kept > 0n
+        ? // All of it comes out of what is kept: the part that will not come back is told, and not taken twice.
+          { total: 0n, account: (best.expectedBuy * rent) / (amount - kept) }
+        : await this.#networkCost(best, chain, rent);
     const costs = network + (best.expectedBuy * BigInt(appFeeBps)) / BPS;
     const expectedBuy = best.expectedBuy - costs;
     const minBuy = best.minBuy - costs;
@@ -131,17 +135,22 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
     return (await this.#own.gas(chain)).reserve;
   }
 
+  /** What opening the recipient's account takes, in the network's own coin; zero where there is nothing to open. */
+  async #rentFor({ buy, arrivesAt }: DepositSwapRequest, chain: ChainId): Promise<bigint> {
+    const isNeeded = chain === OWN_SWAP_SOLANA && !isOwnCoin(buy) && arrivesAt !== undefined;
+    return this.#own === undefined || !isNeeded ? 0n : this.#own.opening(chain, buy, arrivesAt);
+  }
+
   /**
    * What we would pay the network, in what is bought. On Solana much more is sent to the address, and it comes back at
    * the end with the rent of its accounts: only what does not is counted, which is the fees, and the account of a
-   * recipient who never held that coin.
+   * recipient who never held that coin (`rent`).
    */
-  async #networkCost(best: SwapQuote, chain: ChainId, arrivesAt: string | undefined): Promise<NetworkCost> {
+  async #networkCost(best: SwapQuote, chain: ChainId, rent: bigint): Promise<NetworkCost> {
     if (this.#own === undefined || chain !== OWN_SWAP_SOLANA) {
       return { total: transactions(best.sell) * networkCost(best, chain), account: 0n };
     }
-    const { costs, opening } = this.#own;
-    const rent = arrivesAt === undefined || isOwnCoin(best.buy) ? 0n : await opening(chain, best.buy, arrivesAt);
+    const { costs } = this.#own;
     const costOf = (native: bigint): Promise<bigint> => costs.costIn(best.buy, { chain, gas: 0n, native });
     try {
       const total = await costOf(OWN_TRANSACTIONS * OWN_TRANSACTION + rent);
