@@ -207,3 +207,4 @@ ed397591e813c81668369399b297e2e075aea183:apps/worker/src/jobs/deposit-swap-quote
 ed397591e813c81668369399b297e2e075aea183:apps/worker/src/jobs/own-swap-jobs.test.ts:generic-api-key:22
 85debe2842f017963a255142f153d1f4829f8e11:apps/signer/src/deposits/deposit-signer.test.ts:generic-api-key:43
 85debe2842f017963a255142f153d1f4829f8e11:apps/signer/src/deposits/deposit-signer.test.ts:generic-api-key:44
+eeb700c565cf31d9c72cc0ff95635185898c4ec4:packages/core/src/deposit-swaps/direct-swap.test.ts:generic-api-key:134
