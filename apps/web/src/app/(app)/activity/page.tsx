@@ -193,7 +193,7 @@ function Activity(): JSX.Element {
     includeDust,
   };
   return (
-    <Page title="Activity" width="wide">
+    <Page title="Activity" width="full">
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <div className="flex gap-2 max-sm:w-full">
           <FilterPicker

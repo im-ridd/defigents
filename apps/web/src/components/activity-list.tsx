@@ -89,7 +89,7 @@ function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | n
     .map((m) => m.symbol ?? '?')
     .join(' + ');
   return (
-    <div className="col-span-2 mt-1 text-xs tabular-nums">
+    <div className="col-span-2 mt-1 text-xs tabular-nums @5xl:col-start-2">
       <button
         type="button"
         aria-expanded={open}
@@ -127,36 +127,65 @@ function SwapResult({ item }: Readonly<{ item: ActivityItem }>): JSX.Element | n
 
 const PREPOSITION: Partial<Record<ActivityKind, string>> = { receive: 'from', reward: 'from' };
 
-/** Where, when, with whom and at what cost, on one line that wraps on phones. */
+/** Where, with whom, at what cost and when, each under the one of the row above. */
+const DETAIL_COLUMNS = {
+  all: 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(9.5rem,1.2fr)_minmax(8.5rem,1.2fr)_6.5rem]',
+  oneWallet: 'grid-cols-[minmax(0,1fr)_minmax(9.5rem,1.2fr)_minmax(8.5rem,1.2fr)_6.5rem]',
+} as const;
+
+function ExplorerLink({ url }: Readonly<{ url: string }>): JSX.Element {
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
+      view
+    </a>
+  );
+}
+
+/** Where, when, with whom and at what cost: one line that wraps on phones, columns where the list is wide. */
 function RowDetails({
   item,
   showWallet,
   when,
 }: Readonly<{ item: ActivityItem; showWallet: boolean; when: string }>): JSX.Element {
   const url = explorerTxUrl(item.chainId, item.hash, item.block);
-  const parts = [
-    ...(showWallet ? [item.walletLabel] : []),
-    item.chainName,
-    when,
-    ...(item.counterparty ? [`${PREPOSITION[item.kind] ?? 'with'} ${shortAddress(item.counterparty)}`] : []),
-    ...(item.fee ? [`fee ${formatAmount(item.fee.amount)} ${item.fee.symbol ?? ''}`.trimEnd()] : []),
-  ];
+  const party = item.counterparty ? `${PREPOSITION[item.kind] ?? 'with'} ${shortAddress(item.counterparty)}` : '';
+  const fee = item.fee ? `fee ${formatAmount(item.fee.amount)} ${item.fee.symbol ?? ''}`.trimEnd() : '';
+  const wallet = showWallet ? item.walletLabel : '';
+  const link = url ? (
+    <>
+      {' · '}
+      <ExplorerLink url={url} />
+    </>
+  ) : null;
   return (
-    <p className="mt-0.5 text-xs [overflow-wrap:anywhere] text-mute">
-      {parts.join(' · ')}
-      {url ? (
-        <>
-          {' · '}
-          <a href={url} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
-            view
-          </a>
-        </>
-      ) : null}
-    </p>
+    <>
+      <p className="mt-0.5 text-xs [overflow-wrap:anywhere] text-mute @5xl:hidden">
+        {[wallet, item.chainName, when, party, fee].filter((part) => part !== '').join(' · ')}
+        {link}
+      </p>
+      <div
+        className={cn(
+          'hidden gap-x-4 text-xs [overflow-wrap:anywhere] text-mute @5xl:grid',
+          showWallet ? DETAIL_COLUMNS.all : DETAIL_COLUMNS.oneWallet,
+        )}
+      >
+        {showWallet ? <span className="text-sub">{wallet}</span> : null}
+        <span>{item.chainName}</span>
+        <span>{party}</span>
+        <span>{fee}</span>
+        <span className="tabular-nums">
+          {when}
+          {link}
+        </span>
+      </div>
+    </>
   );
 }
 
-/** The frame of a row: what it was, what it moved, and under them where and when. */
+/**
+ * The frame of a row: what it was, what it moved, and under them where and when; between the two
+ * where the list is wide (an `@container` of its own).
+ */
 export function EntryRow({
   label,
   amounts,
@@ -172,13 +201,18 @@ export function EntryRow({
   children?: ReactNode;
 }>): JSX.Element {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_fit-content(60%)] gap-x-4 py-3 text-sm">
+    <li className="grid grid-cols-[minmax(0,1fr)_fit-content(60%)] gap-x-4 py-3 text-sm @5xl:grid-cols-[11.5rem_minmax(0,1fr)_11rem] @7xl:grid-cols-[13rem_minmax(0,1fr)_14rem] @5xl:items-baseline">
       <div className="flex min-w-0 flex-wrap items-center gap-2">{label}</div>
-      <div className={cn('min-w-0 space-y-0.5 text-right [overflow-wrap:anywhere]', tall && 'row-span-2')}>
+      <div
+        className={cn(
+          'min-w-0 space-y-0.5 text-right [overflow-wrap:anywhere] @5xl:col-start-3 @5xl:row-span-1 @5xl:row-start-1',
+          tall && 'row-span-2',
+        )}
+      >
         {amounts}
       </div>
       {/* Under one amount the details have the whole width; beside several, the column of the label. */}
-      <div className={tall ? '' : 'col-span-2'}>{details}</div>
+      <div className={cn('@5xl:col-span-1 @5xl:col-start-2 @5xl:row-start-1', !tall && 'col-span-2')}>{details}</div>
       {children}
     </li>
   );
@@ -248,7 +282,7 @@ export function ActivityList({
   if (items.length === 0) return <Empty>{empty}</Empty>;
   if (!byDay) return <Rows items={items} showWallet={showWallet} whenOf={(ts) => momentName(ts, now)} />;
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       {groupByDay(items, now).map((day) => (
         <section key={day.name}>
           <h3 className="border-b border-line pb-2 text-sm text-sub">{day.name}</h3>

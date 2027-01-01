@@ -77,7 +77,7 @@ export function Card({ title, description, actions, children, className }: CardP
   );
 }
 
-const PAGE_WIDTHS = { narrow: 'max-w-3xl', wide: 'max-w-5xl', full: 'max-w-5xl nav:max-w-none' } as const;
+const PAGE_WIDTHS = { narrow: 'max-w-3xl', full: 'max-w-5xl nav:max-w-none' } as const;
 
 type Back = Readonly<{ href: string; label: string }>;
 
@@ -99,7 +99,7 @@ export type PageProps = Readonly<{
   /** The rules worth knowing, behind an `InfoButton` beside the title. */
   info?: ReactNode;
   actions?: ReactNode;
-  /** "narrow" for forms and lists of settings, "wide" for tables, "full" for grids that fill the screen. */
+  /** "narrow" for forms and lists of settings, "full" for tables and grids that fill the screen. */
   width?: keyof typeof PAGE_WIDTHS;
   children: ReactNode;
 }>;
