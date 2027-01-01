@@ -128,15 +128,17 @@ class NearIntentsApi {
     return this.#http.service;
   }
 
-  #fee(request: DepositSwapRequest): object {
+  /** The recipient of the options is only to ask prices with: a real swap pays the account of its request. */
+  #fee(request: DepositSwapRequest, dry: boolean): object {
     if (request.appFeeBps === 0) return {};
-    if (this.#feeRecipient === undefined) {
+    const recipient = request.feeTo ?? (dry ? this.#feeRecipient : undefined);
+    if (recipient === undefined) {
       throw new DepositSwapRefusedError('unsupported', 'No account to collect our fee on NEAR Intents');
     }
     if (request.appFeeBps > NEAR_INTENTS_MAX_FEE_BPS) {
       throw new DepositSwapRefusedError('fee-too-high', 'NEAR Intents allows a fee of 5% at most');
     }
-    return { appFees: [{ recipient: this.#feeRecipient, fee: request.appFeeBps }] };
+    return { appFees: [{ recipient, fee: request.appFeeBps }] };
   }
 
   /** The service's answer to a request, not read yet; a no is a `DepositSwapRefusedError`. */
@@ -160,7 +162,7 @@ class NearIntentsApi {
         recipient: request.recipient,
         recipientType: 'DESTINATION_CHAIN',
         deadline: new Date(deadline).toISOString(),
-        ...this.#fee(request),
+        ...this.#fee(request, dry),
       },
     });
     const refusal = Refusal.safeParse(body);

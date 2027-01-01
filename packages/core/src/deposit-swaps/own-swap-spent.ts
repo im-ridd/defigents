@@ -1,4 +1,4 @@
-import { compareDecimals, subtractDecimals, sumDecimals } from '../decimal-math.ts';
+import { compareDecimals, divideDecimals, multiplyDecimals, subtractDecimals, sumDecimals } from '../decimal-math.ts';
 import { decimal, type DecimalString } from '../decimal.ts';
 import type { OwnSwapPurpose, OwnTransactionStatus } from './own-swap.ts';
 
@@ -18,10 +18,12 @@ export interface OwnSwapSpent {
   readonly networkUsd: DecimalString;
   /** Gas sent to the address, neither used nor taken back: it stays there, or opened the recipient's account. */
   readonly unusedUsd: DecimalString;
-  /** What came back to the gas wallet: from the deposit, and the gas that was left. */
+  /** What came back to the gas wallet of what it had spent: from the deposit, and the gas that was left. */
   readonly backUsd: DecimalString;
-  /** What the gas wallet gained or, below zero, lost. */
+  /** What the gas wallet gained or, below zero, lost. Our fee is left out: it would hide that we spend too much. */
   readonly walletUsd: DecimalString;
+  /** Our fee, which goes to the same wallet. */
+  readonly feeUsd: DecimalString;
   /** Everything is over, and every figure is known. */
   readonly complete: boolean;
 }
@@ -32,7 +34,21 @@ const ofGasWallet = ({ purpose }: OwnSwapSpending): boolean =>
   purpose === 'gas' || purpose === 'fund' || purpose === 'account';
 const paid = (all: readonly OwnSwapSpending[]): DecimalString => sumDecimals(all.map((t) => t.paidUsd ?? NOTHING));
 
-export function ownSwapSpent(transactions: readonly OwnSwapSpending[]): OwnSwapSpent {
+/** What was agreed to come to us, in base units of the coin sent: it leaves in one transaction. */
+export interface OwnSwapKept {
+  readonly gas: bigint;
+  readonly fee: bigint;
+}
+
+const SHARE_DECIMALS = 18;
+
+/** How much of that transaction is our fee. */
+function feeShare({ gas, fee }: OwnSwapKept): DecimalString {
+  if (fee === 0n) return NOTHING;
+  return divideDecimals(decimal(fee.toString()), decimal((gas + fee).toString()), SHARE_DECIMALS) ?? NOTHING;
+}
+
+export function ownSwapSpent(transactions: readonly OwnSwapSpending[], kept: OwnSwapKept): OwnSwapSpent {
   const real = transactions.filter(reachedChain);
   const moved = (purpose: OwnSwapPurpose): readonly OwnSwapSpending[] =>
     real.filter((t) => t.purpose === purpose && t.status === 'confirmed');
@@ -43,13 +59,16 @@ export function ownSwapSpent(transactions: readonly OwnSwapSpending[]): OwnSwapS
   const swept = worth('sweep');
   const used = sumDecimals([paid(real.filter((t) => !ofGasWallet(t))), swept]);
   const left = subtractDecimals(gasSent, used);
-  const backUsd = sumDecimals([worth('fee'), swept]);
+  const ours = worth('fee');
+  const feeUsd = multiplyDecimals(ours, feeShare(kept));
+  const backUsd = subtractDecimals(sumDecimals([ours, swept]), feeUsd);
   const spent = sumDecimals([gasSent, paid(real.filter(ofGasWallet))]);
   return {
     networkUsd: paid(real),
     unusedUsd: compareDecimals(left, NOTHING) > 0 ? left : NOTHING,
     backUsd,
     walletUsd: subtractDecimals(backUsd, spent),
+    feeUsd,
     complete:
       transactions.every((t) => t.status !== 'pending') &&
       real.every((t) => t.paidUsd !== null) &&
@@ -63,5 +82,6 @@ export const sumOwnSwapSpent = (costs: readonly OwnSwapSpent[]): OwnSwapSpent =>
   unusedUsd: sumDecimals(costs.map((c) => c.unusedUsd)),
   backUsd: sumDecimals(costs.map((c) => c.backUsd)),
   walletUsd: sumDecimals(costs.map((c) => c.walletUsd)),
+  feeUsd: sumDecimals(costs.map((c) => c.feeUsd)),
   complete: costs.every((c) => c.complete),
 });

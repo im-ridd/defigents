@@ -21,7 +21,9 @@ import {
   canSwapCoins,
   canSwapThrough,
   decimal,
+  DEPOSIT_SWAP_COINS,
   divideDecimals,
+  feeToAskBps,
   formatUnits,
   awaitsRest,
   hasDeposit,
@@ -48,7 +50,7 @@ import type { AuditEvent, TenantContext } from '@defigents/db';
 import type { OpenDepositSwapData, OpenDepositSwapResult, QuoteDepositSwapResult } from '@defigents/jobs';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
-import { NotFoundError, SwapRefusedError } from '../errors.ts';
+import { InvalidWalletError, NotFoundError, SwapRefusedError } from '../errors.ts';
 import { canReceive } from './addresses.ts';
 import type { DepositSwapAsker } from './deposit-swap-quoter.ts';
 import type { DepositSwapRepository, DepositSwapRow, NewOwnSwap } from './deposit-swap-repository.ts';
@@ -56,8 +58,8 @@ import type { OwnSwapsService } from './own-swaps.ts';
 
 /**
  * The Swap page (ADR 0056): the coins, what each service would deliver, whether an address is right for its
- * network, and the opening of a swap. Only the platform's own account, and no fee, until a legal opinion says
- * otherwise. The user's addresses reach a service only when a swap is opened.
+ * network, and the opening of a swap. Only the platform's own account, which is then the only one that pays our fee,
+ * until a legal opinion says otherwise. The user's addresses reach a service only when a swap is opened.
  */
 
 const HUNDRED = decimal('100');
@@ -67,7 +69,16 @@ export interface DepositSwapServiceDeps {
   readonly logos: (assetIds: readonly string[]) => Promise<ReadonlyMap<string, { readonly logoUrl: string | null }>>;
   readonly repository: Pick<
     DepositSwapRepository,
-    'add' | 'coins' | 'recent' | 'keepBps' | 'chooseKeepBps' | 'providersOff' | 'chooseProvider' | 'referral'
+    | 'add'
+    | 'coins'
+    | 'recent'
+    | 'keepBps'
+    | 'chooseKeepBps'
+    | 'feeAccount'
+    | 'chooseFeeAccount'
+    | 'providersOff'
+    | 'chooseProvider'
+    | 'referral'
   >;
   /** The swaps through addresses of ours (ADR 0063). */
   readonly own: Pick<OwnSwapsService, 'gasWallet' | 'open' | 'ready' | 'refillOf' | 'takes'>;
@@ -78,6 +89,13 @@ export interface DepositSwapServiceDeps {
   readonly policy: SessionPolicy;
   readonly now?: () => Date;
 }
+
+/** What a swap opened now pays us, and where a service sends it. */
+interface ChargedFee {
+  readonly keepBps: number;
+  readonly feeTo: string | null;
+}
+const NO_FEE: ChargedFee = { keepBps: 0, feeTo: null };
 
 function known(coins: readonly SwapCoin[], asset: string): SwapCoin {
   const coin = coins.find((c) => c.asset === asset);
@@ -272,8 +290,8 @@ export class DepositSwapService {
 
   async quote(session: SessionContext, body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
     await this.#operatorOnly(session);
-    const { asker, repository } = this.#deps;
-    const [{ coins, off }, keepBps] = await Promise.all([this.#catalogue(), body.withFee ? repository.keepBps() : 0]);
+    const { asker } = this.#deps;
+    const [{ coins, off }, keepBps] = await Promise.all([this.#catalogue(), this.#quotedBps(body.withFee)]);
     const [sell, buy] = swapped(coins, body);
     // Typed by hand: one that cannot receive is nobody's, and the quote goes without.
     const isGood = body.recipient !== undefined && canReceive(buy.asset, body.recipient, coins);
@@ -311,12 +329,43 @@ export class DepositSwapService {
     };
   }
 
-  async fee(session: SessionContext): Promise<SwapFeeResponse> {
-    await this.#operatorOnly(session);
-    return { keepBps: await this.#deps.repository.keepBps(), maxBps: MAX_SWAP_KEEP_BPS };
+  /** Without an account the services would have nowhere to send it: then nobody is charged, on any route. */
+  async #charged(): Promise<ChargedFee> {
+    const { repository } = this.#deps;
+    const [keepBps, account] = await Promise.all([repository.keepBps(), repository.feeAccount()]);
+    return account === undefined ? NO_FEE : { keepBps, feeTo: account };
   }
 
-  /** Changes what the quotes with our fee show. A swap still opens without any (ADR 0056, section 7). */
+  /** `withFee` is only asked to compare; a quote that does not say has what a swap opened now pays. */
+  async #quotedBps(withFee: boolean | undefined): Promise<number> {
+    if (withFee === undefined) return (await this.#charged()).keepBps;
+    return withFee ? this.#deps.repository.keepBps() : 0;
+  }
+
+  async fee(session: SessionContext): Promise<SwapFeeResponse> {
+    await this.#operatorOnly(session);
+    const { repository } = this.#deps;
+    const [keepBps, account] = await Promise.all([repository.keepBps(), repository.feeAccount()]);
+    return { keepBps, maxBps: MAX_SWAP_KEEP_BPS, account: account ?? null };
+  }
+
+  /** Where the services send our fee: from the first one on, the swaps pay it. */
+  async chooseFeeAccount(session: SessionContext, typed: string): Promise<SwapFeeResponse> {
+    const workspaces = await this.#operatorOnly(session);
+    requireRecentReauth(session, this.#deps.policy, this.#now());
+    const { repository, audit } = this.#deps;
+    const coins = await repository.coins();
+    if (!canReceive(DEPOSIT_SWAP_COINS.usdcEthereum.asset, typed, coins)) {
+      throw new InvalidWalletError('Use an address of an EVM network (0x…)');
+    }
+    // NEAR Intents names the account of an EVM wallet in lower case.
+    const address = typed.toLowerCase();
+    if (!(await repository.chooseFeeAccount(session.userId, address))) throw new NotFoundError('Not found');
+    await audit(session.userId, workspaces, { action: 'deposit_swap.fee_account', data: { address } });
+    return this.fee(session);
+  }
+
+  /** Holds from the next quote on: a swap already opened pays what it was opened with. */
   async chooseFee(session: SessionContext, keepBps: number): Promise<SwapFeeResponse> {
     const workspaces = await this.#operatorOnly(session);
     requireRecentReauth(session, this.#deps.policy, this.#now());
@@ -378,7 +427,9 @@ export class DepositSwapService {
     if (!canSwapThrough(provider, sell, buy)) {
       throw new SwapRefusedError('This route does not swap these two coins now: look at the new quote');
     }
-    const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, expectedBuy, recipient, refundTo };
+    const fee = await this.#charged();
+    const place = { recipient, refundTo, ...fee };
+    const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, expectedBuy, ...place };
     const referralCode = await this.#deps.repository.referral(session.userId, body.referral);
     if (isSignedRoute(provider)) {
       return viewOf(await this.#openOwn(ctx, asked, { fromGasWallet: false, referralCode }), this.#now());
@@ -393,6 +444,7 @@ export class DepositSwapService {
       sellAsset: sell.asset,
       buyAsset: buy.asset,
       sellAmount,
+      appFeeBps: feeToAskBps(provider, fee.keepBps),
       expectedBuy: opened.expectedBuy,
       minBuy: opened.minBuy,
       seconds: opened.seconds,
@@ -422,7 +474,8 @@ export class DepositSwapService {
     if (!ours || !canSwapThrough(provider, sell, known(coins, buy))) {
       throw new SwapRefusedError('This route cannot do it now: look at the new quote');
     }
-    const place = { recipient: wallet, refundTo: wallet };
+    // Our own coins, turned into the one that pays the gas: no fee on them.
+    const place = { recipient: wallet, refundTo: wallet, ...NO_FEE };
     const asked = { provider, sell: sell.asset, buy, amount: sellAmount, expectedBuy, ...place };
     return viewOf(await this.#openOwn(ctx, asked, { fromGasWallet: true, referralCode: null }), this.#now());
   }
@@ -454,7 +507,8 @@ export class DepositSwapService {
       feeTo: keeps?.to ?? null,
     });
     // Until it is saved nobody has seen the address: if this fails nothing can be lost.
-    const swap = { provider, sellAsset: sell, buyAsset: buy, sellAmount, expectedBuy, minBuy, seconds };
+    const appFeeBps = keeps === null || BigInt(keeps.fee) === 0n ? 0 : asked.keepBps;
+    const swap = { provider, sellAsset: sell, buyAsset: buy, sellAmount, appFeeBps, expectedBuy, minBuy, seconds };
     const place = { recipient, refundTo, depositAddress, depositBefore, reference: id, proof: '{}', referralCode };
     return repository.add(ctx, { ...swap, ...place }, { id, keeps, fromGasWallet, ...times });
   }

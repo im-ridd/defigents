@@ -58,8 +58,11 @@ export const depositSwapQuoteBody = z
     buy: asset,
     /** Base units of `sell`. */
     amount: z.string().regex(/^[1-9]\d{0,77}$/),
-    /** With our fee inside, to see what it would change: nobody pays it yet (ADR 0056, section 7). */
-    withFee: z.boolean(),
+    /**
+     * With the fee the operator chose inside, or without any: to compare. Left out, the quote has the fee that a swap
+     * opened now pays.
+     */
+    withFee: z.boolean().optional(),
     /** Who would receive, once it is typed and valid: on Solana paying somebody new costs more. */
     recipient: address.optional(),
   })
@@ -118,15 +121,23 @@ export const depositSwapQuoteResponse = z.object({
 export type DepositSwapQuoteResponse = z.infer<typeof depositSwapQuoteResponse>;
 
 /**
- * What we keep of a swap, in basis points: chosen by the operator, the same on every route. It only changes
- * what `withFee` shows: nobody pays it yet (ADR 0056, section 7).
+ * What we keep of a swap, in basis points: chosen by the operator, the same on every route. Nothing is charged until
+ * there is an `account`, the operator's wallet where the services send it.
  */
-export const swapFeeResponse = z.object({ keepBps: z.number().int(), maxBps: z.number().int() });
+export const swapFeeResponse = z.object({
+  keepBps: z.number().int(),
+  maxBps: z.number().int(),
+  account: z.string().nullable(),
+});
 export type SwapFeeResponse = z.infer<typeof swapFeeResponse>;
 
 /** Needs a recent passkey check. */
 export const swapFeeBody = z.object({ keepBps: z.number().int().min(0).max(1000) });
 export type SwapFeeBody = z.infer<typeof swapFeeBody>;
+
+/** Needs a recent passkey check. */
+export const swapFeeAccountBody = z.object({ address });
+export type SwapFeeAccountBody = z.infer<typeof swapFeeAccountBody>;
 
 /** The services and routes the platform chooses from. */
 export const swapProvidersResponse = z.object({
@@ -340,6 +351,8 @@ const ownSwapSpentView = z.object({
   unusedUsd: decimalString,
   backUsd: decimalString,
   walletUsd: decimalString,
+  /** Our fee, which is in none of the others. */
+  feeUsd: decimalString,
   /** False while something is on its way, or has a cost still to be read. */
   complete: z.boolean(),
 });

@@ -509,6 +509,8 @@ export const api = {
   depositSwapFee: (): Promise<SwapFeeResponse> => request('GET', '/deposit-swaps/fee', swapFeeResponse),
   chooseDepositSwapFee: (keepBps: number): Promise<SwapFeeResponse> =>
     request('PUT', '/deposit-swaps/fee', swapFeeResponse, { keepBps }),
+  chooseSwapFeeAccount: (address: string): Promise<SwapFeeResponse> =>
+    request('PUT', '/deposit-swaps/fee/account', swapFeeResponse, { address }),
   swapProviders: (): Promise<SwapProvidersResponse> =>
     request('GET', '/deposit-swaps/providers', swapProvidersResponse),
   chooseSwapProvider: (id: string, enabled: boolean): Promise<SwapProvidersResponse> =>

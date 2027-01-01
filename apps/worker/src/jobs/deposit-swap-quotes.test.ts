@@ -238,6 +238,8 @@ describe('opening a swap', () => {
     expectedBuy: '1000',
     recipient: 'user-eth',
     refundTo: 'user-btc',
+    keepBps: 0,
+    feeTo: null,
   };
   const opened = ({ sell, buy, amount, appFeeBps }: DepositSwapRequest): OpenedDepositSwap => ({
     provider: 'relay',
@@ -256,7 +258,7 @@ describe('opening a swap', () => {
   });
   const at = (...openers: DepositSwapOpener[]) => services([], { openers });
 
-  it('uses the addresses of the user and never a fee of ours', async () => {
+  it('uses the addresses of the user', async () => {
     const asked: DepositSwapRequest[] = [];
     const relay = opener('relay', (request) => {
       asked.push(request);
@@ -274,6 +276,25 @@ describe('opening a swap', () => {
       depositBefore: '2026-12-28T13:00:00.000Z',
     });
     expect(asked).toMatchObject([{ recipient: 'user-eth', refundTo: 'user-btc', amount: 2_000_000n, appFeeBps: 0 }]);
+  });
+
+  it('asks each service for the fee that leaves us what was chosen, and tells it where to send it', async () => {
+    const asked: DepositSwapRequest[] = [];
+    const taking = (id: string) =>
+      opener(id, (request) => {
+        asked.push(request);
+        return Promise.resolve({ ...opened(request), provider: id });
+      });
+    const both = at(taking('relay'), taking('near-intents'));
+    for (const provider of ['relay', 'near-intents']) {
+      const result = await openDepositSwap(both, { ...OPEN, provider, keepBps: 100, feeTo: 'our-wallet' });
+      expect(result).toMatchObject({ status: 'opened' });
+    }
+    // NEAR Intents keeps half of it.
+    expect(asked.map(({ appFeeBps, feeTo }) => [appFeeBps, feeTo])).toEqual([
+      [100, 'our-wallet'],
+      [200, 'our-wallet'],
+    ]);
   });
 
   it('says no for a service that cannot, a refusal or no minimum, and throws on an outage', async () => {
@@ -323,6 +344,8 @@ describe('agreeing on a swap through an address of ours', () => {
     expectedBuy: '1000',
     recipient: 'user-eth',
     refundTo: 'user-usdc',
+    keepBps: 0,
+    feeTo: null,
   };
   const NOTHING_KEPT = { gasKept: '0', feeKept: '0' };
 

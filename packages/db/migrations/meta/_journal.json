@@ -1408,6 +1408,20 @@
       "when": 1798831801784,
       "tag": "0200_swap_token_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1798841597836,
+      "tag": "0201_swap_fee_on",
+      "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1798841601781,
+      "tag": "0202_swap_fee_on_security",
+      "breakpoints": true
     }
   ]
 }

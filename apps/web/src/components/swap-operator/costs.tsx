@@ -26,7 +26,7 @@ const lossClass = ({ walletUsd }: Spent): string => (Number(walletUsd) < 0 ? 'te
 
 function Totals({ totals, count }: Readonly<{ totals: Spent; count: number }>): JSX.Element {
   return (
-    <div className="mb-4 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+    <div className="mb-4 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 @3xl:grid-cols-5">
       <Stat compact label="Swaps" value={count} hint="The last ones, at most 100" />
       <Stat compact label="Network fees" value={formatUsdFine(totals.networkUsd)} hint="Whoever paid them" />
       <Stat compact label="Paid back" value={formatUsdFine(totals.backUsd)} hint="By the deposits" />
@@ -36,6 +36,7 @@ function Totals({ totals, count }: Readonly<{ totals: Spent; count: number }>): 
         value={<span className={lossClass(totals)}>{signedCost(totals.walletUsd)}</span>}
         hint="Got back, less spent"
       />
+      <Stat compact label="Our fee" value={formatUsdFine(totals.feeUsd)} hint="On top, in the same wallet" />
     </div>
   );
 }
@@ -96,6 +97,7 @@ function CostDetails({ swap }: Readonly<{ swap: OwnSwapCostView }>): JSX.Element
             { label: 'Gas sent and not used', value: formatUsdFine(spent.unusedUsd), hint: 'It stays at the address' },
             { label: 'Paid back by the deposit', value: formatUsdFine(spent.backUsd) },
             { label: 'Gas wallet', value: signedCost(spent.walletUsd), className: lossClass(spent) },
+            { label: 'Our fee', value: formatUsdFine(spent.feeUsd) },
           ]}
         />
         {spent.complete ? null : <p className="text-xs text-sub">Some costs are still to be read.</p>}

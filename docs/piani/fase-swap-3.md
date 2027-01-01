@@ -7,7 +7,7 @@
   più da pagare e altre conferme da aspettare. Gli indirizzi nostri sono solo su Ethereum, Arbitrum e Solana.
 - **Obiettivo:** l'utente deposita a un indirizzo nostro, noi firmiamo, e la piattaforma scambia al prezzo migliore di quel momento. Se il
   migliore è un servizio che dà un suo indirizzo, usa quello.
-- **Solo operatore, con fondi suoi e commissione zero**, fino al parere legale.
+- **Solo operatore, con fondi suoi**, fino al parere legale. La commissione era zero; dal 2027-01-01 l'utente ha deciso di farla pagare a se stesso per provarla (S-3j).
 
 ## Prima di iniziare
 S-2b e S-2c online, e almeno due scambi veri dell'utente arrivati: S-3 usa lo stesso elenco, gli stessi stati e gli stessi avvisi.
@@ -425,7 +425,7 @@ al wallet del gas. Controllato sulla rete.
 - **Il conto del token depositato** lo apre chi manda, a ogni scambio perché l'indirizzo è sempre nuovo: 0,000754 SOL (circa 0,046 $) che restano lì. Si
   possono recuperare chiudendo il conto vuoto. Serve una firma in più del signer, quindi uno sblocco: da decidere con l'utente, anche a chi vanno.
 
-### S-3h — Niente briciole sugli indirizzi usa e getta di Solana (confermato il 2027-01-01, scritto, da pubblicare)
+### S-3h — Niente briciole sugli indirizzi usa e getta di Solana (in produzione dal 2027-01-01, 20:49 UTC; provato: i due indirizzi degli scambi dell'utente sono a zero)
 Chiesto dall'utente il 2027-01-01: gli indirizzi sono usa e getta, quindi non ci deve restare niente; il preventivo ha già dentro ogni costo; quello che
 si recupera non si fa pagare, perché un costo fisso pesa molto su uno scambio da 5 $.
 
@@ -467,7 +467,7 @@ cambia, perché quel costo esce dal SOL messo da parte; quindi ne torna indietro
 
 **Prove:** test di motore, signer e prezzo; poi 5 $ USDT → SOL e 5 $ SOL → USDC, con l'indirizzo a zero alla fine. Lo stesso passo svuota anche l'indirizzo del quarto swap.
 
-### S-3i — Le coin sbagliate tornano da sole (proposta, da confermare)
+### S-3i — Le coin sbagliate tornano da sole (messa da parte dall'utente il 2027-01-01: per ora chi sbaglia ci scrive)
 Oggi chi manda troppo, troppo poco o troppo tardi riceve indietro le sue coin da solo. Chi manda **un'altra coin** no: la notiamo solo se è quella comprata, ETH o
 SOL, solo a scambio scaduto, e per renderla serve la frase, a mano.
 
@@ -480,3 +480,22 @@ SOL, solo a scambio scaduto, e per renderla serve la frase, a mano.
    nessuno scambio è stato firmato, altrimenti spetta a chi riceve.
 
 **Resta a mano, con la frase:** le coin mandate su una rete che non serviamo (per esempio USDC su Base allo stesso indirizzo). Le chiavi sono nostre, quindi non sono perse.
+
+### S-3j — La commissione vera (chiesta dall'utente il 2027-01-01, scritta, da pubblicare)
+Swap resta aperto solo all'operatore: la commissione la paga lui a se stesso, per vedere se i conti tornano.
+
+1. **Parte quando l'operatore salva il suo wallet** in *Operator* → *Our fee*, con la passkey. Prima di allora nessuno paga niente, su nessuna strada. Per spegnerla
+   si mette la percentuale a zero. Vale dal prezzo successivo: uno scambio già aperto paga quello con cui è stato aperto.
+2. **Dove arriva.**
+   - Scambi con il nostro indirizzo: nel **wallet del gas**, nella coin mandata, insieme al gas anticipato. I due importi restano scritti separati.
+   - NEAR Intents e Relay: su un conto presso di loro intestato al **wallet Ethereum dell'operatore**. NEAR la tiene nella coin mandata, Relay in USDC.
+     Da Relay si ritira su relay.link/claim-app-fees firmando con quel wallet. Il ritiro da NEAR è da provare: la sua documentazione non lo spiega.
+3. **NEAR Intents tiene metà** di quello che chiediamo: per lasciarci l'1% ne chiede il 2%. Oltre il 2,5% per noi esce dalla scelta, perché il suo massimo è 5%.
+4. **La pagina lo dice:** riga *Our fee* con la percentuale e l'importo, già compreso nel prezzo mostrato. C'è anche nel riepilogo prima di confermare.
+5. **I nostri conti:** in *What the swaps cost* la commissione ha una voce sua, così non nasconde se il wallet del gas ci rimette.
+6. **Niente commissione** sui centesimi del wallet del gas trasformati in gas, e su un rimborso.
+
+**Il signer non cambia:** niente riavvio e niente sblocco. Migrazioni 0201 e 0202: cadono i due vincoli che tenevano la commissione a zero.
+
+**Da sapere:** la quota dei referral si calcola anche se il nostro invio non riesce e la commissione torna a chi ha scambiato. È raro, e si paga a mano: si vede nei costi.
+Relay, per scambi sulla stessa rete, prende la commissione solo se supera 0,025 $.

@@ -1,11 +1,13 @@
 import { swapCoinCatalogue, type SwapCoin } from '@defigents/core';
 import {
   chooseSwapFee,
+  chooseSwapFeeAccount,
   chooseSwapProvider,
   ownSwapLedger,
   recordAudit,
   savedSwapCoins,
   schema,
+  swapFeeAccount,
   swapKeepBps,
   swapKeptTotals,
   swapProvidersOff,
@@ -34,7 +36,7 @@ export interface DepositSwapRow {
   /** Its deposit comes from the wallet that pays our gas, not from the user (plan S-3e-2b). */
   readonly fromGasWallet: boolean;
 }
-export type NewDepositSwap = Omit<SavedSwap, 'id' | 'tenantId' | 'appFeeBps' | 'createdBy' | 'createdAt'>;
+export type NewDepositSwap = Omit<SavedSwap, 'id' | 'tenantId' | 'createdBy' | 'createdAt'>;
 
 /** A swap through an address of ours, whose id is also that of the signer's ticket (ADR 0063). */
 export interface NewOwnSwap {
@@ -136,6 +138,16 @@ export class DepositSwapRepository {
   /** False when the user is not the platform's own account: the database checks it again. */
   chooseKeepBps(userId: string, keepBps: number): Promise<boolean> {
     return withUser(this.#db, userId, (tx) => chooseSwapFee(tx, keepBps));
+  }
+
+  /** Where the services send it; undefined until the operator chose. */
+  feeAccount(): Promise<string | undefined> {
+    return swapFeeAccount(this.#db);
+  }
+
+  /** False when the user is not the platform's own account: the database checks it again. */
+  chooseFeeAccount(userId: string, address: string): Promise<boolean> {
+    return withUser(this.#db, userId, (tx) => chooseSwapFeeAccount(tx, address));
   }
 
   /** What came back of the gas we put forward, and our fee; nothing for anybody but the platform's own account. */

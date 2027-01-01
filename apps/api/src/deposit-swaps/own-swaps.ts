@@ -204,7 +204,10 @@ export class OwnSwapsService {
     const { repository } = this.#deps;
     const [lines, coins] = await Promise.all([repository.ledger(session.userId), repository.coins()]);
     const byAsset = new Map(coins.map((coin) => [coin.asset, coin]));
-    const read = lines.map((line) => ({ line, spent: ownSwapSpent(line.transactions) }));
+    const read = lines.map((line) => ({
+      line,
+      spent: ownSwapSpent(line.transactions, { gas: BigInt(line.gasKept), fee: BigInt(line.feeKept) }),
+    }));
     return {
       totals: sumOwnSwapSpent(read.map(({ spent }) => spent)),
       swaps: read.map(({ line, spent }) => costView(line, spent, byAsset)),

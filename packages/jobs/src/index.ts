@@ -816,7 +816,7 @@ export const quoteDepositSwapResult = z.object({
 });
 export type QuoteDepositSwapResult = z.infer<typeof quoteDepositSwapResult>;
 
-/** Opens it for real, with the addresses of the user. No fee of ours: nobody pays one yet (ADR 0056, section 7). */
+/** Opens it for real, with the addresses of the user. */
 export const openDepositSwapData = z.object({
   provider: z.string().min(1).max(64),
   sell: z.string().min(3).max(200),
@@ -826,6 +826,10 @@ export const openDepositSwapData = z.object({
   expectedBuy: baseUnits,
   recipient: z.string().min(1).max(120),
   refundTo: z.string().min(1).max(120),
+  /** What stays with us, in basis points, whatever the service must be asked for. */
+  keepBps: z.number().int().min(0).max(1000),
+  /** Where a service sends it; on an address of ours the signer does. Null: nowhere, so a service is asked for none. */
+  feeTo: z.string().min(1).max(120).nullable(),
 });
 export type OpenDepositSwapData = z.infer<typeof openDepositSwapData>;
 

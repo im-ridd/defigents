@@ -271,6 +271,8 @@ describe('what our swaps cost', () => {
     buyAsset: DEPOSIT_SWAP_COINS.ethArbitrum.asset,
     sellAmount: '30000000',
     fromGasWallet: false,
+    gasKept: '5',
+    feeKept: '0',
     transactions: [
       { ...ended, purpose: 'gas', paidUsd: decimal('0.001'), amountUsd: decimal('0.02') },
       { ...ended, purpose: 'swap', provider: 'kyberswap', paidUsd: decimal('0.012'), amountUsd: null },
@@ -283,7 +285,14 @@ describe('what our swaps cost', () => {
     const gone = 'eip155:42161/erc20:0x0000000000000000000000000000000000000001' as typeof USDC;
     ledger = [line, { ...line, swapId: 'two', buyAsset: gone, seenAt: null, transactions: [] }];
     const { totals, swaps } = await serviceWith(noDepositSwapSigner).costs(session());
-    const spent = { networkUsd: '0.015', unusedUsd: '0.006', backUsd: '0.03', walletUsd: '0.009', complete: true };
+    const spent = {
+      networkUsd: '0.015',
+      unusedUsd: '0.006',
+      backUsd: '0.03',
+      walletUsd: '0.009',
+      feeUsd: '0',
+      complete: true,
+    };
     expect(totals).toEqual(spent);
     expect(swaps).toMatchObject([
       { id: 'one', chain: 'eip155:42161', sell: { symbol: 'USDC', network: 'Arbitrum', decimals: 6 }, spent },

@@ -83,10 +83,10 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [x] **Il gas:** mandato dall'utente il 2026-12-30.
 - [ ] **WBTC su Arbitrum** (online dal 2026-12-30): si può scegliere come coin da mandare, per esempio WBTC → USDC.
 - [ ] **Un token su Arbitrum:** USDC → ETH. In *Operator* → *What the swaps cost* si vede chi ha fatto il cambio.
-- [ ] **USDT → SOL su Solana, circa 5 $** (quando S-3h è online e il signer sbloccato): aspetta qualche secondo prima di mandare. Il tuo wallet deve chiederti solo
+- [x] **USDT → SOL su Solana, circa 5 $**, fatta il 2027-01-01: arrivata in 1 minuto e 45 secondi dall'apertura, indirizzo a zero. Com'era: aspetta qualche secondo prima di mandare. Il tuo wallet deve chiederti solo
       la commissione della rete, e alla fine l'indirizzo dello scambio deve restare a zero.
-- [ ] **SOL → USDC su Solana, circa 5 $** (idem): qui il gas esce dal deposito, e quello che avanza torna a chi ha mandato. L'indirizzo resta a zero.
-- [ ] **L'indirizzo del quarto swap** (15 USDT → SOL del 2027-01-01): si svuota da solo dopo la pubblicazione.
+- [ ] **SOL → USDC su Solana con il nostro indirizzo.** Provata il 2027-01-01 (SOL → USDT, arrivata), ma la strada migliore era NEAR Intents: per provare la nostra spegni NEAR e Relay in *Operator*. Si può fare insieme alla commissione: qui il gas esce dal deposito, e quello che avanza torna a chi ha mandato. L'indirizzo resta a zero.
+- [x] **L'indirizzo del quarto swap** (15 USDT → SOL del 2027-01-01): svuotato da solo dopo lo sblocco, è a zero.
 - [ ] **Un rimborso:** manda meno del dovuto. Dopo 10 minuti le coin devono tornare.
 - [ ] **La pausa:** *Pause*, poi chiedi un prezzo. La pagina deve proporre un servizio, non noi.
 - [ ] **Il gas che torna** (quando S-3e-2 è online): 20–30 USDC → ETH su Arbitrum. Pochi centesimi di USDC devono arrivare
@@ -95,6 +95,9 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
       fine dello scambio ogni riga deve avere un costo. Si capisce dove vanno i centesimi?
 - [ ] **I centesimi che diventano gas** (online dal 2026-12-30; serve qualche dollaro in un token nel wallet del gas): *Turn into ETH* in *Gas paid back by
       the swaps*. Lo scambio compare in *Your swaps* segnato *Gas wallet*, e alla fine il gas del wallet è salito.
+- [ ] **La commissione** (quando S-3j è online): *Swap* → *Operator* → *Our fee*, scegli la percentuale e salva un tuo wallet Ethereum, non di un exchange. Poi due scambi
+      da 10 $: uno con il nostro indirizzo (la commissione arriva nel wallet del gas) e uno con NEAR Intents o Relay. La riga *Our fee* si capisce?
+- [ ] **Ritirare la commissione** da Relay (relay.link/claim-app-fees) e da NEAR Intents, con quel wallet.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
 ## 3f. I referral di Swap (online dal 2026-12-30, senza soldi)

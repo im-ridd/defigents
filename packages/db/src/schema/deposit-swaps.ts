@@ -60,8 +60,8 @@ export const depositSwaps = pgTable(
       .on(t.referralCode)
       .where(sql`${t.referralCode} IS NOT NULL`),
     check('deposit_swaps_amounts', sql`${t.sellAmount} > 0 AND ${t.minBuy} > 0 AND ${t.expectedBuy} >= ${t.minBuy}`),
-    // Nobody pays a fee of ours before the legal opinion (ADR 0056, section 7): turning it on takes a migration.
-    check('deposit_swaps_no_fee', sql`${t.appFeeBps} = 0`),
+    // Only the platform's own account opens swaps before the legal opinion, so it is the only one that pays one.
+    check('deposit_swaps_fee', sql`${t.appFeeBps} BETWEEN 0 AND 1000`),
     check('deposit_swaps_referral', sql`${t.referralCode} ~ '^[a-z2-9]{8}$'`),
     check('deposit_swaps_pair', sql`${t.sellAsset} <> ${t.buyAsset}`),
   ],
@@ -147,8 +147,7 @@ export const depositSwapRuns = pgTable(
       .on(t.nextStepAt)
       .where(sql`${t.nextStepAt} IS NOT NULL`),
     check('deposit_swap_runs_times', sql`${t.watchUntil} >= ${t.expiresAt} AND ${t.ignored} >= 0`),
-    // As on the swap itself: no fee of ours before the legal opinion. The gas is not one.
-    check('deposit_swap_runs_no_fee', sql`${t.feeKept} = 0`),
+    check('deposit_swap_runs_fee', sql`${t.feeKept} >= 0`),
     check(
       'deposit_swap_runs_kept',
       sql`${t.gasKept} >= 0 AND (${t.gasKept} + ${t.feeKept} > 0) = (${t.keptTo} IS NOT NULL)`,
@@ -239,7 +238,7 @@ export const depositSwapHitches = pgTable(
 
 /**
  * What stays with us of a swap, as the operator chose it: the newest row counts, and the others say what it was
- * before. Global. Until a legal opinion it only changes what the page shows (ADR 0056, section 7).
+ * before. Global. Nothing is charged until there is an account for the services to send it to.
  */
 export const swapFeeChoices = pgTable(
   'swap_fee_choices',
@@ -249,6 +248,20 @@ export const swapFeeChoices = pgTable(
     chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check('swap_fee_choices_range', sql`${t.keepBps} BETWEEN 0 AND 1000`)],
+);
+
+/**
+ * The operator's own wallet, an EVM address in lower case, where the services send our fee (ADR 0063): the newest row
+ * counts. Global. Swaps through our addresses pay the gas wallet instead.
+ */
+export const swapFeeAccounts = pgTable(
+  'swap_fee_accounts',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    address: text('address').notNull(),
+    chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check('swap_fee_accounts_address', sql`${t.address} ~ '^0x[0-9a-f]{40}$' AND ${t.address} !~ '^0x0{40}$'`)],
 );
 
 /**

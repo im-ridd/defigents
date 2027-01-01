@@ -99,9 +99,7 @@ export function SwapForm({
   const own = useOwnWallets(swaps);
   const amount = toBaseUnits(draft.typed, sell.decimals);
   const recipient = quotedRecipient(buy, draft.recipient, valid.recipient);
-  const quoted = useQuote(
-    amount === null ? null : { sell: sell.asset, buy: buy.asset, amount, withFee: false, ...recipient },
-  );
+  const quoted = useQuote(amount === null ? null : { sell: sell.asset, buy: buy.asset, amount, ...recipient });
   const { quote } = quoted;
   const best = quote && bestRoute(quote.routes);
   const receives = best ? fromBaseUnits(best.expectedBuy, buy.decimals) : null;

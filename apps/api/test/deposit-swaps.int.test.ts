@@ -42,12 +42,13 @@ import {
 const COINS = '/api/deposit-swaps/coins';
 const QUOTE = '/api/deposit-swaps/quote';
 const ADDRESS = '/api/deposit-swaps/address';
-const { sol, usdcSolana, xmr } = DEPOSIT_SWAP_COINS;
+const { sol, usdcEthereum, usdcSolana, xmr } = DEPOSIT_SWAP_COINS;
 const EVM = '0x52908400098527886E0F7030069857D2E4169EE7';
 const WBTC = 'eip155:42161/erc20:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f';
 const BASE_ODD = 'eip155:8453/erc20:0xabababababababababababababababababababab';
 /** 10 SOL. */
-const BODY = { sell: sol.asset, buy: usdcSolana.asset, amount: '10000000000', withFee: false };
+const CHARGED = { sell: sol.asset, buy: usdcSolana.asset, amount: '10000000000' };
+const BODY = { ...CHARGED, withFee: false };
 
 /** SOL at 100 dollars: 995.80 USDC for 1,000 dollars. */
 const ANSWER: QuoteDepositSwapResult = {
@@ -301,7 +302,9 @@ describe('the Swap page (ADR 0056)', () => {
     const withFee = depositSwapQuoteResponse.parse((await alice.client.post(QUOTE, { ...BODY, withFee: true })).body);
     // The same on every route: the worker asks more where the service keeps a part.
     expect(withFee.routes[0]?.kept).toBe('1');
-    expect(asker.asked.map((a) => a.keepBps)).toEqual([0, 100]);
+    // What a swap opened now pays: nothing, while the services have nowhere to send it.
+    expect((await alice.client.post(QUOTE, CHARGED)).status).toBe(200);
+    expect(asker.asked.map((a) => a.keepBps)).toEqual([0, 100, 0]);
   });
 
   it('asks with who receives only when their address is good', async () => {
@@ -314,12 +317,12 @@ describe('the Swap page (ADR 0056)', () => {
   it('lets the operator alone choose what we keep, with a passkey', async () => {
     const FEE = '/api/deposit-swaps/fee';
     const fee = async () => swapFeeResponse.parse((await alice.client.get(FEE)).body);
-    expect(await fee()).toEqual({ keepBps: 100, maxBps: 1000 });
+    expect(await fee()).toEqual({ keepBps: 100, maxBps: 1000, account: null });
     const later = await loginWithPasskey(t.app, alice.authenticator);
     expect(errorCode(await later.put(FEE, { keepBps: 60 }))).toBe('REAUTH_REQUIRED');
     for (const keepBps of [-1, 1001, 0.5]) expect((await alice.client.put(FEE, { keepBps })).status).toBe(400);
 
-    expect((await alice.client.put(FEE, { keepBps: 60 })).body).toEqual({ keepBps: 60, maxBps: 1000 });
+    expect((await alice.client.put(FEE, { keepBps: 60 })).body).toEqual({ keepBps: 60, maxBps: 1000, account: null });
     asker.asked.length = 0;
     const quoted = depositSwapQuoteResponse.parse((await alice.client.post(QUOTE, { ...BODY, withFee: true })).body);
     expect(quoted.routes[0]?.kept).toBe('0.6');
@@ -397,6 +400,7 @@ describe('the Swap page (ADR 0056)', () => {
     expect(errorCode(await bob.post(ADDRESS, address))).toBe('NOT_FOUND');
     expect(errorCode(await bob.get('/api/deposit-swaps/fee'))).toBe('NOT_FOUND');
     expect(errorCode(await bob.put('/api/deposit-swaps/fee', { keepBps: 0 }))).toBe('NOT_FOUND');
+    expect(errorCode(await bob.put('/api/deposit-swaps/fee/account', { address: EVM }))).toBe('NOT_FOUND');
   });
 });
 
@@ -440,7 +444,7 @@ describe('opening a swap', () => {
     expect(answer.status).toBe(201);
     const swap = depositSwapView.parse(answer.body);
     expect(swap).toMatchObject({ depositAddress: DEPOSIT, expectedBuy: '995700000', refundTo: SOLANA });
-    expect(asker.opening).toEqual([body]);
+    expect(asker.opening).toEqual([{ ...body, keepBps: 0, feeTo: null }]);
     expect(await listed()).toEqual([swap]);
     const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
     const audit = await withTenant(t.database.db, ctx, (tx) =>
@@ -578,7 +582,7 @@ describe('a swap through an address of ours (ADR 0063)', () => {
       minBuy: '296010000',
       status: { stage: 'waiting', silent: false },
     });
-    expect(asker.opening).toEqual([body]);
+    expect(asker.opening).toEqual([{ ...body, keepBps: 0, feeTo: null }]);
     const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
     expect(depositSwapSigner.tickets).toMatchObject([
       { id: swap.id, ...ctx, chain: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', minBuy: '296010000', refundTo: SOLANA },
@@ -706,6 +710,59 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     await cameBack(swap.id, '500000');
     const { kept } = ownSwapsResponse.parse((await alice.client.get(OWN)).body);
     expect(kept).toMatchObject([{ asset: sol.asset, swaps: 1, gas: '1500000', held: '7' }]);
+  });
+
+  it('charges our fee from when the operator says where it goes, and never on our own coins', async () => {
+    const ACCOUNT = '/api/deposit-swaps/fee/account';
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await later.put(ACCOUNT, { address: EVM }))).toBe('REAUTH_REQUIRED');
+    for (const address of [SOLANA, usdcEthereum.asset.split(':').at(-1), '0x12']) {
+      expect(errorCode(await alice.client.put(ACCOUNT, { address }))).toBe('INVALID_WALLET');
+    }
+    const account = EVM.toLowerCase();
+    const chosen = swapFeeResponse.parse((await alice.client.put(ACCOUNT, { address: EVM })).body);
+    expect(chosen).toEqual({ keepBps: 100, maxBps: 1000, account });
+
+    asker.asked.length = 0;
+    await alice.client.post(QUOTE, CHARGED);
+    expect(asker.asked.map((a) => a.keepBps)).toEqual([100]);
+
+    const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
+    const savedFee = async (answer: { body: unknown }) => {
+      const { id } = depositSwapView.parse(answer.body);
+      return withTenant(t.database.db, ctx, async (tx) => {
+        const { depositSwapRuns, depositSwaps } = schema;
+        const [swap] = await tx.select().from(depositSwaps).where(eq(depositSwaps.id, id));
+        const [run] = await tx.select().from(depositSwapRuns).where(eq(depositSwapRuns.swapId, id));
+        return [swap?.appFeeBps, run?.gasKept, run?.feeKept];
+      });
+    };
+    const agreed = asker.agreed;
+    asker.opening.length = 0;
+    depositSwapSigner.tickets.length = 0;
+    asker.agreed = { ...agreed, feeKept: '30000000' } as typeof agreed;
+    expect(await savedFee(await alice.client.post(swaps(), body))).toEqual([100, '1500000', '30000000']);
+    // 0.0315 of 3 SOL: the gas and the fee, and no more than that may leave.
+    expect(depositSwapSigner.tickets).toMatchObject([{ feeBps: 105, feeTo: OUR_ADDRESS }]);
+    // Too little to be worth sending: nothing is taken, and nothing is written as if it was.
+    asker.agreed = { ...agreed, gasKept: '0' } as typeof agreed;
+    expect(await savedFee(await alice.client.post(swaps(), body))).toEqual([0, '0', '0']);
+    asker.agreed = agreed;
+    const refill = { provider: 'jupiter', sell: usdcSolana.asset, amount: '40000000', expectedBuy: '299000000' };
+    expect(await savedFee(await alice.client.post(`${swaps()}/gas`, refill))).toEqual([0, '1500000', '0']);
+    asker.opened = {
+      ...{ status: 'opened', depositAddress: SOLANA, reference: 'with-fee', proof: '{}', seconds: 30 },
+      ...{ expectedBuy: '299000000', minBuy: '296000000', depositBefore: new Date(Date.now() + 60_000).toISOString() },
+    };
+    // NEAR Intents is asked for twice as much, as it keeps half: what was asked is what is written.
+    const service = { ...body, provider: 'near-intents' };
+    expect(await savedFee(await alice.client.post(swaps(), service))).toEqual([200, undefined, undefined]);
+    expect(asker.opening.map(({ keepBps, feeTo }) => [keepBps, feeTo])).toEqual([
+      [100, account],
+      [100, account],
+      [0, null],
+      [100, account],
+    ]);
   });
 
   it('saves nothing when the price moved or the signer says no', async () => {

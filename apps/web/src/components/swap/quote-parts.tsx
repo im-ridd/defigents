@@ -5,8 +5,8 @@ import { useState, type JSX, type ReactNode } from 'react';
 import { cn } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { swapRate } from '@/lib/agents-swap.ts';
-import { arrivalTime, leastNote, shortSummary } from '@/lib/deposit-swap.ts';
-import { formatAmount } from '@/lib/format.ts';
+import { arrivalTime, feeOf, leastNote, shortSummary } from '@/lib/deposit-swap.ts';
+import { formatAmount, formatPercent } from '@/lib/format.ts';
 
 export const DETAILS = 'divide-y divide-line text-sm';
 
@@ -56,6 +56,20 @@ type Quoted = Readonly<{
   buy: DepositSwapCoinView;
 }>;
 
+/** What we take, while we take something: it is out of every amount shown already. */
+export function FeeRow({ route, amount, sell }: Omit<Quoted, 'buy'>): JSX.Element | null {
+  const fee = feeOf(route, amount);
+  if (fee === null) return null;
+  return (
+    <Row label="Our fee">
+      {formatPercent(route.kept)}
+      <span className="block text-xs text-mute">
+        {formatAmount(fromBaseUnits(fee, sell.decimals))} {sell.symbol}, already counted
+      </span>
+    </Row>
+  );
+}
+
 /** The rate and the least that arrives. What we lose against the market is on the operator's page, among the routes. */
 function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
   return (
@@ -67,6 +81,7 @@ function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
         {formatAmount(fromBaseUnits(route.minBuy, buy.decimals))} {buy.symbol}
         <span className="block text-xs text-mute">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
       </Row>
+      <FeeRow route={route} amount={amount} sell={sell} />
       {route.accountCost === null ? null : (
         <Row label={`Opens a ${buy.symbol} account`}>
           {formatAmount(fromBaseUnits(route.accountCost, buy.decimals))} {buy.symbol}

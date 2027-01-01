@@ -67,7 +67,7 @@ export const swapTickets = pgTable(
       sql`${t.keyIndex} > 0 AND ${t.sellAmount} > 0 AND ${t.minBuy} > 0 AND ${t.value} > 0`,
     ),
     check('swap_tickets_pair', sql`${t.sellAsset} <> ${t.buyAsset}`),
-    // The gas we put forward leaves as a fee too: that nobody pays a fee of ours is held in `deposit_swaps` and its runs.
+    // The gas we put forward leaves as a fee too: how much of it is which is written in `deposit_swap_runs`.
     check('swap_tickets_fee', sql`${t.feeBps} BETWEEN 0 AND 1000 AND (${t.feeBps} > 0) = (${t.feeTo} IS NOT NULL)`),
   ],
 );

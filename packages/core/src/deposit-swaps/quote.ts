@@ -27,6 +27,8 @@ export interface DepositSwapRequest {
    * services keep a part of it in place of their own fee, so the user's cost does not grow by all of it.
    */
   readonly appFeeBps: number;
+  /** Where the service sends our fee. A price can be asked without; a swap with a fee is never opened without. */
+  readonly feeTo?: string | undefined;
 }
 
 export interface DepositSwapQuote {

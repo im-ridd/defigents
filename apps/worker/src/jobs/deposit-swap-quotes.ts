@@ -240,7 +240,8 @@ function confirmedSwap(data: unknown): {
   readonly shown: bigint;
   readonly request: DepositSwapRequest;
 } {
-  const { provider, sell, buy, amount, expectedBuy, recipient, refundTo } = openDepositSwapData.parse(data);
+  const { provider, sell, buy, amount, expectedBuy, recipient, refundTo, keepBps, feeTo } =
+    openDepositSwapData.parse(data);
   return {
     provider,
     shown: BigInt(expectedBuy),
@@ -250,7 +251,8 @@ function confirmedSwap(data: unknown): {
       amount: BigInt(amount),
       recipient,
       refundTo,
-      appFeeBps: 0,
+      appFeeBps: feeToAskBps(provider, keepBps),
+      ...(feeTo !== null && { feeTo }),
     },
   };
 }

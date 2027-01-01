@@ -15,6 +15,7 @@ import {
   ownSwapPhraseResponse,
   ownSwapsResponse,
   refillGasBody,
+  swapFeeAccountBody,
   swapFeeBody,
   swapFeeResponse,
   swapProviderBody,
@@ -63,6 +64,11 @@ export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsServic
       '/deposit-swaps/fee',
       { schema: { tags, body: swapFeeBody, response: { 200: swapFeeResponse } } },
       (request) => swaps.chooseFee(requireSession(request), request.body.keepBps),
+    );
+    app.put(
+      '/deposit-swaps/fee/account',
+      { schema: { tags, body: swapFeeAccountBody, response: { 200: swapFeeResponse } } },
+      (request) => swaps.chooseFeeAccount(requireSession(request), request.body.address),
     );
     app.get('/deposit-swaps/providers', { schema: { tags, response: { 200: swapProvidersResponse } } }, (request) =>
       swaps.providers(requireSession(request)),

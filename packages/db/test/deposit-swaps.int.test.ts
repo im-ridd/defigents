@@ -4,9 +4,11 @@ import type { DatabaseHandle } from '../src/client.ts';
 import { withTenant, withUser } from '../src/context.ts';
 import {
   chooseSwapFee,
+  chooseSwapFeeAccount,
   chooseSwapProvider,
   claimOwnSwaps,
   depositSwapsDue,
+  swapFeeAccount,
   swapKeepBps,
   swapKeptTotals,
   swapProvidersOff,
@@ -16,6 +18,7 @@ import {
   depositSwapRuns,
   depositSwaps,
   depositSwapTransactions,
+  swapFeeAccounts,
   swapFeeChoices,
   swapProviderChoices,
 } from '../src/schema/index.ts';
@@ -80,8 +83,14 @@ describe('swaps opened with a deposit address (ADR 0056)', () => {
     );
   });
 
-  it('refuse a fee of ours, amounts that do not hold together and the same coin twice', async () => {
-    const wrong = [{ appFeeBps: 100 }, { minBuy: '0' }, { minBuy: '700000000000000000' }, { buyAsset: 'BTC' }];
+  it('refuse a fee above the most we may ask, amounts that do not hold together and the same coin twice', async () => {
+    const wrong = [
+      { appFeeBps: 1001 },
+      { appFeeBps: -1 },
+      { minBuy: '0' },
+      { minBuy: '700000000000000000' },
+      { buyAsset: 'BTC' },
+    ];
     for (const change of wrong) {
       await expectDbRefusal(
         withTenant(app.db, alice, (tx) => tx.insert(depositSwaps).values({ ...swapOf(alice), ...change })),
@@ -142,6 +151,13 @@ describe('what we keep of a swap', () => {
     expect(await choose(bob, 5)).toBe(false);
     await expectDbRefusal(app.db.insert(swapFeeChoices).values({ keepBps: 5 }), /permission denied/);
     expect(await swapKeepBps(app.db)).toBe(before);
+  });
+
+  it('has nowhere to go until the operator chooses a wallet, and nobody else can', async () => {
+    const wallet = `0x${'ab'.repeat(20)}`;
+    expect(await withUser(app.db, bob.userId, (tx) => chooseSwapFeeAccount(tx, wallet))).toBe(false);
+    await expectDbRefusal(app.db.insert(swapFeeAccounts).values({ address: wallet }), /permission denied/);
+    expect(await swapFeeAccount(app.db)).toBeUndefined();
   });
 
   it('tells what came back to nobody but the operator', async () => {
@@ -216,7 +232,7 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     ]);
   });
 
-  it('keeps the gas we put forward, for an address of ours, and no fee', async () => {
+  it('keeps the gas we put forward and our fee, for an address of ours', async () => {
     const keep = (terms: { gasKept?: string; feeKept?: string; keptTo?: string }) =>
       withTenant(app.db, alice, async (tx) => {
         const [swap] = await tx.insert(depositSwaps).values(swapOf(alice)).returning({ id: depositSwaps.id });
@@ -226,7 +242,8 @@ describe('a swap through an address of ours (ADR 0063)', () => {
           .values({ swapId: swap?.id ?? '', tenantId: alice.tenantId, ...times, ...terms });
       });
     await keep({ gasKept: '5', keptTo: 'us' });
-    for (const wrong of [{ gasKept: '5' }, { keptTo: 'us' }, { gasKept: '5', feeKept: '1', keptTo: 'us' }]) {
+    await keep({ gasKept: '5', feeKept: '1', keptTo: 'us' });
+    for (const wrong of [{ gasKept: '5' }, { keptTo: 'us' }, { gasKept: '5', feeKept: '-1', keptTo: 'us' }]) {
       await expectDbRefusal(keep(wrong), /check constraint/);
     }
   });

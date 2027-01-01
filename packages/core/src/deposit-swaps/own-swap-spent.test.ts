@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decimal } from '../decimal.ts';
-import { ownSwapSpent, sumOwnSwapSpent, type OwnSwapSpending } from './own-swap-spent.ts';
+import { ownSwapSpent as spentOf, sumOwnSwapSpent, type OwnSwapSpending, type OwnSwapSpent } from './own-swap-spent.ts';
 
 const t = (
   purpose: OwnSwapSpending['purpose'],
@@ -14,7 +14,25 @@ const t = (
   amountUsd: amountUsd === null ? null : decimal(amountUsd),
 });
 
+/** Without a fee of ours, unless a test says so. */
+const ownSwapSpent = (all: readonly OwnSwapSpending[], kept = { gas: 1n, fee: 0n }): OwnSwapSpent => spentOf(all, kept);
+
 describe('what a swap through an address of ours cost', () => {
+  it('counts our fee apart: it must not hide what the gas wallet loses', () => {
+    const transactions = [t('gas', '0.01', '0.3'), t('swap', '0.15'), t('fee', '0.03', '0.4')];
+    expect(ownSwapSpent(transactions, { gas: 3n, fee: 1n })).toMatchObject({
+      backUsd: '0.3',
+      walletUsd: '-0.01',
+      feeUsd: '0.1',
+    });
+    // A deposit in the network's own coin pays for itself: all that comes is the fee.
+    expect(ownSwapSpent([t('fee', '0.01', '0.05')], { gas: 0n, fee: 9n })).toMatchObject({
+      backUsd: '0',
+      walletUsd: '0',
+      feeUsd: '0.05',
+    });
+  });
+
   it('counts the gas sent and its fee against what came back', () => {
     const token = [t('gas', '0.01', '0.3'), t('approve', '0.02'), t('swap', '0.15'), t('fee', '0.03', '0.35')];
     expect(ownSwapSpent(token)).toEqual({
@@ -23,6 +41,7 @@ describe('what a swap through an address of ours cost', () => {
       unusedUsd: '0.1',
       backUsd: '0.35',
       walletUsd: '0.04',
+      feeUsd: '0',
       complete: true,
     });
   });
@@ -34,6 +53,7 @@ describe('what a swap through an address of ours cost', () => {
       unusedUsd: '0.01',
       backUsd: '0.3',
       walletUsd: '-0.01',
+      feeUsd: '0',
       complete: true,
     });
     expect(ownSwapSpent([t('sweep', '0.01')]).complete).toBe(false);
@@ -47,6 +67,7 @@ describe('what a swap through an address of ours cost', () => {
       unusedUsd: '0',
       backUsd: '0.143',
       walletUsd: '-0.005',
+      feeUsd: '0',
       complete: true,
     });
     expect(ownSwapSpent(opened).unusedUsd).toBe('0.144');
@@ -77,6 +98,7 @@ describe('what a swap through an address of ours cost', () => {
       unusedUsd: '0.3',
       backUsd: '0',
       walletUsd: '-0.31',
+      feeUsd: '0',
       complete: true,
     });
     expect(sumOwnSwapSpent([])).toMatchObject({ networkUsd: '0', complete: true });

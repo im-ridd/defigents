@@ -9,7 +9,7 @@ import {
 } from '@defigents/core';
 import { desc, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client.ts';
-import { swapCoins, swapFeeChoices, swapProviderChoices } from './schema/index.ts';
+import { swapCoins, swapFeeAccounts, swapFeeChoices, swapProviderChoices } from './schema/index.ts';
 
 /** Swaps with a deposit address (ADR 0056): which ones to ask about, and what we keep of each. */
 type Executor = Database | Transaction;
@@ -54,6 +54,22 @@ export async function chooseSwapFee(tx: Transaction, keepBps: number): Promise<b
   return result.rows[0]?.chosen ?? false;
 }
 
+/** Where the services send our fee, in lower case: the operator's last choice; undefined until there is one. */
+export async function swapFeeAccount(db: Executor): Promise<string | undefined> {
+  const [last] = await db
+    .select({ address: swapFeeAccounts.address })
+    .from(swapFeeAccounts)
+    .orderBy(desc(swapFeeAccounts.id))
+    .limit(1);
+  return last?.address;
+}
+
+/** Inside `withUser`; false when the user is not the platform's own account. */
+export async function chooseSwapFeeAccount(tx: Transaction, address: string): Promise<boolean> {
+  const result = await tx.execute<{ chosen: boolean }>(sql`SELECT app.choose_swap_fee_account(${address}) AS chosen`);
+  return result.rows[0]?.chosen ?? false;
+}
+
 /** What came back to us of one coin, in its base units. */
 export interface SwapKeptTotal {
   readonly asset: string;
@@ -94,6 +110,9 @@ export interface OwnSwapLedgerLine {
   readonly buyAsset: AssetId;
   readonly sellAmount: string;
   readonly fromGasWallet: boolean;
+  /** Of the coin sent, what was agreed to come to us: the gas put forward, and our fee. */
+  readonly gasKept: string;
+  readonly feeKept: string;
   readonly transactions: readonly {
     readonly purpose: OwnSwapPurpose;
     readonly provider: string | null;
@@ -123,6 +142,8 @@ interface LedgerRow extends Record<string, unknown> {
   buy_asset: AssetId;
   sell_amount: string;
   from_gas_wallet: boolean;
+  gas_kept: string;
+  fee_kept: string;
   transactions: OwnSwapLedgerLine['transactions'];
   hitches: OwnSwapLedgerLine['hitches'];
 }
@@ -139,6 +160,8 @@ export async function ownSwapLedger(tx: Transaction, limit: number): Promise<Own
     buyAsset: row.buy_asset,
     sellAmount: row.sell_amount,
     fromGasWallet: row.from_gas_wallet,
+    gasKept: row.gas_kept,
+    feeKept: row.fee_kept,
     transactions: row.transactions,
     hitches: row.hitches,
   }));

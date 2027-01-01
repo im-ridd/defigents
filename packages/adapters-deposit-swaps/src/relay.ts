@@ -146,12 +146,14 @@ class RelayApi {
     return hasPair(this.names, sell, buy) && this.#takes(sell);
   }
 
-  #fee(request: DepositSwapRequest): object {
+  /** The recipient of the options is only to ask prices with: a real swap pays the account of its request. */
+  #fee(request: DepositSwapRequest, priceOnly: boolean): object {
     if (request.appFeeBps === 0) return {};
-    if (this.#feeRecipient === undefined) {
+    const recipient = request.feeTo ?? (priceOnly ? this.#feeRecipient : undefined);
+    if (recipient === undefined) {
       throw new DepositSwapRefusedError('unsupported', 'No address to collect our fee on Relay');
     }
-    return { appFees: [{ recipient: this.#feeRecipient, fee: String(request.appFeeBps) }] };
+    return { appFees: [{ recipient, fee: String(request.appFeeBps) }] };
   }
 
   /**
@@ -186,7 +188,7 @@ class RelayApi {
         slippageTolerance: String(SLIPPAGE_BPS),
         ttl: seconds,
         ...(priceOnly ? { indicativeQuote: true } : {}),
-        ...this.#fee(request),
+        ...this.#fee(request, priceOnly),
       },
     });
     const refusal = Refusal.safeParse(body);

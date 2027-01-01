@@ -24,7 +24,7 @@ const SWAP: OwnSwapCostView = {
   buy: { symbol: 'ETH', network: 'Arbitrum', decimals: 18 },
   sellAmount: '30000000',
   fromGasWallet: false,
-  spent: { networkUsd: '0.01', unusedUsd: '0', backUsd: '0.02', walletUsd: '0.01', complete: true },
+  spent: { networkUsd: '0.01', unusedUsd: '0', backUsd: '0.02', walletUsd: '0.01', feeUsd: '0', complete: true },
   transactions: [
     sent(0, 6, { paidUsd: '0.0004' }),
     sent(8, 24, { purpose: 'swap', provider: 'kyberswap', paidUsd: '0.012' }),

@@ -78,7 +78,9 @@ Un worker compromesso quindi non può mandare i fondi altrove. È lo stesso sche
 Sulle strade firmate da noi resta intera a noi, senza conti presso i fornitori. Su quelle del servizio vale la sezione 8 dell'ADR 0056.
 L'operatore la sceglie da 0 a 10%. Un servizio che non può lasciarci quella percentuale esce dalla scelta, e la pagina dice perché.
 Per la stessa via torna al wallet del gas il **gas anticipato** sui depositi in token (S-3e-2): è un costo che il prezzo conta già, non una commissione.
-Le due parti restano scritte separate, e il database tiene la commissione a zero fino al parere legale (sezione 6).
+Le due parti restano scritte separate.
+*Dal 2027-01-01 (S-3j, chiesto dall'utente):* la commissione si paga davvero, ma solo l'operatore può aprire scambi, quindi la paga a se stesso. Parte quando salva il
+wallet Ethereum a cui i servizi la intestano. Quella dei nostri indirizzi va al wallet del gas: mandarla altrove vorrebbe un secondo invio e cambiare il signer.
 *Dal 2026-12-31 (S-3g)* un indirizzo può rimandare al wallet del gas, e a nessun altro, anche il gas avanzato: alla fine, una volta e mai più di quanto ne ha ricevuto.
 
 **Referral** (scelto dall'utente il 2026-12-29). Chi porta un utente a Swap riceve una fetta della nostra commissione, mai un sovrapprezzo.
@@ -90,7 +92,7 @@ Il signer quindi non manda mai niente a chi invita.
 Se i fondi sono dell'operatore non custodiamo niente di altri, e si può costruire e provare. **Aprire ad altri è un salto diverso da prima:**
 ricevere cripto di altre persone e scambiarle è custodia e scambio, cioè i servizi che il regolamento MiCA riserva a chi ha
 un'autorizzazione. Con l'indirizzo del servizio c'era un dubbio da chiarire; con l'indirizzo nostro il dubbio è molto più piccolo.
-Fino a un parere legale scritto l'apertura ad altri è bloccata nel codice, e la commissione resta a zero.
+Fino a un parere legale scritto l'apertura ad altri è bloccata nel codice. La commissione esiste dal 2027-01-01, per le prove dell'operatore con i propri fondi.
 
 ## Rischi
 | Rischio | Cosa si fa |

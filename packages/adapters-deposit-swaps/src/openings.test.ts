@@ -73,6 +73,22 @@ describe.each(SERVICES)('opening a swap on $id', (service) => {
     await expect(opener.open({ ...BITCOIN_TO_ETHER, buy: xmr.asset })).rejects.toBeInstanceOf(DepositSwapRefusedError);
   });
 
+  it('sends our fee to the account of the request, and opens nothing with a fee and no account', async () => {
+    const [recorded] = read(id).exchanges;
+    const sent: string[] = [];
+    const listening: FetchFn = (_url, init) => {
+      if (typeof init.body === 'string') sent.push(init.body);
+      return Promise.resolve(Response.json(recorded?.response.body));
+    };
+    const opener = openerOf(service, listening);
+    const withFee = { ...BITCOIN_TO_ETHER, appFeeBps: 200 };
+    await expect(opener.open(withFee)).rejects.toMatchObject({ reason: 'unsupported' });
+    expect(sent).toEqual([]);
+    await opener.open({ ...withFee, feeTo: '0xours' }).catch(() => undefined);
+    const fee = id === 'relay' ? '200' : 200;
+    expect(JSON.parse(sent[0] ?? '{}')).toMatchObject({ appFees: [{ recipient: '0xours', fee }] });
+  });
+
   it('passes a refusal on', async () => {
     const body = { message: 'Amount is too low for bridge', errorCode: 'AMOUNT_TOO_LOW' };
     const opener = openerOf(service, constantFetch(400, body));
