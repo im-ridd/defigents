@@ -2,6 +2,7 @@ import type {
   DominanceView,
   LiquidationSidesView,
   MarketCoinView,
+  MarketResponse,
   MarketSignalKind,
   MarketSignalView,
   RegimeView,
@@ -246,6 +247,17 @@ export function dominanceMove(view: DominanceView): string | null {
   if (view.weekAgo !== null) return `${pointsText(view.value, view.weekAgo)} in 7d`;
   if (view.dayAgo !== null) return `${pointsText(view.value, view.dayAgo)} in 24h`;
   return null;
+}
+
+/** With fewer results than this, how often the signals were right is only luck. */
+const ENOUGH_RESULTS = 100;
+
+/** How often the signals were right a day later, every rule together, in percent; null with too few results. */
+export function signalsRightPercent(rules: MarketResponse['trackRecord']['rules']): number | null {
+  const count = rules.reduce((sum, r) => sum + r.after1d.count, 0);
+  if (count < ENOUGH_RESULTS) return null;
+  const right = rules.reduce((sum, r) => sum + Number(r.after1d.hitRate ?? 0) * r.after1d.count, 0);
+  return Math.round((right / count) * 100);
 }
 
 /** Which way a set of signals points: more up than down, the reverse, or as many each way. */

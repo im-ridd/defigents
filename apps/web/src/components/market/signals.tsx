@@ -3,7 +3,7 @@
 import type { HorizonResultView, MarketResponse } from '@defigents/api-contract';
 import { Fragment, useState, type JSX, type ReactNode } from 'react';
 import { formatDate } from '@/lib/format.ts';
-import { RULE_NAMES, signalGroups, type SignalGroup } from '@/lib/market.ts';
+import { RULE_NAMES, signalGroups, signalsRightPercent, type SignalGroup } from '@/lib/market.ts';
 import { tone } from '@/lib/pnl.ts';
 import { fractionPercent, plainPercent } from '@/lib/smart-money.ts';
 import { InfoButton, Sheet, SheetSection } from '../sheet.tsx';
@@ -197,10 +197,13 @@ export function Signals({
   const [open, setOpen] = useState(false);
   const groups = signalGroups(data.signals);
   const count = data.signals.length;
-  const hint =
+  const right = signalsRightPercent(data.trackRecord.rules);
+  const firing =
     count > 0
       ? `${counted(count, 'rule fires', 'rules fire')} on ${counted(groups.length, 'coin', 'coins')}`
-      : undefined;
+      : 'None right now';
+  // Beside the signals, not behind a tap: nobody should take them for advice.
+  const hint = right === null ? firing : `${firing} · so far right ${String(right)}% of the time after a day`;
   const list = {
     data,
     groups,
@@ -217,7 +220,7 @@ export function Signals({
         </Section>
       ) : (
         <Folds>
-          <Fold bare title="Signals now" hint={hint ?? 'None right now'}>
+          <Fold bare title="Signals now" hint={hint}>
             <SignalGroups {...list} about={<AboutSignals />} />
           </Fold>
         </Folds>

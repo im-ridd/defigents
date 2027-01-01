@@ -14,6 +14,7 @@ import {
   sharePercent,
   signalGroups,
   signalLean,
+  signalsRightPercent,
   signalText,
   skewText,
   venueName,
@@ -147,6 +148,22 @@ describe('signal groups', () => {
   it('says which way a coin leans, nothing without signals', () => {
     expect(signalLean([at('X', 'up'), at('X', 'up', 'crowd-short'), at('X', 'down', 'crowd-long')])).toBe('up');
     expect(signalLean([])).toBeUndefined();
+  });
+
+  it('counts how often the signals were right, a rule with more results weighing more', () => {
+    const rule = (count: number, hitRate: string | null) => {
+      const none = { count: 0, hitRate: null, averageReturn: null };
+      return {
+        kind: 'trend' as const,
+        observations: count,
+        after1d: { ...none, count, hitRate },
+        after3d: none,
+        after7d: none,
+      };
+    };
+    expect(signalsRightPercent([rule(300, '0.4'), rule(100, '0.8'), rule(0, null)])).toBe(50);
+    expect(signalsRightPercent([rule(99, '0.9')])).toBeNull();
+    expect(signalsRightPercent([])).toBeNull();
   });
 
   it('finds the widest funding gap between two venues, and names the venues', () => {
