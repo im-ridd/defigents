@@ -213,18 +213,37 @@ describe('how a quote reads', () => {
     expect(shareUsd('0.5', null)).toBeNull();
   });
 
+  it('tells the smallest minimum of the services, in the coin sent and in dollars', () => {
+    const trx = { coin: { symbol: 'TRX', decimals: 6 }, priceUsd: '0.283058' };
+    const inDollars = { provider: 'near-intents', reason: 'too-small', minimum: { usd: '100' } } as const;
+    const inCoins = { provider: 'chainflip', reason: 'too-small', minimum: { units: '40000000' } } as const;
+    const untold = { provider: 'relay', reason: 'too-small' } as const;
+    const text = (amount: string): string =>
+      `This amount is too small: the minimum for this swap is about ${amount} right now.`;
+    expect(noRouteText([untold, inDollars], trx)).toBe(text('354 TRX ($100.00)'));
+    expect(noRouteText([inDollars, inCoins], trx)).toBe(text('40 TRX ($11.32)'));
+    const unpriced = { ...trx, priceUsd: null };
+    expect(noRouteText([inDollars], unpriced)).toBe(text('$100.00'));
+    expect(noRouteText([inCoins], unpriced)).toBe(text('40 TRX'));
+    const btc = { coin: { symbol: 'BTC', decimals: 8 }, priceUsd: null };
+    expect(noRouteText([{ ...inCoins, minimum: { units: '8300' } }], btc)).toBe(text('0.000083 BTC'));
+    expect(noRouteText([untold], trx)).toContain('try a larger one');
+  });
+
   it('says first what the user can change', () => {
+    const sent = { coin: { symbol: 'BTC', decimals: 8 }, priceUsd: '50000' };
+    const noRoute = (missing: Parameters<typeof noRouteText>[0]): string => noRouteText(missing, sent);
     expect(
-      noRouteText([
+      noRoute([
         { provider: 'relay', reason: 'unavailable' },
         { provider: 'chainflip', reason: 'too-small' },
       ]),
     ).toContain('too small');
-    expect(noRouteText([{ provider: 'relay', reason: 'unavailable' }])).toContain('did not arrive');
-    expect(noRouteText([{ provider: 'relay', reason: 'unsupported' }])).toContain('Nobody swaps');
-    expect(noRouteText([{ provider: 'near-intents', reason: 'fee-too-high' }])).toContain('Nobody swaps');
-    expect(noRouteText([{ provider: 'relay', reason: 'paused' }])).toContain('did not arrive');
-    expect(noRouteText([{ provider: 'relay', reason: 'off' }])).toContain('Nobody swaps');
+    expect(noRoute([{ provider: 'relay', reason: 'unavailable' }])).toContain('did not arrive');
+    expect(noRoute([{ provider: 'relay', reason: 'unsupported' }])).toContain('Nobody swaps');
+    expect(noRoute([{ provider: 'near-intents', reason: 'fee-too-high' }])).toContain('Nobody swaps');
+    expect(noRoute([{ provider: 'relay', reason: 'paused' }])).toContain('did not arrive');
+    expect(noRoute([{ provider: 'relay', reason: 'off' }])).toContain('Nobody swaps');
   });
 });
 

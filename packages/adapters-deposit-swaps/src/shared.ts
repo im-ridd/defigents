@@ -6,6 +6,7 @@ import {
   type AssetId,
   type DecimalString,
   type DepositSwapCoin,
+  type DepositSwapMinimum,
   type DepositSwapQuote,
   type DepositSwapRefusal,
   type DepositSwapRequest,
@@ -125,9 +126,20 @@ export function positive(units: string | null | undefined): bigint | null {
 }
 
 /** A refusal with the service's own words, addresses cut out. */
-export function refused(service: string, reason: DepositSwapRefusal, words: string): DepositSwapRefusedError {
+export function refused(
+  service: string,
+  reason: DepositSwapRefusal,
+  words: string,
+  minimum?: DepositSwapMinimum,
+): DepositSwapRefusedError {
   const safe = words.replaceAll(LONG_WORD, '…').slice(0, MAX_REASON);
-  return new DepositSwapRefusedError(reason, `${service}: ${safe}`);
+  return new DepositSwapRefusedError(reason, `${service}: ${safe}`, { minimum });
+}
+
+/** The minimum in base units of the coin sent that `pattern` finds in the service's words, if any. */
+export function minimumUnits(words: string, pattern: RegExp): DepositSwapMinimum | undefined {
+  const units = pattern.exec(words)?.[1];
+  return units === undefined ? undefined : { units: BigInt(units) };
 }
 
 /** The first rule whose pattern fits the service's words: the only way some services tell refusals apart. */

@@ -810,6 +810,8 @@ export const quoteDepositSwapResult = z.object({
         'paused',
         'off',
       ]),
+      /** The least the service takes of an amount too small, when it tells it: dollars, or units of the coin sent. */
+      minimum: z.union([z.object({ usd: exactDecimal }), z.object({ units: baseUnits })]).optional(),
     }),
   ),
   /** Dollars of one coin on the market at the same moment; null when it was not read. */

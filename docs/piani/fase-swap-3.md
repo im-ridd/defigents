@@ -317,6 +317,11 @@ momento. Controllo completo, perché muove soldi. Resta la prova vera, quando il
 - **Avviso** su Telegram quando il wallet del gas sta per finire: senza gas gli scambi in token si fermano.
 
 ## Dopo, solo se i numeri lo chiedono
+- **Lo scambio in due passi** (chiesto dall'utente il 2027-01-02, da fare più avanti). Quando un servizio rifiuta l'importo, o costa troppo, proporre noi
+  il passaggio da una terza coin invece di dire solo il minimo. L'esempio è TRX → LTC sotto i 100 $: TRX → SOL con Relay, poi SOL → LTC con NEAR Intents.
+  Prezzi di prova su 10 $, senza la nostra commissione: 9,94 $ dopo il primo passo, e su altri 10 $ ne restano 9,97 dopo il secondo.
+  Serve un confronto onesto: costi e attese di tutti e due i passi, la commissione presa una volta sola, e si sceglie la coin di mezzo che fa arrivare di più.
+  Da decidere: se la coin di mezzo passa da un indirizzo nostro (l'utente manda una volta sola, ma se il secondo passo fallisce il rimborso è in quella coin) o dall'utente.
 - **Altri protocolli per gli scambi firmati da noi** (chiesto dall'utente il 2026-12-30: più scelta e costi più bassi, per esempio Uniswap e PancakeSwap).
   KyberSwap e Velora passano già dalle loro pool. Nella ricerca 24 Uniswap diretto perdeva quasi sempre contro gli aggregatori; mancano le misure su PancakeSwap
   diretto, sulle cifre piccole dove pesa il gas, e su 1inch, 0x e l'API di Uniswap, che chiedono una chiave.
@@ -509,3 +514,9 @@ Relay, per scambi sulla stessa rete, prende la commissione solo se supera 0,025 
    del gas, frase, costi e registro dei referral. Il link *Invite and earn* lo può chiedere chiunque, e vale solo se l'operatore lo approva.
 3. **Protezioni:** 20 indirizzi al giorno chiesti e mai usati per spazio, e 60 richieste al minuto per indirizzo di rete ai servizi.
 4. **Iscrizione senza invito**, con un interruttore che nasce spento ([ADR 0014](../adr/0014-inviti.md)). Migrazioni 0203 e 0204. Il signer non cambia.
+
+### S-3l — Il minimo vero nel messaggio (2027-01-02)
+Chiesto dall'utente: TRX → LTC sotto i 100 $ rispondeva solo "troppo piccolo". Il minimo lo mette NEAR Intents, l'unico che consegna LTC: dal 2027-01-02 vediamo
+un "limite temporaneo" di 100 $ su TRX e USDT che partono da Tron, verso qualunque coin. Le altre 12 reti con un prezzo di prova riuscito non lo hanno. Ora la
+pagina scrive il minimo nella coin da mandare e in dollari, per esempio *about 354 TRX ($100.00)*, arrotondato per eccesso. Lo dicono NEAR Intents (in dollari, o
+in unità della coin mandata) e Chainflip; gli altri servizi no, e lì resta la frase di prima. Con più minimi si mostra il più basso.

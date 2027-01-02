@@ -4,6 +4,7 @@ import {
   depositSwapCoin,
   DepositSwapRefusedError,
   SwapOutages,
+  type DepositSwapMinimum,
   type DepositSwapOpener,
   type DepositSwapQuote,
   type DepositSwapQuoter,
@@ -119,6 +120,16 @@ describe('the quotes of the Swap page', () => {
       sellPrice: '50000',
       buyPrice: '2500',
     });
+  });
+
+  it('passes on the least a service takes, when the service tells it', async () => {
+    const tooSmall = (id: string, minimum: DepositSwapMinimum) =>
+      service(id, () => Promise.reject(new DepositSwapRefusedError('too-small', 'too low', { minimum })));
+    const quoters = [tooSmall('dollars', { usd: decimal('100') }), tooSmall('coins', { units: 8300n })];
+    expect(quoteDepositSwapResult.parse(await quoteDepositSwap(services(quoters), DATA)).missing).toEqual([
+      { provider: 'dollars', reason: 'too-small', minimum: { usd: '100' } },
+      { provider: 'coins', reason: 'too-small', minimum: { units: '8300' } },
+    ]);
   });
 
   it('asks with public addresses, and quotes without the market prices too', async () => {

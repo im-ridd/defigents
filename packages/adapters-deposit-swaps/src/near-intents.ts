@@ -1,7 +1,9 @@
 import {
+  decimal,
   DEPOSIT_SWAP_COINS,
   DepositSwapRefusedError,
   type AssetId,
+  type DepositSwapMinimum,
   type DepositSwapOpener,
   type DepositSwapQuote,
   type DepositSwapQuoter,
@@ -14,6 +16,7 @@ import {
   checkAmounts,
   checkRequest,
   hasPair,
+  minimumUnits,
   openingWindow,
   pairNames,
   QUOTE_LIFETIME_MS,
@@ -91,6 +94,15 @@ const REASONS = [
   [/no route|failed to get quote|pair is not available/iu, 'no-route'],
   [/blocked|sanction|compliance/iu, 'blocked'],
 ] as const;
+/** "Temporary swap limits: minimum swap amount is $100", seen on all that leaves Tron (2027-01-02). */
+const MINIMUM_USD = /minimum swap amount is \$(\d[\d,]{0,11}(?:\.\d{1,8})?)/iu;
+/** "Amount is too low for bridge, try at least 8300": in the coin sent, whichever side asks for it. */
+const MINIMUM_UNITS = /try at least (\d{1,78})/iu;
+
+function minimumIn(message: string): DepositSwapMinimum | undefined {
+  const usd = MINIMUM_USD.exec(message)?.[1];
+  return usd === undefined ? minimumUnits(message, MINIMUM_UNITS) : { usd: decimal(usd.replaceAll(',', '')) };
+}
 
 export interface NearIntentsOptions {
   readonly id?: string;
@@ -168,7 +180,7 @@ class NearIntentsApi {
     const refusal = Refusal.safeParse(body);
     if (refusal.success) {
       const { message } = refusal.data;
-      throw refused('NEAR Intents', reasonOf(message, REASONS), message);
+      throw refused('NEAR Intents', reasonOf(message, REASONS), message, minimumIn(message));
     }
     return body;
   }

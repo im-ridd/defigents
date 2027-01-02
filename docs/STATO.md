@@ -518,7 +518,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    **S-3j**, la commissione vera: in produzione dal 2027-01-02 (00:01 UTC). Parte quando l'operatore salva il suo wallet, e non l'ha ancora fatto.
    **S-3k**, in produzione dal 2027-01-02 (00:45 UTC): nel confronto conta anche il gas che torna a chi manda SOL o ETH;
    Swap e *Market* → *News* sono per tutti i conti; ci si può iscrivere senza invito, se l'operatore accende l'interruttore (da fare quando il sito sarà chiuso agli utenti interni).
-   Con la stessa pubblicazione è uscito **S-5c**: i referral contano per link, senza i 12 mesi, e solo se l'operatore approva il link. Il resto di
+   **S-3l**: un importo troppo piccolo ora dice il minimo vero, quando il servizio lo comunica. Più avanti, chiesto dall'utente il 2027-01-02:
+   proporre lo scambio in due passi quando conviene ([piano](piani/fase-swap-3.md), "Dopo, solo se i numeri lo chiedono").
+   Con la stessa pubblicazione di S-3k è uscito **S-5c**: i referral contano per link, senza i 12 mesi, e solo se l'operatore approva il link. Il resto di
    [Swap senza conto](piani/fase-swap-5.md) è una proposta da confermare.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal
    wallet esterno (WalletConnect), coin nuove su richiesta degli utenti, export CSV e report fiscale come servizio

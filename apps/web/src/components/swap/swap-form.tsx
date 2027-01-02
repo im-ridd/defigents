@@ -55,7 +55,8 @@ function OutcomeNote({
   if (error !== undefined) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!quote) return null;
   const best = bestRoute(quote.routes);
-  if (!best) return <Alert tone="warning">{noRouteText(quote.missing)}</Alert>;
+  if (!best)
+    return <Alert tone="warning">{noRouteText(quote.missing, { coin: sell, priceUsd: quote.sellPriceUsd })}</Alert>;
   const warning = priceWarning(best, buy.symbol);
   return warning === null ? null : <Alert tone="warning">{warning}</Alert>;
 }

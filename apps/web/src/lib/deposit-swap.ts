@@ -6,7 +6,7 @@ import type {
   DepositSwapView,
 } from '@defigents/api-contract';
 import { fromBaseUnits } from './agents-send.ts';
-import { formatAmount, formatDateTime, formatPercent } from './format.ts';
+import { formatAmount, formatDateTime, formatPercent, formatUsdFine } from './format.ts';
 
 /** The Swap page (ADR 0056): what is swapped for what, and how its quotes read. Every figure is for display. */
 
@@ -302,10 +302,49 @@ export function missingLines(missing: readonly DepositSwapMissingView[], name: (
   ];
 }
 
+/** What is typed, to read a minimum in: the coin sent and the dollars of one. */
+interface SentCoin {
+  readonly coin: Pick<DepositSwapCoinView, 'symbol' | 'decimals'>;
+  readonly priceUsd: string | null;
+}
+
+/** Three digits, rounded up: the amount shown must be enough. */
+function roundedUp(value: number): number {
+  const step = 10 ** (Math.floor(Math.log10(value)) - 2);
+  return Number((Math.ceil(value / step - 1e-9) * step).toPrecision(3));
+}
+
+/** The smallest minimum the services tell, "354 TRX ($100)"; null when none does. */
+function leastTaken(missing: readonly DepositSwapMissingView[], { coin, priceUsd }: SentCoin): string | null {
+  const price = Number(priceUsd ?? '0');
+  const minimums = missing
+    .flatMap(({ minimum }) => (minimum === undefined ? [] : [minimum]))
+    .map((minimum) => {
+      if ('usd' in minimum) {
+        const usd = Number(minimum.usd);
+        return { usd, coins: price > 0 ? usd / price : null };
+      }
+      const coins = Number(fromBaseUnits(minimum.units, coin.decimals));
+      return { usd: price > 0 ? coins * price : null, coins };
+    });
+  // Without a price the two kinds cannot be compared: the first one told is as good as any.
+  const [least] = minimums.toSorted((a, b) => (a.usd === null || b.usd === null ? 0 : a.usd - b.usd));
+  if (least === undefined) return null;
+  const usd = least.usd === null ? null : formatUsdFine(String(least.usd));
+  if (least.coins === null || least.coins <= 0) return usd;
+  const coins = `${formatAmount(String(roundedUp(least.coins)))} ${coin.symbol}`;
+  return usd === null ? coins : `${coins} (${usd})`;
+}
+
 /** Why nobody quotes the swap: what the user can change comes first. */
-export function noRouteText(missing: readonly DepositSwapMissingView[]): string {
+export function noRouteText(missing: readonly DepositSwapMissingView[], sent: SentCoin): string {
   const has = (reason: DepositSwapMissingView['reason']): boolean => missing.some((m) => m.reason === reason);
-  if (has('too-small')) return 'This amount is too small to swap: try a larger one.';
+  if (has('too-small')) {
+    const least = leastTaken(missing, sent);
+    return least === null
+      ? 'This amount is too small to swap: try a larger one.'
+      : `This amount is too small: the minimum for this swap is about ${least} right now.`;
+  }
   if (has('too-large')) return 'This amount is too large right now: try a smaller one.';
   if (has('unavailable') || has('paused')) return 'The prices did not arrive: this page asks again in a minute.';
   return 'Nobody swaps these two coins right now.';

@@ -11,6 +11,7 @@ import {
   checkAmounts,
   checkRequest,
   lessBps,
+  minimumUnits,
   pairNames,
   QUOTE_LIFETIME_MS,
   readAnswer,
@@ -57,6 +58,8 @@ const REASONS = [
   [/below minimum|too low|insufficient ingress/iu, 'too-small'],
   [/insufficient liquidity|above maximum/iu, 'too-large'],
 ] as const;
+/** "expected amount is below minimum swap amount (40000)": in base units of the coin sent. */
+const MINIMUM_UNITS = /below minimum swap amount \((\d{1,78})\)/iu;
 
 export interface ChainflipQuotesOptions {
   readonly id?: string;
@@ -100,7 +103,7 @@ export class ChainflipQuotes implements DepositSwapQuoter {
     const refusal = Refusal.safeParse(body);
     if (refusal.success) {
       const { message } = refusal.data;
-      throw refused('Chainflip', reasonOf(message, REASONS), message);
+      throw refused('Chainflip', reasonOf(message, REASONS), message, minimumUnits(message, MINIMUM_UNITS));
     }
     const [first, ...others] = readAnswer(this.#http.service, Answer, body, 'quote');
     const best = others.reduce(moreDelivered, first);

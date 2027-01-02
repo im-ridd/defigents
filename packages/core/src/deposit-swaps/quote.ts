@@ -87,14 +87,24 @@ export type DepositSwapRefusal =
   | 'blocked'
   | 'rejected';
 
+/** The least a service takes, as it tells it: in dollars, or in base units of the coin sent. */
+export type DepositSwapMinimum = { readonly usd: DecimalString } | { readonly units: bigint };
+
+interface DepositSwapRefusedOptions extends ErrorOptions {
+  readonly minimum?: DepositSwapMinimum | undefined;
+}
+
 /** The service answered no: the user's concern, unlike an outage. */
 export class DepositSwapRefusedError extends DomainError {
   readonly code = 'DEPOSIT_SWAP_REFUSED';
   readonly reason: DepositSwapRefusal;
+  /** Of an amount that is too small, when the service tells how much it takes. */
+  readonly minimum: DepositSwapMinimum | undefined;
 
-  constructor(reason: DepositSwapRefusal, message: string, options?: ErrorOptions) {
+  constructor(reason: DepositSwapRefusal, message: string, options?: DepositSwapRefusedOptions) {
     super(message, options);
     this.reason = reason;
+    this.minimum = options?.minimum;
   }
 }
 

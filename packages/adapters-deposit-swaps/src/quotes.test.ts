@@ -296,6 +296,32 @@ describe('FixedFloatQuotes', () => {
   });
 });
 
+describe('the least a service takes', () => {
+  const minimumOf = async (service: string, fetch: FetchFn): Promise<unknown> => {
+    const refusal = await rejection(() => create[service]!(fetch, new ManualClock()).quote(TOO_SMALL));
+    expect(refusal).toBeInstanceOf(DepositSwapRefusedError);
+    return (refusal as DepositSwapRefusedError).minimum;
+  };
+  const nearSays = (message: string): FetchFn => constantFetch(400, { message });
+
+  it('is read in the recorded refusals, in units of the coin sent', async () => {
+    const at = (service: string): Promise<unknown> => {
+      const recorded = fixture(service);
+      const clock = new ManualClock(Date.parse(recorded.recordedAt));
+      return rejection(() => create[service]!(replayFetch(recorded.exchanges), clock).quote(TOO_SMALL));
+    };
+    expect(await at('near-intents')).toMatchObject({ reason: 'too-small', minimum: { units: 8300n } });
+    expect(await at('chainflip')).toMatchObject({ reason: 'too-small', minimum: { units: 40_000n } });
+  });
+
+  it('is read in dollars too, and left out when the words do not tell it', async () => {
+    const limit = (usd: string): string => `Temporary swap limits: minimum swap amount is ${usd}`;
+    expect(await minimumOf('near-intents', nearSays(limit('$100')))).toEqual({ usd: '100' });
+    expect(await minimumOf('near-intents', nearSays(limit('$1,000.50.')))).toEqual({ usd: '1000.5' });
+    expect(await minimumOf('near-intents', nearSays('Amount is too low'))).toBeUndefined();
+  });
+});
+
 describe('the services together', () => {
   it('are ranked on what arrives, and measured against the market', async () => {
     const quotes = await Promise.all(

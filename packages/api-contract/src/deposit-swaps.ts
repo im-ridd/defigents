@@ -109,6 +109,8 @@ export const depositSwapMissing = z.object({
     /** Turned off by the operator. */
     'off',
   ]),
+  /** The least it takes of an amount too small, when it tells it: in dollars, or in base units of `sell`. */
+  minimum: z.union([z.object({ usd: decimalString }), z.object({ units: baseUnits })]).optional(),
 });
 export type DepositSwapMissingView = z.infer<typeof depositSwapMissing>;
 

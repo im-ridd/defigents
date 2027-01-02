@@ -102,6 +102,11 @@ function leftOut(
   return outages.paused(quoter.id) ? 'paused' : undefined;
 }
 
+function refusalOf(provider: string, { reason, minimum }: DepositSwapRefusedError): Missing {
+  if (minimum === undefined) return { provider, reason };
+  return { provider, reason, minimum: 'usd' in minimum ? minimum : { units: minimum.units.toString() } };
+}
+
 /**
  * A quote, or why there is none: one service down never stops the others. The request says what we keep; each
  * service is asked for the fee that leaves us that, so the quotes compare on what the user receives.
@@ -121,7 +126,7 @@ async function ask(
     const quote = await counted(services, { provider, kind: 'quote' }, asked);
     return { quote: { ...quote, appFeeBps: keptFeeBps(provider, quote.appFeeBps) } };
   } catch (error) {
-    if (error instanceof DepositSwapRefusedError) return { missing: { provider, reason: error.reason } };
+    if (error instanceof DepositSwapRefusedError) return { missing: refusalOf(provider, error) };
     log.warn('deposit swap quote not read', { provider, error: errorText(error) });
     return { missing: { provider, reason: 'unavailable' } };
   }

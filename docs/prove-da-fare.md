@@ -99,6 +99,7 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
       da 10 $: uno con il nostro indirizzo (la commissione arriva nel wallet del gas) e uno con NEAR Intents o Relay.
 - [ ] **Ritirare la commissione** da Relay (relay.link/claim-app-fees) e da NEAR Intents, con quel wallet.
 - [ ] **Quello che torna** (online dal 2027-01-02): scegli SOL → USDT, 0,1 SOL. La riga *Comes back to you* si capisce?
+- [ ] **Il minimo** (online dal 2027-01-02): TRX → LTC, 50 TRX. Il messaggio dice il minimo in TRX e in dollari, senza aprire niente.
 - [ ] **Con un altro conto** (online dal 2027-01-02): *Swap* c'è nel menu, senza *Operator*. Fai uno scambio piccolo: si vede solo in quel conto.
 - [ ] **Iscriversi da soli** (quando il sito è chiuso agli utenti interni): menu del conto → *Sign-up and invites* → accendi *Anyone can create an account*.
       Dal telefono di un'altra persona la pagina di accesso mostra *Create an account*.

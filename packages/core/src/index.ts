@@ -770,6 +770,7 @@ export {
   DepositSwapRefusedError,
   rankDepositSwapQuotes,
   type DepositSwapExclusion,
+  type DepositSwapMinimum,
   type DepositSwapQuote,
   type DepositSwapQuoter,
   type DepositSwapRanking,
