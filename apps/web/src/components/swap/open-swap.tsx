@@ -7,7 +7,7 @@ import { Alert, Button } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
 import { amountOf, arrivalTime, contractOf, custodyNote, priceWarning } from '@/lib/deposit-swap.ts';
-import { errorMessage, withReauth } from '@/lib/passkeys.ts';
+import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { keptReferralCode } from '@/lib/swap-referrals.ts';
 import { ComesBackRow, DETAILS, FeeRow, Row, SmallText } from './quote-parts.tsx';
@@ -56,7 +56,7 @@ export function OpenSwapSheet({
     const referral = code === null ? {} : { referral: code };
     const body = { provider, sell: sell.asset, buy: buy.asset, amount, expectedBuy, recipient, refundTo, ...referral };
     try {
-      onOpened(await withReauth(() => api.openDepositSwap(tenantId, body)));
+      onOpened(await api.openDepositSwap(tenantId, body));
     } catch (failure) {
       setError(failure);
       onFailed();

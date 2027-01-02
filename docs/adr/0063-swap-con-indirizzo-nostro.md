@@ -44,7 +44,7 @@ ha mandato i fondi, quindi con lui resta solo il suo indirizzo.
 
 ### 4. Il signer firma solo poche cose
 Le chiavi di questi indirizzi sono separate dai wallet gestiti: un indirizzo nuovo per ogni scambio. Destinatario e indirizzo di rimborso
-si fissano all'apertura, con la passkey, e nessuno li può più cambiare. Da quell'indirizzo il signer accetta solo:
+si fissano all'apertura e nessuno li può più cambiare (dal 2027-01-02 senza passkey, chiesto dall'utente: i fondi li manda lui dal suo wallet). Da quell'indirizzo il signer accetta solo:
 1. lo scambio, verso un contratto dell'elenco ammesso, **con il destinatario fissato** e almeno il minimo promesso;
 2. il rimborso, verso l'indirizzo fissato;
 3. la commissione, entro la percentuale salvata con lo scambio, verso il wallet dell'operatore, salvato all'apertura.

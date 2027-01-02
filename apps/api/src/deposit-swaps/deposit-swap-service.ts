@@ -430,10 +430,12 @@ export class DepositSwapService {
     }
   }
 
-  /** The address shown is the one saved: checked for its network first, and never changed after. */
+  /**
+   * The address shown is the one saved: checked for its network first, and never changed after. No passkey is asked:
+   * nothing of the user's moves until they send it themselves, from a wallet of theirs.
+   */
   async open(session: SessionContext, tenantId: string, body: OpenDepositSwapBody): Promise<DepositSwapView> {
     const ctx = await this.#workspace(session, tenantId);
-    requireRecentReauth(session, this.#deps.policy, this.#now());
     await this.#checkUnused(ctx);
     const { coins, off } = await this.#catalogue();
     const [sell, buy] = swapped(coins, body);

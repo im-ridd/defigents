@@ -451,12 +451,9 @@ describe('opening a swap', () => {
     asker.opened = opened();
   });
 
-  it('asks for a passkey, then saves the address and shows it until its time', async () => {
+  it('saves the address and shows it until its time, without asking for a passkey', async () => {
     const later = await loginWithPasskey(t.app, alice.authenticator);
-    expect(errorCode(await later.post(swaps(), body))).toBe('REAUTH_REQUIRED');
-    expect(asker.opening).toEqual([]);
-
-    const answer = await alice.client.post(swaps(), body);
+    const answer = await later.post(swaps(), body);
     expect(answer.status).toBe(201);
     const swap = depositSwapView.parse(answer.body);
     expect(swap).toMatchObject({ depositAddress: DEPOSIT, expectedBuy: '995700000', refundTo: SOLANA });
