@@ -13,7 +13,7 @@ import type { NewsService } from '../news/news-service.ts';
 /** The picture of a post never changes; on this device only, since the page asks for a session. */
 const IMAGE_CACHE = 'private, max-age=2592000, immutable';
 
-/** The news of the channels (ADR 0066): only the platform's own account, for now. */
+/** The news of the channels (ADR 0066); choosing the channels is for the platform's own account alone. */
 export function newsRoutes(news: NewsService): FastifyPluginCallbackZod {
   const tags = ['news'];
   return (app, _options, done) => {
@@ -21,7 +21,8 @@ export function newsRoutes(news: NewsService): FastifyPluginCallbackZod {
       news.read(requireSession(request)),
     );
     app.get('/news/images/:channel/:postId', { schema: { tags, params: newsImageParams } }, async (request, reply) => {
-      const image = await news.image(requireSession(request), request.params);
+      requireSession(request);
+      const image = await news.image(request.params);
       return reply
         .type(image.mime)
         .header('cache-control', IMAGE_CACHE)

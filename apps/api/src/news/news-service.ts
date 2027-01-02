@@ -90,7 +90,7 @@ const sourceView = ({ source, title, enabled, kept, leftOut, lastPostedAt }: New
   lastPostedAt: lastPostedAt?.toISOString() ?? null,
 });
 
-/** The news of the channels (ADR 0066), only for the platform's own account until they open to everyone. */
+/** The news of the channels (ADR 0066), for every account; the channels are chosen by the platform's own one alone. */
 export class NewsService {
   readonly #deps: NewsServiceDeps;
   readonly #now: () => Date;
@@ -100,14 +100,16 @@ export class NewsService {
     this.#now = deps.now ?? (() => new Date());
   }
 
+  /** The posts left out, advertising and scams among them, are only for who can correct the reading: the operator. */
   async read({ userId }: SessionContext): Promise<NewsResponse> {
-    await this.#operatorOnly(userId);
-    const { repository } = this.#deps;
+    const { repository, isOperator } = this.#deps;
     const now = this.#now();
     const before = (ms: number): Date => new Date(now.getTime() - ms);
+    const leftOutPosts = async (): Promise<readonly LeftOutRow[]> =>
+      (await isOperator(userId)) ? repository.leftOut(before(LEFT_OUT_MS), MOST_LEFT_OUT, LEFT_OUT_READ) : [];
     const [stories, leftOut, waiting, channels] = await Promise.all([
       repository.stories(before(STORIES_MS), MOST_STORIES),
-      repository.leftOut(before(LEFT_OUT_MS), MOST_LEFT_OUT, LEFT_OUT_READ),
+      leftOutPosts(),
       repository.waiting(),
       repository.channels(),
     ]);
@@ -120,8 +122,7 @@ export class NewsService {
     };
   }
 
-  async image({ userId }: SessionContext, { channel, postId }: NewsImageRef): Promise<{ mime: string; bytes: Buffer }> {
-    await this.#operatorOnly(userId);
+  async image({ channel, postId }: NewsImageRef): Promise<{ mime: string; bytes: Buffer }> {
     const image = await this.#deps.repository.image(sourceOf(channel), postId);
     if (!image) throw new NotFoundError();
     return { mime: image.mime, bytes: Buffer.from(image.bytes) };

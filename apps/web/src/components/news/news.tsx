@@ -54,7 +54,7 @@ function useFreshNews(): ApiData<NewsResponse> {
 
 /**
  * News, the first tab of Market (ADR 0066): the market's mood, the main stories, then the others by
- * day. For the operator only, for now.
+ * day.
  */
 export function News({ tenantId }: Readonly<{ tenantId: string }>): JSX.Element {
   const news = useFreshNews();

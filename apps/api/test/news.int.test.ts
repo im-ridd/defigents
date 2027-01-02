@@ -11,7 +11,7 @@ import type { NewsStoryDraft } from '@defigents/core';
 import { keepNewsPost, leaveOutNewsPost, recordNewsImage, recordNewsPosts } from '@defigents/db';
 import type { PreviewChannelResult } from '@defigents/jobs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { acceptInvite, setupAccount, startApp, type TestApp, type TestClient } from './support/harness.ts';
+import { acceptInvite, setupAccount, startApp, TestClient, type TestApp } from './support/harness.ts';
 
 const HOUR = 3_600_000;
 const NOW = Date.now();
@@ -103,9 +103,15 @@ afterAll(async () => {
 });
 
 describe('the news (ADR 0066)', () => {
-  it('are only for the operator, pictures included', async () => {
-    expect((await bob.get('/api/news')).status).toBe(404);
-    expect((await bob.getRaw('/api/news/images/WatcherGuru/2')).status).toBe(404);
+  it('are for every account, pictures included, and for nobody outside', async () => {
+    const seen = newsResponse.parse((await bob.get('/api/news')).body);
+    expect(seen.stories.length).toBeGreaterThan(0);
+    // What was left out, scams too, is only for the operator.
+    expect(seen.leftOut).toEqual([]);
+    expect((await bob.getRaw('/api/news/images/WatcherGuru/2')).status).toBe(200);
+    const visitor = new TestClient(t.app);
+    expect((await visitor.get('/api/news')).status).toBe(401);
+    expect((await visitor.getRaw('/api/news/images/WatcherGuru/2')).status).toBe(401);
   });
 
   it('list the stories of the last days, with who told them and the picture that can be shown', async () => {

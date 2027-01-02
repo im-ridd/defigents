@@ -32,7 +32,8 @@ un canale pubblico e lo fa capire a un modello gratuito.
 
 ## La pagina (passo 5b, 2026-12-29)
 - **Una scheda *News* in Smart Money, solo per l'operatore,** finché non si verifica che cosa si può mostrare di testi e immagini degli altri. Per chiunque altro l'API
-  risponde 404, immagini comprese.
+  risponde 404, immagini comprese. *Dal 2027-01-02 è per tutti i conti*, per decisione dell'utente (sito per soli utenti interni): gli scarti e la scelta dei canali
+  restano all'operatore, e la verifica su testi e immagini degli altri serve prima di aprire al pubblico.
 - **Le immagini si copiano da noi** (tabella globale `news_images`, due funzioni di `defigents_curator`), subito dopo la lettura e solo per i post tenuti: sui server di
   Telegram l'indirizzo scade (in prova una su dieci era già sparita). Si chiedono solo ai server di Telegram (`cdn*.telesco.pe`), il tipo si riconosce dai primi
   byte (PNG, JPEG, WebP; mai SVG), al massimo 512 KB. Quella che non si può usare si segna e non si richiede più. Dopo 30 giorni si cancellano.

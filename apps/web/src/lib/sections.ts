@@ -31,14 +31,12 @@ export function agentsTab(value: string | null, operator: boolean): AgentsTab {
   return agentsTabs(operator).find((t) => t.value === value)?.value ?? FORMER_AGENTS_TABS[value ?? ''] ?? 'overview';
 }
 
-export type MarketTab = 'news' | 'overview' | 'coins';
+export type MarketTab = 'news' | 'coins';
 
-const MARKET_TABS: readonly TabOption<MarketTab>[] = [{ value: 'coins', label: 'Coins' }];
-/** The first tab: the operator tries the news (ADR 0066) before everyone else, who has the same page without them. */
-const FIRST_MARKET_TAB: TabOption<MarketTab> = { value: 'overview', label: 'Overview' };
-const OPERATOR_FIRST_MARKET_TAB: TabOption<MarketTab> = { value: 'news', label: 'News' };
-const MARKET_TABS_OF_ALL = [FIRST_MARKET_TAB, ...MARKET_TABS];
-const MARKET_TABS_OF_OPERATOR = [OPERATOR_FIRST_MARKET_TAB, ...MARKET_TABS];
+export const MARKET_TABS: readonly TabOption<MarketTab>[] = [
+  { value: 'news', label: 'News' },
+  { value: 'coins', label: 'Coins' },
+];
 
 /** Tabs of earlier versions, when this was Smart Money: an old link still opens where its content went. */
 const FORMER_MARKET_TABS: Readonly<Record<string, MarketTab>> = {
@@ -49,16 +47,9 @@ const FORMER_MARKET_TABS: Readonly<Record<string, MarketTab>> = {
   discover: 'coins',
 };
 
-export const marketTabs = (operator: boolean): readonly TabOption<MarketTab>[] =>
-  operator ? MARKET_TABS_OF_OPERATOR : MARKET_TABS_OF_ALL;
-
 /** The tab an address of Market asks for; without one, the first. */
-export function marketTab(value: string | null, operator: boolean): MarketTab {
-  return (
-    marketTabs(operator).find((t) => t.value === value)?.value ??
-    FORMER_MARKET_TABS[value ?? ''] ??
-    (operator ? 'news' : 'overview')
-  );
+export function marketTab(value: string | null): MarketTab {
+  return MARKET_TABS.find((t) => t.value === value)?.value ?? FORMER_MARKET_TABS[value ?? ''] ?? 'news';
 }
 
 export type SectionId = 'portfolio' | 'agents' | 'swap' | 'earn' | 'market';
@@ -101,7 +92,7 @@ const SECTIONS: readonly Section[] = [
   { id: 'swap', label: 'Swap', href: '/swap', tabs: () => [] },
   { id: 'earn', label: 'Earn', href: '/earn', tabs: () => EARN_TABS },
   // News and coins: not scoped by the wallet switcher.
-  { id: 'market', label: 'Market', href: '/market', tabs: marketTabs },
+  { id: 'market', label: 'Market', href: '/market', tabs: () => MARKET_TABS },
 ];
 
 type Query = Pick<URLSearchParams, 'get'>;
@@ -136,7 +127,7 @@ const PLACES: readonly { base: string; place: (query: Query, operator: boolean) 
   { base: '/earn', place: (query) => ({ section: 'earn', tab: earnPlace(query).tab }) },
   {
     base: '/market',
-    place: (query, operator) => ({ section: 'market', tab: marketTab(query.get('tab'), operator) }),
+    place: (query) => ({ section: 'market', tab: marketTab(query.get('tab')) }),
   },
 ];
 

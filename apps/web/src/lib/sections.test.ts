@@ -42,13 +42,12 @@ describe('the tab an address asks for', () => {
   it('opens the operator tabs only to the operator', () => {
     expect(agentsTab('lab', true)).toBe('lab');
     expect(agentsTab('lab', false)).toBe('overview');
-    expect(marketTab(null, true)).toBe('news');
-    expect(marketTab('news', false)).toBe('overview');
   });
 
   it('keeps the links of before the reorders', () => {
     expect(agentsTab('security', false)).toBe('wallets');
-    expect(marketTab('positioning', false)).toBe('coins');
+    expect(marketTab('positioning')).toBe('coins');
+    expect(marketTab('overview')).toBe('news');
   });
 });
 
@@ -57,7 +56,7 @@ describe('the menu', () => {
     navSections(at(address, operator), wallet, operator);
   const names = (sections: ReturnType<typeof menu>) => sections.map((s) => s.label);
 
-  it('shows the Lab and the news only to the operator', () => {
+  it('shows the Lab only to the operator', () => {
     for (const operator of [false, true]) {
       expect(names(menu('/', undefined, operator))).toEqual(['Portfolio', 'Agents', 'Swap', 'Earn', 'Market']);
     }
@@ -65,8 +64,7 @@ describe('the menu', () => {
       menu(address, undefined, operator).flatMap((s) => s.tabs.map((t) => t.label));
     expect(tabs('/agents', false)).toEqual(['Overview', 'Wallets', 'Bots']);
     expect(tabs('/agents', true)).toEqual(['Overview', 'Wallets', 'Bots', 'Lab']);
-    expect(tabs('/market', true)).toEqual(['News', 'Coins']);
-    expect(tabs('/market', false)).toEqual(['Overview', 'Coins']);
+    expect(tabs('/market', false)).toEqual(['News', 'Coins']);
   });
 
   it('opens only the section of the page, with one tab selected', () => {

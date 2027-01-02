@@ -1,42 +1,35 @@
 'use client';
 
-import { memo, Suspense, useCallback, type JSX } from 'react';
-import { Today } from '@/components/market/today.tsx';
+import { memo, Suspense, type JSX } from 'react';
 import { News } from '@/components/news/news.tsx';
 import { Coins } from '@/components/smart-money/coins.tsx';
 import { KeptSection, SwipeSections, useVisited } from '@/components/swipe-sections.tsx';
 import { Empty, Page } from '@/components/ui.tsx';
-import { marketTab, marketTabs } from '@/lib/sections.ts';
+import { MARKET_TABS, marketTab } from '@/lib/sections.ts';
 import { useSession } from '@/lib/session.tsx';
 import { useAddressTab } from '@/lib/use-address-tab.ts';
 
-const SECTION_ORDER = marketTabs(false).map((t) => t.value);
-const OPERATOR_ORDER = marketTabs(true).map((t) => t.value);
+const SECTION_ORDER = MARKET_TABS.map((t) => t.value);
 
 /**
  * The sections, memoised: kept mounted (hidden) once opened, they render again only when their own
  * props change, not at every switch of tab.
  */
 const NewsSection = memo(News);
-const TodaySection = memo(Today);
 const CoinsSection = memo(Coins);
 
 function Market(): JSX.Element {
-  const { tenant, me } = useSession();
-  const { operator } = me;
-  const [tab, setTab] = useAddressTab(useCallback((value: string | null) => marketTab(value, operator), [operator]));
+  const { tenant } = useSession();
+  const [tab, setTab] = useAddressTab(marketTab);
   // Sections stay mounted once opened, and the others are prepared while the page is idle:
   // swiping back and forth does not rebuild them.
-  const visited = useVisited(tab, operator ? OPERATOR_ORDER : SECTION_ORDER);
+  const visited = useVisited(tab, SECTION_ORDER);
   if (!tenant) return <Empty>Loading…</Empty>;
   return (
     <Page title="Market" width="full">
-      <SwipeSections label="Section" options={marketTabs(operator)} value={tab} onChange={setTab}>
+      <SwipeSections label="Section" options={MARKET_TABS} value={tab} onChange={setTab}>
         <KeptSection shown={tab === 'news'} visited={visited.has('news')}>
           <NewsSection tenantId={tenant.id} />
-        </KeptSection>
-        <KeptSection shown={tab === 'overview'} visited={visited.has('overview')}>
-          <TodaySection tenantId={tenant.id} />
         </KeptSection>
         <KeptSection shown={tab === 'coins'} visited={visited.has('coins')}>
           <CoinsSection tenantId={tenant.id} />
