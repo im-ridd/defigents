@@ -95,9 +95,11 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
       fine dello scambio ogni riga deve avere un costo. Si capisce dove vanno i centesimi?
 - [ ] **I centesimi che diventano gas** (online dal 2026-12-30; serve qualche dollaro in un token nel wallet del gas): *Turn into ETH* in *Gas paid back by
       the swaps*. Lo scambio compare in *Your swaps* segnato *Gas wallet*, e alla fine il gas del wallet è salito.
-- [ ] **La commissione** (online dal 2027-01-02): *Swap* → *Operator* → *Our fee*, scegli la percentuale e salva un tuo wallet Ethereum, non di un exchange. Poi due scambi
-      da 10 $: uno con il nostro indirizzo (la commissione arriva nel wallet del gas) e uno con NEAR Intents o Relay.
-- [ ] **Ritirare la commissione** da Relay (relay.link/claim-app-fees) e da NEAR Intents, con quel wallet.
+- [x] **La commissione con il nostro indirizzo**: 20 USDT → SOL del 2027-01-02, 0,20 USDT arrivati nel wallet del gas.
+- [ ] **La commissione dritta ai tuoi wallet** (quando S-6a è online, dopo aver sbloccato il signer): *Swap* → *Operator* → *Our fee*, scegli anche il wallet **Solana**, uno che
+      abbia già un po' di SOL. Poi due scambi da circa 10 $: USDC → SOL su Solana e USDC → ETH su Arbitrum. La commissione arriva nei tuoi due wallet e il gas nel wallet del gas.
+- [ ] **Ritirare la commissione** da NEAR Intents e da Relay: uno scambio da circa 10 $ con ognuno, poi *Waiting at the services* → *Withdraw*, con il wallet Ethereum salvato.
+      Quella di NEAR va provata prima di aprire Swap ad altri.
 - [ ] **Quello che torna** (online dal 2027-01-02): scegli SOL → USDT, 0,1 SOL. La riga *Comes back to you* si capisce?
 - [ ] **Il minimo** (online dal 2027-01-02): TRX → LTC, 50 TRX. Il messaggio dice il minimo in TRX e in dollari, senza aprire niente.
 - [ ] **Con un altro conto** (online dal 2027-01-02): *Swap* c'è nel menu, senza *Operator*. Fai uno scambio piccolo: si vede solo in quel conto.

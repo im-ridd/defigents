@@ -515,7 +515,9 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    Il primo scambio su Solana è riuscito il 2027-01-01 (15 USDT → SOL, 36 secondi). **S-3h**, niente briciole sugli indirizzi di Solana: il conto del token lo
    apriamo noi, alla fine si chiude tutto e l'indirizzo resta a zero; il preventivo conta solo i costi che non tornano. In produzione dal
    2027-01-01 (20:49 UTC) e provato lo stesso giorno: 5 USDT → SOL, e i due indirizzi usati sono a zero.
-   **S-3j**, la commissione vera: in produzione dal 2027-01-02 (00:01 UTC). Parte quando l'operatore salva il suo wallet, e non l'ha ancora fatto.
+   **S-3j**, la commissione vera: in produzione dal 2027-01-02 (00:01 UTC). Il primo scambio
+   con la commissione (stesso giorno) è andato bene. **S-6** ([piano](piani/fase-swap-6.md), confermato): la commissione dritta ai wallet dell'operatore, il gas al wallet
+   del gas, e la pagina che dice dove sono i soldi. Scritto, da pubblicare; poi il signer va sbloccato una volta.
    **S-3k**, in produzione dal 2027-01-02 (00:45 UTC): nel confronto conta anche il gas che torna a chi manda SOL o ETH;
    Swap e *Market* → *News* sono per tutti i conti; ci si può iscrivere senza invito, se l'operatore accende l'interruttore (da fare quando il sito sarà chiuso agli utenti interni).
    **S-3l**: un importo troppo piccolo ora dice il minimo vero, quando il servizio lo comunica. Più avanti, chiesto dall'utente il 2027-01-02:

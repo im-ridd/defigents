@@ -47,7 +47,9 @@ Le chiavi di questi indirizzi sono separate dai wallet gestiti: un indirizzo nuo
 si fissano all'apertura e nessuno li può più cambiare (dal 2027-01-02 senza passkey, chiesto dall'utente: i fondi li manda lui dal suo wallet). Da quell'indirizzo il signer accetta solo:
 1. lo scambio, verso un contratto dell'elenco ammesso, **con il destinatario fissato** e almeno il minimo promesso;
 2. il rimborso, verso l'indirizzo fissato;
-3. la commissione, entro la percentuale salvata con lo scambio, verso il wallet dell'operatore, salvato all'apertura.
+3. la commissione, entro la percentuale salvata con lo scambio, verso il wallet dell'operatore, salvato all'apertura;
+4. *dal 2027-01-02 (S-6a)* il gas anticipato, entro una sua percentuale salvata allo stesso modo, solo verso il wallet del gas, che il signer calcola da sé. Ognuno dei due parte
+   una volta sola, dopo lo scambio, e insieme non superano il 10%.
 
 Dal **wallet del gas** accetta solo un po' di gas verso un indirizzo di deposito suo, entro un tetto al giorno.
 *Con S-3e-2b, dal 2026-12-30, una seconda cosa:* un token che il wallet tiene, verso l'indirizzo di uno scambio che lo cambia nella coin del gas e ripaga solo quel
@@ -80,7 +82,9 @@ L'operatore la sceglie da 0 a 10%. Un servizio che non può lasciarci quella per
 Per la stessa via torna al wallet del gas il **gas anticipato** sui depositi in token (S-3e-2): è un costo che il prezzo conta già, non una commissione.
 Le due parti restano scritte separate.
 *Dal 2027-01-01 (S-3j, chiesto dall'utente):* la commissione si paga davvero, ma solo l'operatore può aprire scambi, quindi la paga a se stesso. Parte quando salva il
-wallet Ethereum a cui i servizi la intestano. Quella dei nostri indirizzi va al wallet del gas: mandarla altrove vorrebbe un secondo invio e cambiare il signer.
+wallet Ethereum a cui i servizi la intestano. Quella dei nostri indirizzi andava al wallet del gas.
+*Dal 2027-01-02 (S-6a, confermato dall'utente)* va dritta al wallet dell'operatore su quella rete, e il gas al wallet del gas, con un invio ciascuno. Partono ancora insieme
+verso il wallet del gas quando quel wallet manca o quando la commissione non vale un invio suo ([piano S-6](../piani/fase-swap-6.md)).
 *Dal 2026-12-31 (S-3g)* un indirizzo può rimandare al wallet del gas, e a nessun altro, anche il gas avanzato: alla fine, una volta e mai più di quanto ne ha ricevuto.
 
 **Referral** (scelto dall'utente il 2026-12-29). Chi porta un utente a Swap riceve una fetta della nostra commissione, mai un sovrapprezzo.
