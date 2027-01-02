@@ -322,6 +322,15 @@ momento. Controllo completo, perché muove soldi. Resta la prova vera, quando il
   Prezzi di prova su 10 $, senza la nostra commissione: 9,94 $ dopo il primo passo, e su altri 10 $ ne restano 9,97 dopo il secondo.
   Serve un confronto onesto: costi e attese di tutti e due i passi, la commissione presa una volta sola, e si sceglie la coin di mezzo che fa arrivare di più.
   Da decidere: se la coin di mezzo passa da un indirizzo nostro (l'utente manda una volta sola, ma se il secondo passo fallisce il rimborso è in quella coin) o dall'utente.
+- **Chi altro scambia TRX, LTC e XMR sotto i 100 $** (chiesto dall'utente il 2027-01-02; prezzi pubblici dello stesso giorno, senza la nostra commissione):
+  - **THORChain** fa TRX ↔ LTC da circa 1,20 $: su 10 $ ne arrivano 9,69, su 50 49,43, su 100 circa 99,10. È un protocollo, non un cambio che tiene i fondi.
+    Chiede un messaggio dentro il versamento, oppure una registrazione prima (*memoless*), dove il riferimento sta nelle ultime cifre dell'importo: l'importo va
+    mandato esatto, e per registrare serve un nostro wallet con pochi RUNE. Non provato su Tron con soldi veri. Nel 2026 è rimasto fermo cinque settimane dopo un
+    furto di 10,7 milioni, e il 26 dicembre rispondeva "scambi sospesi". Monero è approvato dai nodi ma spento (`HALTXMRCHAIN` = 1).
+  - **Exolix**, minimo 49 $: TRX → LTC 99,60 su 100, TRX → XMR 99,11, LTC → XMR 98,67. **FixedFloat**: TRX → LTC da 21 TRX, oggi niente Monero.
+  - **ChangeNOW**: TRX → LTC senza un vero minimo (1%); TRX → XMR da circa 8 $, ma con circa 3,40 $ fissi: su 20 $ ne arrivano 16,33, su 100 95,66.
+    Come Exolix tiene i fondi e può bloccarli per un controllo (ADR 0056, sezione 6).
+  - **Wagyu** ha Monero (da 20 $, 3% circa) ma non accetta TRX e non ha LTC; diverse segnalazioni di fondi persi: escluso.
 - **Altri protocolli per gli scambi firmati da noi** (chiesto dall'utente il 2026-12-30: più scelta e costi più bassi, per esempio Uniswap e PancakeSwap).
   KyberSwap e Velora passano già dalle loro pool. Nella ricerca 24 Uniswap diretto perdeva quasi sempre contro gli aggregatori; mancano le misure su PancakeSwap
   diretto, sulle cifre piccole dove pesa il gas, e su 1inch, 0x e l'API di Uniswap, che chiedono una chiave.
@@ -516,7 +525,7 @@ Relay, per scambi sulla stessa rete, prende la commissione solo se supera 0,025 
 4. **Iscrizione senza invito**, con un interruttore che nasce spento ([ADR 0014](../adr/0014-inviti.md)). Migrazioni 0203 e 0204. Il signer non cambia.
 
 ### S-3l — Il minimo vero nel messaggio (2027-01-02)
-Chiesto dall'utente: TRX → LTC sotto i 100 $ rispondeva solo "troppo piccolo". Il minimo lo mette NEAR Intents, l'unico che consegna LTC: dal 2027-01-02 vediamo
-un "limite temporaneo" di 100 $ su TRX e USDT che partono da Tron, verso qualunque coin. Le altre 12 reti con un prezzo di prova riuscito non lo hanno. Ora la
+Chiesto dall'utente: TRX → LTC sotto i 100 $ rispondeva solo "troppo piccolo". Il minimo lo mette NEAR Intents, l'unico che consegna LTC: lo chiama
+"limite temporaneo", ma c'era già il 2026-12-26 ([S-1](fase-swap.md)): 100 $ su TRX e USDT che partono da Tron, verso qualunque coin. Le altre 12 reti con un prezzo di prova riuscito non lo hanno. Ora la
 pagina scrive il minimo nella coin da mandare e in dollari, per esempio *about 354 TRX ($100.00)*, arrotondato per eccesso. Lo dicono NEAR Intents (in dollari, o
 in unità della coin mandata) e Chainflip; gli altri servizi no, e lì resta la frase di prima. Con più minimi si mostra il più basso.
