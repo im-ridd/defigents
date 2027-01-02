@@ -1422,6 +1422,20 @@
       "when": 1798841601781,
       "tag": "0202_swap_fee_on_security",
       "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1798848308672,
+      "tag": "0203_open_signup",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1798848312341,
+      "tag": "0204_open_signup_security",
+      "breakpoints": true
     }
   ]
 }

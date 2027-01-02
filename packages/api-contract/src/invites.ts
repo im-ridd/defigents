@@ -21,6 +21,8 @@ export const invitesResponse = z.object({
   allowed: z.boolean(),
   maxPending: z.number().int(),
   invites: z.array(inviteSummary),
+  /** Whether people can also come without an invite, and where. */
+  signup: z.object({ open: z.boolean(), url: z.url() }),
 });
 export type InvitesResponse = z.infer<typeof invitesResponse>;
 

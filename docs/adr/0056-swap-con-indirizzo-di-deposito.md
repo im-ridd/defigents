@@ -81,6 +81,9 @@ I cambi istantanei coprono coin che gli altri non hanno, **Monero** per prima, m
 autorizzare "ricevere da una persona un ordine di acquisto o vendita di cripto-attività e trasmetterlo a un terzo per l'esecuzione". Quello
 che facciamo ci somiglia molto anche senza toccare i fondi. In Italia il periodo transitorio è finito il 1° luglio 2026.
 
+*Dal 2027-01-02 Swap è per tutti i conti*, per decisione dell'utente che conosce il rischio: il sito sarà su un sottodominio per soli utenti interni.
+Commissione, servizi, wallet del gas e registro dei referral restano all'operatore. Il parere serve ancora prima di aprire al pubblico.
+
 L'obiettivo, da confermare dopo il parere, è l'**1% netto per noi su ogni strada**, scelto dall'utente il 2026-12-28 (prima era lo 0,40%
 chiesto al servizio). L'app usa poi la strada che costa meno. Dove il servizio trattiene una parte si chiede di più: a NEAR Intents il 2%,
 perché ne tiene metà. Con i preventivi raccolti fino a quel giorno l'utente pagherebbe in media l'1,26%, contro lo 0,64% di FixedFloat

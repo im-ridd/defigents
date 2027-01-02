@@ -234,6 +234,7 @@ import {
   type WalletSummary,
   auditResponse,
   ceremonyStart,
+  signupStatus,
   createInviteResponse,
   deviceLinkResponse,
   type DeviceLinkResponse,
@@ -253,6 +254,7 @@ import {
   securityResponse,
   type AuditResponse,
   type CeremonyStart,
+  type SignupStatus,
   type MeResponse,
   type PasskeySummary,
   type SecurityResponse,
@@ -366,7 +368,8 @@ export const api = {
     return request('GET', `/tenants/${tenantId}/audit${query}`, auditResponse);
   },
 
-  setupOptions: (input: { token: string; displayName: string; workspaceName: string }): Promise<CeremonyStart> =>
+  signupStatus: (): Promise<SignupStatus> => request('GET', '/auth/signup', signupStatus),
+  setupOptions: (input: { token?: string; displayName: string; workspaceName: string }): Promise<CeremonyStart> =>
     request('POST', '/auth/setup/options', ceremonyStart, input),
   setupVerify: (flowId: string, credential: unknown): Promise<string[]> =>
     request('POST', '/auth/setup/verify', recoveryCodesResponse, { flowId, credential }).then((r) => r.recoveryCodes),
@@ -407,6 +410,8 @@ export const api = {
   invites: (): Promise<InvitesResponse> => request('GET', '/invites', invitesResponse),
   createInvite: (note: string): Promise<CreateInviteResponse> =>
     request('POST', '/invites', createInviteResponse, note === '' ? {} : { note }),
+  chooseSignup: (open: boolean): Promise<InvitesResponse> =>
+    request('PUT', '/invites/signup', invitesResponse, { open }),
   revokeInvite: (id: string): Promise<unknown> => request('DELETE', `/invites/${id}`, ok),
 
   activity: (tenantId: string, query: ActivityQuery): Promise<ActivityResponse> =>

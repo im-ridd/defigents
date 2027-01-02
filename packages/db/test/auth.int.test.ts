@@ -14,7 +14,16 @@ import {
 } from '../src/auth-lookups.ts';
 import type { DatabaseHandle } from '../src/client.ts';
 import { withUser } from '../src/context.ts';
-import { createInvite, inviteAllowed, listInvites, MAX_PENDING_INVITES, revokeInvite } from '../src/invites.ts';
+import {
+  chooseSignup,
+  createInvite,
+  inviteAllowed,
+  isSignupOpen,
+  listInvites,
+  MAX_PENDING_INVITES,
+  revokeInvite,
+  takeOpenSignup,
+} from '../src/invites.ts';
 import { authEvents, deviceLinks, passkeys, recoveryCodes, sessions } from '../src/schema/index.ts';
 import { appDatabase, createWorkspace, expectDbRefusal, ownerClient, type Workspace } from './helpers.ts';
 
@@ -236,6 +245,39 @@ describe('invites', () => {
     expect(await isBootstrapTokenValid(app.db, first.tokenHash)).toBe(false);
     expect(await consumeBootstrapToken(app.db, first.tokenHash, alice.userId)).toBe(false);
     await invite(erin.userId);
+  });
+
+  it('lets people in without an invite while the operator wants it, and at most 50 a day', async () => {
+    const enter = (userId: string, name = 'Heidi'): Promise<boolean> =>
+      withUser(app.db, userId, (tx) => takeOpenSignup(tx, name));
+    const choose = (userId: string, open: boolean) => withUser(app.db, userId, (tx) => chooseSignup(tx, open));
+    const operator = await cliUser('operator');
+    const heidi = await createWorkspace(app.db, 'heidi');
+    expect(await isSignupOpen(app.db)).toBe(false);
+    expect(await enter(heidi.userId)).toBe(false);
+    expect(await choose(heidi.userId, true)).toBe(false);
+    expect(await choose(operator.userId, true)).toBe(true);
+    expect(await isSignupOpen(app.db)).toBe(true);
+    expect(await enter(heidi.userId)).toBe(true);
+    expect(await allowed(heidi.userId)).toBe(false);
+    // It is an invite already used of the first operator, with the name of who came.
+    const { rows } = await owner.query(
+      `SELECT note, created_by IS NOT NULL AS invited, used_at IS NOT NULL AS used FROM bootstrap_tokens WHERE used_by = $1`,
+      [heidi.userId],
+    );
+    expect(rows).toEqual([{ note: 'Heidi', invited: true, used: true }]);
+
+    await owner.query(
+      `INSERT INTO bootstrap_tokens (token_hash, expires_at, used_at, used_by, created_by)
+       SELECT 'signup:test-' || n, now(), now(), gen_random_uuid(), $1 FROM generate_series(1, 49) n`,
+      [operator.userId],
+    );
+    const ivan = await createWorkspace(app.db, 'ivan');
+    expect(await enter(ivan.userId)).toBe(false);
+    await owner.query(`DELETE FROM bootstrap_tokens WHERE token_hash LIKE 'signup:test-%'`);
+    expect(await enter(ivan.userId)).toBe(true);
+    expect(await choose(operator.userId, false)).toBe(true);
+    expect(await isSignupOpen(app.db)).toBe(false);
   });
 
   it('users only see and revoke their own invites', async () => {

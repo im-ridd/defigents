@@ -1,5 +1,6 @@
-import { sql } from 'drizzle-orm';
-import type { Transaction } from './client.ts';
+import { desc, sql } from 'drizzle-orm';
+import type { Database, Transaction } from './client.ts';
+import { signupChoices } from './schema/index.ts';
 
 /**
  * Typed wrappers around the invite functions (migration 0012, ADR 0014). Each one acts for the
@@ -65,5 +66,30 @@ export async function createInvite(tx: Transaction, tokenHash: string, note: str
 /** Revokes a pending invite of the signed-in user; false when it is not theirs or no longer pending. */
 export async function revokeInvite(tx: Transaction, inviteId: string): Promise<boolean> {
   const result = await tx.execute<{ ok: boolean }>(sql`select app.invite_revoke(${inviteId}::uuid) as ok`);
+  return result.rows[0]?.ok === true;
+}
+
+/** Whether anybody may make an account now, without an invite. */
+export async function isSignupOpen(db: Database | Transaction): Promise<boolean> {
+  const [row] = await db
+    .select({ open: signupChoices.open })
+    .from(signupChoices)
+    .orderBy(desc(signupChoices.id))
+    .limit(1);
+  return row?.open === true;
+}
+
+/** False when the signed-in user is not the platform's own account. */
+export async function chooseSignup(tx: Transaction, open: boolean): Promise<boolean> {
+  const result = await tx.execute<{ ok: boolean }>(sql`select app.choose_signup(${open}) as ok`);
+  return result.rows[0]?.ok === true;
+}
+
+/**
+ * Lets the user of this transaction in without an invite, and writes them among those of the operator. False when
+ * sign-up is closed, or too many came in a day.
+ */
+export async function takeOpenSignup(tx: Transaction, name: string): Promise<boolean> {
+  const result = await tx.execute<{ ok: boolean }>(sql`select app.signup_take(${name}) as ok`);
   return result.rows[0]?.ok === true;
 }

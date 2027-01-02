@@ -45,6 +45,8 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   'device_link.created': 'Device link created',
   'login.device-link': 'Signed in on a new device',
   'invite.revoked': 'Invite revoked',
+  'signup.opened': 'Sign-up opened to everyone',
+  'signup.closed': 'Sign-up closed',
 };
 
 export function eventLabel(type: string): string {

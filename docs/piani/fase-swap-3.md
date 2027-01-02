@@ -7,7 +7,7 @@
   più da pagare e altre conferme da aspettare. Gli indirizzi nostri sono solo su Ethereum, Arbitrum e Solana.
 - **Obiettivo:** l'utente deposita a un indirizzo nostro, noi firmiamo, e la piattaforma scambia al prezzo migliore di quel momento. Se il
   migliore è un servizio che dà un suo indirizzo, usa quello.
-- **Solo operatore, con fondi suoi**, fino al parere legale. La commissione era zero; dal 2027-01-01 l'utente ha deciso di farla pagare a se stesso per provarla (S-3j).
+- **Solo operatore, con fondi suoi**, fino al 2027-01-02: da allora Swap è per tutti i conti, utenti interni (S-3k). La commissione era zero; dal 2027-01-01 l'utente ha deciso di farla pagare a se stesso per provarla (S-3j).
 
 ## Prima di iniziare
 S-2b e S-2c online, e almeno due scambi veri dell'utente arrivati: S-3 usa lo stesso elenco, gli stessi stati e gli stessi avvisi.
@@ -481,8 +481,8 @@ SOL, solo a scambio scaduto, e per renderla serve la frase, a mano.
 
 **Resta a mano, con la frase:** le coin mandate su una rete che non serviamo (per esempio USDC su Base allo stesso indirizzo). Le chiavi sono nostre, quindi non sono perse.
 
-### S-3j — La commissione vera (chiesta dall'utente il 2027-01-01, scritta, da pubblicare)
-Swap resta aperto solo all'operatore: la commissione la paga lui a se stesso, per vedere se i conti tornano.
+### S-3j — La commissione vera (chiesta dall'utente il 2027-01-01, in produzione dal 2027-01-02, 00:01 UTC)
+Swap era ancora aperto solo all'operatore: la commissione la pagava lui a se stesso, per vedere se i conti tornano.
 
 1. **Parte quando l'operatore salva il suo wallet** in *Operator* → *Our fee*, con la passkey. Prima di allora nessuno paga niente, su nessuna strada. Per spegnerla
    si mette la percentuale a zero. Vale dal prezzo successivo: uno scambio già aperto paga quello con cui è stato aperto.
@@ -499,3 +499,12 @@ Swap resta aperto solo all'operatore: la commissione la paga lui a se stesso, pe
 
 **Da sapere:** la quota dei referral si calcola anche se il nostro invio non riesce e la commissione torna a chi ha scambiato. È raro, e si paga a mano: si vede nei costi.
 Relay, per scambi sulla stessa rete, prende la commissione solo se supera 0,025 $.
+
+### S-3k — Quello che torna conta nel confronto, e Swap per tutti (scritto il 2027-01-02, da pubblicare)
+1. **Il difetto:** chi manda SOL o ETH a un nostro indirizzo ne lascia una parte da parte per il gas, e quella non usata gli torna. Il confronto la contava come persa,
+   quindi le nostre strade sembravano più care. Su 0,1 SOL erano circa 0,0023 SOL (0,14 $), il 2,4%. Ora si ordina per quello che arriva **più** quello che torna.
+   La stima sta bassa: conta più transazioni di quelle vere. La pagina lo dice nella riga *Comes back to you*, e *You receive* resta quello che arriva davvero.
+2. **Swap per tutti i conti**, come chiesto dall'utente ([ADR 0063](../adr/0063-swap-con-indirizzo-nostro.md), sezione 6). Restano all'operatore: commissione, servizi, wallet
+   del gas, frase, costi e registro dei referral. Il link *Invite and earn* lo può chiedere chiunque, e vale solo se l'operatore lo approva.
+3. **Protezioni:** 20 indirizzi al giorno chiesti e mai usati per spazio, e 60 richieste al minuto per indirizzo di rete ai servizi.
+4. **Iscrizione senza invito**, con un interruttore che nasce spento ([ADR 0014](../adr/0014-inviti.md)). Migrazioni 0203 e 0204. Il signer non cambia.

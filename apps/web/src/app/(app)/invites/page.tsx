@@ -1,8 +1,9 @@
 'use client';
 
-import type { CreateInviteResponse, InviteStatus, InviteSummary } from '@defigents/api-contract';
+import type { CreateInviteResponse, InvitesResponse, InviteStatus, InviteSummary } from '@defigents/api-contract';
 import { useState, type JSX, type SubmitEvent } from 'react';
 import { RefreshError } from '@/components/refresh-error.tsx';
+import { Switch } from '@/components/switch.tsx';
 import { Alert, Badge, type BadgeProps, Button, Field, Page, Section } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatDateTime } from '@/lib/format.ts';
@@ -16,7 +17,7 @@ const STATUS: Readonly<Record<InviteStatus, { label: string; tone: NonNullable<B
   revoked: { label: 'Revoked', tone: 'neutral' },
 };
 
-const HEADER = { title: 'Invite people' } as const;
+const HEADER = { title: 'Sign-up and invites' } as const;
 
 /** The link of a new invite, shown once: the server keeps only its hash. */
 function NewInviteLink({ created, onDone }: Readonly<{ created: CreateInviteResponse; onDone: () => void }>) {
@@ -44,6 +45,31 @@ function NewInviteLink({ created, onDone }: Readonly<{ created: CreateInviteResp
         </Button>
       </div>
     </div>
+  );
+}
+
+/** While it is on, whoever reaches the site makes an account alone, and nobody needs an invite. */
+function OpenSignup({
+  signup,
+  busy,
+  onChoose,
+}: Readonly<{ signup: InvitesResponse['signup']; busy: boolean; onChoose: (open: boolean) => void }>): JSX.Element {
+  return (
+    <Section title="Sign-up">
+      <Switch
+        label="Anyone can create an account"
+        hint="Whoever can open this site, up to 50 people a day. Each has their own wallets, and never sees yours."
+        checked={signup.open}
+        disabled={busy}
+        onChange={onChoose}
+      />
+      {signup.open ? (
+        <p className="text-sm text-sub">
+          The address to give them:
+          <span className="block font-mono text-xs break-all text-ink">{signup.url}</span>
+        </p>
+      ) : null}
+    </Section>
   );
 }
 
@@ -134,6 +160,15 @@ export default function InvitesPage(): JSX.Element {
       <RefreshError requests={[invites]} />
       {error ? <Alert tone="error">{error}</Alert> : null}
       {data.allowed ? (
+        <OpenSignup
+          signup={data.signup}
+          busy={busy === 'signup'}
+          onChoose={(open) => {
+            run('signup', () => withReauth(() => api.chooseSignup(open)));
+          }}
+        />
+      ) : null}
+      {data.allowed ? (
         <Section
           title="New invite"
           hint="The link creates a separate account with its own wallets: they will not see yours, and you will not see theirs."
@@ -173,7 +208,7 @@ export default function InvitesPage(): JSX.Element {
         <Alert tone="info">Only the account that set up this site can invite people.</Alert>
       )}
       {data.invites.length > 0 ? (
-        <Section title="Your invites" count={data.invites.length}>
+        <Section title="Who joined" count={data.invites.length}>
           <ul className="divide-y divide-line text-sm">
             {data.invites.map((invite) => (
               <InviteRow key={invite.id} invite={invite} busy={busy === `revoke:${invite.id}`} onRevoke={revoke} />

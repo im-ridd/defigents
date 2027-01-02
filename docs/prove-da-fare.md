@@ -95,13 +95,17 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
       fine dello scambio ogni riga deve avere un costo. Si capisce dove vanno i centesimi?
 - [ ] **I centesimi che diventano gas** (online dal 2026-12-30; serve qualche dollaro in un token nel wallet del gas): *Turn into ETH* in *Gas paid back by
       the swaps*. Lo scambio compare in *Your swaps* segnato *Gas wallet*, e alla fine il gas del wallet è salito.
-- [ ] **La commissione** (quando S-3j è online): *Swap* → *Operator* → *Our fee*, scegli la percentuale e salva un tuo wallet Ethereum, non di un exchange. Poi due scambi
+- [ ] **La commissione** (online dal 2027-01-02): *Swap* → *Operator* → *Our fee*, scegli la percentuale e salva un tuo wallet Ethereum, non di un exchange. Poi due scambi
       da 10 $: uno con il nostro indirizzo (la commissione arriva nel wallet del gas) e uno con NEAR Intents o Relay. La riga *Our fee* si capisce?
 - [ ] **Ritirare la commissione** da Relay (relay.link/claim-app-fees) e da NEAR Intents, con quel wallet.
+- [ ] **Quello che torna** (quando S-3k è online): scegli SOL → USDT, 0,1 SOL. La riga *Comes back to you* si capisce?
+- [ ] **Con un altro conto** (quando S-3k è online): *Swap* c'è nel menu, senza *Operator*. Fai uno scambio piccolo: si vede solo in quel conto.
+- [ ] **Iscriversi da soli** (quando S-3k è online, e il sito è chiuso agli utenti interni): menu del conto → *Sign-up and invites* → accendi *Anyone can create an account*.
+      Dal telefono di un'altra persona la pagina di accesso mostra *Create an account*.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
 ## 3f. I referral di Swap (online dal 2026-12-30, senza soldi)
-*Swap* → *Invite and earn*. Oggi tutti i conti segnano zero: gli scambi sono senza commissione, e Swap lo vedi solo tu.
+*Swap* → *Invite and earn*. I conti segnano zero finché gli scambi sono senza commissione.
 - [ ] **Il tuo link:** scrivi un tuo indirizzo e premi *Ask for my link*. Copialo e aprilo: si capisce cosa succede a chi arriva?
 - [ ] **Approvare un link:** in *Operator* → *Who to pay* la persona è segnata *To approve*. Aprila e premi *Approve*: chiede la passkey, e l'avviso di attesa sparisce dal link.
 - [ ] **Who to pay:** la pagina ha tutto quello che ti serve per pagare a mano?

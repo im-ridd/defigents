@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { AuthenticationCredential, CeremonyStart, RegistrationCredential } from '@defigents/api-contract';
 import type { SessionPolicy } from '../config.ts';
-import { InvalidBootstrapLinkError, InvalidRecoveryCodeError, NotFoundError, PasskeyRejectedError } from '../errors.ts';
+import {
+  InvalidBootstrapLinkError,
+  InvalidRecoveryCodeError,
+  NotFoundError,
+  PasskeyRejectedError,
+  SignupClosedError,
+} from '../errors.ts';
 import { assertSameSession, startCeremony, takeCeremony } from './ceremony.ts';
 import { sha256Hex, userHandleToUuid } from './crypto.ts';
 import type { FlowStore } from './flows.ts';
@@ -26,7 +32,8 @@ export interface AuthDeps {
 }
 
 export interface SetupInput {
-  token: string;
+  /** Without one, sign-up must be open. */
+  token?: string | undefined;
   displayName: string;
   workspaceName: string;
 }
@@ -34,7 +41,7 @@ export interface SetupInput {
 const FIRST_PASSKEY_NAME = 'Main passkey';
 
 /**
- * Sign-in use cases (ADR 0006): first access from a one-time link, passkey login,
+ * Sign-in use cases (ADR 0006): first access from a one-time link or an open sign-up, passkey login,
  * recovery-code login, re-authentication for sensitive actions, logout.
  */
 export class AuthService {
@@ -52,9 +59,22 @@ export class AuthService {
     this.#now = deps.now ?? (() => new Date());
   }
 
+  isSignupOpen(): Promise<boolean> {
+    return this.#repo.isSignupOpen();
+  }
+
+  /** Both are looked at again when the account is made. */
+  async #mayEnter(tokenHash: string | null): Promise<void> {
+    if (tokenHash === null) {
+      if (!(await this.#repo.isSignupOpen())) throw new SignupClosedError();
+    } else if (!(await this.#repo.isBootstrapTokenValid(tokenHash))) {
+      throw new InvalidBootstrapLinkError();
+    }
+  }
+
   async startSetup(input: SetupInput): Promise<CeremonyStart> {
-    const tokenHash = sha256Hex(input.token);
-    if (!(await this.#repo.isBootstrapTokenValid(tokenHash))) throw new InvalidBootstrapLinkError();
+    const tokenHash = input.token === undefined ? null : sha256Hex(input.token);
+    await this.#mayEnter(tokenHash);
     const userId = randomUUID();
     const ceremony = await this.#webauthn.registrationOptions({ userId, userName: input.displayName, exclude: [] });
     return startCeremony(this.#flows, ceremony, {

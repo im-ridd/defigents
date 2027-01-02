@@ -2,9 +2,13 @@ import { z } from 'zod';
 import { isoDate, label, uuid } from './common.ts';
 import { authenticationCredential, registrationCredential } from './webauthn.ts';
 
-/** First access through a one-time link generated from the CLI. */
+/** Whether anybody may make an account without a link. */
+export const signupStatus = z.object({ open: z.boolean() });
+export type SignupStatus = z.infer<typeof signupStatus>;
+
+/** First access: through a one-time link, or without one while sign-up is open. */
 export const setupOptionsBody = z.object({
-  token: z.string().min(20).max(200),
+  token: z.string().min(20).max(200).optional(),
   displayName: label,
   workspaceName: label,
 });

@@ -25,8 +25,7 @@ const CATEGORIES: readonly { value: AlertCategoryName; label: string; hint: stri
     value: 'swap',
     label: 'Swaps',
     hint: 'Swaps with a deposit address: deposit seen, coins delivered, refunds, delays.',
-    // Nobody else can open one yet (ADR 0056).
-    operatorOnly: true,
+    operatorOnly: false,
   },
   {
     value: 'paper',

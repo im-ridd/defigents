@@ -63,7 +63,10 @@ export { InvalidContextError, withTenant, withUser, type TenantContext } from '.
 export { databaseError, type DatabaseErrorInfo } from './errors.ts';
 export {
   createInvite,
+  chooseSignup,
   inviteAllowed,
+  isSignupOpen,
+  takeOpenSignup,
   listInvites,
   MAX_PENDING_INVITES,
   revokeInvite,

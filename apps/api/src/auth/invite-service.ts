@@ -17,6 +17,7 @@ export interface InviteList {
   allowed: boolean;
   maxPending: number;
   invites: InviteSummary[];
+  signup: { open: boolean; url: string };
 }
 
 export function inviteStatus(invite: InviteRecord, now: Date): InviteStatus {
@@ -55,9 +56,21 @@ export class InviteService {
   }
 
   async list(ctx: SessionContext): Promise<InviteList> {
-    const { allowed, invites } = await this.#repo.invites(ctx.userId);
+    const [{ allowed, invites }, open] = await Promise.all([this.#repo.invites(ctx.userId), this.#repo.isSignupOpen()]);
     const now = this.#now();
-    return { allowed, maxPending: MAX_PENDING_INVITES, invites: invites.map((invite) => summary(invite, now)) };
+    return {
+      allowed,
+      maxPending: MAX_PENDING_INVITES,
+      invites: invites.map((invite) => summary(invite, now)),
+      signup: { open, url: `${this.#webOrigin}/setup` },
+    };
+  }
+
+  /** Lets anybody who reaches the site make an account, or stops it: closing takes risk away, and asks for no passkey. */
+  async chooseSignup(ctx: SessionContext, open: boolean, client: ClientInfo): Promise<InviteList> {
+    if (open) requireRecentReauth(ctx, this.#policy, this.#now());
+    await this.#repo.chooseSignup(ctx.userId, open, client);
+    return this.list(ctx);
   }
 
   /** Returns the link once: only its hash is stored. */

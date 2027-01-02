@@ -9,6 +9,7 @@ import {
   deviceLinkResponse,
   idParam,
   invitesResponse,
+  signupStatus,
   meResponse,
   passkeySummary,
   recoveryCodesResponse,
@@ -131,6 +132,12 @@ export function accountRoutes({
       '/invites',
       { schema: { tags: ['invites'], body: createInviteBody, response: { 200: createInviteResponse } } },
       async (request) => invites.create(requireSession(request), request.body.note, clientInfo(request)),
+    );
+
+    app.put(
+      '/invites/signup',
+      { schema: { tags: ['invites'], body: signupStatus, response: { 200: invitesResponse } } },
+      async (request) => invites.chooseSignup(requireSession(request), request.body.open, clientInfo(request)),
     );
 
     app.delete(

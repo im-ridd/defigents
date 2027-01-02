@@ -137,3 +137,13 @@ export const bootstrapTokens = pgTable(
   },
   (t) => [index('bootstrap_tokens_created_by_idx').on(t.createdBy)],
 );
+
+/**
+ * Whether anybody may make an account without an invite (ADR 0014): the operator's newest choice counts, and without
+ * one sign-up is closed. Global.
+ */
+export const signupChoices = pgTable('signup_choices', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  open: boolean('open').notNull(),
+  chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
+});

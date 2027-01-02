@@ -92,7 +92,11 @@ Il signer quindi non manda mai niente a chi invita.
 Se i fondi sono dell'operatore non custodiamo niente di altri, e si può costruire e provare. **Aprire ad altri è un salto diverso da prima:**
 ricevere cripto di altre persone e scambiarle è custodia e scambio, cioè i servizi che il regolamento MiCA riserva a chi ha
 un'autorizzazione. Con l'indirizzo del servizio c'era un dubbio da chiarire; con l'indirizzo nostro il dubbio è molto più piccolo.
-Fino a un parere legale scritto l'apertura ad altri è bloccata nel codice. La commissione esiste dal 2027-01-01, per le prove dell'operatore con i propri fondi.
+La commissione esiste dal 2027-01-01.
+
+*Dal 2027-01-02* l'utente ha aperto Swap a tutti i conti, per i soli utenti interni del sottodominio, sapendo quanto scritto sopra. Il blocco nel codice non c'è più:
+chi può entrare lo decide chi può avere un conto ([ADR 0014](0014-inviti.md)). Un parere scritto serve prima di aprire al pubblico. I tetti del signer
+(500 $ per scambio, 2.000 $ al giorno) sono uno solo per tutti. Uno spazio può chiedere in un giorno al massimo 20 indirizzi che poi non usa: i nostri si controllano per 30 giorni.
 
 ## Rischi
 | Rischio | Cosa si fa |

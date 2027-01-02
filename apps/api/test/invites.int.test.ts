@@ -2,15 +2,17 @@ import type { CreateInviteResponse, InvitesResponse, OperatorScansResponse } fro
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceptInvite,
+  ceremony,
   errorCode,
   loginWithPasskey,
   ORIGIN,
   setupAccount,
   startApp,
-  type TestClient,
+  TestClient,
   type Account,
   type TestApp,
 } from './support/harness.ts';
+import { SoftAuthenticator } from './support/authenticator.ts';
 
 let t: TestApp;
 
@@ -100,6 +102,42 @@ describe('invites from the site', () => {
   it('creating an invite requires a recent re-authentication', async () => {
     const later = await loginWithPasskey(t.app, alice.authenticator);
     expect(errorCode(await later.post('/api/invites', {}))).toBe('REAUTH_REQUIRED');
+  });
+
+  it('lets people in without an invite only while the operator leaves sign-up open', async () => {
+    const visitor = new TestClient(t.app);
+    const isOpen = async () => (await visitor.get('/api/auth/signup')).body;
+    const choose = (client: TestClient, open: boolean) => client.put('/api/invites/signup', { open });
+    const { signup } = await listInvites(alice.client);
+    expect(signup).toEqual({ open: false, url: `${ORIGIN}/setup` });
+    expect(await isOpen()).toEqual({ open: false });
+    expect((await acceptInvite(t.app, signup.url, 'Too early')).status).toBe(403);
+
+    const later = await loginWithPasskey(t.app, alice.authenticator);
+    expect(errorCode(await choose(later, true))).toBe('REAUTH_REQUIRED');
+    expect((await choose(alice.client, true)).body).toMatchObject({ signup: { open: true } });
+    expect(await isOpen()).toEqual({ open: true });
+
+    const dave = await acceptInvite(t.app, signup.url, 'Dave');
+    expect(dave.status).toBe(200);
+    // Nobody who comes in this way is ever the platform's own account.
+    const me = await dave.client.me();
+    expect(me).toMatchObject({ operator: false, canInvite: false, user: { displayName: 'Dave' } });
+    expect(me.tenants).toHaveLength(1);
+    expect(errorCode(await dave.client.post('/api/invites', {}))).toBe('FORBIDDEN');
+    expect(errorCode(await choose(dave.client, false))).toBe('FORBIDDEN');
+    expect((await dave.client.get('/api/operator/system')).status).toBe(404);
+
+    // Closing asks for no passkey, and holds for who had already started.
+    const slow = new TestClient(t.app);
+    const authenticator = new SoftAuthenticator(ORIGIN, 'localhost');
+    const start = ceremony(
+      await slow.post('/api/auth/setup/options', { displayName: 'Slow', workspaceName: 'Slow workspace' }),
+    );
+    expect((await choose(later, false)).body).toMatchObject({ signup: { open: false } });
+    const credential = authenticator.register(start.options);
+    const late = await slow.post('/api/auth/setup/verify', { flowId: start.flowId, credential });
+    expect(errorCode(late)).toBe('SIGNUP_CLOSED');
   });
 
   it('limits the open invites per account', async () => {

@@ -1,14 +1,17 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type JSX, type SubmitEvent } from 'react';
 import { FrontDoor } from '@/components/front-door.tsx';
 import { Alert, Button, Field } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { errorMessage, requestPasskey } from '@/lib/passkeys.ts';
+import { useApiData } from '@/lib/use-api-data.ts';
 
 export default function LoginPage(): JSX.Element {
   const router = useRouter();
+  const { data: signup } = useApiData(api.signupStatus);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recovery, setRecovery] = useState(false);
@@ -84,6 +87,14 @@ export default function LoginPage(): JSX.Element {
             >
               Lost your passkey? Use a recovery code
             </Button>
+            {signup?.open === true ? (
+              <p className="border-t border-line pt-4 text-center text-sm text-sub">
+                New here?{' '}
+                <Link href="/setup" className="font-medium text-accent hover:text-ink">
+                  Create an account
+                </Link>
+              </p>
+            ) : null}
           </>
         )}
       </div>

@@ -9,6 +9,7 @@ import {
   recoveryLoginBody,
   setupOptionsBody,
   setupVerifyBody,
+  signupStatus,
 } from '@defigents/api-contract';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -27,6 +28,10 @@ export function authRoutes({ auth, deviceLinks }: AuthRouteDeps, perMinute: numb
   /** Sign-in endpoints are rate limited per IP much more strictly than the rest of the API. */
   const strict = { rateLimit: { max: perMinute, timeWindow: '1 minute' } };
   return (app, _options, done) => {
+    app.get('/auth/signup', { schema: { tags: ['auth'], response: { 200: signupStatus } } }, async () => ({
+      open: await auth.isSignupOpen(),
+    }));
+
     app.post(
       '/auth/setup/options',
       { config: strict, schema: { tags: ['auth'], body: setupOptionsBody, response: { 200: ceremonyStart } } },

@@ -1,4 +1,5 @@
 import {
+  chooseSignup,
   consumeBootstrapToken,
   consumeDeviceLink,
   createInvite,
@@ -6,12 +7,14 @@ import {
   deviceLinkOwner,
   inviteAllowed,
   isBootstrapTokenValid,
+  isSignupOpen,
   listInvites,
   recordAudit,
   redeemRecoveryCode,
   resolveSession,
   revokeInvite,
   schema,
+  takeOpenSignup,
   withTenant,
   withUser,
   type Database,
@@ -27,6 +30,7 @@ import {
   InvalidDeviceLinkError,
   LastPasskeyError,
   NotFoundError,
+  SignupClosedError,
 } from '../errors.ts';
 import type { CredentialRef, StoredPasskey, VerifiedPasskey } from './webauthn.ts';
 
@@ -58,7 +62,8 @@ export interface NamedPasskey extends VerifiedPasskey {
 }
 
 export interface OwnerWorkspace {
-  tokenHash: string;
+  /** Of the link they come with; null for who comes without one. */
+  tokenHash: string | null;
   userId: string;
   tenantId: string;
   displayName: string;
@@ -132,6 +137,15 @@ function passkeyRow(userId: string, passkey: NamedPasskey): typeof passkeys.$inf
   };
 }
 
+/** Uses the link up, or passes through the open sign-up: in the transaction that makes the account. */
+async function letIn(tx: Transaction, { tokenHash, userId, displayName }: OwnerWorkspace): Promise<void> {
+  if (tokenHash === null) {
+    if (!(await takeOpenSignup(tx, displayName))) throw new SignupClosedError();
+  } else if (!(await consumeBootstrapToken(tx, tokenHash, userId))) {
+    throw new InvalidBootstrapLinkError();
+  }
+}
+
 /** Persistence of the authentication use cases. Every query runs under RLS (`withUser`/`withTenant`). */
 export class AuthRepository {
   readonly #db: Database;
@@ -144,11 +158,22 @@ export class AuthRepository {
     return isBootstrapTokenValid(this.#db, tokenHash);
   }
 
+  isSignupOpen(): Promise<boolean> {
+    return isSignupOpen(this.#db);
+  }
+
+  async chooseSignup(userId: string, open: boolean, client: ClientInfo): Promise<void> {
+    await withUser(this.#db, userId, async (tx) => {
+      if (!(await chooseSignup(tx, open))) throw new ForbiddenError();
+      await insertEvent(tx, userId, client, { type: open ? 'signup.opened' : 'signup.closed' });
+    });
+  }
+
   /** First access: consumes the link and creates user, workspace, passkey, codes and session atomically. */
   async createOwnerWorkspace(input: OwnerWorkspace, client: ClientInfo): Promise<string> {
     const ctx = { tenantId: input.tenantId, userId: input.userId };
     return withTenant(this.#db, ctx, async (tx) => {
-      if (!(await consumeBootstrapToken(tx, input.tokenHash, input.userId))) throw new InvalidBootstrapLinkError();
+      await letIn(tx, input);
       await tx.insert(users).values({ id: input.userId, displayName: input.displayName });
       await tx.insert(tenants).values({ id: input.tenantId, name: input.workspaceName });
       await tx.insert(memberships).values({ tenantId: input.tenantId, userId: input.userId, role: 'owner' });

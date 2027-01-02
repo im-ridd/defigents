@@ -204,17 +204,17 @@ export async function setupAccount(app: FastifyInstance, name = 'Alice'): Promis
   return { client, authenticator, recoveryCodes, me: await client.me() };
 }
 
-/** First access with the token of an invite link; returns the HTTP status of the first step. */
+/** First access with the token of an invite link, or without one where the address has none; returns the HTTP status of the first step. */
 export async function acceptInvite(
   app: FastifyInstance,
   url: string,
   name: string,
 ): Promise<{ status: number; client: TestClient }> {
-  const token = new URL(url).hash.replace('#token=', '');
+  const token = new URL(url).hash.replace('#token=', '') || url;
   const client = new TestClient(app);
   const authenticator = new SoftAuthenticator(ORIGIN, 'localhost');
   const options = await client.post('/api/auth/setup/options', {
-    token,
+    ...(token.startsWith('http') ? {} : { token }),
     displayName: name,
     workspaceName: `${name} workspace`,
   });

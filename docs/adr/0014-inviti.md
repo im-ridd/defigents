@@ -25,8 +25,17 @@ fornitori condivisi da tutti, carico sul VPS condiviso, abusi, privacy, recupero
     ricerche prima del login (migrazione 0012). Il ruolo applicativo non legge né scrive la tabella;
   - creazione e revoca finiscono negli eventi di sicurezza dell'utente.
 
+## Aggiornamento del 2027-01-02 — registrazione aperta, con un interruttore
+Gli inviti rallentano l'utente, che mette il sito su un sottodominio per soli utenti interni e vuole che ci si iscriva da soli.
+- **Un interruttore dell'operatore**, *Anyone can create an account*, nella pagina degli inviti. Acceso, la pagina di accesso mostra
+  *Create an account* e `/setup` funziona senza link. Accenderlo chiede la passkey, spegnerlo no. Gli inviti restano, per quando è spento.
+- **Nasce spento:** finché il dominio è pubblico, aprirlo farebbe entrare chiunque. Il limite agli utenti interni lo fa il server web, non l'app.
+- **Chi entra così non è mai l'operatore.** L'iscrizione si scrive come un invito già usato dell'operatore (funzione `app.signup_take`, migrazione 0204),
+  e l'operatore resta solo chi ha usato un link fatto sul server.
+- **Al massimo 50 iscrizioni al giorno in tutto**, oltre al limite di richieste per indirizzo che c'era già.
+
 ## Alternative scartate
-- **Registrazione aperta:** rimandata alla fase SaaS (vedi contesto).
+- **Registrazione aperta:** rimandata alla fase SaaS (vedi contesto); dal 2027-01-02 c'è, con l'interruttore.
 - **Inviti nel proprio workspace** (stesso portafoglio, ruoli owner/admin/viewer): utile per condividere un
   portafoglio, ma è un'altra funzione. I ruoli nel database ci sono già, la si aggiunge quando serve.
 - **Inviti a catena senza limiti:** in pratica una registrazione aperta, con gli stessi problemi.

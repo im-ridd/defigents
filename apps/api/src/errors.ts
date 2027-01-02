@@ -37,6 +37,14 @@ export class InvalidBootstrapLinkError extends DomainError {
   }
 }
 
+/** Without a link, an account can be made only while the operator leaves sign-up open. */
+export class SignupClosedError extends DomainError {
+  readonly code = 'SIGNUP_CLOSED';
+  constructor(message = 'Sign-up is closed right now: ask for an invite link') {
+    super(message);
+  }
+}
+
 export class InvalidDeviceLinkError extends DomainError {
   readonly code = 'INVALID_DEVICE_LINK';
   constructor(

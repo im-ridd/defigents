@@ -10,7 +10,8 @@ export const flowSchema = z.discriminatedUnion('kind', [
     kind: z.literal('setup'),
     challenge,
     userId: z.uuid(),
-    tokenHash: z.string(),
+    /** Null for who comes without a link. */
+    tokenHash: z.string().nullable(),
     displayName: z.string(),
     workspaceName: z.string(),
   }),

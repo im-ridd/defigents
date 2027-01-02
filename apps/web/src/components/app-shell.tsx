@@ -22,7 +22,7 @@ const ACCOUNT_LINKS = [
   { href: '/security', label: 'Security' },
 ] as const;
 
-const INVITE_LINK = { href: '/invites', label: 'Invite people' } as const;
+const INVITE_LINK = { href: '/invites', label: 'Sign-up and invites' } as const;
 /** The operator's page (ADR 0031), the Lab being in Agents: only for the platform's own account. */
 const OPERATOR_LINKS = [{ href: '/admin', label: 'Admin' }] as const;
 

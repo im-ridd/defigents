@@ -1,5 +1,5 @@
 export { auditLog } from './audit.ts';
-export { authEvents, bootstrapTokens, deviceLinks, passkeys, recoveryCodes, sessions } from './auth.ts';
+export { authEvents, bootstrapTokens, deviceLinks, passkeys, recoveryCodes, sessions, signupChoices } from './auth.ts';
 export {
   assets,
   chains,
