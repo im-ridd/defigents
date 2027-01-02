@@ -402,9 +402,18 @@ export const custodyNote = (signed: boolean): string =>
     ? 'Check both addresses: a swap cannot be undone. While it swaps, your coins are on an address of DeFiGents made for this swap alone. If no price reaches the least shown here, they come back.'
     : 'Check both addresses: a swap cannot be undone. While it swaps, a service we use holds your coins, not DeFiGents, and it may stop them for a check.';
 
-/** What happens when an exchange takes its fee out of the amount. */
-export const shortfallNote = (signed: boolean): string =>
-  `From an exchange, check that its withdrawal fee is not taken out of the amount: if less arrives, it ${signed ? 'comes' : 'may come'} back instead of being swapped.`;
+/** Before the address is made, where the amount itself will name the swap. */
+export const EXACT_AMOUNT_SOON =
+  'The amount to send is told with the address: a little less than this one, with its last figures chosen for your swap.';
+
+/** What happens when another amount arrives, as when an exchange takes its fee out of it. */
+export function shortfallNote({ signed, exactAmount }: Pick<DepositSwapView, 'signed' | 'exactAmount'>): string {
+  const exchange = 'From an exchange, check that its withdrawal fee is not taken out of the amount';
+  if (!exactAmount) {
+    return `${exchange}: if less arrives, it ${signed ? 'comes' : 'may come'} back instead of being swapped.`;
+  }
+  return `Every figure counts: the last ones tell whose deposit it is. Any other amount, even a larger one, is not swapped: it may come back less the network’s cost, or be lost. ${exchange}.`;
+}
 
 /** No news for a while: what the page shows may be old. */
 function silence({ signed, status: { silent, readAt } }: DepositSwapView): string | null {

@@ -86,6 +86,8 @@ export const depositSwapRoute = z.object({
   opens: z.boolean(),
   /** The service works the price out again when the deposit arrives: `minBuy` may still change until then. */
   pricedOnArrival: z.boolean(),
+  /** What to send is told with the address, a little less than typed: its last figures name the swap. */
+  exactAmount: z.boolean(),
   /** What opening the recipient's account of the coin took out of the amounts, in base units of `buy` (Solana). */
   accountCost: baseUnits.nullable(),
   /** Besides what arrives: what is not spent of the gas put aside, in base units of `sell`, to the refund address. */
@@ -347,6 +349,8 @@ export const depositSwapView = z.object({
   /** The deposit comes from the wallet that pays our gas: there is nothing for the user to send. */
   fromGasWallet: z.boolean(),
   pricedOnArrival: z.boolean(),
+  /** The last figures of `sellAmount` tell whose deposit it is: any other amount, also a larger one, is not swapped. */
+  exactAmount: z.boolean(),
   /**
    * Null once `depositBefore` has passed, as a late deposit may not be swapped (ADR 0056, section 5), and once a
    * deposit was seen: the address is good for one. Never told of a deposit that comes from the gas wallet.

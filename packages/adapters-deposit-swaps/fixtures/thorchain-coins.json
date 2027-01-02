@@ -1,0 +1,227 @@
+{
+  "recordedAt": "2027-01-02T13:25:59.191Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/pools"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "asset": "AVAX.AVAX",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "BASE.ETH",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "BCH.BCH",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "BSC.BNB",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "BTC.BTC",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "DOGE.DOGE",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "ETH.ETH",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "LTC.LTC",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "SOL.SOL",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "TRON.TRX",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "XRP.XRP",
+            "status": "Available",
+            "trading_halted": false
+          },
+          {
+            "asset": "ZEC.ZEC",
+            "status": "Available",
+            "trading_halted": false
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/inbound_addresses"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "chain": "AVAX",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "BASE",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "BCH",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "BSC",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "BTC",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "DOGE",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "ETH",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "GAIA",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "LTC",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "SOL",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "TRON",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "XRP",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          },
+          {
+            "chain": "ZEC",
+            "halted": false,
+            "global_trading_paused": false,
+            "chain_trading_paused": false
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/mimir"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "HALTMEMOLESS": 0
+        }
+      }
+    }
+  ]
+}

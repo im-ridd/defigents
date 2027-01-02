@@ -1,6 +1,6 @@
 # Piano Swap 7 — THORChain come servizio in più
 
-**Da confermare.** Chiesto dall'utente il 2027-01-02, dopo il limite di 100 $ di NEAR Intents su tutto quello che parte da Tron.
+**Confermato dall'utente il 2027-01-02**, che ha voluto subito anche gli scambi veri. Scelte in [ADR 0068](../adr/0068-thorchain-senza-messaggio.md). Chiesto lo stesso giorno, dopo il limite di 100 $ di NEAR Intents su tutto quello che parte da Tron.
 
 ## Cosa aggiunge
 - **Coppie sotto i 100 $ da Tron:** TRX verso LTC, BTC, ETH, SOL e le altre, da 1–3 $ in su.
@@ -22,20 +22,18 @@ Sulle cifre piccole pesa un costo fisso di circa 0,20–0,40 $. Il confronto che
 ## Come si deposita
 Lo scambio si registra prima sulla rete di THORChain, che dà un numero di cinque cifre. L'utente manda un importo che finisce con quelle cifre, senza messaggi
 ([guida](https://dev.thorchain.org/swap-guide/memoless-swaps.html)). Da sapere:
-- **L'importo deve essere esatto.** Con cifre sbagliate torna indietro meno il costo della rete. Nel progetto originale è scritto anche che, se le cifre
-  sono per caso quelle di un altro scambio aperto, i soldi vanno all'altro.
-- **Solo la coin della rete:** TRX, BTC, LTC, ETH, SOL, DOGE, XRP. Non USDT né USDC, finché THORChain non aggiorna i suoi contratti.
-- **Un deposito in ritardo può restare bloccato.** La registrazione dura circa sei ore: noi smettiamo di mostrare l'indirizzo dopo un'ora, come per gli altri.
-- **Serve un nostro wallet con pochi RUNE**, perché ogni registrazione è una transazione firmata.
-- La documentazione non nomina Tron: va provato.
+- **L'importo deve essere esatto.** Con cifre sbagliate torna indietro meno il costo della rete; se le cifre sono per caso quelle di un altro scambio
+  aperto, i soldi vanno all'altro.
+- **Si manda solo la coin della rete:** TRX, BTC, LTC, ETH, DOGE, XRP e poche altre. SOL, USDT e USDC si possono solo ricevere.
+- **Non serve un nostro wallet RUNE**, come invece diceva la prima versione di questo piano: il servizio pubblico di THORChain registra e paga.
+  Il signer non cambia e non va sbloccato.
+- **Tron funziona:** visto su scambi di altri già conclusi e con una registrazione nostra, senza mandare niente.
 
 ## Blocchi
-1. **S-7a — Solo i prezzi.** Adapter con contract test e fixture, righe nel confronto dell'operatore. Nessuna chiave, nessun soldo.
-   Se la rete è ferma (`halted`), il servizio sparisce da solo.
-2. **S-7b — Lo scambio vero, solo per l'operatore.** Il wallet RUNE nel signer (uno sblocco), registrazione, controllo che il numero sia quello giusto
-   prima di mostrare l'indirizzo, importo esatto con il pulsante per copiarlo, stato dello scambio e rimborsi. ADR prima di iniziare.
-3. **Prova con soldi veri:** 10 $ di TRX → LTC, poi un deposito con l'importo sbagliato apposta, per vedere cosa torna e dopo quanto.
-4. **S-7c — Aperto a tutti i conti**, solo se la prova va bene. La nostra commissione passa da THORChain, che ne tiene il 12%.
+1. **S-7a e S-7b — Prezzi e scambio vero, insieme, solo per l'operatore e senza la nostra commissione.** Fatti il 2027-01-02.
+2. **Prova con soldi veri:** 10 $ di TRX → LTC, poi un deposito con l'importo sbagliato apposta, da un wallet e non da un exchange, per vedere cosa
+   torna e dopo quanto. Passi in [prove da fare](../prove-da-fare.md), 3g.
+3. **S-7c — Aperto a tutti i conti, con la nostra commissione**, solo se la prova va bene. THORChain ne tiene il 12%, e serve un conto dell'operatore sulla sua rete.
 
 ## Da decidere più avanti
 Dai nostri indirizzi il messaggio lo metterebbe il signer, quindi niente cifre esatte e anche USDC e USDT. È un lavoro a parte.

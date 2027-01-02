@@ -3,7 +3,8 @@ import { isSignedRoute } from './providers.ts';
 
 /**
  * What happened to a swap once its deposit address was shown (ADR 0056): the service tells it, we only ask.
- * It is looked up by deposit address: a service may give the swap another name when it prices it again.
+ * It is looked up by deposit address, as a service may give the swap another name when it prices it again; by its name
+ * where every swap has the same address.
  */
 
 export const DEPOSIT_SWAP_STAGES = [
@@ -66,6 +67,8 @@ export interface FollowedDepositSwap {
   readonly sell: AssetId;
   readonly buy: AssetId;
   readonly depositAddress: string;
+  /** The swap's name at the service, where the address is not its own. */
+  readonly reference: string;
 }
 
 export interface DepositSwapFollower {
@@ -154,6 +157,11 @@ export function isLate(
 const REPRICES: ReadonlySet<string> = new Set(['relay']);
 /** Whether the least that arrives may still change until the deposit is there. */
 export const pricedOnArrival = (provider: string): boolean => REPRICES.has(provider);
+
+/** Services whose address is the same for everybody: the last figures of the amount tell them whose deposit it is. */
+const TOLD_BY_AMOUNT: ReadonlySet<string> = new Set(['thorchain']);
+/** Whether any other amount, even a larger one, is not recognised as the deposit of this swap. */
+export const needsExactAmount = (provider: string): boolean => TOLD_BY_AMOUNT.has(provider);
 
 /** What the user is told of a change; a swap that starts moving is told once, with its deposit. */
 export type DepositSwapNews = 'received' | 'incomplete' | 'refunding' | 'delivered' | 'refunded' | 'failed';

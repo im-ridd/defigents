@@ -286,6 +286,7 @@ describe('the route offered', () => {
     kept: '0',
     opens,
     pricedOnArrival: false,
+    exactAmount: false,
     accountCost: null,
     comesBack: null,
   });
@@ -321,6 +322,7 @@ describe('where a swap stands', () => {
     expectedBuy: '620000000000000000',
     minBuy: '610000000000000000',
     pricedOnArrival: true,
+    exactAmount: false,
     seconds: 600,
     recipient: 'to',
     refundTo: 'back',
@@ -406,9 +408,15 @@ describe('where a swap stands', () => {
   it('says who holds the coins meanwhile', () => {
     expect(custodyNote(true)).toContain('an address of DeFiGents');
     expect(custodyNote(false)).toContain('a service we use holds your coins, not DeFiGents');
-    expect([shortfallNote(true), shortfallNote(false)]).toEqual([
+    const notes = [
+      { signed: true, exactAmount: false },
+      { signed: false, exactAmount: false },
+      { signed: false, exactAmount: true },
+    ].map(shortfallNote);
+    expect(notes).toEqual([
       expect.stringContaining('it comes back'),
       expect.stringContaining('it may come back'),
+      expect.stringContaining('even a larger one, is not swapped'),
     ]);
   });
 });

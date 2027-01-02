@@ -41,6 +41,7 @@ export class PostgresDepositSwapStore implements DepositSwapStore {
       expectedBuy: BigInt(swap.expectedBuy),
       seconds: swap.seconds,
       depositAddress: swap.depositAddress,
+      reference: swap.reference,
       depositBefore: swap.depositBefore,
       known: {
         stage: now.stage as DepositSwapStage,

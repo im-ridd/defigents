@@ -211,6 +211,12 @@ import {
   quoteAddress,
   RelayCoins,
   QUOTE_FEE_ACCOUNTS,
+  THORCHAIN_ANSWERED_STATUSES,
+  THORCHAIN_MEMOLESS_ANSWERED_STATUSES,
+  ThorchainCoins,
+  ThorchainQuotes,
+  ThorchainStatus,
+  ThorchainSwaps,
   RELAY_ANSWERED_STATUSES,
   RelayQuotes,
   RelayFees,
@@ -762,6 +768,10 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // A public node, asked only while the operator looks at our fees.
     'near-rpc': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     chainflip: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    // A public node (ADR 0068), and who registers the swaps: asked again, it would only make the user wait more.
+    thorchain: { ...DEFAULT_GATE_POLICY, minIntervalMs: 100 },
+    'thorchain-status': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
+    'thorchain-memoless': { ...DEFAULT_GATE_POLICY, minIntervalMs: 200, maxAttempts: 1 },
     // Routes we would sign (ADR 0063), without a key: neither states a limit.
     across: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
     mayan: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
@@ -900,6 +910,7 @@ function depositSwapQuoters(ctx: BuildContext, coins?: SwapCoinBook): DepositSwa
           }),
         ]),
     new ChainflipQuotes({ http: ctx.http('chainflip', { answered: CHAINFLIP_ANSWERED_STATUSES }), clock }),
+    new ThorchainQuotes({ http: ctx.http('thorchain', { answered: THORCHAIN_ANSWERED_STATUSES }), clock }),
   ];
 }
 
@@ -995,6 +1006,11 @@ function depositSwapOpeners(ctx: BuildContext, coins: SwapCoinBook): DepositSwap
             clock,
           }),
         ]),
+    new ThorchainSwaps({
+      http: ctx.http('thorchain', { answered: THORCHAIN_ANSWERED_STATUSES }),
+      memoless: ctx.http('thorchain-memoless', { answered: THORCHAIN_MEMOLESS_ANSWERED_STATUSES }),
+      clock,
+    }),
   ];
 }
 
@@ -1019,6 +1035,8 @@ function depositSwapFollowers(ctx: BuildContext, coins: SwapCoinBook): DepositSw
     ...(relay === undefined
       ? []
       : [new RelayStatus({ http: ctx.http('relay-status'), apiKey: relay, names: coins.knownTo('relay') })]),
+    // What it answers so is a registration it no longer has, not a swap it lost.
+    new ThorchainStatus({ http: ctx.http('thorchain-status', { answered: THORCHAIN_ANSWERED_STATUSES }) }),
   ];
 }
 
@@ -1044,9 +1062,10 @@ function swapCoinSources(ctx: BuildContext): SwapCoinSources & { readonly finder
         clock,
       }),
   });
+  const thorchain = new ThorchainCoins({ http: ctx.http('thorchain-status') });
   // Relay needs a key for every quote: without it, none of its coins could be swapped.
-  if (apiKey === undefined) return { listers: [nearIntents], logos: relay, finder: undefined };
-  return { listers: [nearIntents, relay], logos: relay, finder: relay };
+  if (apiKey === undefined) return { listers: [nearIntents, thorchain], logos: relay, finder: undefined };
+  return { listers: [nearIntents, relay, thorchain], logos: relay, finder: relay };
 }
 
 const krakenPrices = (ctx: BuildContext): KrakenPrices =>

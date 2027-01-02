@@ -214,6 +214,13 @@ describe('the quotes of the Swap page', () => {
   });
 });
 
+describe('a service on trial', () => {
+  it('is asked without our fee, and still compared with the others', async () => {
+    const both = services([answer('thorchain', 1001n), answer('relay', 1000n)]);
+    expect((await quoteDepositSwap(both, DATA)).quotes.map((q) => q.provider)).toEqual(['thorchain', 'relay']);
+  });
+});
+
 describe('the providers left out of the choice', () => {
   it('never asks one that is turned off, and tells it apart from one without these coins', async () => {
     const never = () => Promise.reject(new Error('never asked'));
@@ -309,6 +316,7 @@ describe('opening a swap', () => {
       depositAddress: 'deposit-here',
       reference: 'ref-1',
       proof: '{}',
+      sellAmount: '2000000',
       expectedBuy: '1000',
       minBuy: '990',
       seconds: 5,
@@ -359,6 +367,15 @@ describe('opening a swap', () => {
     }
     // The user is now offered the next best.
     expect((await quoteDepositSwap(less, DATA)).quotes.map((q) => q.provider)).toEqual(['across']);
+  });
+
+  it('takes a little less than asked at the same price, and never more', async () => {
+    const sending = (sellAmount: bigint, expectedBuy: bigint) =>
+      at(opener('relay', (request) => Promise.resolve({ ...opened(request), sellAmount, expectedBuy })));
+    const less = await openDepositSwap(sending(1_960_000n, 980n), OPEN);
+    expect(openDepositSwapResult.parse(less)).toMatchObject({ sellAmount: '1960000', expectedBuy: '980' });
+    expect(await openDepositSwap(sending(1_960_000n, 970n), OPEN)).toMatchObject({ reason: 'price-moved' });
+    await expect(openDepositSwap(sending(2_000_001n, 1001n), OPEN)).rejects.toThrow('more than the user agreed');
   });
 
   it('leaves out of the quotes one that never opens', async () => {

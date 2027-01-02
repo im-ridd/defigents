@@ -20,6 +20,7 @@ const SWAP: SwapToFollow = {
   expectedBuy: 623_456_789_012_345_678n,
   seconds: 600,
   depositAddress: 'secret-address',
+  reference: 'ref-1',
   depositBefore: new Date(NOW + HOUR),
   known: WAITING_DEPOSIT_SWAP,
   seenAt: null,

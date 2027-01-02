@@ -30,6 +30,7 @@ const swap = (status: Partial<DepositSwapView['status']>, signed = true): Deposi
   refundTo: 'back',
   fromGasWallet: false,
   pricedOnArrival: false,
+  exactAmount: false,
   depositAddress: 'here',
   depositBefore: '2026-12-31T12:30:00Z',
   reference: 'ref',

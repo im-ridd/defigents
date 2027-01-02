@@ -861,6 +861,8 @@ export const openDepositSwapResult = z.discriminatedUnion('status', [
     reference: z.string().min(1).max(100),
     /** The service's whole answer, to settle a dispute with. */
     proof: z.string().min(2).max(200_000),
+    /** What to send: at most what was asked, and less where the amount itself names the swap. */
+    sellAmount: baseUnits,
     expectedBuy: baseUnits,
     minBuy: baseUnits,
     seconds: z.number().int().nonnegative().nullable(),

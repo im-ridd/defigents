@@ -6,6 +6,7 @@ import type { DepositSwapQuote, DepositSwapRequest } from './quote.ts';
  * promised. Kept apart from the quotes, so that whoever only asks prices cannot open one by mistake.
  */
 
+/** Its `sellAmount` is what to send: a little less than asked, where the amount itself names the swap. */
 export interface OpenedDepositSwap extends DepositSwapQuote {
   /** Where the user sends `sell`, on its own network. Never one that asks for a memo. */
   readonly depositAddress: string;

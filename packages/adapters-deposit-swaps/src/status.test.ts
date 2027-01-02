@@ -29,12 +29,14 @@ const near = (fetch: FetchFn): Promise<DepositSwapProgress> =>
     sell: btc.asset,
     buy: eth.asset,
     depositAddress: addressOf(NEAR),
+    reference: 'near',
   });
 const relay = (fetch: FetchFn): Promise<DepositSwapProgress> =>
   new RelayStatus({ http: http('relay', fetch), apiKey: 'key' }).progress({
     sell: btc.asset,
     buy: eth.asset,
     depositAddress: addressOf(RELAY),
+    reference: 'relay',
   });
 
 describe('a swap nobody funded', () => {

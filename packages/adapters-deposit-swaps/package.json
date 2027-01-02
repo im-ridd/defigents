@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Quotes of swaps with a deposit address (ADR 0056): NEAR Intents, Relay and Chainflip, with Exolix and FixedFloat to compare. Opening and following a swap: NEAR Intents and Relay. Prices of routes to sign (ADR 0063): Across and Mayan.",
+  "description": "Quotes of swaps with a deposit address (ADR 0056): NEAR Intents, Relay and Chainflip, with Exolix and FixedFloat to compare. Opening and following a swap: NEAR Intents, Relay and THORChain (ADR 0068). Prices of routes to sign (ADR 0063): Across and Mayan.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -16,6 +16,7 @@
     "record-coin-lists": "node scripts/record-coin-lists.ts",
     "record-opening": "node --env-file=../../.env scripts/record-opening.ts",
     "record-held-fees": "node scripts/record-held-fees.ts",
+    "record-thorchain": "node scripts/record-thorchain.ts",
     "record-status": "node --env-file=../../.env scripts/record-status.ts"
   },
   "dependencies": {

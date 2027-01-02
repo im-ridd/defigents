@@ -23,4 +23,12 @@ export { RELAY_ANSWERED_STATUSES, RELAY_API, RelayQuotes, RelaySwaps, type Relay
 export { RelayCoins, type RelayCoinsOptions } from './relay-coins.ts';
 export { RelayFees } from './relay-fees.ts';
 export { RelayStatus, type RelayStatusOptions } from './relay-status.ts';
+export { THORCHAIN_ANSWERED_STATUSES, ThorchainQuotes, type ThorchainOptions } from './thorchain.ts';
+export { ThorchainCoins, type ThorchainCoinsOptions } from './thorchain-coins.ts';
+export {
+  THORCHAIN_MEMOLESS_ANSWERED_STATUSES,
+  ThorchainSwaps,
+  type ThorchainOpeningOptions,
+} from './thorchain-opening.ts';
+export { ThorchainStatus, type ThorchainStatusOptions } from './thorchain-status.ts';
 export { MAX_APP_FEE_BPS, QUOTE_LIFETIME_MS, type SwapCoinNames } from './shared.ts';

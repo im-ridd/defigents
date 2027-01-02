@@ -52,7 +52,7 @@ async function record(
   const recorder = recordingFetch([apiKey]);
   const http = new HttpClient(new ProviderGate(service, DEFAULT_GATE_POLICY), { fetch: recorder.fetch });
   const { sell, buy } = BITCOIN_TO_ETHER;
-  const { stage } = await make(http).progress({ sell, buy, depositAddress });
+  const { stage } = await make(http).progress({ sell, buy, depositAddress, reference: '' });
   const text = `${preciseJson({ recordedAt, exchanges: recorder.exchanges.slice(-1) }, 2)}\n`;
   if (text.includes(apiKey)) throw new Error(`the key of ${service} would end up in the fixture`);
   writeFileSync(fixture(`${service}-status`), text);

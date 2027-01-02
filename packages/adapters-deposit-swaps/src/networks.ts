@@ -164,6 +164,24 @@ const RELAY_OTHERS: ReadonlyMap<number, ChainId> = new Map([
 export const relayNetwork = (id: number, kind: string): ChainId | undefined =>
   kind === 'evm' ? evmChainId(id) : RELAY_OTHERS.get(id);
 
+/** THORChain's names for the networks (`GET /inbound_addresses`, 2027-01-02). Not Cosmos Hub: the page does not have it. */
+const THORCHAIN_NETWORKS = {
+  BTC: BITCOIN,
+  LTC: LITECOIN,
+  DOGE: chainOf(doge),
+  BCH: chainOf(bch),
+  ZEC: chainOf(zec),
+  SOL: SOLANA,
+  TRON,
+  XRP: chainOf(xrp),
+  ETH: evmChainId(1),
+  BSC: evmChainId(56),
+  BASE: evmChainId(8453),
+  AVAX: evmChainId(43_114),
+} as const satisfies Record<string, ChainId>;
+export type ThorchainNetwork = keyof typeof THORCHAIN_NETWORKS;
+export const thorchainNetwork = (name: ThorchainNetwork): ChainId => THORCHAIN_NETWORKS[name];
+
 const EVM_OWN_COIN = '0x0000000000000000000000000000000000000000';
 
 /** What Relay would call a token on a network it has, whether it lists it or not. */

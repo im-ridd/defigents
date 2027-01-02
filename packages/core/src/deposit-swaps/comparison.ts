@@ -3,7 +3,7 @@ import { decimal, type DecimalString } from '../decimal.ts';
 import type { AssetId } from '../ids/caip.ts';
 import { DEPOSIT_SWAP_COINS, type DepositSwapCoin } from './coins.ts';
 import { DIRECT_SWAP } from './direct-swap.ts';
-import { isSignedRoute } from './providers.ts';
+import { isSignedRoute, keepOn } from './providers.ts';
 
 /**
  * Every way behind the deposit address, with what the user pays next to what stays with us (ADR 0056,
@@ -85,9 +85,9 @@ export function keptFeeBps(provider: string, feeBps: number): number {
 export const DEFAULT_SWAP_KEEP_BPS = 100;
 export const MAX_SWAP_KEEP_BPS = 1000;
 
-/** The fee to ask a service for so that `keepBps` stay with us: more where it keeps a part. */
+/** The fee to ask a service for so that `keepBps` stay with us: more where it keeps a part, none while it is on trial. */
 export function feeToAskBps(provider: string, keepBps: number): number {
-  return provider === 'near-intents' ? keepBps * 2 : keepBps;
+  return provider === 'near-intents' ? keepBps * 2 : keepOn(provider, keepBps);
 }
 
 const bpsToPercent = (bps: number): DecimalString => divideDecimals(decimal(String(bps)), HUNDRED, 2) ?? ZERO;

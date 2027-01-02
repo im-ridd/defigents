@@ -43,7 +43,7 @@ import { within } from './within.ts';
 /** A service slower than this is left out: the user is waiting. */
 const PATIENCE_MS = 10_000;
 /** An address takes a service longer than a price. */
-const OPENING_PATIENCE_MS = 15_000;
+const OPENING_PATIENCE_MS = 18_000;
 
 export interface DepositSwapServices {
   readonly quoters: readonly DepositSwapQuoter[];
@@ -231,10 +231,15 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
 /** The service gives clearly less than the price the user was shown. */
 class LessThanShownError extends Error {}
 
-/** The offer, when it is still the one the user agreed to. */
-async function offerAsShown<T extends DepositSwapQuote>(opening: Promise<T>, shown: bigint): Promise<T> {
+/** The offer, when it is still the one the user agreed to: for `amount`, or in proportion for a little less. */
+async function offerAsShown<T extends DepositSwapQuote>(
+  opening: Promise<T>,
+  { shown, amount }: { readonly shown: bigint; readonly amount: bigint },
+): Promise<T> {
   const swap = await opening;
-  if (!keepsPromise(shown, swap.expectedBuy)) throw new LessThanShownError('it gives less than its own price');
+  if (swap.sellAmount > amount) throw new Error('it asks for more than the user agreed to send');
+  if (!keepsPromise((shown * swap.sellAmount) / amount, swap.expectedBuy))
+    throw new LessThanShownError('it gives less than its own price');
   return swap;
 }
 
@@ -263,15 +268,23 @@ function confirmedSwap(data: unknown): {
   };
 }
 
+interface OfferAsked<T> {
+  readonly provider: string;
+  readonly shown: bigint;
+  /** Base units the user agreed to send. */
+  readonly amount: bigint;
+  readonly opening: Promise<T>;
+}
+
 /** The offer of a provider, when it is still what the user agreed to; an outage throws. */
 async function offered<T extends DepositSwapQuote, R>(
   services: DepositSwapServices,
-  { provider, shown, opening }: { readonly provider: string; readonly shown: bigint; readonly opening: Promise<T> },
+  { provider, shown, amount, opening }: OfferAsked<T>,
   accept: (offer: T, minBuy: bigint) => Promise<R>,
 ): Promise<R | RefusedOpening> {
   let offer: T;
   try {
-    const answer = offerAsShown(within(services.patienceMs ?? OPENING_PATIENCE_MS, opening), shown);
+    const answer = offerAsShown(within(services.patienceMs ?? OPENING_PATIENCE_MS, opening), { shown, amount });
     offer = await counted(services, { provider, kind: 'open' }, answer);
   } catch (error) {
     if (error instanceof DepositSwapRefusedError) return { status: 'refused', reason: error.reason };
@@ -292,12 +305,14 @@ export async function openDepositSwap(services: DepositSwapServices, data: unkno
   const { provider, shown, request } = confirmedSwap(data);
   const opener = services.openers.find((o) => o.id === provider);
   if (opener === undefined) return { status: 'refused', reason: 'unsupported' };
-  return offered(services, { provider, shown, opening: opener.open(request) }, (swap, minBuy) =>
+  const { amount } = request;
+  return offered(services, { provider, shown, amount, opening: opener.open(request) }, (swap, minBuy) =>
     Promise.resolve({
       status: 'opened' as const,
       depositAddress: swap.depositAddress,
       reference: swap.reference,
       proof: swap.proof,
+      sellAmount: swap.sellAmount.toString(),
       expectedBuy: swap.expectedBuy.toString(),
       minBuy: minBuy.toString(),
       seconds: swap.seconds,
@@ -318,7 +333,7 @@ export async function agreeOwnSwap(services: DepositSwapServices, data: unknown)
   const native = ownSwapCoin(parseAssetId(sell).chainId);
   const prices = marketPrices(services, [...new Set([sell, buy, ...(native === undefined ? [] : [native])])]);
   const opening = quoter.quote({ ...request, arrivesAt: request.recipient });
-  return offered(services, { provider, shown, opening }, async (quote, minBuy) => {
+  return offered(services, { provider, shown, amount: request.amount, opening }, async (quote, minBuy) => {
     await services.keepPrices?.(await prices);
     return {
       status: 'agreed',

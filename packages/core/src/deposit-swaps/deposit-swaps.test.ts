@@ -3,6 +3,7 @@ import { amount, parseUnits } from '../amount.ts';
 import { decimal } from '../decimal.ts';
 import { parseAssetId } from '../ids/caip.ts';
 import { DEPOSIT_SWAP_COINS, depositSwapCoin } from './coins.ts';
+import { feeToAskBps } from './comparison.ts';
 import { swapCostPercent } from './cost.ts';
 import { rankDepositSwapQuotes, type DepositSwapQuote, type DepositSwapRequest } from './quote.ts';
 
@@ -41,6 +42,17 @@ describe('ranking of deposit swap quotes', () => {
     const own = quote('own', 95n, { comesBack: { amount: 3n, worth: 6n } });
     expect(order([quote('service', 100n), own])).toEqual(['own', 'service']);
     expect(order([quote('service', 102n), own])).toEqual(['service', 'own']);
+  });
+
+  it('takes a service on trial without our fee, and nobody else', () => {
+    const free = { appFeeBps: 0 };
+    expect(order([quote('thorchain', 101n, free), quote('near', 102n, free), quote('a', 100n)])).toEqual([
+      'thorchain',
+      'a',
+    ]);
+    expect([feeToAskBps('thorchain', 100), feeToAskBps('near-intents', 100), feeToAskBps('relay', 100)]).toEqual([
+      0, 200, 100,
+    ]);
   });
 
   it('puts first who delivers the most, however slow', () => {

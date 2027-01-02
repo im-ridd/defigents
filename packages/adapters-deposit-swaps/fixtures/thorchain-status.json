@@ -1,0 +1,160 @@
+{
+  "recordedAt": "2027-01-02T13:25:59.191Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/memo/19CD98E0D31FD9C016726E16A32021E09272F99C6C0E8DBBB484325804C20153"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "asset": "TRON.TRX",
+          "memo": "=:",
+          "reference": "02166",
+          "height": "29366870",
+          "registration_hash": "19CD98E0D31FD9C016726E16A32021E09272F99C6C0E8DBBB484325804C20153",
+          "used_by_txs": ["AEADED0C52190F04E91E05AACD922582DB76897CCBD58CDD122817ADD38EE985"]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/tx/status/AEADED0C52190F04E91E05AACD922582DB76897CCBD58CDD122817ADD38EE985"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "tx": {
+            "id": "AEADED0C52190F04E91E05AACD922582DB76897CCBD58CDD122817ADD38EE985",
+            "chain": "TRON",
+            "coins": [
+              {
+                "asset": "TRON.TRX",
+                "amount": "50100216600",
+                "decimals": 6
+              }
+            ],
+            "memo": "=:"
+          },
+          "planned_out_txs": [
+            {
+              "chain": "SOL",
+              "coin": {
+                "asset": "SOL.SOL",
+                "amount": "245755468"
+              },
+              "refund": false
+            }
+          ],
+          "out_txs": [
+            {
+              "id": "4DqkadDN7JAaiwsWQDu2XLjCs6ApnrsUYcRNRXWUeRv5kiDMghKnF3DWr6TGbRCSvZ5GVgwXLkSkP8Azs76NMdSy",
+              "chain": "SOL",
+              "coins": [
+                {
+                  "asset": "SOL.SOL",
+                  "amount": "245755468",
+                  "decimals": 9
+                }
+              ],
+              "memo": "OUT:"
+            }
+          ],
+          "stages": {
+            "inbound_observed": {
+              "final_count": 93,
+              "completed": true
+            },
+            "inbound_confirmation_counted": {
+              "remaining_confirmation_seconds": 0,
+              "completed": true
+            },
+            "inbound_finalised": {
+              "completed": true
+            },
+            "swap_status": {
+              "pending": false
+            },
+            "swap_finalised": {
+              "completed": true
+            },
+            "outbound_signed": {
+              "completed": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/tx/status/C8F26245674CE60AC8F7A312007B8D961D6781DB9324DBA5DE986B1521D6C70C"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "tx": {
+            "id": "C8F26245674CE60AC8F7A312007B8D961D6781DB9324DBA5DE986B1521D6C70C",
+            "chain": "TRON",
+            "coins": [
+              {
+                "asset": "TRON.TRX",
+                "amount": "1705470000",
+                "decimals": 6
+              }
+            ],
+            "memo": "=:"
+          },
+          "planned_out_txs": [
+            {
+              "chain": "TRON",
+              "coin": {
+                "asset": "TRON.TRX",
+                "amount": "1547727200"
+              },
+              "refund": true
+            }
+          ],
+          "out_txs": [
+            {
+              "id": "10CC5E93182DC6697F72F8908AF2D39BC0720AC6A440531A4DB03735521A6FEA",
+              "chain": "TRON",
+              "coins": [
+                {
+                  "asset": "TRON.TRX",
+                  "amount": "1547727200",
+                  "decimals": 6
+                }
+              ],
+              "memo": "REFUND:"
+            }
+          ],
+          "stages": {
+            "inbound_observed": {
+              "final_count": 93,
+              "completed": true
+            },
+            "inbound_confirmation_counted": {
+              "remaining_confirmation_seconds": 0,
+              "completed": true
+            },
+            "inbound_finalised": {
+              "completed": true
+            },
+            "swap_status": {
+              "pending": false
+            },
+            "swap_finalised": {
+              "completed": true
+            },
+            "outbound_signed": {
+              "completed": true
+            }
+          }
+        }
+      }
+    }
+  ]
+}

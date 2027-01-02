@@ -56,7 +56,12 @@ describe('the providers that stop answering', () => {
 
 describe('the providers of a swap', () => {
   it('tells the services from the routes we would sign', () => {
-    expect(SWAP_PROVIDERS.filter((id) => !isSignedRoute(id))).toEqual(['near-intents', 'relay', 'chainflip']);
+    expect(SWAP_PROVIDERS.filter((id) => !isSignedRoute(id))).toEqual([
+      'near-intents',
+      'relay',
+      'chainflip',
+      'thorchain',
+    ]);
     expect(SWAP_PROVIDERS.filter(isSignedRoute)).toHaveLength(5);
   });
 });

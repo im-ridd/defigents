@@ -49,6 +49,7 @@ const SERVICE_NAMES: Readonly<Record<string, string>> = {
   'near-intents': 'NEAR Intents',
   relay: 'Relay',
   chainflip: 'Chainflip',
+  thorchain: 'THORChain',
   fixedfloat: 'FixedFloat',
   exolix: 'Exolix',
   kyberswap: 'KyberSwap',

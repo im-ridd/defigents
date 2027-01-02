@@ -522,6 +522,8 @@ Smart Money SM-1 e SM-2 (fino a 2h e a Discover in una sola lista), Agents 1a (w
    Swap e *Market* → *News* sono per tutti i conti; ci si può iscrivere senza invito, se l'operatore accende l'interruttore (da fare quando il sito sarà chiuso agli utenti interni).
    **S-3l**: un importo troppo piccolo ora dice il minimo vero, quando il servizio lo comunica. Più avanti, chiesto dall'utente il 2027-01-02:
    proporre lo scambio in due passi quando conviene ([piano](piani/fase-swap-3.md), "Dopo, solo se i numeri lo chiedono").
+   **S-7, THORChain** ([piano](piani/fase-swap-7.md), [ADR 0068](adr/0068-thorchain-senza-messaggio.md)): un servizio in più, anche per TRX → LTC sotto i
+   100 $. Scritto il 2027-01-02, da pubblicare e provare con soldi veri; solo per l'operatore e senza commissione fino ad allora.
    Con la stessa pubblicazione di S-3k è uscito **S-5c**: i referral contano per link, senza i 12 mesi, e solo se l'operatore approva il link. Il resto di
    [Swap senza conto](piani/fase-swap-5.md) è una proposta da confermare.
 9. **Più avanti:** approval e sicurezza dei wallet (revoca dei permessi, token a rischio), operazioni manuali dal

@@ -107,6 +107,14 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
       Dal telefono di un'altra persona la pagina di accesso mostra *Create an account*.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
+## 3g. THORChain (solo il tuo conto, senza commissione)
+Da un wallet tuo, non da un exchange. Niente da sbloccare.
+- [ ] **10 $ di TRX → LTC** (circa 36 TRX): la pagina dà un importo preciso, per esempio 35,902172 TRX. Copialo con *Copy amount* e mandalo così com'è,
+      entro 30 minuti. I LTC dovrebbero arrivare in pochi minuti.
+- [ ] **L'importo sbagliato apposta**, dopo la prima: apri un altro scambio da 10 $ e manda 1 TRX in meno, con le stesse cifre finali cambiate a caso.
+      I TRX devono tornare al tuo wallet, meno il costo della rete. Nella pagina lo scambio resta in attesa: è normale. C'è una piccola possibilità
+      che quelle cifre siano di un altro, e allora non tornano.
+
 ## 3f. I referral di Swap (online dal 2026-12-30, senza soldi)
 *Swap* → *Invite and earn*. I conti segnano zero finché gli scambi sono senza commissione.
 - [ ] **Il tuo link:** scrivi un tuo indirizzo e premi *Ask for my link*. Copialo e aprilo: si capisce cosa succede a chi arriva?

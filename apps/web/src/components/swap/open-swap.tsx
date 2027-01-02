@@ -6,7 +6,7 @@ import { Sheet } from '@/components/sheet.tsx';
 import { Alert, Button } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { api } from '@/lib/api.ts';
-import { amountOf, arrivalTime, contractOf, custodyNote, priceWarning } from '@/lib/deposit-swap.ts';
+import { amountOf, arrivalTime, contractOf, custodyNote, EXACT_AMOUNT_SOON, priceWarning } from '@/lib/deposit-swap.ts';
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { keptReferralCode } from '@/lib/swap-referrals.ts';
@@ -100,6 +100,7 @@ export function OpenSwapSheet({
             The price is worked out again when your deposit arrives: these amounts can still change a little until then.
           </p>
         ) : null}
+        {route?.exactAmount ? <p className="text-xs text-sub">{EXACT_AMOUNT_SOON}</p> : null}
         {unsure === null ? null : <Alert tone="warning">{unsure}</Alert>}
         {warning === null ? null : <Alert tone="warning">{warning}</Alert>}
         <Alert tone="warning">{custodyNote(route?.signed ?? false)}</Alert>

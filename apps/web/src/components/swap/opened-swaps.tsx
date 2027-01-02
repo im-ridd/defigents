@@ -10,6 +10,7 @@ import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { amountOf, needsReference, shortfallNote, swapStatusText, type SwapStatusText } from '@/lib/deposit-swap.ts';
 import { formatDateTime, formatTime } from '@/lib/format.ts';
 import { comesBack, restOf, swapReach, swapSteps, takesTheRest } from '@/lib/swap-steps.ts';
+import { useCopy } from '@/lib/use-copy.ts';
 import { CoinMark } from './coin-box.tsx';
 import { DETAILS, Row, SmallText } from './quote-parts.tsx';
 import { ReachBar, StepList, SwapTrack, type KnownSwap } from './swap-progress.tsx';
@@ -74,20 +75,32 @@ function SwapAddress({ sell, address }: ToAddress): JSX.Element {
   );
 }
 
+/** For who pastes it: typed by hand, a figure may go wrong. */
+function CopyAmount({ amount }: Readonly<{ amount: string }>): JSX.Element {
+  const { copied, copy } = useCopy(amount);
+  return (
+    <Button variant={copied ? 'primary' : 'secondary'} onClick={copy} className="w-full">
+      {copied ? 'Copied' : 'Copy amount'}
+    </Button>
+  );
+}
+
 /** Where to send, how much exactly and until when. The amount is never rounded: that one is swapped. */
 function DepositNow(known: ToAddress): JSX.Element {
   const { swap, sell } = known;
+  const amount = fromBaseUnits(swap.sellAmount, sell.decimals);
   return (
     <div className="space-y-4">
       <p className="text-center text-sm text-sub">
         Send exactly
         <span className="block text-xl font-semibold text-ink tabular-nums">
-          {fromBaseUnits(swap.sellAmount, sell.decimals)} {sell.symbol}
+          {amount} {sell.symbol}
         </span>
         on {sell.network}, once, before {formatTime(swap.depositBefore)}
       </p>
+      {swap.exactAmount ? <CopyAmount amount={amount} /> : null}
       <SwapAddress {...known} />
-      <Alert tone="warning">{shortfallNote(swap.signed)}</Alert>
+      <Alert tone="warning">{shortfallNote(swap)}</Alert>
     </div>
   );
 }

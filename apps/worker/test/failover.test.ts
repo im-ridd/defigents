@@ -195,6 +195,7 @@ describe('comparison of the swap services', () => {
       'near-intents',
       'relay',
       'chainflip',
+      'thorchain',
       'exolix',
       'fixedfloat',
       'kyberswap',
