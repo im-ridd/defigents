@@ -5,8 +5,8 @@ import { useState, type JSX, type ReactNode } from 'react';
 import { cn } from '@/components/ui.tsx';
 import { fromBaseUnits } from '@/lib/agents-send.ts';
 import { swapRate } from '@/lib/agents-swap.ts';
-import { arrivalTime, feeOf, leastNote, shortSummary } from '@/lib/deposit-swap.ts';
-import { formatAmount, formatPercent } from '@/lib/format.ts';
+import { arrivalTime, leastNote, shortSummary } from '@/lib/deposit-swap.ts';
+import { formatAmount } from '@/lib/format.ts';
 
 export const DETAILS = 'divide-y divide-line text-sm';
 
@@ -55,20 +55,6 @@ type Quoted = Readonly<{
   sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
 }>;
-
-/** What we take, while we take something: it is out of every amount shown already. Told when the swap is confirmed. */
-export function FeeRow({ route, amount, sell }: Omit<Quoted, 'buy'>): JSX.Element | null {
-  const fee = feeOf(route, amount);
-  if (fee === null) return null;
-  return (
-    <Row label="Our fee">
-      {formatPercent(route.kept)}
-      <span className="block text-xs text-mute">
-        {formatAmount(fromBaseUnits(fee, sell.decimals))} {sell.symbol}, already counted
-      </span>
-    </Row>
-  );
-}
 
 /** What the swap does not use of the coin sent: on top of what arrives, and only on some routes. */
 export function ComesBackRow({ route, sell }: Omit<Quoted, 'buy' | 'amount'>): JSX.Element | null {

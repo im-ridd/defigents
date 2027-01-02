@@ -96,7 +96,7 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [ ] **I centesimi che diventano gas** (online dal 2026-12-30; serve qualche dollaro in un token nel wallet del gas): *Turn into ETH* in *Gas paid back by
       the swaps*. Lo scambio compare in *Your swaps* segnato *Gas wallet*, e alla fine il gas del wallet è salito.
 - [ ] **La commissione** (online dal 2027-01-02): *Swap* → *Operator* → *Our fee*, scegli la percentuale e salva un tuo wallet Ethereum, non di un exchange. Poi due scambi
-      da 10 $: uno con il nostro indirizzo (la commissione arriva nel wallet del gas) e uno con NEAR Intents o Relay. La riga *Our fee* si capisce?
+      da 10 $: uno con il nostro indirizzo (la commissione arriva nel wallet del gas) e uno con NEAR Intents o Relay.
 - [ ] **Ritirare la commissione** da Relay (relay.link/claim-app-fees) e da NEAR Intents, con quel wallet.
 - [ ] **Quello che torna** (online dal 2027-01-02): scegli SOL → USDT, 0,1 SOL. La riga *Comes back to you* si capisce?
 - [ ] **Con un altro conto** (online dal 2027-01-02): *Swap* c'è nel menu, senza *Operator*. Fai uno scambio piccolo: si vede solo in quel conto.

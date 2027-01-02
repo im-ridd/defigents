@@ -8,7 +8,6 @@ import {
   contractOf,
   custodyNote,
   feeBps,
-  feeOf,
   firstDraft,
   flipped,
   missingLines,
@@ -181,12 +180,6 @@ describe('how a quote reads', () => {
     expect(priceWarning({ cost: '3.4', kept: '3' }, 'ETH')).toBeNull();
     expect(priceWarning({ cost: '10.2', kept: '10' }, 'ETH')).toBeNull();
     expect(priceWarning({ cost: '6.5', kept: '3' }, 'ETH')).not.toBeNull();
-  });
-
-  it('tells our fee in the coin sent, and nothing without one', () => {
-    expect(feeOf({ kept: '1' }, '5000000')).toBe('50000');
-    expect(feeOf({ kept: '0.75' }, '100000001')).toBe('750000');
-    expect(feeOf({ kept: '0' }, '5000000')).toBeNull();
   });
 
   it('asks for a wallet, not an exchange, only on TON', () => {

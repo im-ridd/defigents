@@ -205,12 +205,6 @@ export const quotedRecipient = (
 ): { readonly recipient?: string } =>
   valid === true && chain.startsWith('solana:') ? { recipient: typed.trim() } : {};
 
-/** Our fee of a route, in base units of the coin sent; null when it has none. */
-export function feeOf({ kept }: Pick<DepositSwapRouteView, 'kept'>, amount: string): string | null {
-  const bps = Math.round(Number(kept) * 100);
-  return bps <= 0 ? null : ((BigInt(amount) * BigInt(bps)) / 10_000n).toString();
-}
-
 /** From this loss on, in percent, the user is warned before going on. */
 const DEAR = 3;
 

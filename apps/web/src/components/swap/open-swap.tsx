@@ -10,7 +10,7 @@ import { amountOf, arrivalTime, contractOf, custodyNote, priceWarning } from '@/
 import { errorMessage } from '@/lib/passkeys.ts';
 import { useSession } from '@/lib/session.tsx';
 import { keptReferralCode } from '@/lib/swap-referrals.ts';
-import { ComesBackRow, DETAILS, FeeRow, Row, SmallText } from './quote-parts.tsx';
+import { ComesBackRow, DETAILS, Row, SmallText } from './quote-parts.tsx';
 
 const Owner = ({ name }: Readonly<{ name: string | undefined }>): JSX.Element | null =>
   name === undefined ? null : <span className="block">{name}</span>;
@@ -79,7 +79,6 @@ export function OpenSwapSheet({
               {route ? `at least ${amountOf(route.minBuy, buy)}, ` : ''}on {buy.network}
             </span>
           </Row>
-          {route ? <FeeRow route={route} amount={amount} sell={sell} /> : null}
           {route ? <ComesBackRow route={route} sell={sell} /> : null}
           {unsure === null ? null : (
             <Row label="Its contract">
