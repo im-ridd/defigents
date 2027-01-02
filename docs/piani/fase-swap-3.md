@@ -500,7 +500,7 @@ Swap era ancora aperto solo all'operatore: la commissione la pagava lui a se ste
 **Da sapere:** la quota dei referral si calcola anche se il nostro invio non riesce e la commissione torna a chi ha scambiato. È raro, e si paga a mano: si vede nei costi.
 Relay, per scambi sulla stessa rete, prende la commissione solo se supera 0,025 $.
 
-### S-3k — Quello che torna conta nel confronto, e Swap per tutti (scritto il 2027-01-02, da pubblicare)
+### S-3k — Quello che torna conta nel confronto, e Swap per tutti (in produzione dal 2027-01-02, 00:45 UTC)
 1. **Il difetto:** chi manda SOL o ETH a un nostro indirizzo ne lascia una parte da parte per il gas, e quella non usata gli torna. Il confronto la contava come persa,
    quindi le nostre strade sembravano più care. Su 0,1 SOL erano circa 0,0023 SOL (0,14 $), il 2,4%. Ora si ordina per quello che arriva **più** quello che torna.
    La stima sta bassa: conta più transazioni di quelle vere. La pagina lo dice nella riga *Comes back to you*, e *You receive* resta quello che arriva davvero.

@@ -98,9 +98,9 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
 - [ ] **La commissione** (online dal 2027-01-02): *Swap* → *Operator* → *Our fee*, scegli la percentuale e salva un tuo wallet Ethereum, non di un exchange. Poi due scambi
       da 10 $: uno con il nostro indirizzo (la commissione arriva nel wallet del gas) e uno con NEAR Intents o Relay. La riga *Our fee* si capisce?
 - [ ] **Ritirare la commissione** da Relay (relay.link/claim-app-fees) e da NEAR Intents, con quel wallet.
-- [ ] **Quello che torna** (quando S-3k è online): scegli SOL → USDT, 0,1 SOL. La riga *Comes back to you* si capisce?
-- [ ] **Con un altro conto** (quando S-3k è online): *Swap* c'è nel menu, senza *Operator*. Fai uno scambio piccolo: si vede solo in quel conto.
-- [ ] **Iscriversi da soli** (quando S-3k è online, e il sito è chiuso agli utenti interni): menu del conto → *Sign-up and invites* → accendi *Anyone can create an account*.
+- [ ] **Quello che torna** (online dal 2027-01-02): scegli SOL → USDT, 0,1 SOL. La riga *Comes back to you* si capisce?
+- [ ] **Con un altro conto** (online dal 2027-01-02): *Swap* c'è nel menu, senza *Operator*. Fai uno scambio piccolo: si vede solo in quel conto.
+- [ ] **Iscriversi da soli** (quando il sito è chiuso agli utenti interni): menu del conto → *Sign-up and invites* → accendi *Anyone can create an account*.
       Dal telefono di un'altra persona la pagina di accesso mostra *Create an account*.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
