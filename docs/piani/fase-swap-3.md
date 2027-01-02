@@ -491,7 +491,8 @@ Swap era ancora aperto solo all'operatore: la commissione la pagava lui a se ste
    - NEAR Intents e Relay: su un conto presso di loro intestato al **wallet Ethereum dell'operatore**. NEAR la tiene nella coin mandata, Relay in USDC.
      Da Relay si ritira su relay.link/claim-app-fees firmando con quel wallet. Il ritiro da NEAR è da provare: la sua documentazione non lo spiega.
 3. **NEAR Intents tiene metà** di quello che chiediamo: per lasciarci l'1% ne chiede il 2%. Oltre il 2,5% per noi esce dalla scelta, perché il suo massimo è 5%.
-4. **La pagina lo dice:** riga *Our fee* con la percentuale e l'importo, già compreso nel prezzo mostrato. C'è anche nel riepilogo prima di confermare.
+4. **La pagina lo dice:** riga *Our fee* con la percentuale e l'importo, già compreso nel prezzo mostrato. Dal 2027-01-02, su richiesta dell'utente, sta solo nel
+   riepilogo prima di confermare e non più nel preventivo.
 5. **I nostri conti:** in *What the swaps cost* la commissione ha una voce sua, così non nasconde se il wallet del gas ci rimette.
 6. **Niente commissione** sui centesimi del wallet del gas trasformati in gas, e su un rimborso.
 
