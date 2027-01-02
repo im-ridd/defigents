@@ -37,13 +37,10 @@ const SWAP: NewTransaction = {
   signed: '0xsigned',
 };
 
-beforeAll(async () => {
-  handle = createDatabase({ connectionString: inject('appUrl') });
-  store = new PostgresOwnSwapStore(handle.db);
-  await withTenant(handle.db, { tenantId }, async (tx) => {
-    await tx.insert(schema.tenants).values({ id: tenantId, name: 'own swaps test' });
+const open = (id: string, run: Partial<typeof schema.depositSwapRuns.$inferInsert>): Promise<void> =>
+  withTenant(handle.db, { tenantId }, async (tx) => {
     await tx.insert(schema.depositSwaps).values({
-      id: swapId,
+      id,
       tenantId,
       provider: 'kyberswap',
       sellAsset: usdcArbitrum.asset,
@@ -56,20 +53,26 @@ beforeAll(async () => {
       refundTo: 'back',
       depositAddress: 'deposit',
       depositBefore: new Date(NOW.getTime() + 1_800_000),
-      reference: swapId,
+      reference: id,
       proof: '{}',
     });
-    await tx.insert(schema.depositSwapProgress).values({ swapId, tenantId, nextLookAt: null });
+    await tx.insert(schema.depositSwapProgress).values({ swapId: id, tenantId, nextLookAt: null });
     await tx.insert(schema.depositSwapRuns).values({
-      swapId,
+      swapId: id,
       tenantId,
       expiresAt: new Date(NOW.getTime() + 3_600_000),
       watchUntil: new Date(NOW.getTime() + 30 * 24 * 3_600_000),
-      nextStepAt: NOW,
-      gasKept: '40000',
-      keptTo: 'our wallet',
+      ...run,
     });
   });
+
+beforeAll(async () => {
+  handle = createDatabase({ connectionString: inject('appUrl') });
+  store = new PostgresOwnSwapStore(handle.db);
+  await withTenant(handle.db, { tenantId }, (tx) =>
+    tx.insert(schema.tenants).values({ id: tenantId, name: 'own swaps test' }),
+  );
+  await open(swapId, { nextStepAt: NOW, gasKept: '40000', keptTo: 'our wallet' });
   member = await telegramMember(handle.db, tenantId);
 });
 
@@ -91,10 +94,22 @@ describe('the swaps through addresses of ours in the database', () => {
         ignored: 0n,
         transactions: [],
         keeps: { amount: 40_000n, to: 'our wallet' },
+        repays: 0n,
       },
     });
     expect(swap?.coin(usdcArbitrum.asset)?.symbol).toBe('USDC');
     expect(await store.read({ ...ref, swapId: randomUUID() })).toBeUndefined();
+  });
+
+  it('tell our fee from the gas when each goes its own way', async () => {
+    const kept = { nextStepAt: null, gasKept: '40000', feeKept: '300000', keptTo: 'our wallet' };
+    const [apart, together] = [randomUUID(), randomUUID()];
+    await open(apart, { ...kept, feeTo: 'operator' });
+    await open(together, kept);
+    const runOf = async (id: string) => (await store.read({ ...ref, swapId: id }))?.run;
+    expect(await runOf(apart)).toMatchObject({ keeps: { amount: 300_000n, to: 'operator' }, repays: 40_000n });
+    // As all of them were before, and as they still are without a wallet of the operator.
+    expect(await runOf(together)).toMatchObject({ keeps: { amount: 340_000n, to: 'our wallet' }, repays: 0n });
   });
 
   it('write a transaction down with where the swap stands, one at a time', async () => {

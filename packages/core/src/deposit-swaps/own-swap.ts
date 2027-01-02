@@ -54,10 +54,12 @@ export const OWN_SWAP_WATCHED_MS = 30 * DAY;
 export const OWN_SWAP_PATIENCE_MS = 10 * MINUTE;
 
 /**
- * `sweep`: what is ours and nobody used, back to the wallet it came from. `account`: that wallet opens the token account
+ * `sweep`: what is ours and nobody used, back to the wallet it came from. `repay`: the gas we put forward, which the
+ * deposit gives back to that wallet in the coin sent. `account`: that wallet opens the token account
  * of the deposit, where tokens need one.
  */
-export type OwnSwapPurpose = 'fund' | 'account' | 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'refund' | 'sweep';
+export type OwnSwapPurpose =
+  'fund' | 'account' | 'gas' | 'approve' | 'swap' | 'deliver' | 'fee' | 'repay' | 'refund' | 'sweep';
 /** `dropped`: the network never took it, or refused it when it was sent. */
 export type OwnTransactionStatus = 'pending' | 'confirmed' | 'failed' | 'dropped';
 
@@ -84,6 +86,8 @@ export interface OwnSwap {
   readonly sellAmount: bigint;
   /** What stays out of the swap and comes to us once it went through, in base units of `sell`; null for nothing. */
   readonly keeps: { readonly amount: bigint; readonly to: string } | null;
+  /** The same for the gas we put forward, when it does not leave with `keeps`: it goes to the gas wallet. */
+  readonly repays: bigint;
   /** The deposit is ours to send, from the wallet that pays the gas: what came back to it is turned into gas. */
   readonly fromGasWallet: boolean;
   /** After this it is no longer swapped: what is there goes back. */
@@ -123,6 +127,7 @@ export type OwnSwapStep =
   | { readonly do: 'deliver'; readonly amount: bigint | undefined }
   /** Our part, once whoever receives was paid. */
   | { readonly do: 'fee'; readonly amount: bigint; readonly to: string }
+  | { readonly do: 'repay'; readonly amount: bigint }
   | { readonly do: 'refund'; readonly trouble: DepositSwapTrouble | null }
   /** Undefined: all the gas that is left, when none of it can be anybody else's. Empty accounts are closed with it. */
   | { readonly do: 'sweep'; readonly amount: bigint | undefined }
@@ -202,15 +207,22 @@ function canTryAgain(swap: OwnSwap, purpose: OwnSwapPurpose): boolean {
   return !isOver && tries.length < OWN_SWAP_ATTEMPTS;
 }
 
+/** What comes to us out of a deposit: given up, it goes back to who sent it. */
+export type OwnSwapShare = 'fee' | 'repay';
+export const isOwnSwapShare = (purpose: string): purpose is OwnSwapShare => purpose === 'fee' || purpose === 'repay';
+
+const smaller = (one: bigint, other: bigint): bigint => (one < other ? one : other);
+
 /**
- * Our part, while it can still be sent. The signer signs it once: another try is only the same transaction again, which
- * Solana does not allow. What we cannot have goes back with the rest.
+ * Our part, while it can still be sent. The signer signs each once: another try is only the same transaction again, which
+ * Solana does not allow. What we cannot have goes back with the rest. The gas comes first: it was really spent.
  */
-function feeOf(swap: OwnSwap, left: bigint): OwnSwapStep | undefined {
-  if (swap.keeps === null) return undefined;
-  if (!canTryAgain(swap, 'fee')) return undefined;
+function shareOf(swap: OwnSwap, left: bigint, givenUp: readonly OwnSwapShare[]): OwnSwapStep | undefined {
+  const canHave = (share: OwnSwapShare): boolean => !givenUp.includes(share) && canTryAgain(swap, share);
+  if (swap.repays > 0n && canHave('repay')) return { do: 'repay', amount: smaller(left, swap.repays) };
+  if (swap.keeps === null || !canHave('fee')) return undefined;
   const { amount, to } = swap.keeps;
-  return { do: 'fee', amount: left < amount ? left : amount, to };
+  return { do: 'fee', amount: smaller(left, amount), to };
 }
 
 /** Paid by the gas wallet, and not out of what the address holds. */
@@ -250,14 +262,23 @@ function sweepOf(swap: OwnSwap, held: OwnHoldings, now: Date): OwnSwapStep | und
   return { do: 'sweep', amount: isAllOurs ? undefined : ours };
 }
 
+/** What a step is decided on, besides the swap. */
+interface Look {
+  readonly held: OwnHoldings;
+  /** Of the coin sent, without what was left as not worth sending. */
+  readonly left: bigint;
+  readonly now: Date;
+  readonly givenUp: readonly OwnSwapShare[];
+}
+
 /** What is bought goes to who receives it, then our part comes to us, and what is left goes back. */
-function afterSwap(swap: OwnSwap, swapped: OwnTransaction, held: OwnHoldings, left: bigint, now: Date): OwnSwapStep {
+function afterSwap(swap: OwnSwap, swapped: OwnTransaction, { held, left, now, givenUp }: Look): OwnSwapStep {
   // On Solana the delivery is a transaction of its own: once it went through, whoever receives has it.
   if (isSettling(swap, now)) return { do: 'wait', stage: confirmed(swap, 'deliver') ? 'delivered' : 'swapping' };
   const delivery = deliveryOf(swap, swapped, held);
   if (delivery !== undefined) return delivery;
   if (left === 0n) return sweepOf(swap, held, now) ?? { do: 'rest', stage: 'delivered' };
-  return feeOf(swap, left) ?? { do: 'refund', trouble: null };
+  return shareOf(swap, left, givenUp) ?? { do: 'refund', trouble: null };
 }
 
 /** What arrives after a refund goes back as well. */
@@ -267,14 +288,22 @@ function afterRefund(swap: OwnSwap, held: OwnHoldings, left: bigint, now: Date):
   return { do: 'refund', trouble: null };
 }
 
-/** The next step of a swap. One transaction at a time: while one is on its way, nothing else is decided. */
-export function nextOwnSwapStep(swap: OwnSwap, held: OwnHoldings, now: Date): OwnSwapStep {
+/**
+ * The next step of a swap. One transaction at a time: while one is on its way, nothing else is decided. `givenUp` are
+ * the parts of ours that could not be built or signed just now.
+ */
+export function nextOwnSwapStep(
+  swap: OwnSwap,
+  held: OwnHoldings,
+  now: Date,
+  givenUp: readonly OwnSwapShare[] = [],
+): OwnSwapStep {
   const pending = swap.transactions.find((t) => t.status === 'pending');
   if (pending !== undefined) return { do: 'follow', transaction: pending };
   const swapped = confirmed(swap, 'swap');
   // What was left as not worth sending counts as nothing until something is added to it.
   const left = held.sell > swap.ignored ? held.sell : 0n;
-  if (swapped !== undefined) return afterSwap(swap, swapped, held, left, now);
+  if (swapped !== undefined) return afterSwap(swap, swapped, { held, left, now, givenUp });
   if (confirmed(swap, 'refund') !== undefined) return afterRefund(swap, held, left, now);
   if (left > 0n) return depositStep(swap, left, now);
   if (swap.seenAt !== null && swap.ignored === 0n) return { do: 'recheck' };

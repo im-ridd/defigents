@@ -22,7 +22,8 @@ const SLIPPAGE_BPS = 100;
 export const SOLANA_TRANSACTION = 50_000n;
 /**
  * Of a token swapped there from an address of ours: its account opened, the gas sent, the swap, the delivery, our part,
- * and the last one, which takes back the rest. Lamports of each: three times what the first real ones took.
+ * and the last one, which takes back the rest. Lamports of each: three times what the first real ones took, which also
+ * pays for our part when it leaves in two transactions.
  */
 const OWN_TRANSACTIONS = 6n;
 const OWN_TRANSACTION = 20_000n;
@@ -182,7 +183,7 @@ const isOwnCoin = (asset: AssetId): boolean => parseAssetId(asset).assetNamespac
 
 /**
  * How many transactions to count, each at the price of the swap, which is the dearest: the swap and our fee; for
- * a token also the gas sent to its address and the approval, cheaper together than one swap.
+ * a token also the gas sent to its address, the approval and the gas paid back, cheaper together than one swap.
  */
 function transactions(sell: AssetId): bigint {
   return isOwnCoin(sell) ? 2n : 3n;

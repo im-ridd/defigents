@@ -187,6 +187,7 @@ describe('HttpSigner', () => {
       refundTo: 'f',
       feeBps: 12,
       feeTo: '0x8617E340B3D01FA5F11F306F4090FD50E238070D',
+      repayBps: 7,
     };
     const expiresAt = new Date('2026-12-30T10:00:00Z');
     expect(await signerWith(fakeFetch(200, { address }, seen)).openTicket({ ...terms, expiresAt })).toBe(address);

@@ -193,13 +193,14 @@ export {
   ownSwapLedger,
   savedSwapCoins,
   saveSwapCoins,
-  swapFeeAccount,
+  swapFeeWallets,
   swapKeepBps,
   swapKeptTotals,
   swapProvidersOff,
   type DepositSwapRef,
   type OwnSwapCostRef,
   type OwnSwapLedgerLine,
+  type SwapFeeWallets,
   type SwapKeptTotal,
 } from './deposit-swaps.ts';
 export {

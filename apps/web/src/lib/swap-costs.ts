@@ -15,7 +15,9 @@ const PURPOSES: Readonly<Record<Sent['purpose'], string>> = {
   approve: 'Token approved',
   swap: 'Swap',
   deliver: 'Sent to the recipient',
+  // Before they left on their own, the gas and the fee went together.
   fee: 'Our part to the gas wallet',
+  repay: 'Gas paid back to the gas wallet',
   refund: 'Sent back',
   sweep: 'What was left, back to the gas wallet',
 };
@@ -119,8 +121,17 @@ function costOf({ status, paidUsd }: Sent): string {
   return status === 'pending' ? 'On its way' : 'Being read';
 }
 
+function labelOf({ purpose, provider }: Sent, feeApart: boolean): string {
+  const what = purpose === 'fee' && feeApart ? 'Our fee to your wallet' : PURPOSES[purpose];
+  return provider === null ? what : `${what} with ${swapProvider(provider)}`;
+}
+
 /** Each transaction with its pace: the first is counted from when the deposit was seen. */
-export function sentLines({ transactions, seenAt }: Pick<OwnSwapCostView, 'transactions' | 'seenAt'>): SentLine[] {
+export function sentLines({
+  transactions,
+  seenAt,
+  feeApart,
+}: Pick<OwnSwapCostView, 'transactions' | 'seenAt' | 'feeApart'>): SentLine[] {
   return transactions.map((t, index) => {
     const since = index === 0 ? seenAt : (transactions[index - 1]?.endedAt ?? null);
     const waited = since === null ? 0 : between(since, t.sentAt);
@@ -129,7 +140,7 @@ export function sentLines({ transactions, seenAt }: Pick<OwnSwapCostView, 'trans
     return {
       key: `${String(index)} ${t.hash}`,
       hash: t.hash,
-      label: t.provider === null ? PURPOSES[t.purpose] : `${PURPOSES[t.purpose]} with ${swapProvider(t.provider)}`,
+      label: labelOf(t, feeApart),
       pace: waited < 1 ? `Sent at once, ${end}` : `Sent after ${lasted(waited)}, ${end}`,
       cost: costOf(t),
       wrong: t.status === 'failed' || t.status === 'dropped' || waited > SLOW_SECONDS || (took ?? 0) > SLOW_SECONDS,

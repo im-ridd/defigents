@@ -36,6 +36,8 @@ export interface SwapTicketTerms {
   /** The most that may come to us once swapped, in basis points of what is sold, and where; null for nothing. */
   readonly feeBps: number;
   readonly feeTo: string | null;
+  /** The same for the gas put forward, when it does not leave with the fee: only the signer knows where it goes. */
+  readonly repayBps: number;
   readonly expiresAt: Date;
 }
 

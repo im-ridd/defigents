@@ -71,19 +71,21 @@ export interface KeptLine {
   readonly held: string | null;
 }
 
-/** What came back, a line for each coin. */
+/** What came back to the gas wallet, a line for each coin; a fee that went to the operator's wallet is not there. */
 export const keptLines = (kept: OwnSwapsResponse['kept']): KeptLine[] =>
-  kept.map(({ asset, network, symbol, decimals, swaps, gas, fee, held }) => {
-    const amount = (units: string): string => `${formatAmount(fromBaseUnits(units, decimals))} ${symbol}`;
-    return {
-      asset,
-      label: `${symbol} on ${network}`,
-      gas: gas === '0' && fee !== '0' ? null : amount(gas),
-      fee: fee === '0' ? null : amount(fee),
-      swaps: swaps === 1 ? 'from 1 swap' : `from ${String(swaps)} swaps`,
-      held: held === null ? null : `wallet holds ${amount(held)}`,
-    };
-  });
+  kept
+    .filter(({ gas, fee }) => gas !== '0' || fee !== '0')
+    .map(({ asset, network, symbol, decimals, swaps, gas, fee, held }) => {
+      const amount = (units: string): string => `${formatAmount(fromBaseUnits(units, decimals))} ${symbol}`;
+      return {
+        asset,
+        label: `${symbol} on ${network}`,
+        gas: gas === '0' && fee !== '0' ? null : amount(gas),
+        fee: fee === '0' ? null : amount(fee),
+        swaps: swaps === 1 ? 'from 1 swap' : `from ${String(swaps)} swaps`,
+        held: held === null ? null : `wallet holds ${amount(held)}`,
+      };
+    });
 
 type Kept = OwnSwapsResponse['kept'][number];
 

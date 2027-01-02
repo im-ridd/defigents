@@ -386,7 +386,7 @@ describe('agreeing on a swap through an address of ours', () => {
     keepBps: 0,
     feeTo: null,
   };
-  const NOTHING_KEPT = { gasKept: '0', feeKept: '0' };
+  const NOTHING_KEPT = { gasKept: '0', feeKept: '0', feeApart: false };
 
   it('gives the terms, and writes down the prices the signer needs', async () => {
     const kept: string[] = [];
@@ -412,10 +412,14 @@ describe('agreeing on a swap through an address of ours', () => {
       ...quoter,
       quote: async (request: DepositSwapRequest) => ({
         ...(await quoter.quote(request)),
-        keeps: { gas: 40_000n, fee: 1n },
+        keeps: { gas: 40_000n, fee: 1n, feeApart: true },
       }),
     };
-    expect(await agreeOwnSwap(services([keeping]), CONFIRMED)).toMatchObject({ gasKept: '40000', feeKept: '1' });
+    expect(await agreeOwnSwap(services([keeping]), CONFIRMED)).toMatchObject({
+      gasKept: '40000',
+      feeKept: '1',
+      feeApart: true,
+    });
   });
 
   it('is offered only on one network where the signer has addresses, and never through a service', async () => {

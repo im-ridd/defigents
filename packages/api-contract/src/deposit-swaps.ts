@@ -126,20 +126,34 @@ export type DepositSwapQuoteResponse = z.infer<typeof depositSwapQuoteResponse>;
 
 /**
  * What we keep of a swap, in basis points: chosen by the operator, the same on every route. Nothing is charged until
- * there is an `account`, the operator's wallet where the services send it.
+ * there is an `account`, the operator's wallet on the EVM networks and at the services. Swaps on Solana pay
+ * `solanaAccount`, and without one the gas wallet.
  */
 export const swapFeeResponse = z.object({
   keepBps: z.number().int(),
   maxBps: z.number().int(),
   account: z.string().nullable(),
+  solanaAccount: z.string().nullable(),
 });
 export type SwapFeeResponse = z.infer<typeof swapFeeResponse>;
+
+/** Our fee that the services hold for `account` until its owner withdraws it there; none without an account. */
+export const swapFeesHeldResponse = z.object({
+  services: z.array(
+    z.object({
+      id: z.string(),
+      /** Null when the service could not be read: never the same as nothing. */
+      held: z.array(z.object({ symbol: z.string(), decimals: z.number().int(), units: baseUnits })).nullable(),
+    }),
+  ),
+});
+export type SwapFeesHeldResponse = z.infer<typeof swapFeesHeldResponse>;
 
 /** Needs a recent passkey check. */
 export const swapFeeBody = z.object({ keepBps: z.number().int().min(0).max(1000) });
 export type SwapFeeBody = z.infer<typeof swapFeeBody>;
 
-/** Needs a recent passkey check. */
+/** A wallet of an EVM network or of Solana: it takes the place of the one of its kind. Needs a recent passkey check. */
 export const swapFeeAccountBody = z.object({ address });
 export type SwapFeeAccountBody = z.infer<typeof swapFeeAccountBody>;
 
@@ -196,7 +210,7 @@ export const ownSwapsResponse = z.object({
       fundedToday: dollars,
     })
     .nullable(),
-  /** What the swaps gave back to the gas wallet, coin by coin, in base units: the gas put forward, and our fee. */
+  /** What the swaps gave us, coin by coin, in base units: to the gas wallet, the gas put forward and, at times, our fee. */
   kept: z.array(
     z.object({
       asset: z.string(),
@@ -206,6 +220,8 @@ export const ownSwapsResponse = z.object({
       swaps: z.number().int(),
       gas: baseUnits,
       fee: baseUnits,
+      /** Our fee that went straight to the operator's wallet. */
+      sent: baseUnits,
       /** What the gas wallet holds of it now; null when it could not be read. */
       held: baseUnits.nullable(),
     }),
@@ -380,10 +396,12 @@ export const ownSwapCostsResponse = z.object({
       buy: spentCoin,
       sellAmount: baseUnits,
       fromGasWallet: z.boolean(),
+      /** Our fee goes to the operator's wallet, not with the gas to the gas wallet. */
+      feeApart: z.boolean(),
       spent: ownSwapSpentView,
       transactions: z.array(
         z.object({
-          purpose: z.enum(['fund', 'account', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep']),
+          purpose: z.enum(['fund', 'account', 'gas', 'approve', 'swap', 'deliver', 'fee', 'repay', 'refund', 'sweep']),
           provider: z.string().nullable(),
           status: z.enum(['pending', 'confirmed', 'failed', 'dropped']),
           hash: z.string(),

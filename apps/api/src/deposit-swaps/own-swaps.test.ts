@@ -36,6 +36,7 @@ const TERMS = {
   refundTo: EVM,
   feeBps: 0,
   feeTo: null,
+  repayBps: 0,
 };
 
 let now: Date;
@@ -67,8 +68,14 @@ const serviceWith = (to: DepositSwapSigner): OwnSwapsService =>
       coins: () => Promise.resolve(swapCoinCatalogue([])),
       kept: () =>
         Promise.resolve([
-          { asset: USDC, swaps: 2, gas: '310000', fee: '0' },
-          { asset: 'eip155:1/erc20:0x0000000000000000000000000000000000000001', swaps: 1, gas: '5', fee: '0' },
+          { asset: USDC, swaps: 2, gas: '310000', fee: '0', sent: '9' },
+          {
+            asset: 'eip155:1/erc20:0x0000000000000000000000000000000000000001',
+            swaps: 1,
+            gas: '5',
+            fee: '0',
+            sent: '0',
+          },
         ]),
       ledger: () => Promise.resolve(ledger),
     },
@@ -188,6 +195,7 @@ describe('the panel of the operator', () => {
         swaps: 2,
         gas: '310000',
         fee: '0',
+        sent: '9',
         // Nobody says where the gas wallet is.
         held: null,
       },
@@ -273,6 +281,7 @@ describe('what our swaps cost', () => {
     fromGasWallet: false,
     gasKept: '5',
     feeKept: '0',
+    feeApart: false,
     transactions: [
       { ...ended, purpose: 'gas', paidUsd: decimal('0.001'), amountUsd: decimal('0.02') },
       { ...ended, purpose: 'swap', provider: 'kyberswap', paidUsd: decimal('0.012'), amountUsd: null },

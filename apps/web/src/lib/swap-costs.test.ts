@@ -24,6 +24,7 @@ const SWAP: OwnSwapCostView = {
   buy: { symbol: 'ETH', network: 'Arbitrum', decimals: 18 },
   sellAmount: '30000000',
   fromGasWallet: false,
+  feeApart: false,
   spent: { networkUsd: '0.01', unusedUsd: '0', backUsd: '0.02', walletUsd: '0.01', feeUsd: '0', complete: true },
   transactions: [
     sent(0, 6, { paidUsd: '0.0004' }),
@@ -59,13 +60,21 @@ describe('what our swaps cost', () => {
     expect(lines.map((line) => line.cost)).toEqual(['$0.0004', '$0.012', 'Being read']);
   });
 
+  it('tells our fee from the gas when each goes its own way', () => {
+    const transactions = [sent(0, 1, { purpose: 'repay' }), sent(1, 2, { purpose: 'fee' })];
+    expect(sentLines({ ...SWAP, feeApart: true, transactions }).map(({ label }) => label)).toEqual([
+      'Gas paid back to the gas wallet',
+      'Our fee to your wallet',
+    ]);
+  });
+
   it('shows what went wrong', () => {
     const tried = [
       sent(0, 5, { status: 'failed', paidUsd: '0.1' }),
       sent(6, 9, { status: 'dropped' }),
       sent(200, null),
     ];
-    expect(sentLines({ seenAt: at(0), transactions: tried })).toMatchObject([
+    expect(sentLines({ feeApart: false, seenAt: at(0), transactions: tried })).toMatchObject([
       { pace: 'Sent at once, undone by the network in 5 s', cost: '$0.1', wrong: true },
       { pace: 'Sent after 1 s, lost in 3 s', cost: 'Nothing', wrong: true },
       { pace: 'Sent after 3 min 11 s, on its way', cost: 'On its way', wrong: true },

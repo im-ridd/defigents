@@ -24,7 +24,7 @@ export function SwapOperatorPage(): JSX.Element {
       <Columns
         side={
           <>
-            <SwapFee />
+            <SwapFee kept={own.data?.kept ?? []} />
             <ReferralBook />
             <SwapProviders />
             <ServiceSwaps />

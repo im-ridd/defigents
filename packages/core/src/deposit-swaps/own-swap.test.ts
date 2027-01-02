@@ -22,6 +22,7 @@ const swapOf = (over: Partial<OwnSwap> = {}): OwnSwap => ({
   buy: ethArbitrum.asset,
   sellAmount: 30_000_000n,
   keeps: null,
+  repays: 0n,
   fromGasWallet: false,
   expiresAt: at(60),
   watchUntil: at(60 * 24 * 30),
@@ -119,6 +120,33 @@ describe('the next step of a swap through an address of ours', () => {
       for (const over of [[fee('failed')], [fee('dropped'), fee('dropped'), fee('dropped')]]) {
         expect(nextOwnSwapStep(swapped(...over), holds(40_000n), at(3))).toEqual({ do: 'refund', trouble: null });
       }
+    });
+
+    describe('and the gas apart, for the gas wallet', () => {
+      const both = (...transactions: OwnTransaction[]): OwnSwap => ({ ...swapped(...transactions), repays: 9_000n });
+      const repaid = (status: OwnTransaction['status']): OwnTransaction => sent({ purpose: 'repay', status });
+      const held = holds(49_000n);
+      const back = { do: 'refund', trouble: null };
+
+      it('takes the gas first, then our part, then sends back what is left', () => {
+        expect(nextOwnSwapStep(both(), held, at(3))).toEqual({ do: 'repay', amount: 9_000n });
+        expect(nextOwnSwapStep(both(), holds(8_999n), at(3))).toEqual({ do: 'repay', amount: 8_999n });
+        expect(nextOwnSwapStep(both(repaid('confirmed')), holds(40_000n), at(3))).toEqual(send);
+        expect(nextOwnSwapStep(both(repaid('confirmed'), fee('confirmed')), holds(5n), at(3))).toEqual(back);
+      });
+
+      it('goes on with the one when the other cannot be had', () => {
+        expect(nextOwnSwapStep(both(repaid('failed')), held, at(3))).toEqual(send);
+        expect(nextOwnSwapStep(both(repaid('failed'), fee('confirmed')), holds(9_000n), at(3))).toEqual(back);
+        expect(nextOwnSwapStep(both(), held, at(3), ['repay'])).toEqual(send);
+        expect(nextOwnSwapStep(both(), held, at(3), ['fee'])).toEqual({ do: 'repay', amount: 9_000n });
+        expect(nextOwnSwapStep(both(), held, at(3), ['repay', 'fee'])).toEqual(back);
+      });
+
+      it('takes neither of a deposit that goes back', () => {
+        const late = swapOf({ seenAt: at(59.9), keeps, repays: 9_000n });
+        expect(nextOwnSwapStep(late, FULL, at(60))).toEqual({ do: 'refund', trouble: 'too-late' });
+      });
     });
 
     it('takes nothing of a deposit that goes back', () => {

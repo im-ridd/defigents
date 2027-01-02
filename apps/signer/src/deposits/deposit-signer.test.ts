@@ -86,6 +86,7 @@ const terms = (over: Partial<TicketTerms> = {}): TicketTerms => ({
   refundTo: REFUND,
   feeBps: 0,
   feeTo: null,
+  repayBps: 0,
   expiresAt: new Date(now.getTime() + 3_600_000),
   ...over,
 });
@@ -254,6 +255,13 @@ describe('opening a ticket', () => {
     ['an address of another network', () => ({ recipient: SOL_RECIPIENT }), /address/u],
     ['a fee for nobody', () => ({ feeBps: 100 }), /fee/u],
     ['a fee over ten percent', () => ({ feeBps: 1001, feeTo: OURS }), /fee/u],
+    ['a fee and a gas over ten percent together', () => ({ feeBps: 951, feeTo: OURS, repayBps: 50 }), /fee/u],
+    ['a gas below zero', () => ({ repayBps: -1 }), /fee/u],
+    [
+      'gas to give back where none is sent',
+      () => ({ sellAsset: ETH, buyAsset: USDC, sellAmount: 10n ** 16n, minBuy: 29_000_000n, repayBps: 5 }),
+      /fee/u,
+    ],
     ['a life over a day', () => ({ expiresAt: new Date(now.getTime() + 86_400_001) }), /expiry/u],
     ['no life left', () => ({ expiresAt: now }), /expiry/u],
   ])('refuses %s', async (_, over, reason) => {
@@ -343,6 +351,7 @@ describe('swapping from a deposit address on an EVM network', () => {
 describe('giving back, and our fee', () => {
   const refund = (transaction: string) => vault.deposits.refund({ ticketId: ticketId(1), transaction });
   const fee = (transaction: string) => vault.deposits.fee({ ticketId: ticketId(1), transaction });
+  const repay = (transaction: string) => vault.deposits.repay({ ticketId: ticketId(1), transaction });
 
   it('refunds what was sent to the refund address and to nobody else, also paused and expired', async () => {
     await vault.deposits.open(terms());
@@ -368,6 +377,35 @@ describe('giving back, and our fee', () => {
     // The same nonce again only replaces it; another would take it twice.
     await expect(fee(tokenTransfer(OURS, one, { nonce: 5 }))).resolves.toBeDefined();
     await expect(fee(tokenTransfer(OURS, one, { nonce: 6 }))).rejects.toThrow(/twice/u);
+  });
+
+  it('takes the gas back apart from the fee, to the gas wallet alone', async () => {
+    await vault.deposits.open(terms({ feeBps: 950, feeTo: OURS, repayBps: 50 }));
+    const wallet = (await vault.deposits.status()).gasWallet?.evm ?? '';
+    const half = 500_000n;
+    await expect(repay(tokenTransfer(wallet, half))).rejects.toThrow(/not-swapped/u);
+    await vault.deposits.swap({ ticketId: ticketId(1), transaction: evmSwap({ amount: 90_000_000n }) });
+    await expect(repay(tokenTransfer(wallet, half + 1n))).rejects.toThrow(/amount/u);
+    for (const elsewhere of [OURS, REFUND, THIEF]) {
+      await expect(repay(tokenTransfer(elsewhere, half))).rejects.toBeInstanceOf(TransactionRefusedError);
+    }
+    // Neither goes where the other does.
+    await expect(fee(tokenTransfer(wallet, half))).rejects.toBeInstanceOf(TransactionRefusedError);
+    await expect(repay(coinTransfer(wallet, 1n))).rejects.toThrow(/pair/u);
+    await expect(repay(tokenTransfer(wallet, half, { nonce: 5 }))).resolves.toBeDefined();
+    await expect(repay(tokenTransfer(wallet, half, { nonce: 6 }))).rejects.toThrow(/twice/u);
+    await expect(fee(tokenTransfer(OURS, 9_500_001n, { nonce: 6 }))).rejects.toThrow(/amount/u);
+    await expect(fee(tokenTransfer(OURS, 9_500_000n, { nonce: 6 }))).resolves.toBeDefined();
+    expect(purposes()).toEqual(['swap', 'repay', 'fee']);
+  });
+
+  it('gives no gas back where that was not agreed, nor while it is locked', async () => {
+    await vault.deposits.open(terms({ feeBps: 100, feeTo: OURS }));
+    await vault.deposits.swap({ ticketId: ticketId(1), transaction: evmSwap({ amount: 99_000_000n }) });
+    const wallet = (await vault.deposits.status()).gasWallet?.evm ?? '';
+    await expect(repay(tokenTransfer(wallet, 1n))).rejects.toThrow(/no-fee/u);
+    vault.lock();
+    await expect(repay(tokenTransfer(wallet, 1n))).rejects.toThrow(/locked/u);
   });
 
   it('takes no fee where none was agreed, and delivers nothing the swap pays by itself', async () => {

@@ -54,6 +54,8 @@ export const swapTickets = pgTable(
     refundTo: text('refund_to').notNull(),
     feeBps: integer('fee_bps').notNull(),
     feeTo: text('fee_to'),
+    /** The gas that goes back to the gas wallet in a transaction of its own; zero when it leaves with the fee. */
+    repayBps: integer('repay_bps').notNull().default(0),
     depositAddress: text('deposit_address').notNull(),
     /** Dollars when it was opened. */
     value: numeric('value', { precision: 38, scale: 18 }).notNull(),
@@ -67,8 +69,9 @@ export const swapTickets = pgTable(
       sql`${t.keyIndex} > 0 AND ${t.sellAmount} > 0 AND ${t.minBuy} > 0 AND ${t.value} > 0`,
     ),
     check('swap_tickets_pair', sql`${t.sellAsset} <> ${t.buyAsset}`),
-    // The gas we put forward leaves as a fee too: how much of it is which is written in `deposit_swap_runs`.
+    // Without `repay_bps` the gas we put forward leaves as a fee too: which is which is in `deposit_swap_runs`.
     check('swap_tickets_fee', sql`${t.feeBps} BETWEEN 0 AND 1000 AND (${t.feeBps} > 0) = (${t.feeTo} IS NOT NULL)`),
+    check('swap_tickets_repay', sql`${t.repayBps} >= 0 AND ${t.feeBps} + ${t.repayBps} <= 1000`),
   ],
 );
 
@@ -94,7 +97,7 @@ export const swapTicketSignatures = pgTable(
     index('swap_ticket_signatures_recent_idx').on(t.signedAt),
     check(
       'swap_ticket_signatures_purpose',
-      sql`${t.purpose} IN ('swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund', 'sweep', 'account')`,
+      sql`${t.purpose} IN ('swap', 'approve', 'deliver', 'refund', 'fee', 'repay', 'gas', 'fund', 'sweep', 'account')`,
     ),
   ],
 );

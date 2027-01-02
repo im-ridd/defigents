@@ -33,6 +33,7 @@ const ticketRow = z
     refund_to: z.string(),
     fee_bps: z.number().int(),
     fee_to: z.string().nullable(),
+    repay_bps: z.number().int(),
     deposit_address: z.string(),
     value: dollars,
     expires_at: z.date(),
@@ -50,6 +51,7 @@ const ticketRow = z
     refundTo: r.refund_to,
     feeBps: r.fee_bps,
     feeTo: r.fee_to,
+    repayBps: r.repay_bps,
     depositAddress: r.deposit_address,
     value: r.value,
     expiresAt: r.expires_at,
@@ -58,7 +60,7 @@ const ticketRow = z
 const signatureRow = z
   .object({
     ticket_id: z.string(),
-    purpose: z.enum(['swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund', 'sweep', 'account']),
+    purpose: z.enum(['swap', 'approve', 'deliver', 'refund', 'fee', 'repay', 'gas', 'fund', 'sweep', 'account']),
     amount: baseUnits,
     gas_value: dollars,
     slot: z.string(),
@@ -124,8 +126,8 @@ export function createPgTicketStore(pool: pg.Pool): TicketStore {
       await pool.query(
         `INSERT INTO swap_tickets
            (id, tenant_id, key_index, chain, sell_asset, buy_asset, sell_amount, min_buy, recipient, refund_to,
-            fee_bps, fee_to, deposit_address, value, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+            fee_bps, fee_to, repay_bps, deposit_address, value, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
         [
           t.id,
           t.tenantId,
@@ -139,6 +141,7 @@ export function createPgTicketStore(pool: pg.Pool): TicketStore {
           t.refundTo,
           t.feeBps,
           t.feeTo,
+          t.repayBps,
           t.depositAddress,
           formatUnits(t.value),
           t.expiresAt,
@@ -149,7 +152,7 @@ export function createPgTicketStore(pool: pg.Pool): TicketStore {
     async readTicket(id) {
       const { rows } = await pool.query(
         `SELECT id, tenant_id, key_index, chain, sell_asset, buy_asset, sell_amount::text, min_buy::text, recipient,
-                refund_to, fee_bps, fee_to, deposit_address, value::text, expires_at
+                refund_to, fee_bps, fee_to, repay_bps, deposit_address, value::text, expires_at
          FROM swap_tickets WHERE id = $1`,
         [id],
       );

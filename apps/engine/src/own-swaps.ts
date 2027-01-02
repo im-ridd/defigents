@@ -1,6 +1,7 @@
 import {
   canSendGas,
   depositSwapAlert,
+  isOwnSwapShare,
   lookAtOwnSwapIn,
   nextOwnSwapStep,
   OWN_SWAP_SOLANA,
@@ -10,6 +11,7 @@ import {
   type DepositSwapStage,
   type DepositSwapTrouble,
   type OwnHoldings,
+  type OwnSwapShare,
   type OwnSwapStep,
   type OwnTransactionStatus,
 } from '@defigents/core';
@@ -61,14 +63,15 @@ const GAS_TURN_MS = 30 * SECOND;
 const SEND_AGAIN_MS = 30 * SECOND;
 /** What was given up is asked about again for this long: the network may have taken it after all. */
 const DOUBTED_MS = 60 * MINUTE;
-/** What we cannot have goes back to where it came from. */
-const BACK: Moving = { do: 'refund', trouble: null };
 /** Refusals of the signer that are not about this transaction. */
 const PASSING = new Set(['DEPOSITS_PAUSED', 'DEPOSITS_NOT_READY', 'PLATFORM_LIMIT']);
 
 type Refused = Extract<PrepareOwnStepResult, { status: 'refused' }>;
 type Ready = Extract<PrepareOwnStepResult, { status: 'ready' }>;
-type Moving = Extract<OwnSwapStep, { do: 'fund' | 'account' | 'swap' | 'deliver' | 'fee' | 'refund' | 'sweep' }>;
+type Moving = Extract<
+  OwnSwapStep,
+  { do: 'fund' | 'account' | 'swap' | 'deliver' | 'fee' | 'repay' | 'refund' | 'sweep' }
+>;
 
 /** What a look found or did, to be written down. */
 interface Outcome {
@@ -117,7 +120,7 @@ function stageOnceOver(run: StoredRun): DepositSwapStage {
 function stageDuring(swap: StoredOwnSwap, purpose: StoredTransaction['purpose']): DepositSwapStage {
   if (leavesGasWallet(purpose)) return swap.known.stage;
   // Whoever receives was paid already.
-  if (purpose === 'fee') return 'delivered';
+  if (isOwnSwapShare(purpose)) return 'delivered';
   if (purpose === 'sweep') return stageOnceOver(swap.run);
   if (purpose !== 'refund') return 'swapping';
   // What goes back after a swap is what was left of it.
@@ -264,16 +267,22 @@ export class OwnSwaps {
     return { sell: BigInt(sold), buy: BigInt(bought), native: BigInt(native), accounts };
   }
 
-  async #act(swap: StoredOwnSwap, step: OwnSwapStep, held: OwnHoldings): Promise<Outcome> {
+  async #act(
+    swap: StoredOwnSwap,
+    step: OwnSwapStep,
+    held: OwnHoldings,
+    givenUp: readonly OwnSwapShare[] = [],
+  ): Promise<Outcome> {
     switch (step.do) {
       case 'fund':
       case 'account':
       case 'swap':
       case 'deliver':
       case 'fee':
+      case 'repay':
       case 'refund':
       case 'sweep':
-        return this.#move(swap, step, held);
+        return this.#move(swap, step, held, givenUp);
       case 'wait':
         return this.#waiting(swap, step.stage);
       case 'rest':
@@ -294,32 +303,51 @@ export class OwnSwaps {
   }
 
   /** Builds and signs the next transaction; it is sent only once written down. */
-  async #move(swap: StoredOwnSwap, step: Moving, held: OwnHoldings): Promise<Outcome> {
+  async #move(
+    swap: StoredOwnSwap,
+    step: Moving,
+    held: OwnHoldings,
+    givenUp: readonly OwnSwapShare[],
+  ): Promise<Outcome> {
     const idle: Outcome = { stage: idleStage(swap, step) };
     if (step.do !== 'swap' && this.#failedNow(swap.run, step.do)) return { ...idle, wait: MINUTE };
     const prepared = await this.#deps.network.prepareOwn(await this.#asks(swap, step));
     if (prepared.status === 'refused') {
-      if (step.do === 'fee' && prepared.reason !== 'no-gas') return this.#givenBack(swap, held, prepared);
+      if (isOwnSwapShare(step.do) && prepared.reason !== 'no-gas') {
+        return this.#without(step.do, swap, held, givenUp, prepared);
+      }
       return this.#refused(swap, step, prepared, held);
     }
     const { purpose } = prepared;
     const later = leavesGasWallet(purpose) ? this.#gasWait(swap.run) : undefined;
     if (later !== undefined) return { ...idle, ...later };
     const sending = await this.#signed(swap, prepared, held);
-    if ('refusal' in sending) return this.#notSigned(swap, step, { purpose, ...sending }, held);
+    if ('refusal' in sending) {
+      const { code, message } = sending.refusal;
+      // It signs each part of ours once: one that was lost before it was written down is not signed again.
+      if (isOwnSwapShare(step.do) && !PASSING.has(code)) {
+        log.warn('own swap step not signed', { swapId: swap.run.id, step: step.do, code, message });
+        return this.#without(step.do, swap, held, givenUp, { reason: code, message });
+      }
+      return this.#notSigned(swap, step, { purpose, ...sending });
+    }
     const stage = purpose === 'gas' ? idle.stage : stageDuring(swap, purpose);
     // Once it goes back it goes back, also when its address needs gas first.
     const missedAt = step.do === 'swap' ? null : swap.run.missedAt;
     return { stage, trouble: troubleOf(step), missedAt, sending, wait: FIRST_LOOK_MS };
   }
 
-  /** Our part cannot come to us: it goes back with the rest. */
-  async #givenBack(
+  /** A part of ours cannot come to us: the swap goes on without it, and in the end it goes back with the rest. */
+  async #without(
+    share: OwnSwapShare,
     swap: StoredOwnSwap,
     held: OwnHoldings,
+    givenUp: readonly OwnSwapShare[],
     { reason, message }: Omit<OwnSwapHitch, 'step'>,
   ): Promise<Outcome> {
-    return { hitch: { step: 'fee', reason, message }, ...(await this.#move(swap, BACK, held)) };
+    const still = [...givenUp, share];
+    const next = nextOwnSwapStep(swap.run, held, this.#deps.now(), still);
+    return { hitch: { step: share, reason, message }, ...(await this.#act(swap, next, held, still)) };
   }
 
   /** How long to wait before gas can be sent, and why; undefined when its turn is taken now. */
@@ -345,7 +373,7 @@ export class OwnSwaps {
   async #asks(swap: StoredOwnSwap, step: Moving): Promise<PrepareOwnStepData> {
     const { run, sell, buy } = swap;
     const wallet = await this.#gasWalletOn(run.chain);
-    const kept = run.keeps?.amount ?? 0n;
+    const kept = (run.keeps?.amount ?? 0n) + run.repays;
     const place = { chain: run.chain, address: swap.depositAddress, gasWallet: wallet, sell, buy };
     const asked = { ...place, keep: '0', minimum: '0' };
     switch (step.do) {
@@ -371,6 +399,8 @@ export class OwnSwaps {
         };
       case 'fee':
         return { ...asked, step: 'fee', amount: step.amount.toString(), to: step.to };
+      case 'repay':
+        return { ...asked, step: 'repay', amount: step.amount.toString(), to: wallet };
       case 'refund':
         return { ...asked, step: 'refund', amount: 'max', to: swap.refundTo };
       case 'sweep':
@@ -425,18 +455,15 @@ export class OwnSwaps {
   }
 
   /** The signer said no: nothing was signed. */
-  async #notSigned(
+  #notSigned(
     swap: StoredOwnSwap,
     step: Moving,
     { purpose, refusal }: { readonly purpose: StoredTransaction['purpose']; readonly refusal: SignerRefusedError },
-    held: OwnHoldings,
-  ): Promise<Outcome> {
+  ): Outcome {
     if (leavesGasWallet(purpose)) this.#gasTurn.delete(swap.run.chain);
     const { code, message } = refusal;
     log.warn('own swap step not signed', { swapId: swap.run.id, step: step.do, code, message });
     const passing = PASSING.has(code);
-    // It signs our part once: one that was lost before it was written down is not signed again.
-    if (step.do === 'fee' && !passing) return this.#givenBack(swap, held, { reason: code, message });
     const hitch = { step: purpose, reason: code, message };
     const stage = idleStage(swap, step);
     if (step.do === 'sweep') return { stage, hitch, wait: this.#restWait(swap.run, stage) };

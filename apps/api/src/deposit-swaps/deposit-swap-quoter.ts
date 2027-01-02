@@ -5,6 +5,7 @@ import {
   LOOKUP_JOB,
   openDepositSwapResult,
   quoteDepositSwapResult,
+  swapFeesHeldResult,
   type AgreeOwnSwapResult,
   type FindSwapTokensData,
   type FindSwapTokensResult,
@@ -13,6 +14,7 @@ import {
   type OpenDepositSwapResult,
   type QuoteDepositSwapData,
   type QuoteDepositSwapResult,
+  type SwapFeesHeldResult,
 } from '@defigents/jobs';
 import type { Queue, QueueEvents } from 'bullmq';
 import { askWorker } from '../agents/transfer-network.ts';
@@ -33,9 +35,12 @@ export interface DepositSwapAsker {
   findTokens(data: FindSwapTokensData): Promise<FindSwapTokensResult>;
   /** Adds one to the coins of the page, as the service that swaps it describes it. */
   keepToken(asset: string): Promise<KeepSwapTokenResult>;
+  /** Our fee that the services hold for `account`; throws like `quote`. */
+  feesHeld(account: string): Promise<SwapFeesHeldResult>;
 }
 
 const NOT_OPENED = 'The swap could not be opened: nothing was sent, try again in a minute';
+const NO_FEES = 'What the services hold cannot be read right now: try again in a minute';
 const NO_SEARCH = 'Other tokens cannot be searched right now: try again in a minute';
 
 /** On the queue of the lookups, so that a page left open never slows the orders of Agents down. */
@@ -68,6 +73,10 @@ export class QueueDepositSwapAsker implements DepositSwapAsker {
     return this.#ask(LOOKUP_JOB.keepSwapToken, { asset }, (answer) => keepSwapTokenResult.parse(answer), NO_SEARCH);
   }
 
+  feesHeld(account: string): Promise<SwapFeesHeldResult> {
+    return this.#ask(LOOKUP_JOB.swapFeesHeld, { account }, (answer) => swapFeesHeldResult.parse(answer), NO_FEES);
+  }
+
   async #ask<T>(job: string, data: object, read: (answer: unknown) => T, failed?: string): Promise<T> {
     try {
       return read(await askWorker(this.#queue, this.#events, job, data));
@@ -84,4 +93,5 @@ export const noDepositSwapAsker: DepositSwapAsker = {
   agreeOwn: () => Promise.reject(new SwapsUnavailableError(NOT_OPENED)),
   findTokens: () => Promise.reject(new SwapsUnavailableError(NO_SEARCH)),
   keepToken: () => Promise.reject(new SwapsUnavailableError(NO_SEARCH)),
+  feesHeld: () => Promise.reject(new SwapsUnavailableError(NO_FEES)),
 };

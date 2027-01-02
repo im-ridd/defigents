@@ -5,6 +5,7 @@ import {
   type ChannelPreviewProvider,
   type NameResolver,
   type PerpAccountReader,
+  type SwapFeeHolder,
 } from '@defigents/core';
 import {
   accountsExistData,
@@ -19,6 +20,7 @@ import type { Job } from 'bullmq';
 import { previewChannel } from './channel-preview.ts';
 import { agreeOwnSwap, openDepositSwap, quoteDepositSwap, type DepositSwapServices } from './deposit-swap-quotes.ts';
 import { findSwapTokens, keepSwapToken, type SwapTokenSearch } from './swap-coins.ts';
+import { swapFeesHeld } from './swap-fees-held.ts';
 
 /** Capabilities that answer a user who is waiting: adding a wallet (ADR 0016), a trader's page, the Swap page. */
 export interface LookupServices {
@@ -31,6 +33,8 @@ export interface LookupServices {
   readonly depositSwaps?: DepositSwapServices | undefined;
   /** The tokens that page finds besides its coins. */
   readonly swapTokens?: SwapTokenSearch | undefined;
+  /** The ones of them that hold our fee until we withdraw it. */
+  readonly swapFeeHolders?: readonly SwapFeeHolder[] | undefined;
   /** The public channels the operator may add to the news (ADR 0066). */
   readonly channels?: ChannelPreviewProvider | undefined;
 }
@@ -119,6 +123,8 @@ export function createLookupProcessor(services: LookupServices): (job: Job) => P
         return findSwapTokens(given(services.swapTokens, 'swap token search'), job.data);
       case LOOKUP_JOB.keepSwapToken:
         return keepSwapToken(given(services.swapTokens, 'swap token search'), job.data);
+      case LOOKUP_JOB.swapFeesHeld:
+        return swapFeesHeld(given(services.swapFeeHolders, 'swap fee holders'), job.data);
       case LOOKUP_JOB.previewChannel:
         return previewChannel(given(services.channels, 'channel previews'), job.data);
       default:

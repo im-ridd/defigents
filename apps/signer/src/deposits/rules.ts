@@ -33,6 +33,7 @@ export const TICKET_CAPS: TicketCaps = {
 /** The networks these addresses exist on. */
 const CHAINS: ReadonlySet<string> = new Set(['eip155:1', 'eip155:42161', SOLANA_CHAIN]);
 const MAX_LIFE_MS = 24 * 3_600_000;
+/** The fee and the gas together. */
 const MAX_FEE_BPS = 1000;
 const BPS = 10_000n;
 /** The least that what the gas wallet gets back must be worth, against what it gives. */
@@ -89,6 +90,12 @@ function feeIsWhole({ feeBps, feeTo }: TicketTerms): boolean {
   return feeBps > 0 === (feeTo !== null);
 }
 
+/** The gas comes back only where we sent some: with the network's own coin an address pays for itself. */
+function repayIsWhole({ chain, sellAsset, feeBps, repayBps }: TicketTerms): boolean {
+  if (!Number.isInteger(repayBps) || repayBps < 0 || feeBps + repayBps > MAX_FEE_BPS) return false;
+  return repayBps === 0 || sellAsset !== nativeAssetOf(chain);
+}
+
 /** Why these terms cannot be a ticket. */
 export function termsRefusals(terms: TicketTerms, now: Date): string[] {
   const { chain, sellAsset, buyAsset } = terms;
@@ -100,7 +107,7 @@ export function termsRefusals(terms: TicketTerms, now: Date): string[] {
   if (terms.sellAmount <= 0n || terms.minBuy <= 0n) reasons.push('amounts');
   const payees = [terms.recipient, terms.refundTo, ...(terms.feeTo === null ? [] : [terms.feeTo])];
   if (!payees.every((address) => isPayable(chain, address, contracts))) reasons.push('address');
-  if (!feeIsWhole(terms)) reasons.push('fee');
+  if (!feeIsWhole(terms) || !repayIsWhole(terms)) reasons.push('fee');
   const life = terms.expiresAt.getTime() - now.getTime();
   if (!(life > 0 && life <= MAX_LIFE_MS)) reasons.push('expiry');
   return reasons;
@@ -159,16 +166,23 @@ export function deliveryRefusals(ticket: Ticket, moved: Moved): string[] {
   return reasons;
 }
 
-/** Our part: only of a swap already signed, within the percentage agreed, and once. */
-export function feeRefusals(ticket: Ticket, moved: Moved, signed: readonly TicketSignature[]): string[] {
-  const reasons: string[] = [];
-  if (ticket.feeTo === null) reasons.push('no-fee');
-  if (moved.asset !== ticket.sellAsset) reasons.push('pair');
-  if (moved.amount > (ticket.sellAmount * BigInt(ticket.feeBps)) / BPS) reasons.push('amount');
-  if (!signed.some(({ purpose }) => purpose === 'swap')) reasons.push('not-swapped');
-  if (signed.some(({ purpose, slot }) => purpose === 'fee' && slot !== moved.slot)) reasons.push('twice');
-  return reasons;
-}
+/** Our part: only of a swap already signed, within the percentage agreed, and each half of it once. */
+const shareRefusals =
+  (share: 'fee' | 'repay', bpsOf: (ticket: Ticket) => number) =>
+  (ticket: Ticket, moved: Moved, signed: readonly TicketSignature[]): string[] => {
+    const reasons: string[] = [];
+    const bps = bpsOf(ticket);
+    if (bps === 0) reasons.push('no-fee');
+    if (moved.asset !== ticket.sellAsset) reasons.push('pair');
+    if (moved.amount > (ticket.sellAmount * BigInt(bps)) / BPS) reasons.push('amount');
+    if (!signed.some(({ purpose }) => purpose === 'swap')) reasons.push('not-swapped');
+    if (signed.some(({ purpose, slot }) => purpose === share && slot !== moved.slot)) reasons.push('twice');
+    return reasons;
+  };
+
+export const feeRefusals = shareRefusals('fee', (ticket) => ticket.feeBps);
+/** The gas we put forward, in the coin of the deposit. */
+export const repayRefusals = shareRefusals('repay', (ticket) => ticket.repayBps);
 
 /** Gas goes only where a token was sent: with the network's own coin an address pays for itself. */
 export function gasRefusals(ticket: Ticket, moved: Moved): string[] {
@@ -251,7 +265,7 @@ export function fundRefusals(
   if (signed.some(({ purpose, slot }) => purpose === 'fund' && slot !== moved.slot)) reasons.push('twice');
   if (sold === undefined || bought === undefined) return [...reasons, 'unpriced'];
   // What stays out of the swap comes back as it is.
-  const swapped = (sold * (BPS - BigInt(ticket.feeBps))) / BPS;
+  const swapped = (sold * (BPS - BigInt(ticket.feeBps + ticket.repayBps))) / BPS;
   if (bought * BPS < swapped * FUND_LEAST_BPS) reasons.push('worse-price');
   return reasons;
 }

@@ -23,6 +23,8 @@ export interface TicketTerms {
   /** What stays with us, in hundredths of a percent of what is sold, and where it goes; null without a fee. */
   feeBps: number;
   feeTo: string | null;
+  /** The gas we put forward, in the same unit: it can only go back to the gas wallet, in a transaction of its own. */
+  repayBps: number;
   /** Until when it may be swapped. A refund has no end. */
   expiresAt: Date;
 }
@@ -36,7 +38,8 @@ export interface Ticket extends TicketTerms {
 }
 
 /** `account`: the gas wallet opens, on the ticket's address, the token account of what is deposited (Solana). */
-export type TicketPurpose = 'swap' | 'approve' | 'deliver' | 'refund' | 'fee' | 'gas' | 'fund' | 'sweep' | 'account';
+export type TicketPurpose =
+  'swap' | 'approve' | 'deliver' | 'refund' | 'fee' | 'repay' | 'gas' | 'fund' | 'sweep' | 'account';
 
 /** One signature, written before it leaves the signer. */
 export interface TicketSignature {

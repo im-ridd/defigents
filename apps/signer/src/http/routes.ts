@@ -139,12 +139,24 @@ const ticketTerms = z.object({
   refundTo: payee,
   feeBps: z.number().int().min(0).max(1000),
   feeTo: payee.nullable(),
+  repayBps: z.number().int().min(0).max(1000).default(0),
   expiresAt: z.iso.datetime().transform((text) => new Date(text)),
 });
 const ticketTransaction = z.object({ ticketId: uuid, transaction: z.string().min(1).max(65_536) });
 
 /** What may be signed for a ticket: by whoever moves the swaps on, API or engine. */
-const TICKET_STEPS = ['swap', 'approve', 'deliver', 'refund', 'fee', 'gas', 'fund', 'sweep', 'account'] as const;
+const TICKET_STEPS = [
+  'swap',
+  'approve',
+  'deliver',
+  'refund',
+  'fee',
+  'repay',
+  'gas',
+  'fund',
+  'sweep',
+  'account',
+] as const;
 
 export const ROUTES: readonly Route[] = [
   route('GET', '/status', z.undefined(), async (vault) => ({ state: await vault.state() })),

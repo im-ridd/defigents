@@ -57,6 +57,16 @@ const transactionOf = (row: typeof sent.$inferSelect): StoredTransaction => ({
   endedAt: row.endedAt,
 });
 
+/** What comes to us: the fee to the operator and the gas to its wallet, or both together to that wallet. */
+function sharesOf({ gasKept, feeKept, keptTo, feeTo }: typeof runs.$inferSelect): {
+  readonly keeps: { readonly amount: bigint; readonly to: string } | null;
+  readonly repays: bigint;
+} {
+  const [gas, fee] = [BigInt(gasKept), BigInt(feeKept)];
+  if (feeTo !== null) return { keeps: { amount: fee, to: feeTo }, repays: gas };
+  return { keeps: keptTo === null ? null : { amount: gas + fee, to: keptTo }, repays: 0n };
+}
+
 export class PostgresOwnSwapStore implements OwnSwapStore {
   readonly #db: Database;
   #coins: { readonly at: number; readonly byAsset: ReadonlyMap<AssetId, SwapCoin> } | undefined;
@@ -111,7 +121,7 @@ export class PostgresOwnSwapStore implements OwnSwapStore {
         sell,
         buy,
         sellAmount,
-        keeps: run.keptTo === null ? null : { amount: BigInt(run.gasKept) + BigInt(run.feeKept), to: run.keptTo },
+        ...sharesOf(run),
         fromGasWallet: run.fromGasWallet,
         expiresAt: run.expiresAt,
         watchUntil: run.watchUntil,

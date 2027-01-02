@@ -54,14 +54,24 @@ export async function chooseSwapFee(tx: Transaction, keepBps: number): Promise<b
   return result.rows[0]?.chosen ?? false;
 }
 
-/** Where the services send our fee, in lower case: the operator's last choice; undefined until there is one. */
-export async function swapFeeAccount(db: Executor): Promise<string | undefined> {
-  const [last] = await db
-    .select({ address: swapFeeAccounts.address })
+/** The operator's wallets, where our fee goes: the last choice of each, undefined until there is one. */
+export interface SwapFeeWallets {
+  /** In lower case: on the EVM networks, and for the services. */
+  readonly evm: string | undefined;
+  readonly solana: string | undefined;
+}
+
+export async function swapFeeWallets(db: Executor): Promise<SwapFeeWallets> {
+  const isEvm = sql<boolean>`${swapFeeAccounts.address} LIKE '0x%'`;
+  const rows = await db
+    .selectDistinctOn([isEvm], { address: swapFeeAccounts.address })
     .from(swapFeeAccounts)
-    .orderBy(desc(swapFeeAccounts.id))
-    .limit(1);
-  return last?.address;
+    .orderBy(isEvm, desc(swapFeeAccounts.id));
+  const addresses = rows.map(({ address }) => address);
+  return {
+    evm: addresses.find((address) => address.startsWith('0x')),
+    solana: addresses.find((address) => !address.startsWith('0x')),
+  };
 }
 
 /** Inside `withUser`; false when the user is not the platform's own account. */
@@ -75,15 +85,18 @@ export interface SwapKeptTotal {
   readonly asset: string;
   readonly swaps: number;
   readonly gas: string;
+  /** Our fee, when it went to the gas wallet with the gas. */
   readonly fee: string;
+  /** Our fee, when it went straight to the operator's wallet. */
+  readonly sent: string;
 }
 
 /** Inside `withUser`; empty when the user is not the platform's own account. */
 export async function swapKeptTotals(tx: Transaction): Promise<SwapKeptTotal[]> {
-  const result = await tx.execute<{ asset: string; swaps: number; gas: string; fee: string }>(
-    sql`SELECT asset, swaps, gas::text, fee::text FROM app.swap_kept_totals()`,
+  const result = await tx.execute<{ asset: string; swaps: number; gas: string; fee: string; sent: string }>(
+    sql`SELECT asset, swaps, gas::text, fee::text, sent::text FROM app.swap_kept_totals()`,
   );
-  return result.rows.map(({ asset, swaps, gas, fee }) => ({ asset, swaps, gas, fee }));
+  return result.rows.map(({ asset, swaps, gas, fee, sent }) => ({ asset, swaps, gas, fee, sent }));
 }
 
 /** A transaction of a swap through an address of ours whose cost is still to be read. */
@@ -113,6 +126,8 @@ export interface OwnSwapLedgerLine {
   /** Of the coin sent, what was agreed to come to us: the gas put forward, and our fee. */
   readonly gasKept: string;
   readonly feeKept: string;
+  /** The fee went to the operator's wallet, in a transaction of its own. */
+  readonly feeApart: boolean;
   readonly transactions: readonly {
     readonly purpose: OwnSwapPurpose;
     readonly provider: string | null;
@@ -144,6 +159,7 @@ interface LedgerRow extends Record<string, unknown> {
   from_gas_wallet: boolean;
   gas_kept: string;
   fee_kept: string;
+  fee_apart: boolean;
   transactions: OwnSwapLedgerLine['transactions'];
   hitches: OwnSwapLedgerLine['hitches'];
 }
@@ -162,6 +178,7 @@ export async function ownSwapLedger(tx: Transaction, limit: number): Promise<Own
     fromGasWallet: row.from_gas_wallet,
     gasKept: row.gas_kept,
     feeKept: row.fee_kept,
+    feeApart: row.fee_apart,
     transactions: row.transactions,
     hitches: row.hitches,
   }));

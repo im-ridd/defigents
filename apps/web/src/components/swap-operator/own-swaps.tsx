@@ -194,6 +194,7 @@ function KeptCoin({
 function GasBack({ data }: Readonly<{ data: OwnSwapsResponse }>): JSX.Element {
   const [chosen, setChosen] = useState<Refill | null>(null);
   const [started, setStarted] = useState(false);
+  const lines = keptLines(data.kept);
   const refills = new Map(data.kept.map((coin) => [coin.asset, refillOf(coin, data)]));
   const close = (): void => {
     setChosen(null);
@@ -201,9 +202,9 @@ function GasBack({ data }: Readonly<{ data: OwnSwapsResponse }>): JSX.Element {
   return (
     <div>
       <h3 className={PART_TITLE}>Gas paid back by the swaps</h3>
-      {data.kept.length === 0 ? <Empty>Nothing yet.</Empty> : null}
+      {lines.length === 0 ? <Empty>Nothing yet.</Empty> : null}
       <ul className="divide-y divide-line">
-        {keptLines(data.kept).map((line) => (
+        {lines.map((line) => (
           <KeptCoin key={line.asset} line={line} refill={refills.get(line.asset) ?? null} onRefill={setChosen} />
         ))}
       </ul>

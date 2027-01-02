@@ -15,6 +15,7 @@
     "record-routes": "node scripts/record-routes.ts",
     "record-coin-lists": "node scripts/record-coin-lists.ts",
     "record-opening": "node --env-file=../../.env scripts/record-opening.ts",
+    "record-held-fees": "node scripts/record-held-fees.ts",
     "record-status": "node --env-file=../../.env scripts/record-status.ts"
   },
   "dependencies": {

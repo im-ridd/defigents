@@ -1,5 +1,6 @@
 import {
   amount,
+  isOwnSwapShare,
   ownSwapCoin,
   roundDecimal,
   valueOf,
@@ -71,7 +72,7 @@ async function paidFor(readers: OwnSwapCostDeps['readers'], { chain, hash }: End
 /** The coin whose dollars are worth knowing: the gas we send and the account we open, what comes back of it, and our part. */
 const movedCoin = ({ purpose, sell }: EndedOwnTransaction, native: AssetId): AssetId | undefined => {
   if (purpose === 'gas' || purpose === 'account' || purpose === 'sweep') return native;
-  return purpose === 'fee' ? sell : undefined;
+  return isOwnSwapShare(purpose) ? sell : undefined;
 };
 
 async function costOf(deps: OwnSwapCostDeps, ended: EndedOwnTransaction): Promise<OwnTransactionCost> {

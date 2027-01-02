@@ -36,7 +36,7 @@ function Totals({ totals, count }: Readonly<{ totals: Spent; count: number }>): 
         value={<span className={lossClass(totals)}>{signedCost(totals.walletUsd)}</span>}
         hint="Got back, less spent"
       />
-      <Stat compact label="Our fee" value={formatUsdFine(totals.feeUsd)} hint="On top, in the same wallet" />
+      <Stat compact label="Our fee" value={formatUsdFine(totals.feeUsd)} hint="On top of these" />
     </div>
   );
 }

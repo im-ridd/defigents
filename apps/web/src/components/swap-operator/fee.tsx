@@ -1,56 +1,48 @@
 'use client';
 
-import type { SwapFeeResponse } from '@defigents/api-contract';
-import { useState, type JSX } from 'react';
+import type { OwnSwapsResponse, SwapFeeResponse } from '@defigents/api-contract';
+import { useState, type JSX, type ReactNode } from 'react';
 import { RefreshError } from '@/components/refresh-error.tsx';
-import { Alert, Button, Field, Section, TextButton } from '@/components/ui.tsx';
+import { Alert, Button, Empty, Facts, Field, Section, TextButton } from '@/components/ui.tsx';
 import { api } from '@/lib/api.ts';
 import { formatPercent } from '@/lib/format.ts';
 import { withReauth } from '@/lib/passkeys.ts';
+import { FEE_WALLETS, heldLines, receivedLines, type FeeWallet, type HeldLine } from '@/lib/swap-fee.ts';
 import { cacheKey, useApiData } from '@/lib/use-api-data.ts';
 import { useCall } from '@/lib/use-call.ts';
 import { PercentForm } from './percent-form.tsx';
 
 const percentOf = (bps: number): string => String(bps / 100);
 
-type Editing = 'share' | 'account';
-
-function Chosen({ fee, onEdit }: Readonly<{ fee: SwapFeeResponse; onEdit: (what: Editing) => void }>): JSX.Element {
-  const { account, keepBps } = fee;
+function Part({ title, children }: Readonly<{ title: string; children: ReactNode }>): JSX.Element {
   return (
-    <>
-      <p className="text-2xl font-medium tracking-tight text-ink tabular-nums">{formatPercent(percentOf(keepBps))}</p>
-      {account === null ? (
-        <p className="mt-1 text-sm text-warn">Not charged yet: first choose the wallet it goes to.</p>
-      ) : (
-        <p className="mt-1 text-sm text-sub">
-          Charged on every swap. The services send it to
-          <span className="block font-mono text-xs break-all text-ink">{account}</span>
-        </p>
-      )}
-      <TextButton
-        onClick={() => {
-          onEdit('account');
-        }}
-      >
-        {account === null ? 'Choose the wallet' : 'Change the wallet'}
-      </TextButton>
-    </>
+    <div>
+      <h3 className="mb-1 text-sm font-medium text-ink">{title}</h3>
+      {children}
+    </div>
   );
 }
 
-/** Where NEAR Intents and Relay hold our fee: only the keys of this wallet can withdraw it. */
-function AccountForm({
+function WalletForm({
+  wallet: { label, hint, fits },
   now,
+  starts,
   onSaved,
   onCancel,
-}: Readonly<{ now: string | null; onSaved: () => void; onCancel: () => void }>): JSX.Element {
+}: Readonly<{
+  wallet: FeeWallet;
+  now: string | null;
+  /** Saving it is what starts the fee. */
+  starts: boolean;
+  onSaved: () => void;
+  onCancel: () => void;
+}>): JSX.Element {
   const [typed, setTyped] = useState(now ?? '');
   const { busy, error, run } = useCall();
   const address = typed.trim();
   return (
     <form
-      className="max-w-md space-y-3"
+      className="max-w-md space-y-3 py-2.5"
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
@@ -61,8 +53,8 @@ function AccountForm({
       }}
     >
       <Field
-        label="Your Ethereum wallet (0x…)"
-        hint="Not an address of an exchange: to collect the fee, this wallet must sign. Swaps through our own addresses pay the gas wallet instead."
+        label={label}
+        hint={hint}
         value={typed}
         onChange={(event) => {
           setTyped(event.target.value);
@@ -70,8 +62,8 @@ function AccountForm({
       />
       {error === null ? null : <Alert tone="error">{error}</Alert>}
       <div className="flex gap-2">
-        <Button type="submit" busy={busy} disabled={address === '' || address.toLowerCase() === now}>
-          {now === null ? 'Save and start charging' : 'Save'}
+        <Button type="submit" busy={busy} disabled={!fits(address) || address === now}>
+          {starts ? 'Save and start charging' : 'Save'}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={onCancel}>
           Cancel
@@ -81,26 +73,108 @@ function AccountForm({
   );
 }
 
-/** What we keep of each swap, and where it goes (ADR 0063). */
-export function SwapFee(): JSX.Element {
-  const fee = useApiData(api.depositSwapFee, cacheKey('deposit-swap-fee'));
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const { data } = fee;
+/** The operator's wallets, each changed where it is shown. */
+function Wallets({ fee, onSaved }: Readonly<{ fee: SwapFeeResponse; onSaved: () => void }>): JSX.Element {
+  const [editing, setEditing] = useState<FeeWallet['key'] | null>(null);
   const close = (): void => {
     setEditing(null);
   };
-  const saved = (): void => {
-    close();
-    void fee.reload();
+  return (
+    <Part title="Goes to">
+      <ul className="divide-y divide-line">
+        {FEE_WALLETS.map((wallet) => {
+          const { key, title, missing } = wallet;
+          const address = fee[key];
+          if (editing === key) {
+            return (
+              <li key={key}>
+                <WalletForm
+                  wallet={wallet}
+                  now={address}
+                  starts={key === 'account' && address === null}
+                  onSaved={() => {
+                    close();
+                    onSaved();
+                  }}
+                  onCancel={close}
+                />
+              </li>
+            );
+          }
+          return (
+            <li key={key} className="py-2.5 text-sm">
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-sub">{title}</span>
+                <TextButton
+                  className="shrink-0"
+                  onClick={() => {
+                    setEditing(key);
+                  }}
+                >
+                  {address === null ? 'Choose' : 'Change'}
+                </TextButton>
+              </div>
+              {address === null ? (
+                <p className="text-warn">{missing}</p>
+              ) : (
+                <p className="font-mono text-xs break-all text-ink">{address}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Part>
+  );
+}
+
+function HeldValue({ line: { amounts, withdrawUrl } }: Readonly<{ line: HeldLine }>): JSX.Element {
+  return (
+    <>
+      {amounts.map((amount) => (
+        <span key={amount} className="block">
+          {amount}
+        </span>
+      ))}
+      {withdrawUrl === null ? null : (
+        <a href={withdrawUrl} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+          Withdraw ↗
+        </a>
+      )}
+    </>
+  );
+}
+
+/** What the services keep until the operator's wallet takes it out. */
+function AtServices(): JSX.Element {
+  const held = useApiData(api.swapFeesHeld, cacheKey('swap-fees-held'));
+  return (
+    <Part title="Waiting at the services">
+      <RefreshError requests={[held]} />
+      {held.data ? (
+        <Facts rows={heldLines(held.data).map((line) => ({ label: line.name, value: <HeldValue line={line} /> }))} />
+      ) : null}
+      {held.data === undefined && held.error === undefined ? <Empty>Loading…</Empty> : null}
+    </Part>
+  );
+}
+
+/** What we keep of each swap, where it goes and where it is now (ADR 0063). */
+export function SwapFee({ kept }: Readonly<{ kept: OwnSwapsResponse['kept'] }>): JSX.Element {
+  const fee = useApiData(api.depositSwapFee, cacheKey('deposit-swap-fee'));
+  const [editing, setEditing] = useState(false);
+  const { data } = fee;
+  const close = (): void => {
+    setEditing(false);
   };
+  const received = receivedLines(kept);
   return (
     <Section
       title="Our fee"
       actions={
-        data && editing === null ? (
+        data && !editing ? (
           <TextButton
             onClick={() => {
-              setEditing('share');
+              setEditing(true);
             }}
           >
             Change
@@ -109,19 +183,39 @@ export function SwapFee(): JSX.Element {
       }
     >
       <RefreshError requests={[fee]} />
-      {data && editing === 'share' ? (
+      {data && editing ? (
         <PercentForm
           label="What we keep of each swap, in %"
           hint={`From 0 to ${percentOf(data.maxBps)}, the same on every route. Above 2.5 NEAR Intents drops out.`}
           nowBps={data.keepBps}
           maxBps={data.maxBps}
           choose={api.chooseDepositSwapFee}
-          onSaved={saved}
+          onSaved={() => {
+            close();
+            void fee.reload();
+          }}
           onCancel={close}
         />
       ) : null}
-      {data && editing === 'account' ? <AccountForm now={data.account} onSaved={saved} onCancel={close} /> : null}
-      {data && editing === null ? <Chosen fee={data} onEdit={setEditing} /> : null}
+      {data && !editing ? (
+        <div className="space-y-5">
+          <p className="text-2xl font-medium tracking-tight text-ink tabular-nums">
+            {formatPercent(percentOf(data.keepBps))}
+          </p>
+          <Wallets
+            fee={data}
+            onSaved={() => {
+              void fee.reload();
+            }}
+          />
+          {received.length === 0 ? null : (
+            <Part title="Sent to your wallets">
+              <Facts rows={received} />
+            </Part>
+          )}
+          {data.account === null ? null : <AtServices />}
+        </div>
+      ) : null}
     </Section>
   );
 }

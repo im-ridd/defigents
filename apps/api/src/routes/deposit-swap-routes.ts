@@ -18,6 +18,7 @@ import {
   swapFeeAccountBody,
   swapFeeBody,
   swapFeeResponse,
+  swapFeesHeldResponse,
   swapProviderBody,
   swapProviderParams,
   swapProvidersResponse,
@@ -75,6 +76,9 @@ export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsServic
     );
     app.get('/deposit-swaps/fee', { schema: { tags, response: { 200: swapFeeResponse } } }, (request) =>
       swaps.fee(requireSession(request)),
+    );
+    app.get('/deposit-swaps/fee/held', { schema: { tags, response: { 200: swapFeesHeldResponse } } }, (request) =>
+      swaps.feesHeld(requireSession(request)),
     );
     app.put(
       '/deposit-swaps/fee',

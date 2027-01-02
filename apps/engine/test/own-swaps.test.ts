@@ -55,6 +55,10 @@ interface Effect {
   nonce: number;
 }
 
+/** What the signer signs once, and up to how much; of a sweep it counts the gas that was sent. */
+const LIMITED = { fee: 1000n, repay: 1000n, fund: 10_000n, sweep: 0n, account: RENT };
+const isLimited = (purpose: OwnSwapPurpose): purpose is keyof typeof LIMITED => purpose in LIMITED;
+
 class CrashError extends Error {}
 
 const no = (reason: 'no-gas' | 'price-moved' | 'not-worth'): PrepareOwnStepResult => ({
@@ -88,6 +92,9 @@ class World {
   /** Bytes that the network loses. */
   lose: (effect: Effect) => boolean = () => false;
   fails: (effect: Effect) => boolean = () => false;
+  /** What the signer refuses for good, and what the worker finds worth less than its gas. */
+  never: OwnSwapPurpose | undefined;
+  notWorth: OwnSwapPurpose | undefined;
   swap: StoredOwnSwap;
   nextStepAt: number | null = START;
   /** The call that kills the engine, counting from one, and whether it is done first. */
@@ -121,6 +128,7 @@ class World {
         ...pair,
         sellAmount: 10_000n,
         keeps: null,
+        repays: 0n,
         fromGasWallet: false,
         expiresAt: new Date(START + 60 * MINUTE),
         watchUntil: new Date(START + 30 * 24 * 60 * MINUTE),
@@ -139,9 +147,9 @@ class World {
   add = (who: string, asset: AssetId, units: bigint): void => {
     this.set(who, asset, this.of(who, asset) + units);
   };
-  /** Agrees that this much of the deposit stays with us. */
-  keep(units: bigint): void {
-    this.swap = { ...this.swap, run: { ...this.swap.run, keeps: { amount: units, to: US } } };
+  /** Agrees that this much of the deposit stays with us, and that this gas goes back to its wallet on its own. */
+  keep(units: bigint, repays = 0n): void {
+    this.swap = { ...this.swap, run: { ...this.swap.run, keeps: { amount: units, to: US }, repays } };
   }
   /** The tokens that came back to the gas wallet, sold for the coin that pays the gas. */
   refill(): void {
@@ -278,7 +286,7 @@ class World {
           held: assets.map((asset) => String(this.of(address, asset as AssetId))),
           accounts: address === DEPOSIT ? this.emptyAccounts.length : 0,
         })),
-      prepareOwn: (data) => this.call(() => this.#prepare(data)),
+      prepareOwn: (data) => this.call(() => (data.step === this.notWorth ? no('not-worth') : this.#prepare(data))),
       broadcast: ({ signed }) =>
         this.call(() => {
           this.#land(signed);
@@ -306,14 +314,15 @@ class World {
       signDepositStep: (purpose, { transaction }) =>
         this.call(() => {
           ready();
-          if (this.signer === 'paused' && ['swap', 'fee', 'fund', 'sweep', 'account'].includes(purpose))
+          if (this.signer === 'paused' && (purpose === 'swap' || purpose in LIMITED))
             throw new SignerRefusedError('DEPOSITS_PAUSED', 'paused');
-          if (purpose === 'fee' || purpose === 'fund' || purpose === 'sweep' || purpose === 'account') {
+          if (purpose === this.never) throw new SignerRefusedError('TRANSACTION_REFUSED', purpose);
+          if (isLimited(purpose)) {
             const { pays, nonce, closes = [] } = JSON.parse(transaction) as Effect;
             // On Solana every transaction made is a new one; an address of an EVM network has its numbers.
             const slot = this.pair.chain === ARBITRUM ? String(nonce) : String(this.signed.length);
             const rents = BigInt(closes.length) * RENT;
-            const most = { fee: 1000n, fund: 10_000n, sweep: this.gasSent + rents, account: RENT }[purpose];
+            const most = { ...LIMITED, sweep: this.gasSent + rents }[purpose];
             const times = purpose === 'sweep' && this.pair.chain !== ARBITRUM ? 3 : 1;
             const slots = (this.#slots.get(purpose) ?? new Set()).add(slot);
             if (BigInt(pays.amount) > most || slots.size > times) {
@@ -596,6 +605,55 @@ describe('a swap that cannot be done', () => {
       expect(world.swap.known.stage).toBe('delivered');
       expect(world.signed.filter((purpose) => purpose === 'fee')).toHaveLength(1);
     }
+  });
+
+  it('sends the gas to its wallet and our fee to ours, one after the other', async () => {
+    for (const pair of [TOKEN_FOR_ETH, TOKEN_FOR_SOL, TOKEN_FOR_TOKEN]) {
+      const world = new World(pair);
+      world.keep(100n, 40n);
+      world.deposit(12_000n);
+      await world.run(6);
+      const { sell, buy } = pair;
+      expect([world.of(US, sell), world.of(GAS, sell), world.of(REFUND, sell)]).toEqual([100n, 40n, 2_000n]);
+      expect(world.of(USER, buy)).toBe(986_000n);
+      expect(world.signed.filter((purpose) => purpose === 'repay' || purpose === 'fee')).toEqual(['repay', 'fee']);
+      expect(world.swap.known).toMatchObject({ stage: 'delivered', trouble: null });
+      expect(world.news).toEqual(['received', 'delivered']);
+      expect([world.of(DEPOSIT, sell), world.of(DEPOSIT, world.native), world.accounts.size]).toEqual([0n, 0n, 0]);
+    }
+  });
+
+  it('takes the one that can be had, and gives the other back', async () => {
+    const parts: ['fee' | 'repay', bigint[]][] = [
+      ['fee', [0n, 40n, 100n]],
+      ['repay', [100n, 0n, 40n]],
+    ];
+    for (const [bad, expected] of parts) {
+      const undone = new World(TOKEN_FOR_ETH);
+      undone.fails = ({ purpose }) => purpose === bad;
+      const unsigned = new World(TOKEN_FOR_ETH);
+      unsigned.never = bad;
+      const unbuilt = new World(TOKEN_FOR_SOL);
+      unbuilt.notWorth = bad;
+      for (const world of [undone, unsigned, unbuilt]) {
+        world.keep(100n, 40n);
+        world.deposit(10_000n);
+        await world.run(15);
+        const { sell } = world.pair;
+        expect([world.of(US, sell), world.of(GAS, sell), world.of(REFUND, sell)]).toEqual(expected);
+        expect(world.swap.known.stage).toBe('delivered');
+      }
+    }
+  });
+
+  it('gives both back when neither can be had, without asking again and again', async () => {
+    const world = new World(TOKEN_FOR_ETH);
+    world.fails = ({ purpose }) => purpose === 'fee' || purpose === 'repay';
+    world.keep(100n, 40n);
+    world.deposit(10_000n);
+    await world.run(15);
+    expect(world.of(REFUND, world.pair.sell)).toBe(140n);
+    expect(world.signed.filter((purpose) => purpose === 'repay' || purpose === 'fee')).toHaveLength(2);
   });
 
   it('waits with our part while the signer is paused', async () => {
@@ -914,7 +972,7 @@ describe('an engine that stops halfway', () => {
     stage: world.swap.known.stage,
     user: world.of(USER, world.pair.buy),
     // Signed and lost before it was written down, on Solana our part goes back instead.
-    left: world.of(REFUND, world.pair.sell) + world.of(US, world.pair.sell),
+    left: [REFUND, US, GAS].reduce((sum, who) => sum + world.of(who, world.pair.sell), 0n),
     // The rent of an account that the sender opened comes to us.
     gas: world.of(GAS, world.native) - world.rentGiven,
     crumbs: [world.of(DEPOSIT, world.native), world.accounts.size],
@@ -946,6 +1004,20 @@ describe('an engine that stops halfway', () => {
       },
     ],
     ['SOL for a token', SOL_FOR_TOKEN, () => undefined],
+    [
+      'a token, with a fee and the gas apart',
+      TOKEN_FOR_ETH,
+      (world) => {
+        world.keep(100n, 40n);
+      },
+    ],
+    [
+      'a token on Solana, with a fee and the gas apart',
+      TOKEN_FOR_SOL,
+      (world) => {
+        world.keep(100n, 40n);
+      },
+    ],
     [
       'a token on Solana, with a part for us',
       TOKEN_FOR_SOL,

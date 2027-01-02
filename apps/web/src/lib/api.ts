@@ -104,6 +104,7 @@ import {
   depositSwapsResponse,
   depositSwapView,
   swapFeeResponse,
+  swapFeesHeldResponse,
   ownSwapPhraseResponse,
   ownSwapCostsResponse,
   ownSwapsResponse,
@@ -122,6 +123,7 @@ import {
   type DepositSwapView,
   type OpenDepositSwapBody,
   type SwapFeeResponse,
+  type SwapFeesHeldResponse,
   ownSwapReferralsResponse,
   swapReferralBookResponse,
   swapReferralSwapsResponse,
@@ -516,6 +518,7 @@ export const api = {
     request('PUT', '/deposit-swaps/fee', swapFeeResponse, { keepBps }),
   chooseSwapFeeAccount: (address: string): Promise<SwapFeeResponse> =>
     request('PUT', '/deposit-swaps/fee/account', swapFeeResponse, { address }),
+  swapFeesHeld: (): Promise<SwapFeesHeldResponse> => request('GET', '/deposit-swaps/fee/held', swapFeesHeldResponse),
   swapProviders: (): Promise<SwapProvidersResponse> =>
     request('GET', '/deposit-swaps/providers', swapProvidersResponse),
   chooseSwapProvider: (id: string, enabled: boolean): Promise<SwapProvidersResponse> =>

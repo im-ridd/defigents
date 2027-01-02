@@ -132,6 +132,8 @@ export const depositSwapRuns = pgTable(
     feeKept: numeric('fee_kept', { precision: 78, scale: 0 }).notNull().default('0'),
     /** Where they go: the wallet that pays the gas. */
     keptTo: text('kept_to'),
+    /** Where our fee goes instead, in a transaction of its own: the operator's wallet. Null when it leaves with the gas. */
+    feeTo: text('fee_to'),
     /** The deposit comes from the wallet that pays the gas, and what it buys goes back there. */
     fromGasWallet: boolean('from_gas_wallet').notNull().default(false),
     /** When to move it on; null when there is nothing left to do. */
@@ -147,7 +149,7 @@ export const depositSwapRuns = pgTable(
       .on(t.nextStepAt)
       .where(sql`${t.nextStepAt} IS NOT NULL`),
     check('deposit_swap_runs_times', sql`${t.watchUntil} >= ${t.expiresAt} AND ${t.ignored} >= 0`),
-    check('deposit_swap_runs_fee', sql`${t.feeKept} >= 0`),
+    check('deposit_swap_runs_fee', sql`${t.feeKept} >= 0 AND (${t.feeTo} IS NULL OR ${t.feeKept} > 0)`),
     check(
       'deposit_swap_runs_kept',
       sql`${t.gasKept} >= 0 AND (${t.gasKept} + ${t.feeKept} > 0) = (${t.keptTo} IS NOT NULL)`,
@@ -195,7 +197,7 @@ export const depositSwapTransactions = pgTable(
       .where(sql`${t.status} = 'pending'`),
     check(
       'deposit_swap_transactions_purpose',
-      sql`${t.purpose} IN ('fund', 'account', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep')`,
+      sql`${t.purpose} IN ('fund', 'account', 'gas', 'approve', 'swap', 'deliver', 'fee', 'repay', 'refund', 'sweep')`,
     ),
     check(
       'deposit_swap_transactions_status',
@@ -251,8 +253,8 @@ export const swapFeeChoices = pgTable(
 );
 
 /**
- * The operator's own wallet, an EVM address in lower case, where the services send our fee (ADR 0063): the newest row
- * counts. Global. Swaps through our addresses pay the gas wallet instead.
+ * The operator's own wallets, where our fee goes (ADR 0063): an EVM address in lower case, also for the services, and
+ * one of Solana. The newest of each counts. Global.
  */
 export const swapFeeAccounts = pgTable(
   'swap_fee_accounts',
@@ -261,7 +263,13 @@ export const swapFeeAccounts = pgTable(
     address: text('address').notNull(),
     chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check('swap_fee_accounts_address', sql`${t.address} ~ '^0x[0-9a-f]{40}$' AND ${t.address} !~ '^0x0{40}$'`)],
+  (t) => [
+    check(
+      'swap_fee_accounts_address',
+      sql`(${t.address} ~ '^0x[0-9a-f]{40}$' AND ${t.address} !~ '^0x0{40}$')
+          OR ${t.address} ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$'`,
+    ),
+  ],
 );
 
 /**

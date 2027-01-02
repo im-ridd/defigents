@@ -89,6 +89,7 @@ function costView(
     buy: coin(line.buyAsset),
     sellAmount: line.sellAmount,
     fromGasWallet: line.fromGasWallet,
+    feeApart: line.feeApart,
     spent,
     transactions: [...line.transactions],
     hitches: [...line.hitches],
@@ -206,7 +207,11 @@ export class OwnSwapsService {
     const byAsset = new Map(coins.map((coin) => [coin.asset, coin]));
     const read = lines.map((line) => ({
       line,
-      spent: ownSwapSpent(line.transactions, { gas: BigInt(line.gasKept), fee: BigInt(line.feeKept) }),
+      spent: ownSwapSpent(line.transactions, {
+        gas: BigInt(line.gasKept),
+        fee: BigInt(line.feeKept),
+        feeApart: line.feeApart,
+      }),
     }));
     return {
       totals: sumOwnSwapSpent(read.map(({ spent }) => spent)),

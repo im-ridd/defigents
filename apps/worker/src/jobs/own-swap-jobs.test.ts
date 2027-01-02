@@ -306,12 +306,16 @@ describe('a deposit from the gas wallet', () => {
 describe('sending what stays with us', () => {
   const fee = { step: 'fee', amount: '300000', minimum: '0', to: OPERATOR };
 
-  it('sends exactly that, with gas first when the address has none', async () => {
+  it.each([
+    ['fee', OPERATOR],
+    ['repay', GAS_WALLET],
+  ])('sends exactly that, with gas first when the address has none: %s', async (purpose, to) => {
+    const sending = { ...fee, step: purpose, to };
     const { step, transfers } = scene({ held: { [DEPOSIT]: { [USDC]: 300_000n, [ETH]: SEND_GAS } } });
-    expect(await step(fee)).toMatchObject({ purpose: 'fee', amount: '300000' });
-    expect(transfers).toEqual([{ chain: ARBITRUM, asset: USDC, from: DEPOSIT, to: OPERATOR, amount: 300_000n }]);
+    expect(await step(sending)).toMatchObject({ purpose, amount: '300000' });
+    expect(transfers).toEqual([{ chain: ARBITRUM, asset: USDC, from: DEPOSIT, to, amount: 300_000n }]);
     const dry = scene({ held: { [DEPOSIT]: { [USDC]: 300_000n }, [GAS_WALLET]: { [ETH]: RICH } } });
-    expect(await dry.step(fee)).toMatchObject({ purpose: 'gas', amount: String(SEND_GAS) });
+    expect(await dry.step(sending)).toMatchObject({ purpose: 'gas', amount: String(SEND_GAS) });
   });
 
   it('pays its own gas in the coin of the network, and is given up when nothing would be left', async () => {
@@ -394,8 +398,17 @@ describe('the token accounts of an address on Solana', () => {
   const on = { chain: SOLANA, address: AT, gasWallet: OURS, sell: TOKEN, buy: SOL, to: 'user' };
   const sweep = { ...on, step: 'sweep', amount: 'max', minimum: '0', to: OURS };
 
-  function solana({ native = 0n, empty = 0, refuse }: { native?: bigint; empty?: number; refuse?: Error }) {
+  interface Chain {
+    native?: bigint;
+    empty?: number;
+    refuse?: Error;
+    /** The address cannot pay for the account of who receives. */
+    noRent?: boolean;
+  }
+
+  function solana({ native = 0n, empty = 0, refuse, noRent = false }: Chain) {
     const base = scene({ held: {} });
+    const [provider] = base.deps.transfers as [TransferProvider];
     const sent: unknown[] = [];
     const low: boolean[] = [];
     const answer = (draft: { chain: ChainId; amount?: bigint | 'max' }): Promise<UnsignedTransfer> => {
@@ -429,7 +442,16 @@ describe('the token accounts of an address on Solana', () => {
     const deps: OwnSwapJobDeps = {
       ...base.deps,
       readers: [{ ...base.deps.readers[0]!, supportsChain: () => true, holdingsAndAccounts }],
-      transfers: [{ ...base.deps.transfers[0]!, supportsChain: () => true }],
+      transfers: [
+        {
+          ...provider,
+          supportsChain: () => true,
+          prepare: (draft) =>
+            noRent && draft.from === AT
+              ? Promise.reject(new TransferRefusedError('insufficient-funds', 'Not enough SOL'))
+              : provider.prepare(draft),
+        },
+      ],
       accounts: [accounts],
       onLowGas: (_chain, isEmpty) => low.push(isEmpty),
     };
@@ -446,6 +468,14 @@ describe('the token accounts of an address on Solana', () => {
     const poor = solana({ refuse: new TransferRefusedError('insufficient-funds', 'Not enough SOL') });
     expect(await poor.step(opening)).toMatchObject({ status: 'refused', reason: 'no-gas' });
     expect(poor.low).toEqual([true]);
+  });
+
+  it('sends the gas to open the account of the operator, the first time our fee is in that token', async () => {
+    const fee = { step: 'fee', amount: '3', minimum: '0', to: 'operator' };
+    const ready = solana({ native: SEND });
+    expect(await ready.step(fee)).toMatchObject({ purpose: 'fee', amount: '3' });
+    const short = solana({ native: SEND, noRent: true });
+    expect(await short.step(fee)).toMatchObject({ purpose: 'gas', amount: String(RENTS.token + 600_000n) });
   });
 
   it('empties the address with its last transaction, of our gas or of a deposit in SOL', async () => {

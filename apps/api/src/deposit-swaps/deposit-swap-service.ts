@@ -12,6 +12,7 @@ import type {
   OpenDepositSwapBody,
   RefillGasBody,
   SwapFeeResponse,
+  SwapFeesHeldResponse,
   SwapProvidersResponse,
   SwapTokenSearchBody,
   SwapTokenSearchResponse,
@@ -47,13 +48,19 @@ import {
   type SwapCoin,
 } from '@defigents/core';
 import type { AuditEvent, TenantContext } from '@defigents/db';
-import type { OpenDepositSwapData, OpenDepositSwapResult, QuoteDepositSwapResult } from '@defigents/jobs';
+import type {
+  AgreeOwnSwapResult,
+  OpenDepositSwapData,
+  OpenDepositSwapResult,
+  QuoteDepositSwapResult,
+} from '@defigents/jobs';
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
 import { InvalidWalletError, NotFoundError, SwapRefusedError } from '../errors.ts';
 import { canReceive } from './addresses.ts';
 import type { DepositSwapAsker } from './deposit-swap-quoter.ts';
 import type { DepositSwapRepository, DepositSwapRow, NewOwnSwap } from './deposit-swap-repository.ts';
+import type { SwapTicketTerms } from './own-swap-signer.ts';
 import type { OwnSwapsService } from './own-swaps.ts';
 
 /**
@@ -81,7 +88,7 @@ export interface DepositSwapServiceDeps {
     | 'recent'
     | 'keepBps'
     | 'chooseKeepBps'
-    | 'feeAccount'
+    | 'feeWallets'
     | 'chooseFeeAccount'
     | 'providersOff'
     | 'chooseProvider'
@@ -156,6 +163,17 @@ function worthOf(
   const { coin, units, price } = sold.price === null ? bought : sold;
   if (price === null) return undefined;
   return multiplyDecimals(decimal(formatUnits(amount(BigInt(units), coin.decimals))), decimal(price));
+}
+
+type Agreed = Extract<AgreeOwnSwapResult, { status: 'agreed' }>;
+
+/** What the signer may let go to us out of a swap of `sold`, and where the fee goes. */
+function sharesOf(sold: bigint, keeps: NewOwnSwap['keeps']): Pick<SwapTicketTerms, 'feeBps' | 'feeTo' | 'repayBps'> {
+  if (keeps === null) return { feeBps: 0, feeTo: null, repayBps: 0 };
+  const { to, feeTo } = keeps;
+  const [gas, fee] = [BigInt(keeps.gas), BigInt(keeps.fee)];
+  if (feeTo === null) return { feeBps: keptShareBps(sold, gas + fee), feeTo: to, repayBps: 0 };
+  return { feeBps: keptShareBps(sold, fee), feeTo, repayBps: keptShareBps(sold, gas) };
 }
 
 const bpsToPercent = (bps: number): string => divideDecimals(decimal(String(bps)), HUNDRED, 2) ?? '0';
@@ -343,8 +361,8 @@ export class DepositSwapService {
   /** Without an account the services would have nowhere to send it: then nobody is charged, on any route. */
   async #charged(): Promise<ChargedFee> {
     const { repository } = this.#deps;
-    const [keepBps, account] = await Promise.all([repository.keepBps(), repository.feeAccount()]);
-    return account === undefined ? NO_FEE : { keepBps, feeTo: account };
+    const [keepBps, { evm }] = await Promise.all([repository.keepBps(), repository.feeWallets()]);
+    return evm === undefined ? NO_FEE : { keepBps, feeTo: evm };
   }
 
   /** `withFee` is only asked to compare; a quote that does not say has what a swap opened now pays. */
@@ -356,21 +374,33 @@ export class DepositSwapService {
   async fee(session: SessionContext): Promise<SwapFeeResponse> {
     await this.#operatorOnly(session);
     const { repository } = this.#deps;
-    const [keepBps, account] = await Promise.all([repository.keepBps(), repository.feeAccount()]);
-    return { keepBps, maxBps: MAX_SWAP_KEEP_BPS, account: account ?? null };
+    const [keepBps, { evm, solana }] = await Promise.all([repository.keepBps(), repository.feeWallets()]);
+    return { keepBps, maxBps: MAX_SWAP_KEEP_BPS, account: evm ?? null, solanaAccount: solana ?? null };
   }
 
-  /** Where the services send our fee: from the first one on, the swaps pay it. */
+  /** What the services that do not send our fee on hold for the wallet it was asked for. */
+  async feesHeld(session: SessionContext): Promise<SwapFeesHeldResponse> {
+    await this.#operatorOnly(session);
+    const { evm } = await this.#deps.repository.feeWallets();
+    return evm === undefined ? { services: [] } : this.#deps.asker.feesHeld(evm);
+  }
+
+  /**
+   * Where our fee goes: one wallet for the EVM networks and the services, from which on the swaps pay it, and one of
+   * Solana for the swaps there.
+   */
   async chooseFeeAccount(session: SessionContext, typed: string): Promise<SwapFeeResponse> {
     const workspaces = await this.#operatorOnly(session);
     requireRecentReauth(session, this.#deps.policy, this.#now());
     const { repository, audit } = this.#deps;
     const coins = await repository.coins();
-    if (!canReceive(DEPOSIT_SWAP_COINS.usdcEthereum.asset, typed, coins)) {
-      throw new InvalidWalletError('Use an address of an EVM network (0x…)');
+    const { usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
+    const isEvm = canReceive(usdcEthereum.asset, typed, coins);
+    if (!isEvm && !canReceive(usdcSolana.asset, typed, coins)) {
+      throw new InvalidWalletError('Use a wallet address of an EVM network (0x…) or of Solana');
     }
-    // NEAR Intents names the account of an EVM wallet in lower case.
-    const address = typed.toLowerCase();
+    // NEAR Intents names the account of an EVM wallet in lower case; on Solana every letter counts.
+    const address = isEvm ? typed.toLowerCase() : typed;
     if (!(await repository.chooseFeeAccount(session.userId, address))) throw new NotFoundError('Not found');
     await audit(session.userId, workspaces, { action: 'deposit_swap.fee_account', data: { address } });
     return this.fee(session);
@@ -526,8 +556,7 @@ export class DepositSwapService {
       minBuy,
       recipient,
       refundTo,
-      feeBps: keeps === null ? 0 : keptShareBps(BigInt(sellAmount), BigInt(keeps.gas) + BigInt(keeps.fee)),
-      feeTo: keeps?.to ?? null,
+      ...sharesOf(BigInt(sellAmount), keeps),
     });
     // Until it is saved nobody has seen the address: if this fails nothing can be lost.
     const appFeeBps = keeps === null || BigInt(keeps.fee) === 0n ? 0 : asked.keepBps;
@@ -536,13 +565,20 @@ export class DepositSwapService {
     return repository.add(ctx, { ...swap, ...place }, { id, keeps, fromGasWallet, ...times });
   }
 
-  /** What stays out of the swap for us: it goes to the wallet that put the gas forward. */
+  /**
+   * What stays out of the swap for us: the gas goes back to the wallet that put it forward, and our fee to the
+   * operator's. Without one on that network, or when the fee is not worth a transaction, they go there together.
+   */
   async #keeps(
     sell: string,
-    { gasKept: gas, feeKept: fee }: { readonly gasKept: string; readonly feeKept: string },
+    { gasKept: gas, feeKept: fee, feeApart }: Pick<Agreed, 'gasKept' | 'feeKept' | 'feeApart'>,
   ): Promise<NewOwnSwap['keeps']> {
     if (BigInt(gas) + BigInt(fee) === 0n) return null;
-    const to = await this.#deps.own.gasWallet(parseAssetId(sell).chainId);
-    return to === undefined ? null : { gas, fee, to };
+    const { chainId } = parseAssetId(sell);
+    const { own, repository } = this.#deps;
+    const [to, wallets] = await Promise.all([own.gasWallet(chainId), repository.feeWallets()]);
+    if (to === undefined) return null;
+    const operator = chainId.startsWith('solana:') ? wallets.solana : wallets.evm;
+    return { gas, fee, to, feeTo: feeApart ? (operator ?? null) : null };
   }
 }

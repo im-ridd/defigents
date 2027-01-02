@@ -71,8 +71,9 @@ describe('what the transactions of our own swaps cost', () => {
       { ...SWAP, purpose: 'fee', amount: 120_000n },
       { ...SWAP, purpose: 'sweep', amount: 25_000_000_000_000n },
       { ...SWAP, purpose: 'account', amount: 50_000_000_000_000n },
+      { ...SWAP, purpose: 'repay', amount: 30_000n },
     ]);
-    expect(written).toBe(5);
+    expect(written).toBe(6);
     const cost = { paid: 9_000_000_000_000n, paidUsd: '0.018' };
     expect([...saved.values()]).toEqual([
       // What it swaps is not a cost.
@@ -81,6 +82,7 @@ describe('what the transactions of our own swaps cost', () => {
       { ...cost, amountUsd: '0.12' },
       { ...cost, amountUsd: '0.05' },
       { ...cost, amountUsd: '0.1' },
+      { ...cost, amountUsd: '0.03' },
     ]);
   });
 

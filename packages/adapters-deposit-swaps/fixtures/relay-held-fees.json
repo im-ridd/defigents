@@ -1,0 +1,172 @@
+{
+  "recordedAt": "2027-01-02T11:59:24.759Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.relay.link/app-fees/0x03508bb71268bba25ecacc8f620e01866650532c/balances"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "balances": [
+            {
+              "currency": {
+                "chainId": 999,
+                "address": "0x0000000000000000000000000000000000000000",
+                "symbol": "HYPE",
+                "name": "HYPE",
+                "decimals": 18,
+                "metadata": {
+                  "logoURI": "https://assets.coingecko.com/coins/images/50882/standard/hyperliquid.jpg?1729431300",
+                  "verified": true
+                }
+              },
+              "amount": "45815247262800101",
+              "amountFormatted": "0.045815247262800101",
+              "amountUsd": "3.130320",
+              "minimumAmount": "45815247262800101"
+            },
+            {
+              "currency": {
+                "chainId": 56,
+                "address": "0x0000000000000000000000000000000000000000",
+                "symbol": "BNB",
+                "name": "Binance Coin",
+                "decimals": 18,
+                "metadata": {
+                  "logoURI": "https://assets.relay.link/icons/currencies/bnb.png",
+                  "verified": true
+                }
+              },
+              "amount": "801727140574849",
+              "amountFormatted": "0.000801727140574849",
+              "amountUsd": "0.360280",
+              "minimumAmount": "801727140574849"
+            },
+            {
+              "currency": {
+                "chainId": 5064014,
+                "address": "0x0000000000000000000000000000000000000000",
+                "symbol": "USDe",
+                "name": "USDe",
+                "decimals": 18,
+                "metadata": {
+                  "logoURI": "https://assets.relay.link/icons/currencies/usde.png",
+                  "verified": true
+                }
+              },
+              "amount": "230000000000000000",
+              "amountFormatted": "0.23",
+              "amountUsd": "351.768170",
+              "minimumAmount": "230000000000000000"
+            },
+            {
+              "currency": {
+                "chainId": 8453,
+                "address": "0x0000000000000000000000000000000000000000",
+                "symbol": "ETH",
+                "name": "Ether",
+                "decimals": 18,
+                "metadata": {
+                  "logoURI": "https://assets.relay.link/icons/1/light.png",
+                  "verified": true
+                }
+              },
+              "amount": "128134861908699",
+              "amountFormatted": "0.000128134861908699",
+              "amountUsd": "0.195973",
+              "minimumAmount": "128134861908699"
+            },
+            {
+              "currency": {
+                "chainId": 137,
+                "address": "0x2791bca1f2de4661ed88a30c99a7a9449aa84174",
+                "symbol": "USDC.e",
+                "name": "USDCoin (bridged)",
+                "decimals": 6,
+                "metadata": {
+                  "logoURI": "https://ethereum-optimism.github.io/data/USDC/logo.png",
+                  "verified": true
+                }
+              },
+              "amount": "80000",
+              "amountFormatted": "0.08",
+              "amountUsd": "0.079983",
+              "minimumAmount": "80000"
+            },
+            {
+              "currency": {
+                "chainId": 4663,
+                "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+                "symbol": "USDG",
+                "name": "Global Dollar",
+                "decimals": 6,
+                "metadata": {
+                  "logoURI": "https://assets.coingecko.com/coins/images/51281/standard/GDN_USDG_Token_200x200.png",
+                  "verified": true
+                }
+              },
+              "amount": "16799",
+              "amountFormatted": "0.016799",
+              "amountUsd": "0.016799",
+              "minimumAmount": "16799"
+            },
+            {
+              "currency": {
+                "chainId": 8453,
+                "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+                "symbol": "USDC",
+                "name": "USD Coin",
+                "decimals": 6,
+                "metadata": {
+                  "logoURI": "https://coin-images.coingecko.com/coins/images/6319/large/usdc.png?1696506694",
+                  "verified": true
+                }
+              },
+              "amount": "8775614",
+              "amountFormatted": "8.775614",
+              "amountUsd": "8.773964",
+              "minimumAmount": "8775614"
+            },
+            {
+              "currency": {
+                "chainId": 8453,
+                "address": "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2",
+                "symbol": "USDT",
+                "name": "Tether USD",
+                "decimals": 6,
+                "metadata": {
+                  "logoURI": "https://coin-images.coingecko.com/coins/images/39963/large/usdt.png?1724952731",
+                  "verified": true
+                }
+              },
+              "amount": "49561",
+              "amountFormatted": "0.049561",
+              "amountUsd": "0.049501",
+              "minimumAmount": "49561"
+            }
+          ],
+          "totalBalanceUsd": 12.607849760093181,
+          "outstandingFastFillBalanceUsd": 0.469529,
+          "availableBalanceUsd": 12.138320760093182
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.relay.link/app-fees/0x52908400098527886e0f7030069857d2e4169ee7/balances"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "balances": [],
+          "totalBalanceUsd": 0,
+          "outstandingFastFillBalanceUsd": 0,
+          "availableBalanceUsd": 0
+        }
+      }
+    }
+  ]
+}

@@ -315,6 +315,7 @@ const ticket = (over: Partial<Ticket> = {}): Ticket => ({
   refundTo: '0x2222222222222222222222222222222222222222',
   feeBps: 0,
   feeTo: null,
+  repayBps: 0,
   depositAddress: '0x3333333333333333333333333333333333333333',
   value: 100_500_000_000_000_000_000n,
   expiresAt: new Date(NOW.getTime() + 3_600_000),
@@ -391,6 +392,28 @@ describe('the tickets of the deposit addresses on PostgreSQL', () => {
     const whole = ticket({ keyIndex: 3, feeBps: 1000, feeTo });
     await store.tickets.insertTicket(whole);
     expect(await store.tickets.readTicket(whole.id)).toEqual(whole);
+  });
+
+  it('keeps the gas that goes back apart, within the same ten percent', async () => {
+    const feeTo = '0x4444444444444444444444444444444444444444';
+    for (const terms of [{ feeBps: 951, feeTo, repayBps: 50 }, { repayBps: -1 }]) {
+      const refused = store.tickets.insertTicket(ticket({ keyIndex: 4, ...terms }));
+      await expect(refused).rejects.toThrow(/swap_tickets_repay/u);
+    }
+    const both = ticket({ keyIndex: 4, feeBps: 950, feeTo, repayBps: 50 });
+    await store.tickets.insertTicket(both);
+    expect(await store.tickets.readTicket(both.id)).toEqual(both);
+    const signature = {
+      ticketId: both.id,
+      purpose: 'repay',
+      amount: 5n,
+      gasValue: 0n,
+      slot: '0',
+      hash: '0xb',
+      at: NOW,
+    };
+    await store.tickets.recordSignature({ ...signature, purpose: 'repay' });
+    expect(await store.tickets.signaturesOf(both.id)).toEqual([signature]);
   });
 
   it.each([

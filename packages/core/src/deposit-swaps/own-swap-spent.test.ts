@@ -15,7 +15,8 @@ const t = (
 });
 
 /** Without a fee of ours, unless a test says so. */
-const ownSwapSpent = (all: readonly OwnSwapSpending[], kept = { gas: 1n, fee: 0n }): OwnSwapSpent => spentOf(all, kept);
+const ownSwapSpent = (all: readonly OwnSwapSpending[], kept = { gas: 1n, fee: 0n }): OwnSwapSpent =>
+  spentOf(all, { ...kept, feeApart: false });
 
 describe('what a swap through an address of ours cost', () => {
   it('counts our fee apart: it must not hide what the gas wallet loses', () => {
@@ -31,6 +32,25 @@ describe('what a swap through an address of ours cost', () => {
       walletUsd: '0',
       feeUsd: '0.05',
     });
+  });
+
+  it('tells the fee from the gas that comes back on its own', () => {
+    const transactions = [
+      t('gas', '0.01', '0.3'),
+      t('swap', '0.15'),
+      t('repay', '0.03', '0.35'),
+      t('fee', '0.03', '0.1'),
+    ];
+    const apart = { gas: 3n, fee: 1n, feeApart: true };
+    expect(spentOf(transactions, apart)).toEqual({
+      networkUsd: '0.22',
+      unusedUsd: '0.09',
+      backUsd: '0.35',
+      walletUsd: '0.04',
+      feeUsd: '0.1',
+      complete: true,
+    });
+    expect(spentOf([t('repay', '0.03')], apart).complete).toBe(false);
   });
 
   it('counts the gas sent and its fee against what came back', () => {

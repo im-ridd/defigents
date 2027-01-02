@@ -727,6 +727,7 @@ export {
   type SwapCoinLogos,
   type SwapCoinLists,
 } from './deposit-swaps/coin-list.ts';
+export type { HeldSwapFee, SwapFeeHolder } from './deposit-swaps/held-fees.ts';
 export { SWAP_OWN_COINS } from './deposit-swaps/own-coins.ts';
 export { swapCostPercent, type PricedAmount } from './deposit-swaps/cost.ts';
 export {
@@ -807,6 +808,7 @@ export {
   canSendGas,
   isOwnSwapChain,
   lookAtOwnSwapIn,
+  isOwnSwapShare,
   nextOwnSwapStep,
   OWN_SWAP_CHAINS,
   OWN_SWAP_LIFE_MS,
@@ -818,6 +820,7 @@ export {
   type OwnHoldings,
   type OwnSwap,
   type OwnSwapPurpose,
+  type OwnSwapShare,
   type OwnSwapStep,
   type OwnTransaction,
   type OwnTransactionStatus,

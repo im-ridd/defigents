@@ -38,6 +38,7 @@ import {
   MAX_ACCOUNT_RENT,
   nativeAssetOf,
   refundRefusals,
+  repayRefusals,
   swapRefusals,
   sweepRefusals,
   termsRefusals,
@@ -97,6 +98,8 @@ export interface DepositSigner {
   deliver(request: TicketTransaction): Promise<SignedStep>;
   refund(request: TicketTransaction): Promise<SignedStep>;
   fee(request: TicketTransaction): Promise<SignedStep>;
+  /** The gas we put forward, back to the gas wallet in the coin of the deposit. */
+  repay(request: TicketTransaction): Promise<SignedStep>;
   /** From the gas wallet to the ticket's address. */
   gas(request: TicketTransaction): Promise<SignedStep>;
   /** The deposit itself, when what is sold are the tokens of the gas wallet. */
@@ -158,6 +161,7 @@ const termsOf = (t: TicketTerms): string =>
     t.refundTo,
     t.feeBps,
     t.feeTo,
+    t.repayBps,
     t.expiresAt.toISOString(),
   ].join(' ');
 
@@ -259,7 +263,7 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
   /** Signs a transfer to where the ticket says, once `refusals` finds nothing against it. */
   const transfer = async (
     request: TicketTransaction,
-    purpose: 'deliver' | 'refund' | 'fee' | 'sweep',
+    purpose: 'deliver' | 'refund' | 'fee' | 'repay' | 'sweep',
     destinationOf: (ticket: Ticket) => string | null,
     refusals: (ticket: Ticket, moved: Moved, signed: readonly TicketSignature[], now: Date) => string[],
   ): Promise<SignedStep> => {
@@ -289,6 +293,18 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
       if (error instanceof SignerLockedError) return null;
       throw error;
     }
+  };
+
+  /** To the gas wallet of the phrase itself: nobody tells the signer where that is. */
+  const toGasWallet = async (
+    request: TicketTransaction,
+    purpose: 'repay' | 'sweep',
+    refusals: Parameters<typeof transfer>[3],
+  ): Promise<SignedStep> => {
+    await requireReady();
+    const wallet = await gasWallet();
+    if (wallet === null) throw new SignerLockedError('the signer is locked');
+    return transfer(request, purpose, ({ chain }) => wallet[familyOf(chain)], refusals);
   };
 
   const limits = async (): Promise<DepositsStatus['limits']> => {
@@ -458,12 +474,7 @@ export function createDepositSigner(deps: DepositDeps): DepositSigner {
     gas: (request) => inTurn(() => gas(request)),
     account: (request) => inTurn(() => account(request)),
     fund: (request) => inTurn(() => fund(request)),
-    sweep: (request) =>
-      inTurn(async () => {
-        await requireReady();
-        const wallet = await gasWallet();
-        if (wallet === null) throw new SignerLockedError('the signer is locked');
-        return transfer(request, 'sweep', ({ chain }) => wallet[familyOf(chain)], sweepRefusals);
-      }),
+    repay: (request) => inTurn(() => toGasWallet(request, 'repay', repayRefusals)),
+    sweep: (request) => inTurn(() => toGasWallet(request, 'sweep', sweepRefusals)),
   };
 }

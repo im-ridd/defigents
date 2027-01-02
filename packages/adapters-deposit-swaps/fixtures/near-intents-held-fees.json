@@ -1,0 +1,986 @@
+{
+  "recordedAt": "2027-01-02T11:59:25.484Z",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://free.rpc.fastnear.com",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "query",
+          "params": {
+            "request_type": "call_function",
+            "finality": "final",
+            "account_id": "intents.near",
+            "method_name": "mt_tokens_for_owner",
+            "args_base64": "eyJhY2NvdW50X2lkIjoiZGVmdXNlLWxhYnMubmVhciIsImxpbWl0Ijo1MDB9"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": {
+            "block_hash": "D3tf6TwUGPkFDANsTRk3XuYgcf3ovRptdvzaJETBqBdp",
+            "block_height": 231795544,
+            "logs": [],
+            "result": [
+              91, 123, 34, 116, 111, 107, 101, 110, 95, 105, 100, 34, 58, 34, 110, 101, 112, 49, 52, 49, 58, 115, 111,
+              108, 46, 111, 109, 102, 116, 46, 110, 101, 97, 114, 34, 125, 44, 123, 34, 116, 111, 107, 101, 110, 95,
+              105, 100, 34, 58, 34, 110, 101, 112, 49, 52, 49, 58, 116, 111, 107, 101, 110, 46, 114, 104, 101, 97, 108,
+              97, 98, 46, 110, 101, 97, 114, 34, 125, 93
+            ]
+          },
+          "id": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://1click.chaindefuser.com/v0/tokens"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "assetId": "nep141:wrap.near",
+            "decimals": 24,
+            "blockchain": "near",
+            "symbol": "wNEAR",
+            "price": 2.47,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "wrap.near",
+            "coingeckoId": "wrapped-near"
+          },
+          {
+            "assetId": "nep141:eth.bridge.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "ETH",
+            "price": 1530.38,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "eth.bridge.near",
+            "coingeckoId": "ethereum"
+          },
+          {
+            "assetId": "nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "decimals": 6,
+            "blockchain": "near",
+            "symbol": "USDC",
+            "price": 0.999738,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "coingeckoId": "usd-coin"
+          },
+          {
+            "assetId": "nep141:853d955acef822db058eb8505911ed77f175b99e.factory.bridge.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "FRAX",
+            "price": 0.990561,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "853d955acef822db058eb8505911ed77f175b99e.factory.bridge.near",
+            "coingeckoId": "frax"
+          },
+          {
+            "assetId": "nep141:aaaaaa20d9e0e2461697782ef11675f668207961.factory.bridge.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "AURORA",
+            "price": 0.02327721,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "aaaaaa20d9e0e2461697782ef11675f668207961.factory.bridge.near",
+            "coingeckoId": "aurora-near"
+          },
+          {
+            "assetId": "nep141:2260fac5e5542a773aa44fbcfedf7c193bc2c599.factory.bridge.near",
+            "decimals": 8,
+            "blockchain": "near",
+            "symbol": "wBTC",
+            "price": 47123,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "2260fac5e5542a773aa44fbcfedf7c193bc2c599.factory.bridge.near",
+            "coingeckoId": "bitcoin"
+          },
+          {
+            "assetId": "nep141:blackdragon.tkn.near",
+            "decimals": 24,
+            "blockchain": "near",
+            "symbol": "BLACKDRAGON",
+            "price": 5.582e-9,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "blackdragon.tkn.near",
+            "coingeckoId": "black-dragon"
+          },
+          {
+            "assetId": "nep141:token.0xshitzu.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "SHITZU",
+            "price": 0.00114309,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "token.0xshitzu.near",
+            "coingeckoId": "shitzu"
+          },
+          {
+            "assetId": "nep141:abg-966.meme-cooking.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "ABG",
+            "price": 0.0000642984431230367,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "abg-966.meme-cooking.near",
+            "coingeckoId": "custom:abg"
+          },
+          {
+            "assetId": "nep141:noear-324.meme-cooking.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "NOEAR",
+            "price": 0.000004446398982429348,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "noear-324.meme-cooking.near",
+            "coingeckoId": "custom:noear"
+          },
+          {
+            "assetId": "nep141:mpdao-token.near",
+            "decimals": 6,
+            "blockchain": "near",
+            "symbol": "mpDAO",
+            "price": 0.00076706,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "mpdao-token.near",
+            "coingeckoId": "meta-pool"
+          },
+          {
+            "assetId": "nep141:jambo-1679.meme-cooking.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "JAMBO",
+            "price": 0.0001406978185856835,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "jambo-1679.meme-cooking.near",
+            "coingeckoId": "jambo-2"
+          },
+          {
+            "assetId": "nep141:kat.token0.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "NearKat",
+            "price": 0.00006439,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "kat.token0.near",
+            "coingeckoId": "nearkat"
+          },
+          {
+            "assetId": "nep141:gnear-229.meme-cooking.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "GNEAR",
+            "price": 0.000007212815133701116,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "gnear-229.meme-cooking.near",
+            "coingeckoId": "custom:gnear"
+          },
+          {
+            "assetId": "nep141:token.rhealab.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "RHEA",
+            "price": 0.02359961,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "token.rhealab.near",
+            "coingeckoId": "rhea-2"
+          },
+          {
+            "assetId": "nep141:token.publicailab.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "PUBLIC",
+            "price": 0.00157096,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "token.publicailab.near",
+            "coingeckoId": "publicai"
+          },
+          {
+            "assetId": "nep141:d9c2d319cd7e6177336b0a9c93c21cb48d84fb54.factory.bridge.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "HAPI",
+            "price": 0.107769,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "d9c2d319cd7e6177336b0a9c93c21cb48d84fb54.factory.bridge.near",
+            "coingeckoId": "hapi"
+          },
+          {
+            "assetId": "nep141:itlx.intellex_xyz.near",
+            "decimals": 24,
+            "blockchain": "near",
+            "symbol": "ITLX",
+            "price": 0.00015957304154361402,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "itlx.intellex_xyz.near",
+            "coingeckoId": "itlx"
+          },
+          {
+            "assetId": "nep141:cfi.consumer-fi.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "CFI",
+            "price": 0.00030702,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "cfi.consumer-fi.near",
+            "coingeckoId": "consumerfi-protocol"
+          },
+          {
+            "assetId": "nep141:npro.nearmobile.near",
+            "decimals": 24,
+            "blockchain": "near",
+            "symbol": "NPRO",
+            "price": 0.19069794282321376,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "npro.nearmobile.near",
+            "coingeckoId": "npro"
+          },
+          {
+            "assetId": "nep141:eth-0xdac17f958d2ee523a2206206994597c13d831ec7.omft.near",
+            "decimals": 6,
+            "blockchain": "eth",
+            "symbol": "USDT",
+            "price": 0.999242,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+            "coingeckoId": "tether"
+          },
+          {
+            "assetId": "nep141:eth-0x68749665ff8d2d112fa859aa293f07a622782f38.omft.near",
+            "decimals": 6,
+            "blockchain": "eth",
+            "symbol": "XAUT",
+            "price": 3546.06,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x68749665ff8d2d112fa859aa293f07a622782f38",
+            "coingeckoId": "tether-gold"
+          },
+          {
+            "assetId": "nep141:eth-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.omft.near",
+            "decimals": 6,
+            "blockchain": "eth",
+            "symbol": "USDC",
+            "price": 0.999738,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "coingeckoId": "usd-coin"
+          },
+          {
+            "assetId": "nep141:eth-0xaaaaaa20d9e0e2461697782ef11675f668207961.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "AURORA",
+            "price": 0.02327721,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xaaaaaa20d9e0e2461697782ef11675f668207961",
+            "coingeckoId": "aurora-near"
+          },
+          {
+            "assetId": "nep141:eth.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "ETH",
+            "price": 1530.38,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "coingeckoId": "ethereum"
+          },
+          {
+            "assetId": "nep141:nbtc.bridge.near",
+            "decimals": 8,
+            "blockchain": "near",
+            "symbol": "BTC",
+            "price": 47123,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "nbtc.bridge.near",
+            "coingeckoId": "bitcoin"
+          },
+          {
+            "assetId": "nep141:eth-0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf.omft.near",
+            "decimals": 8,
+            "blockchain": "eth",
+            "symbol": "cbBTC",
+            "price": 47131,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+            "coingeckoId": "coinbase-wrapped-btc"
+          },
+          {
+            "assetId": "nep141:sol.omft.near",
+            "decimals": 9,
+            "blockchain": "sol",
+            "symbol": "SOL",
+            "price": 57.62,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "coingeckoId": "solana"
+          },
+          {
+            "assetId": "nep141:eth-0xdefa4e8a7bcba345f687a2f1456f5edd9ce97202.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "KNC",
+            "price": 0.08084,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xdefa4e8a7bcba345f687a2f1456f5edd9ce97202",
+            "coingeckoId": "kyber-network-crystal"
+          },
+          {
+            "assetId": "nep141:eth-0xa35923162c49cf95e6bf26623385eb431ad920d3.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "TURBO",
+            "price": 0.00052854,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xa35923162c49cf95e6bf26623385eb431ad920d3",
+            "coingeckoId": "turbo"
+          },
+          {
+            "assetId": "nep141:sol-b9c68f94ec8fd160137af8cdfe5e61cd68e2afba.omft.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "$WIF",
+            "price": 0.108359,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+            "coingeckoId": "dogwifcoin"
+          },
+          {
+            "assetId": "nep141:sol-57d087fd8c460f612f8701f5499ad8b2eec5ab68.omft.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "BOME",
+            "price": 0.00040879,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+            "coingeckoId": "book-of-meme"
+          },
+          {
+            "assetId": "nep141:sol-c58e6539c2f2e097c251f8edf11f9c03e581f8d4.omft.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "TRUMP",
+            "price": 0.698028,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+            "coingeckoId": "official-trump"
+          },
+          {
+            "assetId": "nep141:eth-0x6b175474e89094c44da98b954eedeac495271d0f.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "DAI",
+            "price": 1,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x6b175474e89094c44da98b954eedeac495271d0f",
+            "coingeckoId": "dai"
+          },
+          {
+            "assetId": "nep141:eth-0x5afe3855358e112b5647b952709e6165e1c1eeee.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "SAFE",
+            "price": 0.053301,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x5afe3855358e112b5647b952709e6165e1c1eeee",
+            "coingeckoId": "safe"
+          },
+          {
+            "assetId": "nep141:eth-0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "AAVE",
+            "price": 90.87,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+            "coingeckoId": "aave"
+          },
+          {
+            "assetId": "nep141:eth-0x1f9840a85d5af5bf1d1762f925bdaddc4201f984.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "UNI",
+            "price": 4.47,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+            "coingeckoId": "uniswap"
+          },
+          {
+            "assetId": "nep141:eth-0x514910771af9ca656af840dff83e8264ecf986ca.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "LINK",
+            "price": 7.09,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x514910771af9ca656af840dff83e8264ecf986ca",
+            "coingeckoId": "chainlink"
+          },
+          {
+            "assetId": "nep141:eth-0x2260fac5e5542a773aa44fbcfedf7c193bc2c599.omft.near",
+            "decimals": 8,
+            "blockchain": "eth",
+            "symbol": "WBTC",
+            "price": 47202,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "coingeckoId": "wrapped-bitcoin"
+          },
+          {
+            "assetId": "nep141:eth-0xe0f63a424a4439cbe457d80e4f4b51ad25b2c56c.omft.near",
+            "decimals": 8,
+            "blockchain": "eth",
+            "symbol": "SPX",
+            "price": 0.259521,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xe0f63a424a4439cbe457d80e4f4b51ad25b2c56c",
+            "coingeckoId": "spx6900"
+          },
+          {
+            "assetId": "nep141:eth-0x8b1484d57abbe239bb280661377363b03c89caea.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "ADI",
+            "price": 6.8,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x8b1484d57abbe239bb280661377363b03c89caea",
+            "coingeckoId": "adi-token"
+          },
+          {
+            "assetId": "nep141:eth-0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "SHIB",
+            "price": 0.0000029,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce",
+            "coingeckoId": "shiba-inu"
+          },
+          {
+            "assetId": "nep141:eth-0x6982508145454ce325ddbe47a25d4ec3d2311933.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "PEPE",
+            "price": 0.00000346,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x6982508145454ce325ddbe47a25d4ec3d2311933",
+            "coingeckoId": "pepe"
+          },
+          {
+            "assetId": "nep141:eth-0xdef1b2d939edc0e4d35806c59b3166f790175afe.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "INX",
+            "price": 0.00230667,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xdef1b2d939edc0e4d35806c59b3166f790175afe",
+            "coingeckoId": "infinex-2"
+          },
+          {
+            "assetId": "nep141:sol-0xaad74c68eecfc9f8c5bdcea614f6167048c795ef.omdep.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "PENGU",
+            "price": 0.00335873,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+            "coingeckoId": "pudgy-penguins"
+          },
+          {
+            "assetId": "nep141:sol-0x936420c6ae310eb29511d139991654f922456fbe.omdep.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "USD1",
+            "price": 0.999418,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+            "coingeckoId": "usd1-wlfi"
+          },
+          {
+            "assetId": "nep141:sol-c800a4bd850783ccb82c2b2c7e84175443606352.omft.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "USDT",
+            "price": 0.999242,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+            "coingeckoId": "tether"
+          },
+          {
+            "assetId": "nep141:sol-91914f13d3b54f8126a2824d71632d4b078d7403.omft.near",
+            "decimals": 8,
+            "blockchain": "sol",
+            "symbol": "xBTC",
+            "price": 47123,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn",
+            "coingeckoId": "bitcoin"
+          },
+          {
+            "assetId": "nep141:usdt.tether-token.near",
+            "decimals": 6,
+            "blockchain": "near",
+            "symbol": "USDT",
+            "price": 0.999242,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "usdt.tether-token.near",
+            "coingeckoId": "tether"
+          },
+          {
+            "assetId": "nep141:a35923162c49cf95e6bf26623385eb431ad920d3.factory.bridge.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "TURBO",
+            "price": 0.00052854,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "a35923162c49cf95e6bf26623385eb431ad920d3.factory.bridge.near",
+            "coingeckoId": "turbo"
+          },
+          {
+            "assetId": "nep141:eth-0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "WETH",
+            "price": 1530.38,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            "coingeckoId": "ethereum"
+          },
+          {
+            "assetId": "nep141:sol-5ce3bf3a31af18be40ba30f721101b4341690186.omft.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "USDC",
+            "price": 0.999738,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "coingeckoId": "usd-coin"
+          },
+          {
+            "assetId": "nep141:sol-df27d7abcc1c656d4ac3b1399bbfbba1994e6d8c.omft.near",
+            "decimals": 8,
+            "blockchain": "sol",
+            "symbol": "TURBO",
+            "price": 0.00052854,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "2Dyzu65QA9zdX1UeE7Gx71k7fiwyUK6sZdrvJ7auq5wm",
+            "coingeckoId": "turbo"
+          },
+          {
+            "assetId": "nep141:purge-558.meme-cooking.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "PURGE",
+            "price": 0.00053159,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "purge-558.meme-cooking.near",
+            "coingeckoId": "forgive-me-father"
+          },
+          {
+            "assetId": "nep141:eth-0xd9c2d319cd7e6177336b0a9c93c21cb48d84fb54.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "HAPI",
+            "price": 0.107769,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xd9c2d319cd7e6177336b0a9c93c21cb48d84fb54",
+            "coingeckoId": "hapi"
+          },
+          {
+            "assetId": "nep141:eth-0xb4b9dc1c77bdbb135ea907fd5a08094d98883a35.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "SWEAT",
+            "price": 0.00001701,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xb4b9dc1c77bdbb135ea907fd5a08094d98883a35",
+            "coingeckoId": "sweatcoin"
+          },
+          {
+            "assetId": "nep141:token.sweat",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "SWEAT",
+            "price": 0.00001701,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "token.sweat",
+            "coingeckoId": "sweatcoin"
+          },
+          {
+            "assetId": "nep141:sol-1f00bb36e75cfc8e1274c1507cc3054f5b3f3ce1.omft.near",
+            "decimals": 9,
+            "blockchain": "sol",
+            "symbol": "PUBLIC",
+            "price": 0.00157096,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "AXCp86262ZPfpcV9bmtmtnzmJSL5sD99mCVJD4GR9vS",
+            "coingeckoId": "publicai"
+          },
+          {
+            "assetId": "nep141:sol-c634d063ceff771aff0c972ec396fd915a6bbd0e.omft.near",
+            "decimals": 8,
+            "blockchain": "sol",
+            "symbol": "SPX",
+            "price": 0.259521,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
+            "coingeckoId": "spx6900"
+          },
+          {
+            "assetId": "nep141:sol-2dc7b64e5dd3c717fc85abaf51cdcd4b18687f09.omft.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "sUSDC",
+            "price": 0.999738,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "3tMdx4g4grCgqHjELqALfTPnZnG1BLwsPntD3tGREgvp",
+            "coingeckoId": "usd-coin"
+          },
+          {
+            "assetId": "nep141:meta-pool.near",
+            "decimals": 24,
+            "blockchain": "near",
+            "symbol": "stNEAR",
+            "price": 3.68,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "meta-pool.near",
+            "coingeckoId": "staked-near"
+          },
+          {
+            "assetId": "nep141:sol-0xa69aa1bcb03a369e338156a8718ad60271145803.omdep.near",
+            "decimals": 9,
+            "blockchain": "sol",
+            "symbol": "kV-gtSOLb",
+            "price": 61.19887770476594,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "5EBsGgVTubrd7ShJgE89k6nC2bnLzqGCjXb2ejrhtdBK"
+          },
+          {
+            "assetId": "nep141:eth-0x0f38f1ce62776d4a0038bc6cac66877a5687383b.omft.near",
+            "decimals": 8,
+            "blockchain": "eth",
+            "symbol": "TLO",
+            "price": 1.0358152293062075,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x0f38f1ce62776d4a0038bc6cac66877a5687383b"
+          },
+          {
+            "assetId": "nep141:eth-0xaf08e292d62df255f7953665a44ed65f0380aa60.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "steakUSDC",
+            "price": 0.0000011532274742188618,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xaf08e292d62df255f7953665a44ed65f0380aa60"
+          },
+          {
+            "assetId": "nep141:eth-0xaaee1a9723aadb7afa2810263653a34ba2c21c7a.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "MOG",
+            "price": 4.6221e-8,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xaaee1a9723aadb7afa2810263653a34ba2c21c7a",
+            "coingeckoId": "mog-coin"
+          },
+          {
+            "assetId": "nep141:sol-d600e625449a4d9380eaf5e3265e54c90d34e260.omft.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "MELANIA",
+            "price": 0.04005768,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "FUAfBo2jgks6gB4Z4LfZkqSZgzNucisEHqnNebaRxM1P",
+            "coingeckoId": "melania-meme"
+          },
+          {
+            "assetId": "nep141:sol-bb27241c87aa401cc963c360c175dd7ca7035873.omft.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "LOUD",
+            "price": 0.00012467,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "EJZJpNa4tDZ3kYdcRZgaAtaKm3fLJ5akmyPkCaKmfWvd",
+            "coingeckoId": "loud"
+          },
+          {
+            "assetId": "nep141:sol-0x4629c2e57ccb57f0a21e04f5b5449ef251932cec.omdep.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "NEARKAT",
+            "price": 0.00074509,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "6UtY9iTZMQQ5QZVrbzFnNaJntV7oySm9k97mvwnuZcxr",
+            "coingeckoId": "nearkat-2"
+          },
+          {
+            "assetId": "nep141:sol-0xa1f9a1925e2dd108b1abc3248a567e69fa7ae4e8.omdep.near",
+            "decimals": 6,
+            "blockchain": "sol",
+            "symbol": "wNEARKAT",
+            "price": 0.00074509,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "415bGhU9GtBPPnbtz9csVfcEvFSkVMWJKxQQYAggCUBQ",
+            "coingeckoId": "nearkat-2"
+          },
+          {
+            "assetId": "nep141:eth-0xfa2b947eec368f42195f24f36d2af29f7c24cec2.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "USDf",
+            "price": 0.995397,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0xfa2b947eec368f42195f24f36d2af29f7c24cec2",
+            "coingeckoId": "falcon-finance"
+          },
+          {
+            "assetId": "nep141:eth-0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "USD1",
+            "price": 0.999418,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+            "coingeckoId": "usd1-wlfi"
+          },
+          {
+            "assetId": "nep141:test-token.highdome3013.near",
+            "decimals": 8,
+            "blockchain": "near",
+            "symbol": "TESTNEBULA",
+            "price": 0,
+            "priceUpdatedAt": "2026-12-26T19:10:05.432Z",
+            "contractAddress": "test-token.highdome3013.near"
+          },
+          {
+            "assetId": "nep141:stjack.tkn.primitives.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "STJACK",
+            "price": 0,
+            "priceUpdatedAt": "2026-12-26T19:10:05.432Z",
+            "contractAddress": "stjack.tkn.primitives.near"
+          },
+          {
+            "assetId": "nep141:lsd-usdt.rhealab.near",
+            "decimals": 18,
+            "blockchain": "near",
+            "symbol": "nrUsdt",
+            "price": 0.999242,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "lsd-usdt.rhealab.near",
+            "coingeckoId": "tether"
+          },
+          {
+            "assetId": "nep141:eth-0x06ea695b91700071b161a434fed42d1dcbad9f00.omft.near",
+            "decimals": 8,
+            "blockchain": "eth",
+            "symbol": "hemiBTC",
+            "price": 47123,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x06ea695b91700071b161a434fed42d1dcbad9f00",
+            "coingeckoId": "hemi-bitcoin"
+          },
+          {
+            "assetId": "nep141:eth-0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0.omft.near",
+            "decimals": 18,
+            "blockchain": "eth",
+            "symbol": "wstETH",
+            "price": 1917.14,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+            "coingeckoId": "wrapped-steth"
+          },
+          {
+            "assetId": "nep141:cnear.assetize.near",
+            "decimals": 24,
+            "blockchain": "near",
+            "symbol": "cNEAR",
+            "price": 2.4710419695,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "cnear.assetize.near"
+          },
+          {
+            "assetId": "nep141:43d5b40dca52dfde6b794fa394e7796f34cb0c571655e4dfd9b0b7fcec06d84e",
+            "decimals": 8,
+            "blockchain": "near",
+            "symbol": "tMU",
+            "price": 0,
+            "priceUpdatedAt": "2026-12-26T19:10:05.432Z",
+            "contractAddress": "43d5b40dca52dfde6b794fa394e7796f34cb0c571655e4dfd9b0b7fcec06d84e"
+          },
+          {
+            "assetId": "nep141:nzhipu.rwa.assetize.near",
+            "decimals": 8,
+            "blockchain": "near",
+            "symbol": "nZHIPU",
+            "price": 41.16308663156464,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "nzhipu.rwa.assetize.near"
+          },
+          {
+            "assetId": "nep141:nttwo.rwa.assetize.near",
+            "decimals": 8,
+            "blockchain": "near",
+            "symbol": "nTTWO",
+            "price": 203.3635754357943,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "nttwo.rwa.assetize.near"
+          },
+          {
+            "assetId": "1cs_v1:sol:spl:A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+            "decimals": 8,
+            "blockchain": "sol",
+            "symbol": "ZEC",
+            "price": 911.51,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+            "coingeckoId": "zcash"
+          },
+          {
+            "assetId": "1cs_v1:near:nep141:zec.omft.near",
+            "decimals": 8,
+            "blockchain": "near",
+            "symbol": "ZEC",
+            "price": 911.51,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "zec.omft.near",
+            "coingeckoId": "zcash"
+          },
+          {
+            "assetId": "1cs_v1:sol:spl:3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+            "decimals": 9,
+            "blockchain": "sol",
+            "symbol": "wNEAR",
+            "price": 2.47,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+            "coingeckoId": "wrapped-near"
+          },
+          {
+            "assetId": "1cs_v1:sol:spl:HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
+            "decimals": 9,
+            "blockchain": "sol",
+            "symbol": "STRK",
+            "price": 0.074587,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
+            "coingeckoId": "starknet"
+          },
+          {
+            "assetId": "1cs_v1:sol:spl:8SMMso8Muv8d6i4WmMDthKt6TN1ysN6937sx3DKLXZqB",
+            "decimals": 9,
+            "blockchain": "sol",
+            "symbol": "RHEA",
+            "price": 0.02359961,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "8SMMso8Muv8d6i4WmMDthKt6TN1ysN6937sx3DKLXZqB",
+            "coingeckoId": "rhea-2"
+          },
+          {
+            "assetId": "1cs_v1:near:nep141:qtc.omft.near",
+            "decimals": 12,
+            "blockchain": "near",
+            "symbol": "QTC",
+            "price": 16.053109809454977,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "qtc.omft.near",
+            "coingeckoId": "custom:qtc"
+          },
+          {
+            "assetId": "1cs_v1:sol:spl:Bn9oW3GVKQdgNJG5w5P53dbuZfUtAehwFAniZYry68T8",
+            "decimals": 9,
+            "blockchain": "sol",
+            "symbol": "QTC",
+            "price": 16.053109809454977,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "Bn9oW3GVKQdgNJG5w5P53dbuZfUtAehwFAniZYry68T8",
+            "coingeckoId": "custom:qtc"
+          },
+          {
+            "assetId": "1cs_v1:near:nep141:prl.omft.near",
+            "decimals": 8,
+            "blockchain": "near",
+            "symbol": "PRL",
+            "price": 1.3942022885385321,
+            "priceUpdatedAt": "2027-01-02T11:58:31.166Z",
+            "contractAddress": "prl.omft.near",
+            "coingeckoId": "custom:prl"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://free.rpc.fastnear.com",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "query",
+          "params": {
+            "request_type": "call_function",
+            "finality": "final",
+            "account_id": "intents.near",
+            "method_name": "mt_batch_balance_of",
+            "args_base64": "eyJhY2NvdW50X2lkIjoiZGVmdXNlLWxhYnMubmVhciIsInRva2VuX2lkcyI6WyJuZXAxNDE6c29sLm9tZnQubmVhciIsIm5lcDE0MTp0b2tlbi5yaGVhbGFiLm5lYXIiXX0="
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": {
+            "block_hash": "4QEGoZfZrw5Ry8E3Zk53JARcZZE5j6jKXAUGkvmgn2Bb",
+            "block_height": 231795545,
+            "logs": [],
+            "result": [
+              91, 34, 51, 52, 50, 48, 50, 48, 49, 34, 44, 34, 53, 49, 54, 51, 54, 50, 57, 50, 53, 56, 50, 53, 56, 52,
+              51, 57, 50, 51, 54, 49, 34, 93
+            ]
+          },
+          "id": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://free.rpc.fastnear.com",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "query",
+          "params": {
+            "request_type": "call_function",
+            "finality": "final",
+            "account_id": "intents.near",
+            "method_name": "mt_tokens_for_owner",
+            "args_base64": "eyJhY2NvdW50X2lkIjoiMHg1MjkwODQwMDA5ODUyNzg4NmUwZjcwMzAwNjk4NTdkMmU0MTY5ZWU3IiwibGltaXQiOjUwMH0="
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": {
+            "block_hash": "4QEGoZfZrw5Ry8E3Zk53JARcZZE5j6jKXAUGkvmgn2Bb",
+            "block_height": 231795545,
+            "logs": [],
+            "result": [91, 93]
+          },
+          "id": 1
+        }
+      }
+    }
+  ]
+}

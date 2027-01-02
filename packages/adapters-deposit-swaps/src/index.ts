@@ -16,9 +16,11 @@ export {
   NearIntentsSwaps,
   type NearIntentsOptions,
 } from './near-intents.ts';
+export { NEAR_RPC, NearIntentsFees, type NearIntentsFeesOptions } from './near-intents-fees.ts';
 export { NearIntentsStatus } from './near-intents-status.ts';
 export { quoteAddress, QUOTE_ADDRESSES, QUOTE_FEE_ACCOUNTS } from './public-addresses.ts';
 export { RELAY_ANSWERED_STATUSES, RELAY_API, RelayQuotes, RelaySwaps, type RelayOptions } from './relay.ts';
 export { RelayCoins, type RelayCoinsOptions } from './relay-coins.ts';
+export { RelayFees } from './relay-fees.ts';
 export { RelayStatus, type RelayStatusOptions } from './relay-status.ts';
 export { MAX_APP_FEE_BPS, QUOTE_LIFETIME_MS, type SwapCoinNames } from './shared.ts';

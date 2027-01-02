@@ -34,6 +34,7 @@ describe('the coins of the gas wallet, turned into gas', () => {
     swaps: 1,
     gas: '1',
     fee: '0',
+    sent: '0',
   };
   const ready = { state: 'ready' as const, gas: [gas('Ethereum', '0xa', '1'), arbitrum] };
   const refill = refillOf({ ...usdc, held: '60000000' }, ready)!;
@@ -90,11 +91,13 @@ describe('the swaps we sign, for their operator', () => {
   });
 
   it('tells what came back of each coin, and the fee only once there is one', () => {
-    const usdc = { asset: 'a', network: 'Arbitrum', symbol: 'USDC', decimals: 6 };
+    const usdc = { asset: 'a', network: 'Arbitrum', symbol: 'USDC', decimals: 6, sent: '0' };
     const lines = keptLines([
       { ...usdc, swaps: 1, gas: '310000', fee: '0', held: '300000' },
       { ...usdc, swaps: 3, gas: '1000000', fee: '2500000', held: '0' },
       { ...usdc, swaps: 1, gas: '0', fee: '20000', held: null },
+      // All of it went to the operator's wallet.
+      { ...usdc, swaps: 1, gas: '0', fee: '0', sent: '5', held: '0' },
     ]);
     const line = { asset: 'a', label: 'USDC on Arbitrum' };
     expect(lines).toEqual([

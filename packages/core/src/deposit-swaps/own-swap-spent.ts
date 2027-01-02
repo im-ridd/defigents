@@ -22,7 +22,7 @@ export interface OwnSwapSpent {
   readonly backUsd: DecimalString;
   /** What the gas wallet gained or, below zero, lost. Our fee is left out: it would hide that we spend too much. */
   readonly walletUsd: DecimalString;
-  /** Our fee, which goes to the same wallet. */
+  /** Our fee, wherever it goes. */
   readonly feeUsd: DecimalString;
   /** Everything is over, and every figure is known. */
   readonly complete: boolean;
@@ -32,19 +32,26 @@ const NOTHING = decimal('0');
 const reachedChain = ({ status }: OwnSwapSpending): boolean => status === 'confirmed' || status === 'failed';
 const ofGasWallet = ({ purpose }: OwnSwapSpending): boolean =>
   purpose === 'gas' || purpose === 'fund' || purpose === 'account';
+/** Those whose amount counts too, and not only their cost. */
+const VALUED: ReadonlySet<OwnSwapPurpose> = new Set(['gas', 'account', 'fee', 'repay', 'sweep']);
 const paid = (all: readonly OwnSwapSpending[]): DecimalString => sumDecimals(all.map((t) => t.paidUsd ?? NOTHING));
 
-/** What was agreed to come to us, in base units of the coin sent: it leaves in one transaction. */
+/** What was agreed to come to us, in base units of the coin sent. */
 export interface OwnSwapKept {
   readonly gas: bigint;
   readonly fee: bigint;
+  /** Each in a transaction of its own; otherwise both leave in the one of the fee. */
+  readonly feeApart: boolean;
 }
 
 const SHARE_DECIMALS = 18;
 
-/** How much of that transaction is our fee. */
-function feeShare({ gas, fee }: OwnSwapKept): DecimalString {
+const ALL = decimal('1');
+
+/** How much of the transaction of the fee is our fee. */
+function feeShare({ gas, fee, feeApart }: OwnSwapKept): DecimalString {
   if (fee === 0n) return NOTHING;
+  if (feeApart) return ALL;
   return divideDecimals(decimal(fee.toString()), decimal((gas + fee).toString()), SHARE_DECIMALS) ?? NOTHING;
 }
 
@@ -61,7 +68,7 @@ export function ownSwapSpent(transactions: readonly OwnSwapSpending[], kept: Own
   const left = subtractDecimals(gasSent, used);
   const ours = worth('fee');
   const feeUsd = multiplyDecimals(ours, feeShare(kept));
-  const backUsd = subtractDecimals(sumDecimals([ours, swept]), feeUsd);
+  const backUsd = subtractDecimals(sumDecimals([ours, worth('repay'), swept]), feeUsd);
   const spent = sumDecimals([gasSent, paid(real.filter(ofGasWallet))]);
   return {
     networkUsd: paid(real),
@@ -72,7 +79,7 @@ export function ownSwapSpent(transactions: readonly OwnSwapSpending[], kept: Own
     complete:
       transactions.every((t) => t.status !== 'pending') &&
       real.every((t) => t.paidUsd !== null) &&
-      [...moved('gas'), ...moved('account'), ...moved('fee'), ...moved('sweep')].every((t) => t.amountUsd !== null),
+      real.every((t) => t.status === 'failed' || t.amountUsd !== null || !VALUED.has(t.purpose)),
   };
 }
 

@@ -68,6 +68,8 @@ export const LOOKUP_JOB = {
   findSwapTokens: 'find-swap-tokens',
   /** Keeps the one the user picked among the coins of the page. */
   keepSwapToken: 'keep-swap-token',
+  /** Our fee that the services of the Swap page hold until we withdraw it (docs/piani/fase-swap-6.md). */
+  swapFeesHeld: 'swap-fees-held',
   /** A public channel as it is now, before it is read for the news (ADR 0066). */
   previewChannel: 'preview-channel',
 } as const;
@@ -879,10 +881,28 @@ export const agreeOwnSwapResult = z.discriminatedUnion('status', [
     /** Of the coin sent, what would stay with us: the gas we put forward, and our fee. */
     gasKept: baseUnits,
     feeKept: baseUnits,
+    /** The fee is worth a transaction of its own. */
+    feeApart: z.boolean(),
   }),
   refusedOpening,
 ]);
 export type AgreeOwnSwapResult = z.infer<typeof agreeOwnSwapResult>;
+
+/** The wallet our fee was asked for, as the services write it. */
+export const swapFeesHeldData = z.object({ account: z.string().regex(/^0x[0-9a-f]{40}$/u) });
+export type SwapFeesHeldData = z.infer<typeof swapFeesHeldData>;
+export const swapFeesHeldResult = z.object({
+  services: z.array(
+    z.object({
+      id: z.string().min(1).max(64),
+      /** Null when it did not answer. */
+      held: z
+        .array(z.object({ symbol: z.string(), decimals: z.number().int().min(0).max(36), units: baseUnits }))
+        .nullable(),
+    }),
+  ),
+});
+export type SwapFeesHeldResult = z.infer<typeof swapFeesHeldResult>;
 
 /** `minimum`: the least the swap must give, from its mandate. */
 export const prepareSwapData = swapRequest.extend({ minimum: baseUnits });
@@ -934,7 +954,7 @@ export type ReadHoldingsResult = z.infer<typeof readHoldingsResult>;
  * what was asked: the address may need gas first, or the router its approval.
  */
 export const prepareOwnStepData = z.object({
-  step: z.enum(['fund', 'account', 'swap', 'deliver', 'fee', 'refund', 'sweep']),
+  step: z.enum(['fund', 'account', 'swap', 'deliver', 'fee', 'repay', 'refund', 'sweep']),
   chain: z.string().min(3).max(100),
   /** The deposit address, and the wallet that sends it gas. */
   address: z.string().min(1).max(100),
@@ -955,7 +975,7 @@ export type PrepareOwnStepData = z.infer<typeof prepareOwnStepData>;
 export const prepareOwnStepResult = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('ready'),
-    purpose: z.enum(['fund', 'account', 'gas', 'approve', 'swap', 'deliver', 'fee', 'refund', 'sweep']),
+    purpose: z.enum(['fund', 'account', 'gas', 'approve', 'swap', 'deliver', 'fee', 'repay', 'refund', 'sweep']),
     /** The route of a swap. */
     provider: z.string().max(64).nullable(),
     amount: baseUnits,

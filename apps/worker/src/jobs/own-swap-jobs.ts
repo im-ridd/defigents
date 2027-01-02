@@ -257,7 +257,7 @@ async function isWorthSending(deps: OwnSwapJobDeps, asked: Asked): Promise<boole
 async function prepareSend(
   deps: OwnSwapJobDeps,
   asked: Asked,
-  purpose: 'deliver' | 'fee' | 'refund',
+  purpose: 'deliver' | 'fee' | 'repay' | 'refund',
   held: bigint,
 ): Promise<PrepareOwnStepResult> {
   const { step, address, to, gas } = asked;

@@ -7,7 +7,7 @@ import {
   recordAudit,
   savedSwapCoins,
   schema,
-  swapFeeAccount,
+  swapFeeWallets,
   swapKeepBps,
   swapKeptTotals,
   swapProvidersOff,
@@ -16,6 +16,7 @@ import {
   withUser,
   type Database,
   type OwnSwapLedgerLine,
+  type SwapFeeWallets,
   type SwapKeptTotal,
   type TenantContext,
 } from '@defigents/db';
@@ -43,8 +44,15 @@ export interface NewOwnSwap {
   readonly id: string;
   readonly expiresAt: Date;
   readonly watchUntil: Date;
-  /** What stays out of the swap for us, in base units of the coin sent, and where it goes; null for nothing. */
-  readonly keeps: { readonly gas: string; readonly fee: string; readonly to: string } | null;
+  /** What stays out of the swap for us, in base units of the coin sent; null for nothing. */
+  readonly keeps: {
+    readonly gas: string;
+    readonly fee: string;
+    /** The gas wallet. */
+    readonly to: string;
+    /** Where the fee goes instead, on its own; null when it leaves with the gas. */
+    readonly feeTo: string | null;
+  } | null;
   /** The engine sends the deposit itself, from the gas wallet. */
   readonly fromGasWallet: boolean;
 }
@@ -130,7 +138,12 @@ export class DepositSwapRepository {
                 expiresAt: own.expiresAt,
                 watchUntil: own.watchUntil,
                 fromGasWallet: own.fromGasWallet,
-                ...(own.keeps && { gasKept: own.keeps.gas, feeKept: own.keeps.fee, keptTo: own.keeps.to }),
+                ...(own.keeps && {
+                  gasKept: own.keeps.gas,
+                  feeKept: own.keeps.fee,
+                  keptTo: own.keeps.to,
+                  feeTo: own.keeps.feeTo,
+                }),
               })
               .returning();
       const { provider, sellAsset, buyAsset, sellAmount, recipient, refundTo, depositAddress, reference } = row;
@@ -159,9 +172,9 @@ export class DepositSwapRepository {
     return withUser(this.#db, userId, (tx) => chooseSwapFee(tx, keepBps));
   }
 
-  /** Where the services send it; undefined until the operator chose. */
-  feeAccount(): Promise<string | undefined> {
-    return swapFeeAccount(this.#db);
+  /** The operator's wallets it goes to; none of them until the operator chose. */
+  feeWallets(): Promise<SwapFeeWallets> {
+    return swapFeeWallets(this.#db);
   }
 
   /** False when the user is not the platform's own account: the database checks it again. */

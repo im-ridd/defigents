@@ -78,6 +78,7 @@ import type {
   VenueCalls,
   VaultListProvider,
   DepositSwapFollower,
+  SwapFeeHolder,
   DepositSwapOpener,
   DepositSwapQuoter,
   SwapCoinFinder,
@@ -201,6 +202,7 @@ import {
   ExolixQuotes,
   FixedFloatQuotes,
   NEAR_INTENTS_ANSWERED_STATUSES,
+  NearIntentsFees,
   NearIntentsQuotes,
   NearIntentsStatus,
   NearIntentsSwaps,
@@ -211,6 +213,7 @@ import {
   QUOTE_FEE_ACCOUNTS,
   RELAY_ANSWERED_STATUSES,
   RelayQuotes,
+  RelayFees,
   RelayStatus,
   RelaySwaps,
 } from '@defigents/adapters-deposit-swaps';
@@ -756,6 +759,8 @@ function gatePolicies(config: WorkerConfig): Record<string, GatePolicy> {
     // On their own, so that a quote refused or slowed down never hides where a swap stands.
     'near-intents-status': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     'relay-status': { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
+    // A public node, asked only while the operator looks at our fees.
+    'near-rpc': { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     chainflip: { ...DEFAULT_GATE_POLICY, minIntervalMs: 300 },
     // Routes we would sign (ADR 0063), without a key: neither states a limit.
     across: { ...DEFAULT_GATE_POLICY, minIntervalMs: 500 },
@@ -990,6 +995,14 @@ function depositSwapOpeners(ctx: BuildContext, coins: SwapCoinBook): DepositSwap
             clock,
           }),
         ]),
+  ];
+}
+
+/** Where our fee waits for us to withdraw it. Both are public: neither needs a key. */
+function swapFeeHolders(ctx: BuildContext): SwapFeeHolder[] {
+  return [
+    new NearIntentsFees({ http: ctx.http('near-intents-status'), rpc: ctx.http('near-rpc', { rpc: true }) }),
+    new RelayFees({ http: ctx.http('relay-status') }),
   ];
 }
 
@@ -1970,6 +1983,7 @@ export function buildServices(config: WorkerConfig, deps: ServiceDependencies): 
         clock,
         outages: new SwapOutages(() => clock.now()),
       },
+      swapFeeHolders: swapFeeHolders(ctx),
     },
     transfers,
     calls: transfers,

@@ -8,12 +8,14 @@ export interface OwnSwapKeep {
   /** Base units of the coin sent. */
   readonly gas: bigint;
   readonly fee: bigint;
+  /** The fee is worth a transaction of its own, to the operator's wallet; otherwise it leaves with the gas. */
+  readonly feeApart: boolean;
 }
 
 const BPS = 10_000n;
 /** Below this many times what sending it costs, everything is swapped instead. */
 const WORTH_TIMES = 2n;
-const NOTHING: OwnSwapKeep = { gas: 0n, fee: 0n };
+const NOTHING: OwnSwapKeep = { gas: 0n, fee: 0n, feeApart: false };
 
 export interface OwnSwapKeepTerms {
   /** Base units of the coin sent, for all of them. */
@@ -27,11 +29,12 @@ export interface OwnSwapKeepTerms {
 
 /** The signer lets no more than `MAX_SWAP_KEEP_BPS` go: of what is over, the gas is the part we lose. */
 export function ownSwapKeep({ sellAmount, gas, appFeeBps, sending }: OwnSwapKeepTerms): OwnSwapKeep {
-  const most = (sellAmount * BigInt(MAX_SWAP_KEEP_BPS)) / BPS;
   const fee = (sellAmount * BigInt(appFeeBps)) / BPS;
-  const room = most - fee;
-  const keep = { gas: gas < room ? gas : room, fee };
-  return keep.gas + keep.fee >= WORTH_TIMES * sending ? keep : NOTHING;
+  const room = (sellAmount * BigInt(MAX_SWAP_KEEP_BPS - appFeeBps)) / BPS;
+  const back = gas < room ? gas : room;
+  const least = WORTH_TIMES * sending;
+  if (back + fee < least) return NOTHING;
+  return { gas: back, fee, feeApart: fee > 0n && fee >= least && (back === 0n || back >= least) };
 }
 
 /** The least share of what is sold, in basis points, that lets `kept` go. */

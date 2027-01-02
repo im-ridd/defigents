@@ -93,6 +93,13 @@ const WRAPPED_NEAR = 'nep141:wrap.near';
 const MEMO_NETWORK = 'stellar';
 
 type Told = z.infer<typeof Tokens>[number];
+
+/** Every token NEAR Intents vouches for, as it tells them. */
+export const nearIntentsTokens = async (http: HttpClient): Promise<readonly Told[]> =>
+  readAnswer(http.service, Tokens, await http.json({ url: `${NEAR_INTENTS_API}/v0/tokens` }), 'coins');
+/** Its wrapped coin is the coin itself to whoever receives it. */
+export const nearIntentsSymbol = ({ assetId, symbol }: Told): string => (assetId === WRAPPED_NEAR ? 'NEAR' : symbol);
+
 const isTaken = ({ assetId, blockchain }: Told): boolean => assetId !== WRAPPED_NEAR && blockchain !== MEMO_NETWORK;
 
 function contractOf({ assetId, blockchain, symbol, contractAddress }: Told): string | null {
@@ -114,20 +121,15 @@ export class NearIntentsCoins implements SwapCoinLister {
 
   async list(): Promise<readonly ListedSwapCoin[]> {
     const { service } = this.#http;
-    const tokens = readAnswer(
-      service,
-      Tokens,
-      await this.#http.json({ url: `${NEAR_INTENTS_API}/v0/tokens` }),
-      'coins',
-    );
+    const tokens = await nearIntentsTokens(this.#http);
     const entries = tokens.map((token): Entry => {
-      const { assetId: name, blockchain, symbol, decimals } = token;
+      const { assetId: name, blockchain, decimals } = token;
       const chain = nearIntentsNetwork(blockchain);
       return {
         chain,
         network: chain && networkName(chain),
         contract: contractOf(token),
-        symbol: name === WRAPPED_NEAR ? 'NEAR' : symbol,
+        symbol: nearIntentsSymbol(token),
         decimals,
         name,
         logoUrl: null,

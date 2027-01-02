@@ -4,6 +4,8 @@ import {
   type DepositSwapQuoter,
   type DepositSwapRefusal,
   type DepositSwapRequest,
+  type HeldSwapFee,
+  type SwapFeeHolder,
 } from '@defigents/core';
 import { describe, expect, it } from 'vitest';
 import type { FetchFn } from '../http.ts';
@@ -101,6 +103,44 @@ export function describeDepositSwapQuoteContract(name: string, contract: Deposit
       async (_label, scenario) => {
         await expectCleanFailure(async () => {
           await quoter(scenario.fetch).quote(request);
+          return { failedCount: 0, requested: 1 };
+        }, scenario.kinds);
+      },
+    );
+  });
+}
+
+/** The fees a service holds for us (docs/piani/fase-swap-6.md). */
+export interface SwapFeeHolderContract {
+  readonly create: AdapterFactory<SwapFeeHolder>;
+  /** Answers for both accounts. */
+  readonly fetch: FetchFn;
+  readonly account: string;
+  readonly empty: string;
+  /** Coins that must be there, as recorded. */
+  readonly expected: readonly HeldSwapFee[];
+}
+
+/** Every amount above zero, nothing for an empty account, and an outage never mistaken for one. */
+export function describeSwapFeeHolderContract(name: string, contract: SwapFeeHolderContract): void {
+  describe(`SwapFeeHolder contract: ${name}`, () => {
+    const holder = (fetch: FetchFn): SwapFeeHolder => contract.create(fetch, new ManualClock());
+
+    it('tells what is held, coin by coin', async () => {
+      const held = await holder(contract.fetch).held(contract.account);
+      expect(held).toEqual(expect.arrayContaining([...contract.expected]));
+      expect(held.every(({ units }) => units > 0n)).toBe(true);
+    });
+
+    it('tells an account without anything', async () => {
+      expect(await holder(contract.fetch).held(contract.empty)).toEqual([]);
+    });
+
+    it.each(failureScenarios(undefined).map((s) => [s.name, s] as const))(
+      'fails cleanly on %s, never as an empty account',
+      async (_label, scenario) => {
+        await expectCleanFailure(async () => {
+          await holder(scenario.fetch).held(contract.account);
           return { failedCount: 0, requested: 1 };
         }, scenario.kinds);
       },
