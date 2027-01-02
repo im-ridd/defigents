@@ -70,8 +70,6 @@ interface Section {
   /** The tabs that are pages of their own, by their address; the others are `?tab=` of the section's page. */
   readonly pages?: Readonly<Record<string, string>>;
   readonly tabs: (operator: boolean) => readonly TabOption[];
-  /** Only the platform's own account sees it. */
-  readonly operator?: boolean;
 }
 
 type PortfolioTab = 'overview' | 'analytics' | 'activity';
@@ -99,8 +97,8 @@ const SECTIONS: readonly Section[] = [
   },
   // Managed wallets and their bots (ADR 0040).
   { id: 'agents', label: 'Agents', href: '/agents', tabs: agentsTabs },
-  // Swaps with a deposit address (ADR 0056): only the operator sees them until they open to everyone.
-  { id: 'swap', label: 'Swap', href: '/swap', tabs: () => [], operator: true },
+  // Swaps with a deposit address (ADR 0056).
+  { id: 'swap', label: 'Swap', href: '/swap', tabs: () => [] },
   { id: 'earn', label: 'Earn', href: '/earn', tabs: () => EARN_TABS },
   // News and coins: not scoped by the wallet switcher.
   { id: 'market', label: 'Market', href: '/market', tabs: marketTabs },
@@ -170,7 +168,7 @@ function withTab(href: string, tab: string): string {
 
 /** The menu as it stands on an address: its links keep the wallet picked in the switcher. */
 export function navSections(place: Place | undefined, walletId: string | undefined, operator: boolean): NavSection[] {
-  return SECTIONS.filter((s) => s.operator !== true || operator).map((section) => {
+  return SECTIONS.map((section) => {
     const active = section.id === place?.section;
     const tabHref = (tab: string): string => {
       const page = section.pages?.[tab];

@@ -26,6 +26,7 @@ import type {
 } from '@defigents/jobs';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { MAX_UNUSED_SWAPS } from '../src/deposit-swaps/deposit-swap-service.ts';
 import type { DepositSwapAsker } from '../src/deposit-swaps/deposit-swap-quoter.ts';
 import type { DepositSwapSigner, OwnDepositsStatus, SwapTicketTerms } from '../src/deposit-swaps/own-swap-signer.ts';
 import { PlatformLimitError, SwapsUnavailableError } from '../src/errors.ts';
@@ -36,6 +37,7 @@ import {
   setupAccount,
   startApp,
   type Account,
+  TestClient,
   type TestApp,
 } from './support/harness.ts';
 
@@ -402,15 +404,16 @@ describe('the Swap page (ADR 0056)', () => {
     expect(await check('0x52908400098527886E0F7030069857D2E4169EE7')).toEqual({ valid: false });
   });
 
-  it('is not there for anybody else', async () => {
+  it('is there for every account, without what the platform chooses', async () => {
     const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
     const bob = (await acceptInvite(t.app, invite.url, 'Bob deposit swaps')).client;
     const address = { asset: sol.asset, address: '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1' };
-    expect(errorCode(await bob.get(COINS))).toBe('NOT_FOUND');
-    expect(errorCode(await bob.post(QUOTE, BODY))).toBe('NOT_FOUND');
-    expect(errorCode(await bob.post(COINS, { asset: BASE_ODD }))).toBe('NOT_FOUND');
-    expect(errorCode(await bob.post(`${COINS}/search`, { text: 'odd', chain: null }))).toBe('NOT_FOUND');
-    expect(errorCode(await bob.post(ADDRESS, address))).toBe('NOT_FOUND');
+    asker.answer = ANSWER;
+    expect((await bob.get(COINS)).status).toBe(200);
+    expect((await bob.post(QUOTE, BODY)).status).toBe(200);
+    expect((await bob.post(`${COINS}/search`, { text: 'odd', chain: null })).status).toBe(200);
+    expect((await bob.post(ADDRESS, address)).body).toEqual({ valid: true });
+    expect(errorCode(await new TestClient(t.app).post(QUOTE, BODY))).toBe('AUTH_REQUIRED');
     expect(errorCode(await bob.get('/api/deposit-swaps/fee'))).toBe('NOT_FOUND');
     expect(errorCode(await bob.put('/api/deposit-swaps/fee', { keepBps: 0 }))).toBe('NOT_FOUND');
     expect(errorCode(await bob.put('/api/deposit-swaps/fee/account', { address: EVM }))).toBe('NOT_FOUND');
@@ -511,7 +514,7 @@ describe('opening a swap', () => {
     expect(await listed()).toHaveLength(before);
   });
 
-  it('is not there for anybody else, nor in another workspace', async () => {
+  it('opens one for any account, in its own workspace alone', async () => {
     const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
     const bob = await acceptInvite(t.app, invite.url, 'Bob opens swaps');
     expect(errorCode(await bob.client.get(swaps()))).toBe('NOT_FOUND');
@@ -519,6 +522,35 @@ describe('opening a swap', () => {
     expect(errorCode(await bob.client.post(swaps(), body))).toBe('NOT_FOUND');
     expect(errorCode(await alice.client.post(other, body))).toBe('NOT_FOUND');
     expect(asker.opening).toEqual([]);
+
+    const own = `/api/tenants/${(await bob.client.me()).tenants[0]?.id ?? ''}/deposit-swaps`;
+    asker.opened = opened({ reference: 'ref-bob' });
+    expect((await bob.client.post(own, body)).status).toBe(201);
+    expect(depositSwapsResponse.parse((await bob.client.get(own)).body).swaps).toHaveLength(1);
+    expect((await listed()).some(({ reference }) => reference === 'ref-bob')).toBe(false);
+    const gas = { provider: 'jupiter', sell: usdcSolana.asset, amount: '1', expectedBuy: '1' };
+    expect(errorCode(await bob.client.post(`${own}/gas`, gas))).toBe('NOT_FOUND');
+  });
+
+  it('gives no more addresses to who asks and never uses them, until a deposit comes', async () => {
+    const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
+    const { client } = await acceptInvite(t.app, invite.url, 'Carol asks a lot');
+    const tenantId = (await client.me()).tenants[0]?.id ?? '';
+    const own = `/api/tenants/${tenantId}/deposit-swaps`;
+    for (let asked = 0; asked < MAX_UNUSED_SWAPS; asked += 1) {
+      asker.opened = opened({ reference: `ref-unused-${String(asked)}` });
+      expect((await client.post(own, body)).status).toBe(201);
+    }
+    expect(errorCode(await client.post(own, body))).toBe('SWAP_REFUSED');
+    const { swaps: all } = depositSwapsResponse.parse((await client.get(own)).body);
+    await withTenant(t.database.db, { tenantId }, (tx) =>
+      tx
+        .update(schema.depositSwapProgress)
+        .set({ stage: 'swapping', seenAt: new Date() })
+        .where(eq(schema.depositSwapProgress.swapId, all[0]?.id ?? '')),
+    );
+    asker.opened = opened({ reference: 'ref-used-one' });
+    expect((await client.post(own, body)).status).toBe(201);
   });
 });
 

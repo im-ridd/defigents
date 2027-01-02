@@ -41,7 +41,7 @@ import {
 } from 'fastify-type-provider-zod';
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
-import { AccountRepository } from './account/account-repository.ts';
+import { AccountRepository, type Profile } from './account/account-repository.ts';
 import { AddressBookRepository } from './agents/address-book-repository.ts';
 import { AddressBookService } from './agents/address-book.ts';
 import { AgentsAccess } from './agents/agents-access.ts';
@@ -515,10 +515,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     looker: deps.walletLooker ?? noWalletLooker,
     ...clock,
   });
+  const ownedBy = (profile: Profile): string[] => profile.tenants.filter((t) => t.role === 'owner').map((t) => t.id);
+  const ownWorkspaces = async (userId: string): Promise<string[]> => {
+    const profile = await accountRepository.profile(userId);
+    return profile ? ownedBy(profile) : [];
+  };
   const operatorWorkspaces = async (userId: string): Promise<string[] | undefined> => {
     const profile = await accountRepository.profile(userId);
-    if (!profile?.operator) return undefined;
-    return profile.tenants.filter((t) => t.role === 'owner').map((t) => t.id);
+    return profile?.operator ? ownedBy(profile) : undefined;
   };
   const signerOperator = new SignerOperatorService({
     signer,
@@ -648,6 +652,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     asker: deps.depositSwapAsker ?? noDepositSwapAsker,
     logos: (ids) => portfolioRepository.assetMeta(ids),
     repository: depositSwapRepository,
+    ownWorkspaces,
     operatorWorkspaces,
     audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
     policy: config.session,
@@ -656,6 +661,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const swapReferrals = new SwapReferralService({
     repository: new SwapReferralRepository(deps.db),
     coins: () => depositSwapRepository.coins(),
+    ownWorkspaces,
     operatorWorkspaces,
     audit: (userId, tenantIds, event) => agentsRepository.auditPlatform(userId, tenantIds, event),
     policy: config.session,

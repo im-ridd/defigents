@@ -28,8 +28,8 @@ describe('where an address stands', () => {
   });
 
   it('leaves the tab out where the page belongs to none', () => {
-    expect(at('/swap', true)).toEqual({ section: 'swap' });
-    expect(at('/swap/referrals', true)).toEqual({ section: 'swap' });
+    expect(at('/swap')).toEqual({ section: 'swap' });
+    expect(at('/swap/referrals')).toEqual({ section: 'swap' });
   });
 
   it('gives the account pages no section', () => {
@@ -57,9 +57,10 @@ describe('the menu', () => {
     navSections(at(address, operator), wallet, operator);
   const names = (sections: ReturnType<typeof menu>) => sections.map((s) => s.label);
 
-  it('shows Swap, the Lab and the news only to the operator', () => {
-    expect(names(menu('/'))).toEqual(['Portfolio', 'Agents', 'Earn', 'Market']);
-    expect(names(menu('/', undefined, true))).toEqual(['Portfolio', 'Agents', 'Swap', 'Earn', 'Market']);
+  it('shows the Lab and the news only to the operator', () => {
+    for (const operator of [false, true]) {
+      expect(names(menu('/', undefined, operator))).toEqual(['Portfolio', 'Agents', 'Swap', 'Earn', 'Market']);
+    }
     const tabs = (address: string, operator: boolean) =>
       menu(address, undefined, operator).flatMap((s) => s.tabs.map((t) => t.label));
     expect(tabs('/agents', false)).toEqual(['Overview', 'Wallets', 'Bots']);
@@ -82,7 +83,7 @@ describe('the menu', () => {
   });
 
   it('keeps the picked wallet where the pages show it', () => {
-    const [portfolio, , earn] = menu('/', 'w1');
+    const [portfolio, , , earn] = menu('/', 'w1');
     expect(portfolio?.tabs.map((t) => t.href)).toEqual(['/?wallet=w1', '/analytics?wallet=w1', '/activity?wallet=w1']);
     expect(earn?.href).toBe('/earn?wallet=w1');
     const tabs = (address: string) => menu(address, 'w1').flatMap((s) => s.tabs.map((t) => t.href));

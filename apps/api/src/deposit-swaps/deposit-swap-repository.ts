@@ -19,7 +19,7 @@ import {
   type SwapKeptTotal,
   type TenantContext,
 } from '@defigents/db';
-import { desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, or } from 'drizzle-orm';
 
 const { depositSwapProgress, depositSwapRuns, depositSwaps } = schema;
 
@@ -82,6 +82,25 @@ export class DepositSwapRepository {
     );
     // A swap of a service has no row there.
     return rows.map((row) => ({ ...row, fromGasWallet: row.fromGasWallet ?? false }));
+  }
+
+  /** How many swaps were opened after `since` whose deposit never came; the gas wallet's own are not counted. */
+  async unusedSince(ctx: TenantContext, since: Date): Promise<number> {
+    const [row] = await withTenant(this.#db, ctx, (tx) =>
+      tx
+        .select({ unused: count() })
+        .from(depositSwaps)
+        .innerJoin(depositSwapProgress, eq(depositSwapProgress.swapId, depositSwaps.id))
+        .leftJoin(depositSwapRuns, eq(depositSwapRuns.swapId, depositSwaps.id))
+        .where(
+          and(
+            gt(depositSwaps.createdAt, since),
+            isNull(depositSwapProgress.seenAt),
+            or(isNull(depositSwapRuns.fromGasWallet), eq(depositSwapRuns.fromGasWallet, false)),
+          ),
+        ),
+    );
+    return row?.unused ?? 0;
   }
 
   /**

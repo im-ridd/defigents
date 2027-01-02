@@ -58,11 +58,18 @@ import type { OwnSwapsService } from './own-swaps.ts';
 
 /**
  * The Swap page (ADR 0056): the coins, what each service would deliver, whether an address is right for its
- * network, and the opening of a swap. Only the platform's own account, which is then the only one that pays our fee,
- * until a legal opinion says otherwise. The user's addresses reach a service only when a swap is opened.
+ * network, and the opening of a swap. For every account; what the platform keeps and through whom it swaps is chosen
+ * by its own one alone. The user's addresses reach a service only when a swap is opened.
  */
 
 const HUNDRED = decimal('100');
+
+/**
+ * Deposit addresses that a workspace may ask in a day and never use: each of ours is watched for a month, and the
+ * services count the ones they make for us.
+ */
+export const MAX_UNUSED_SWAPS = 20;
+const DAY_MS = 24 * 3_600_000;
 
 export interface DepositSwapServiceDeps {
   readonly asker: DepositSwapAsker;
@@ -79,10 +86,13 @@ export interface DepositSwapServiceDeps {
     | 'providersOff'
     | 'chooseProvider'
     | 'referral'
+    | 'unusedSince'
   >;
   /** The swaps through addresses of ours (ADR 0063). */
   readonly own: Pick<OwnSwapsService, 'gasWallet' | 'open' | 'ready' | 'refillOf' | 'takes'>;
-  /** The workspaces of the platform's own account; undefined for anybody else. */
+  /** The workspaces an account owns. */
+  readonly ownWorkspaces: (userId: string) => Promise<readonly string[]>;
+  /** The same for the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   /** Writes a platform event into the audit of those workspaces. */
   readonly audit: (userId: string, tenantIds: readonly string[], event: AuditEvent) => Promise<void>;
@@ -236,7 +246,8 @@ export class DepositSwapService {
   }
 
   async #workspace(session: SessionContext, tenantId: string): Promise<TenantContext> {
-    if (!(await this.#operatorOnly(session)).includes(tenantId)) throw new NotFoundError('Workspace not found');
+    const own = await this.#deps.ownWorkspaces(session.userId);
+    if (!own.includes(tenantId)) throw new NotFoundError('Workspace not found');
     return { tenantId, userId: session.userId };
   }
 
@@ -247,8 +258,7 @@ export class DepositSwapService {
     return { coins: ready ? saved.map((coin) => withOwnSwaps(coin, off)) : saved, off };
   }
 
-  async coins(session: SessionContext): Promise<DepositSwapCoinsResponse> {
-    await this.#operatorOnly(session);
+  async coins(): Promise<DepositSwapCoinsResponse> {
     const { coins, off } = await this.#catalogue();
     const logos = await this.#deps.logos(coins.map((c) => c.asset));
     return {
@@ -257,8 +267,7 @@ export class DepositSwapService {
   }
 
   /** Tokens besides those coins; the ones already among them are left out. */
-  async findTokens(session: SessionContext, body: SwapTokenSearchBody): Promise<SwapTokenSearchResponse> {
-    await this.#operatorOnly(session);
+  async findTokens(body: SwapTokenSearchBody): Promise<SwapTokenSearchResponse> {
     const { asker, repository } = this.#deps;
     const [coins, off, { provider, tokens }] = await Promise.all([
       repository.coins(),
@@ -279,8 +288,7 @@ export class DepositSwapService {
     };
   }
 
-  async keepToken(session: SessionContext, asset: string): Promise<DepositSwapCoinView> {
-    await this.#operatorOnly(session);
+  async keepToken(asset: string): Promise<DepositSwapCoinView> {
     await this.#deps.asker.keepToken(asset);
     const { coins, off } = await this.#catalogue();
     const coin = known(coins, asset);
@@ -288,8 +296,7 @@ export class DepositSwapService {
     return coinView(coin, coin.logoUrl, off);
   }
 
-  async quote(session: SessionContext, body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
-    await this.#operatorOnly(session);
+  async quote(body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
     const { asker } = this.#deps;
     const [{ coins, off }, keepBps] = await Promise.all([this.#catalogue(), this.#quotedBps(body.withFee)]);
     const [sell, buy] = swapped(coins, body);
@@ -403,8 +410,7 @@ export class DepositSwapService {
     return this.providers(session);
   }
 
-  async checkAddress(session: SessionContext, body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> {
-    await this.#operatorOnly(session);
+  async checkAddress(body: DepositSwapAddressBody): Promise<DepositSwapAddressResponse> {
     const coins = await this.#deps.repository.coins();
     return { valid: canReceive(known(coins, body.asset).asset, body.address, coins) };
   }
@@ -415,10 +421,20 @@ export class DepositSwapService {
     return { swaps: (await this.#deps.repository.recent(ctx)).map((row) => viewOf(row, now)) };
   }
 
+  async #checkUnused(ctx: TenantContext): Promise<void> {
+    const since = new Date(this.#now().getTime() - DAY_MS);
+    if ((await this.#deps.repository.unusedSince(ctx, since)) >= MAX_UNUSED_SWAPS) {
+      throw new SwapRefusedError(
+        'Too many deposit addresses were asked and never used: use one, or try again tomorrow',
+      );
+    }
+  }
+
   /** The address shown is the one saved: checked for its network first, and never changed after. */
   async open(session: SessionContext, tenantId: string, body: OpenDepositSwapBody): Promise<DepositSwapView> {
     const ctx = await this.#workspace(session, tenantId);
     requireRecentReauth(session, this.#deps.policy, this.#now());
+    await this.#checkUnused(ctx);
     const { coins, off } = await this.#catalogue();
     const [sell, buy] = swapped(coins, body);
     const { provider, amount: sellAmount, expectedBuy, recipient, refundTo } = body;
@@ -468,6 +484,7 @@ export class DepositSwapService {
    * engine sends from that wallet, and that gives everything back to it.
    */
   async refillGas(session: SessionContext, tenantId: string, body: RefillGasBody): Promise<DepositSwapView> {
+    await this.#operatorOnly(session);
     const ctx = await this.#workspace(session, tenantId);
     requireRecentReauth(session, this.#deps.policy, this.#now());
     const { coins, off } = await this.#catalogue();

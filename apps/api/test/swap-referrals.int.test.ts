@@ -168,11 +168,9 @@ describe('who brings people to Swap', () => {
     expect(await audited('swap_referral.share_chosen')).toMatchObject([{ data: { shareBps: 1000 } }]);
   });
 
-  it('is not there for anybody else', async () => {
+  it('gives a link to every account, and the book to the operator alone', async () => {
     const id = alice.me.user.id;
     const answers = await Promise.all([
-      bob.client.get(MINE),
-      bob.client.put(MINE, { payoutAddress: EVM }),
       bob.client.put(`${BOOK}/${id}/approval`, { approved: true }),
       bob.client.get(BOOK),
       bob.client.get(`${BOOK}/${id}/swaps`),
@@ -180,5 +178,8 @@ describe('who brings people to Swap', () => {
       bob.client.post(`${BOOK}/${id}/payments`, { usd: '1', address: EVM, transaction: TRANSACTION }),
     ]);
     expect(answers.map(errorCode)).toEqual(answers.map(() => 'NOT_FOUND'));
+    expect(ownSwapReferralsResponse.parse((await bob.client.get(MINE)).body)).toMatchObject({ link: null, swaps: 0 });
+    const saved = ownSwapReferralsResponse.parse((await bob.client.put(MINE, { payoutAddress: EVM })).body);
+    expect(saved.link).toMatchObject({ payoutAddress: EVM, status: 'waiting' });
   });
 });

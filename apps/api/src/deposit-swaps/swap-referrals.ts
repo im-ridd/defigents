@@ -22,15 +22,17 @@ import type { SwapReferralRepository } from './swap-referral-repository.ts';
 
 /**
  * Who brings people to Swap gets a part of our fee (docs/piani/fase-swap-3.md, S-3e). An account book: it moves no
- * money, the operator pays by hand. Like the rest of Swap it is only for the platform's own account until a legal
- * opinion says otherwise.
+ * money, the operator pays by hand. Anybody has a link, which counts once the operator approves it; the book itself is
+ * for the platform's own account alone.
  */
 
 export interface SwapReferralDeps {
   readonly repository: Pick<SwapReferralRepository, keyof SwapReferralRepository>;
   /** The coins of the Swap page: nobody can be paid at the contract of one. */
   readonly coins: () => Promise<readonly Pick<DepositSwapCoin, 'asset'>[]>;
-  /** The workspaces of the platform's own account; undefined for anybody else. */
+  /** The workspaces an account owns. */
+  readonly ownWorkspaces: (userId: string) => Promise<readonly string[]>;
+  /** The same for the platform's own account; undefined for anybody else. */
   readonly operatorWorkspaces: (userId: string) => Promise<readonly string[] | undefined>;
   readonly audit: (userId: string, tenantIds: readonly string[], event: AuditEvent) => Promise<void>;
   readonly policy: SessionPolicy;
@@ -59,7 +61,7 @@ export class SwapReferralService {
     this.#now = deps.now ?? (() => new Date());
   }
 
-  async #allowed(session: SessionContext, reauth = false): Promise<readonly string[]> {
+  async #operator(session: SessionContext, reauth = false): Promise<readonly string[]> {
     const workspaces = await this.#deps.operatorWorkspaces(session.userId);
     if (workspaces === undefined) throw new NotFoundError('Not found');
     if (reauth) requireRecentReauth(session, this.#deps.policy, this.#now());
@@ -67,7 +69,6 @@ export class SwapReferralService {
   }
 
   async own(session: SessionContext): Promise<OwnSwapReferralsResponse> {
-    await this.#allowed(session);
     const mine = await this.#deps.repository.own(session.userId);
     const paid = mine.payments.reduce((sum, { usd }) => addDecimals(sum, decimal(usd)), ZERO);
     return {
@@ -86,7 +87,8 @@ export class SwapReferralService {
 
   /** Makes the link the first time; afterwards it only changes where they are paid. */
   async saveAddress(session: SessionContext, payoutAddress: string): Promise<OwnSwapReferralsResponse> {
-    const workspaces = await this.#allowed(session, true);
+    requireRecentReauth(session, this.#deps.policy, this.#now());
+    const workspaces = await this.#deps.ownWorkspaces(session.userId);
     const coins = await this.#deps.coins();
     if (![usdcArbitrum, usdcSolana].some(({ asset }) => canReceive(asset, payoutAddress, coins))) {
       throw new InvalidWalletError('Use an address of an EVM network (0x…) or of Solana');
@@ -106,7 +108,7 @@ export class SwapReferralService {
 
   /** From the next swaps on. Turning a link down only takes risk away, so it asks for no passkey. */
   async decide(session: SessionContext, personId: string, approved: boolean): Promise<SwapReferralBookResponse> {
-    const workspaces = await this.#allowed(session, approved);
+    const workspaces = await this.#operator(session, approved);
     if (!(await this.#deps.repository.decide(session.userId, personId, approved))) {
       throw new NotFoundError('Person not found');
     }
@@ -116,7 +118,7 @@ export class SwapReferralService {
   }
 
   async book(session: SessionContext): Promise<SwapReferralBookResponse> {
-    await this.#allowed(session);
+    await this.#operator(session);
     const { repository } = this.#deps;
     const [lines, shareBps] = await Promise.all([repository.book(session.userId), repository.shareBps()]);
     return {
@@ -137,7 +139,7 @@ export class SwapReferralService {
   }
 
   async swapsOf(session: SessionContext, personId: string): Promise<SwapReferralSwapsResponse> {
-    await this.#allowed(session);
+    await this.#operator(session);
     const swaps = await this.#deps.repository.swapsOf(session.userId, personId);
     return {
       swaps: swaps.map(({ swapId, bookedAt, keptUsd, shareBps, owedUsd }) => ({
@@ -156,7 +158,7 @@ export class SwapReferralService {
     personId: string,
     { usd, address, transaction }: RecordSwapReferralPaymentBody,
   ): Promise<SwapReferralBookResponse> {
-    const workspaces = await this.#allowed(session, true);
+    const workspaces = await this.#operator(session, true);
     const outcome = await this.#deps.repository.recordPayment(session.userId, {
       referrerId: personId,
       usd,
@@ -173,7 +175,7 @@ export class SwapReferralService {
 
   /** Of the next swaps: the ones already in the book keep the share they were written with. */
   async chooseShare(session: SessionContext, shareBps: number): Promise<SwapReferralBookResponse> {
-    const workspaces = await this.#allowed(session, true);
+    const workspaces = await this.#operator(session, true);
     if (!(await this.#deps.repository.chooseShare(session.userId, shareBps))) throw new NotFoundError('Not found');
     await this.#deps.audit(session.userId, workspaces, { action: 'swap_referral.share_chosen', data: { shareBps } });
     return this.book(session);

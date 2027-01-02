@@ -30,32 +30,48 @@ import type { DepositSwapService } from '../deposit-swaps/deposit-swap-service.t
 import type { OwnSwapsService } from '../deposit-swaps/own-swaps.ts';
 import { requireSession } from '../http/session.ts';
 
+/** Each of these asks the services, whose limits are one for everybody: far more than a person does, per address. */
+const ASKING = { rateLimit: { max: 60, timeWindow: '1 minute' } };
+
 /** The Swap page (ADR 0056). An address travels in a body, never in a URL, which is logged. */
 export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsService): FastifyPluginCallbackZod {
   const tags = ['deposit-swaps'];
   return (app, _options, done) => {
-    app.get('/deposit-swaps/coins', { schema: { tags, response: { 200: depositSwapCoinsResponse } } }, (request) =>
-      swaps.coins(requireSession(request)),
-    );
+    app.get('/deposit-swaps/coins', { schema: { tags, response: { 200: depositSwapCoinsResponse } } }, (request) => {
+      requireSession(request);
+      return swaps.coins();
+    });
     app.post(
       '/deposit-swaps/coins',
-      { schema: { tags, body: keepSwapTokenBody, response: { 200: depositSwapCoinView } } },
-      (request) => swaps.keepToken(requireSession(request), request.body.asset),
+      { config: ASKING, schema: { tags, body: keepSwapTokenBody, response: { 200: depositSwapCoinView } } },
+      (request) => {
+        requireSession(request);
+        return swaps.keepToken(request.body.asset);
+      },
     );
     app.post(
       '/deposit-swaps/coins/search',
-      { schema: { tags, body: swapTokenSearchBody, response: { 200: swapTokenSearchResponse } } },
-      (request) => swaps.findTokens(requireSession(request), request.body),
+      { config: ASKING, schema: { tags, body: swapTokenSearchBody, response: { 200: swapTokenSearchResponse } } },
+      (request) => {
+        requireSession(request);
+        return swaps.findTokens(request.body);
+      },
     );
     app.post(
       '/deposit-swaps/quote',
-      { schema: { tags, body: depositSwapQuoteBody, response: { 200: depositSwapQuoteResponse } } },
-      (request) => swaps.quote(requireSession(request), request.body),
+      { config: ASKING, schema: { tags, body: depositSwapQuoteBody, response: { 200: depositSwapQuoteResponse } } },
+      (request) => {
+        requireSession(request);
+        return swaps.quote(request.body);
+      },
     );
     app.post(
       '/deposit-swaps/address',
       { schema: { tags, body: depositSwapAddressBody, response: { 200: depositSwapAddressResponse } } },
-      (request) => swaps.checkAddress(requireSession(request), request.body),
+      (request) => {
+        requireSession(request);
+        return swaps.checkAddress(request.body);
+      },
     );
     app.get('/deposit-swaps/fee', { schema: { tags, response: { 200: swapFeeResponse } } }, (request) =>
       swaps.fee(requireSession(request)),
