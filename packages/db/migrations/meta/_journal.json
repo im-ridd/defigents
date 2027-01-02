@@ -1450,6 +1450,13 @@
       "when": 1798890918555,
       "tag": "0206_swap_fee_direct_security",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1798897862328,
+      "tag": "0207_swap_fee_thorchain",
+      "breakpoints": true
     }
   ]
 }

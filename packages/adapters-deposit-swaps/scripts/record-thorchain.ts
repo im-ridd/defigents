@@ -38,7 +38,8 @@ const clock = new ManualClock(now);
 
 const prices = recordingFetch([]);
 const quoter = new ThorchainQuotes({ http: http('thorchain', THORCHAIN_ANSWERED_STATUSES, prices.fetch), clock });
-for (const request of [THORCHAIN_REQUESTS.request, THORCHAIN_REQUESTS.tooSmall, THORCHAIN_REQUESTS.tooLarge]) {
+const { request: free, withFee, tooSmall, tooLarge } = THORCHAIN_REQUESTS;
+for (const request of [free, withFee, tooSmall, tooLarge]) {
   await quoter.quote(request).then(
     (quote) => {
       console.warn(`quoted ${quote.expectedBuy}, at least ${quote.minBuy}`);
@@ -56,7 +57,7 @@ const swap = await new ThorchainSwaps({
   memoless: http('thorchain-memoless', THORCHAIN_MEMOLESS_ANSWERED_STATUSES, opening.fetch),
   // It waits for real for the nodes to learn of the registration.
   clock: { now: () => now, sleep: (ms) => systemClock.sleep(ms) },
-}).open(THORCHAIN_REQUESTS.request);
+}).open(THORCHAIN_REQUESTS.toOpen);
 console.warn(`opened: send ${swap.sellAmount}, for ${swap.expectedBuy}, at least ${swap.minBuy}`);
 // Of a question asked more than once, the answer that counted. The picture of the address is not read.
 const asked = new Map(opening.exchanges.map((e) => [`${e.request.url} ${preciseJson(e.request.body ?? null, 0)}`, e]));

@@ -186,7 +186,7 @@ export function SwapFee({ kept }: Readonly<{ kept: OwnSwapsResponse['kept'] }>):
       {data && editing ? (
         <PercentForm
           label="What we keep of each swap, in %"
-          hint={`From 0 to ${percentOf(data.maxBps)}, the same on every route. Above 2.5 NEAR Intents drops out.`}
+          hint={`From 0 to ${percentOf(data.maxBps)}, the same on every route. Above 2.5 NEAR Intents drops out, above 8.8 THORChain.`}
           nowBps={data.keepBps}
           maxBps={data.maxBps}
           choose={api.chooseDepositSwapFee}

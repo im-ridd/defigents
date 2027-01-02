@@ -7,7 +7,8 @@ import {
 } from '@defigents/core';
 import { systemClock, type Clock, type HttpClient } from '@defigents/providers';
 import { z } from 'zod';
-import { checkRequest, lessBps, QUOTE_LIFETIME_MS, readAnswer, reasonOf, refuseAppFee, refused } from './shared.ts';
+import { QUOTE_FEE_ACCOUNTS } from './public-addresses.ts';
+import { checkRequest, lessBps, QUOTE_LIFETIME_MS, readAnswer, reasonOf, refused } from './shared.ts';
 import {
   fromThorchain,
   referenceStep,
@@ -30,6 +31,8 @@ const MIN_STEPS = 40n;
 /** Above either it would move its own price a lot, or stay hours in its hands. */
 const MAX_PRICE_IMPACT_BPS = 500;
 const MAX_SECONDS = 2 * 3600;
+/** The most an app may take: 10%, of which it leaves us 8.8%. */
+const MAX_FEE_BPS = 1000;
 /** Its estimate has only what it waits for: its nodes still have to see the deposit, sign and send. */
 const SEEING_AND_SENDING_SECONDS = 60;
 /** One part after the other, in as many as it finds right. */
@@ -84,10 +87,40 @@ export const thorchainAddress = (address: string): string => address.replace(/^b
 /** The least that arrives when the price still holds. */
 export const thorchainLimit = (expected: bigint): bigint => lessBps(expected, SLIPPAGE_BPS);
 
-/** What the swap is told on THORChain: who receives, who is refunded and the least that must arrive. */
-export function thorchainMemo(request: DepositSwapRequest, buy: ThorchainCoin, limit: bigint): string {
+/** Our fee: THORChain pays it in RUNE to an account of its own network, while it swaps. */
+export interface ThorchainFee {
+  readonly to: string;
+  readonly bps: number;
+}
+
+/** What is asked as our fee, paid to the account of the request, or to `placeholder` for a price alone. */
+export function thorchainFee(
+  { appFeeBps: bps, feeTo }: DepositSwapRequest,
+  placeholder?: string,
+): ThorchainFee | undefined {
+  if (bps === 0) return undefined;
+  if (bps > MAX_FEE_BPS) throw refused('THORChain', 'fee-too-high', 'an app may take 10% at most');
+  const to = feeTo ?? placeholder;
+  if (to === undefined) throw refused('THORChain', 'unsupported', 'no account to collect our fee');
+  return { to, bps };
+}
+
+/** What the swap is told on THORChain: who receives, who is refunded, the least that must arrive and our fee. */
+export function thorchainMemo(
+  request: DepositSwapRequest,
+  { buy, limit, fee }: { readonly buy: ThorchainCoin; readonly limit: bigint; readonly fee: ThorchainFee | undefined },
+): string {
   const [to, back] = [request.recipient, request.refundTo].map(thorchainAddress) as [string, string];
-  return `=:${buy.name}:${to}/${back}:${limit.toString()}/${STREAMING}`;
+  const swap = `=:${buy.name}:${to}/${back}:${limit.toString()}/${STREAMING}`;
+  return fee === undefined ? swap : `${swap}:${fee.to}:${String(fee.bps)}`;
+}
+
+/** What the node is asked about, besides the amount. */
+export interface ThorchainSwapAsked {
+  readonly sell: ThorchainCoin;
+  readonly buy: ThorchainCoin;
+  readonly recipient: string;
+  readonly fee: ThorchainFee | undefined;
 }
 
 /** What a price and an opening share: the question to the node and its refusals. */
@@ -99,11 +132,7 @@ export class ThorchainNode {
   }
 
   /** Offers for `amount`, in its units. The refund address is not told: where messages are short it refuses the pair. */
-  async offer(
-    { sell, buy }: { readonly sell: ThorchainCoin; readonly buy: ThorchainCoin },
-    amount: bigint,
-    recipient: string,
-  ): Promise<ThorchainOffer> {
+  async offer({ sell, buy, recipient, fee }: ThorchainSwapAsked, amount: bigint): Promise<ThorchainOffer> {
     const query = new URLSearchParams({
       from_asset: sell.name,
       to_asset: buy.name,
@@ -111,6 +140,7 @@ export class ThorchainNode {
       destination: thorchainAddress(recipient),
       liquidity_tolerance_bps: String(SLIPPAGE_BPS),
       streaming_interval: '1',
+      ...(fee !== undefined && { affiliate: fee.to, affiliate_bps: String(fee.bps) }),
     });
     const body = await this.#http.json({ url: `${THORCHAIN_NODE}/quote/swap?${query.toString()}` });
     const refusal = ThorchainRefusal.safeParse(body);
@@ -152,7 +182,6 @@ export function thorchainRequest(request: DepositSwapRequest): {
   readonly least: bigint;
 } {
   checkRequest(request);
-  refuseAppFee(request);
   const pair = thorchainPair(request.sell, request.buy);
   const most = toThorchain(request.amount, pair.sell.decimals);
   return { ...pair, most, least: most - referenceStep(pair.sell) };
@@ -161,8 +190,7 @@ export function thorchainRequest(request: DepositSwapRequest): {
 /** Prices of THORChain (ADR 0068): native coins for native coins, without who holds them in between. */
 export class ThorchainQuotes implements DepositSwapQuoter {
   readonly id: string;
-  /** Not while it is on trial: it needs an account of ours on THORChain. */
-  readonly takesAppFee = false;
+  readonly takesAppFee = true;
   readonly #node: ThorchainNode;
   readonly #clock: Clock;
 
@@ -178,8 +206,10 @@ export class ThorchainQuotes implements DepositSwapQuoter {
 
   async quote(request: DepositSwapRequest): Promise<DepositSwapQuote> {
     const { sell, buy, most, least } = thorchainRequest(request);
+    const { recipient, appFeeBps } = request;
+    const fee = thorchainFee(request, QUOTE_FEE_ACCOUNTS.thorchain);
     const now = this.#clock.now();
-    const { expected, minimum, seconds } = await this.#node.offer({ sell, buy }, most, request.recipient);
+    const { expected, minimum, seconds } = await this.#node.offer({ sell, buy, recipient, fee }, most);
     checkThorchainAmount(sell, most, minimum);
     return {
       provider: this.id,
@@ -189,7 +219,7 @@ export class ThorchainQuotes implements DepositSwapQuoter {
       expectedBuy: fromThorchain(expected, buy.decimals),
       // Once opened, the amount is a little lower: what it promises then must not be less than this.
       minBuy: fromThorchain(thorchainLimit((expected * least) / most), buy.decimals),
-      appFeeBps: 0,
+      appFeeBps,
       seconds,
       expiresAt: new Date(now + QUOTE_LIFETIME_MS),
     };

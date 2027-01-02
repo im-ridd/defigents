@@ -129,13 +129,14 @@ export type DepositSwapQuoteResponse = z.infer<typeof depositSwapQuoteResponse>;
 /**
  * What we keep of a swap, in basis points: chosen by the operator, the same on every route. Nothing is charged until
  * there is an `account`, the operator's wallet on the EVM networks and at the services. Swaps on Solana pay
- * `solanaAccount`, and without one the gas wallet.
+ * `solanaAccount`, and without one the gas wallet. THORChain pays `thorchainAccount`, and is left out without one.
  */
 export const swapFeeResponse = z.object({
   keepBps: z.number().int(),
   maxBps: z.number().int(),
   account: z.string().nullable(),
   solanaAccount: z.string().nullable(),
+  thorchainAccount: z.string().nullable(),
 });
 export type SwapFeeResponse = z.infer<typeof swapFeeResponse>;
 

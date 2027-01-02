@@ -30,10 +30,11 @@ Lo scambio si registra prima sulla rete di THORChain, che dà un numero di cinqu
 - **Tron funziona:** visto su scambi di altri già conclusi e con una registrazione nostra, senza mandare niente.
 
 ## Blocchi
-1. **S-7a e S-7b — Prezzi e scambio vero, insieme, solo per l'operatore e senza la nostra commissione.** Fatti il 2027-01-02.
-2. **Prova con soldi veri:** 10 $ di TRX → LTC, poi un deposito con l'importo sbagliato apposta, da un wallet e non da un exchange, per vedere cosa
+1. **S-7a e S-7b — Prezzi e scambio vero, insieme.** Fatti il 2027-01-02.
+2. **S-7c — Aperto a tutti i conti, con la nostra commissione.** Fatto il 2027-01-02, prima della prova per scelta dell'utente. Si accende quando l'operatore
+   salva il suo indirizzo THORChain. La rete tiene il 12% della commissione: per l'1% a noi l'utente paga l'1,14%.
+3. **Prova con soldi veri**, da fare appena è online: 10 $ di TRX → LTC, poi un deposito con l'importo sbagliato apposta, da un wallet e non da un exchange, per vedere cosa
    torna e dopo quanto. Passi in [prove da fare](../prove-da-fare.md), 3g.
-3. **S-7c — Aperto a tutti i conti, con la nostra commissione**, solo se la prova va bene. THORChain ne tiene il 12%, e serve un conto dell'operatore sulla sua rete.
 
 ## Da decidere più avanti
 Dai nostri indirizzi il messaggio lo metterebbe il signer, quindi niente cifre esatte e anche USDC e USDT. È un lavoro a parte.

@@ -2,7 +2,6 @@ import type { DecimalString } from '../decimal.ts';
 import { DomainError } from '../errors.ts';
 import type { AssetId } from '../ids/caip.ts';
 import type { OwnSwapKeep } from './own-swap-keep.ts';
-import { keepOn } from './providers.ts';
 
 /**
  * Swaps with a deposit address (ADR 0056): the user sends coins to an address the service makes, and
@@ -125,7 +124,7 @@ function exclusionOf(
 ): DepositSwapExclusion | undefined {
   if (quote.sell !== request.sell || quote.buy !== request.buy) return 'other-pair';
   if (quote.sellAmount !== request.amount) return 'other-amount';
-  if (quote.appFeeBps !== keepOn(quote.provider, request.appFeeBps)) return 'other-fee';
+  if (quote.appFeeBps !== request.appFeeBps) return 'other-fee';
   if (quote.expiresAt.getTime() <= now.getTime()) return 'expired';
   if (quote.minBuy === null) return 'no-minimum';
   if (quote.minBuy <= 0n || quote.minBuy > quote.expectedBuy) return 'inconsistent';

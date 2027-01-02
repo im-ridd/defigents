@@ -5,9 +5,9 @@ import { swapProvider } from './swap-comparison.ts';
 
 /** Where our fee is, as the operator reads it: in their wallets already, or still at the services. */
 
-/** One of the operator's wallets: the EVM networks share one, which the services know too. */
+/** One of the operator's wallets: the EVM networks share one, which most services know too. */
 export interface FeeWallet {
-  readonly key: 'account' | 'solanaAccount';
+  readonly key: 'account' | 'solanaAccount' | 'thorchainAccount';
   readonly title: string;
   readonly label: string;
   readonly hint: string;
@@ -17,6 +17,7 @@ export interface FeeWallet {
 }
 
 const isEvm = (address: string): boolean => address.startsWith('0x');
+const isThorchain = (address: string): boolean => address.startsWith('thor1');
 
 export const FEE_WALLETS: readonly FeeWallet[] = [
   {
@@ -33,7 +34,15 @@ export const FEE_WALLETS: readonly FeeWallet[] = [
     label: 'Your Solana wallet',
     hint: 'A wallet of yours, not an address of an exchange.',
     missing: 'None: on Solana the fee stays in the gas wallet.',
-    fits: (address) => address !== '' && !isEvm(address),
+    fits: (address) => address !== '' && !isEvm(address) && !isThorchain(address),
+  },
+  {
+    key: 'thorchainAccount',
+    title: 'THORChain',
+    label: 'Your THORChain wallet (thor1…)',
+    hint: 'A wallet of yours, not an address of an exchange. The fee arrives there in RUNE.',
+    missing: 'None: THORChain is not used until you choose this wallet.',
+    fits: isThorchain,
   },
 ];
 

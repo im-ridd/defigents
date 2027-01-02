@@ -157,7 +157,7 @@ describe('what we keep of a swap', () => {
     const wallet = `0x${'ab'.repeat(20)}`;
     expect(await withUser(app.db, bob.userId, (tx) => chooseSwapFeeAccount(tx, wallet))).toBe(false);
     await expectDbRefusal(app.db.insert(swapFeeAccounts).values({ address: wallet }), /permission denied/);
-    expect(await swapFeeWallets(app.db)).toEqual({ evm: undefined, solana: undefined });
+    expect(await swapFeeWallets(app.db)).toEqual({ evm: undefined, solana: undefined, thorchain: undefined });
   });
 
   it('tells what came back to nobody but the operator', async () => {

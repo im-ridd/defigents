@@ -16,6 +16,7 @@ import {
   THORCHAIN_NODE,
   ThorchainNode,
   ThorchainRefusal,
+  thorchainFee,
   thorchainLimit,
   thorchainMemo,
   thorchainRequest,
@@ -114,20 +115,22 @@ export class ThorchainSwaps implements DepositSwapOpener {
 
   async open(request: DepositSwapRequest): Promise<OpenedDepositSwap> {
     const { sell, buy, most, least } = thorchainRequest(request);
+    const fee = thorchainFee(request);
+    const asked = { sell, buy, recipient: request.recipient, fee };
     const now = this.#clock.now();
     const depositBefore = now + SEND_WINDOW_MS;
     // The amount is known only with the reference: the least that must arrive is set for the lowest it can be.
-    const lowest = await this.#node.offer({ sell, buy }, least > 0n ? least : most, request.recipient);
+    const lowest = await this.#node.offer(asked, least > 0n ? least : most);
     checkThorchainAmount(sell, most, lowest.minimum);
     // Two swaps with the very same message would share one registration, and the deposit of one would be told of both.
     const limit = thorchainLimit(lowest.expected) - BigInt(now % TOLD_APART);
-    const memo = thorchainMemo(request, buy, limit);
+    const memo = thorchainMemo(request, { buy, limit, fee });
     const registered = await this.#register(sell, memo);
     const exact = amountWithReference(sell, most, registered.reference);
     if (exact === undefined) throw this.#invalid('an amount that cannot name the swap');
     const recognised = await this.#recognised(sell, registered, exact);
     const [offer, preflight] = await Promise.all([
-      this.#node.offer({ sell, buy }, exact, request.recipient),
+      this.#node.offer(asked, exact),
       this.#preflight(sell, registered.reference, exact),
     ]);
     this.#checkPlace(preflight, { offer, memo, until: depositBefore + CONFIRM_WINDOW_MS, now });
@@ -139,7 +142,7 @@ export class ThorchainSwaps implements DepositSwapOpener {
       sellAmount: fromThorchain(exact, sell.decimals),
       expectedBuy: fromThorchain(offer.expected, buy.decimals),
       minBuy: fromThorchain(limit, buy.decimals),
-      appFeeBps: 0,
+      appFeeBps: request.appFeeBps,
       seconds: offer.seconds,
       expiresAt: new Date(now + QUOTE_LIFETIME_MS),
       depositAddress: offer.inboundAddress,

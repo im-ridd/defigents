@@ -1,0 +1,3 @@
+ALTER TABLE "swap_fee_accounts" DROP CONSTRAINT "swap_fee_accounts_address";--> statement-breakpoint
+ALTER TABLE "swap_fee_accounts" ADD CONSTRAINT "swap_fee_accounts_address" CHECK (("swap_fee_accounts"."address" ~ '^0x[0-9a-f]{40}$' AND "swap_fee_accounts"."address" !~ '^0x0{40}$')
+          OR "swap_fee_accounts"."address" ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$' OR "swap_fee_accounts"."address" ~ '^thor1[02-9ac-hj-np-z]{38}$');

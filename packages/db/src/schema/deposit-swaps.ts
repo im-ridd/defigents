@@ -267,7 +267,7 @@ export const swapFeeAccounts = pgTable(
     check(
       'swap_fee_accounts_address',
       sql`(${t.address} ~ '^0x[0-9a-f]{40}$' AND ${t.address} !~ '^0x0{40}$')
-          OR ${t.address} ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$'`,
+          OR ${t.address} ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$' OR ${t.address} ~ '^thor1[02-9ac-hj-np-z]{38}$'`,
     ),
   ],
 );

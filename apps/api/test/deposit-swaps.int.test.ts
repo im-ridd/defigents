@@ -50,6 +50,8 @@ const EVM = '0x52908400098527886E0F7030069857D2E4169EE7';
 const WBTC = 'eip155:42161/erc20:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f';
 const BASE_ODD = 'eip155:8453/erc20:0xabababababababababababababababababababab';
 /** 10 SOL. */
+/** A public account: THORChain's own reserve. */
+const THORCHAIN_WALLET = 'thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt';
 const CHARGED = { sell: sol.asset, buy: usdcSolana.asset, amount: '10000000000' };
 const BODY = { ...CHARGED, withFee: false };
 
@@ -348,7 +350,13 @@ describe('the Swap page (ADR 0056)', () => {
   it('lets the operator alone choose what we keep, with a passkey', async () => {
     const FEE = '/api/deposit-swaps/fee';
     const fee = async () => swapFeeResponse.parse((await alice.client.get(FEE)).body);
-    expect(await fee()).toEqual({ keepBps: 100, maxBps: 1000, account: null, solanaAccount: null });
+    expect(await fee()).toEqual({
+      keepBps: 100,
+      maxBps: 1000,
+      account: null,
+      solanaAccount: null,
+      thorchainAccount: null,
+    });
     const later = await loginWithPasskey(t.app, alice.authenticator);
     expect(errorCode(await later.put(FEE, { keepBps: 60 }))).toBe('REAUTH_REQUIRED');
     for (const keepBps of [-1, 1001, 0.5]) expect((await alice.client.put(FEE, { keepBps })).status).toBe(400);
@@ -358,6 +366,7 @@ describe('the Swap page (ADR 0056)', () => {
       maxBps: 1000,
       account: null,
       solanaAccount: null,
+      thorchainAccount: null,
     });
     asker.asked.length = 0;
     const quoted = depositSwapQuoteResponse.parse((await alice.client.post(QUOTE, { ...BODY, withFee: true })).body);
@@ -442,9 +451,22 @@ describe('the Swap page (ADR 0056)', () => {
   });
 });
 
+const DEPOSIT = '7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj';
+const opened = (change: object = {}): OpenDepositSwapResult => ({
+  status: 'opened',
+  depositAddress: DEPOSIT,
+  reference: 'ref-1',
+  proof: '{"signature":"s"}',
+  sellAmount: '10000000000',
+  expectedBuy: '995700000',
+  minBuy: '985700000',
+  seconds: 30,
+  depositBefore: new Date(Date.now() + 3_600_000).toISOString(),
+  ...change,
+});
+
 describe('opening a swap', () => {
   const SOLANA = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
-  const DEPOSIT = '7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj';
   const body = {
     provider: 'near-intents',
     sell: sol.asset,
@@ -454,18 +476,6 @@ describe('opening a swap', () => {
     recipient: SOLANA,
     refundTo: SOLANA,
   };
-  const opened = (change: object = {}): OpenDepositSwapResult => ({
-    status: 'opened',
-    depositAddress: DEPOSIT,
-    reference: 'ref-1',
-    proof: '{"signature":"s"}',
-    sellAmount: '10000000000',
-    expectedBuy: '995700000',
-    minBuy: '985700000',
-    seconds: 30,
-    depositBefore: new Date(Date.now() + 3_600_000).toISOString(),
-    ...change,
-  });
   const swaps = (): string => `/api/tenants/${alice.me.tenants[0]?.id ?? ''}/deposit-swaps`;
   const listed = async () => depositSwapsResponse.parse((await alice.client.get(swaps())).body).swaps;
 
@@ -534,35 +544,19 @@ describe('opening a swap', () => {
     expect(await listed()).toHaveLength(before);
   });
 
-  it('has a service on trial for the operator alone, without our fee, and saves what is really to be sent', async () => {
+  it('opens one told by its amount for any account, and saves what is really to be sent', async () => {
     const both = ['near-intents', 'thorchain'];
     const listedBy = { logoUrl: null, names: {}, offeredBy: both, takenBy: both, verified: true };
     await saveSwapCoins(
       t.database.db,
       [sol, usdcSolana].map((coin) => ({ ...coin, ...listedBy })),
     );
-    const on = { ...body, provider: 'thorchain' };
-    asker.opened = opened({ sellAmount: '9999021660', reference: 'ref-trial' });
-    const swap = depositSwapView.parse((await alice.client.post(swaps(), on)).body);
-    expect(swap).toMatchObject({ provider: 'thorchain', sellAmount: '9999021660', exactAmount: true });
-
-    const [quote] = ANSWER.quotes;
-    asker.answer = { ...ANSWER, quotes: quote ? [{ ...quote, provider: 'thorchain' }] : [] };
-    asker.asked.length = 0;
-    const withFee = (await alice.client.post(QUOTE, { ...BODY, withFee: true })).body;
-    expect(depositSwapQuoteResponse.parse(withFee).routes[0]).toMatchObject({ kept: '0', exactAmount: true });
-    asker.answer = ANSWER;
-
     const invite = (await alice.client.post('/api/invites', {})).body as CreateInviteResponse;
-    const carol = await acceptInvite(t.app, invite.url, 'Carol trial');
-    await carol.client.post(QUOTE, BODY);
-    expect(asker.asked.map(({ off }) => off.includes('thorchain'))).toEqual([false, true]);
-    const { coins } = depositSwapCoinsResponse.parse((await carol.client.get(COINS)).body);
-    expect(coins.some((coin) => [...coin.takenBy, ...coin.deliveredBy].includes('thorchain'))).toBe(false);
-    asker.opening.length = 0;
-    const hers = `/api/tenants/${(await carol.client.me()).tenants[0]?.id ?? ''}/deposit-swaps`;
-    expect(errorCode(await carol.client.post(hers, on))).toBe('SWAP_REFUSED');
-    expect(asker.opening).toEqual([]);
+    const { client } = await acceptInvite(t.app, invite.url, 'Carol sends an exact amount');
+    const hers = `/api/tenants/${(await client.me()).tenants[0]?.id ?? ''}/deposit-swaps`;
+    asker.opened = opened({ sellAmount: '9999021660', reference: 'ref-exact' });
+    const swap = depositSwapView.parse((await client.post(hers, { ...body, provider: 'thorchain' })).body);
+    expect(swap).toMatchObject({ provider: 'thorchain', sellAmount: '9999021660', exactAmount: true });
   });
 
   it('opens one for any account, in its own workspace alone', async () => {
@@ -820,13 +814,30 @@ describe('a swap through an address of ours (ADR 0063)', () => {
     }
     const account = EVM.toLowerCase();
     const chosen = swapFeeResponse.parse((await alice.client.put(ACCOUNT, { address: EVM })).body);
-    expect(chosen).toEqual({ keepBps: 100, maxBps: 1000, account, solanaAccount: null });
+    expect(chosen).toEqual({ keepBps: 100, maxBps: 1000, account, solanaAccount: null, thorchainAccount: null });
     expect((await alice.client.get(HELD)).body).toMatchObject({ services: [{ held: null }, { id: 'relay' }] });
     expect(asker.accounts).toEqual([account]);
 
     asker.asked.length = 0;
     await alice.client.post(QUOTE, CHARGED);
-    expect(asker.asked.map((a) => a.keepBps)).toEqual([100]);
+    expect(asker.asked).toMatchObject([{ keepBps: 100, off: ['thorchain'] }]);
+
+    // THORChain pays on its own network alone: without a wallet there it would win by not paying us.
+    const onThorchain = { ...body, provider: 'thorchain' };
+    asker.opening.length = 0;
+    expect(errorCode(await alice.client.post(swaps(), onThorchain))).toBe('SWAP_REFUSED');
+    expect(asker.opening).toEqual([]);
+    for (const address of [THORCHAIN_WALLET.slice(0, -1), THORCHAIN_WALLET.replace('dhey', 'dhez')]) {
+      expect(errorCode(await alice.client.put(ACCOUNT, { address }))).toBe('INVALID_WALLET');
+    }
+    const third = swapFeeResponse.parse((await alice.client.put(ACCOUNT, { address: THORCHAIN_WALLET })).body);
+    expect(third).toMatchObject({ account, solanaAccount: null, thorchainAccount: THORCHAIN_WALLET });
+    asker.asked.length = 0;
+    await alice.client.post(QUOTE, CHARGED);
+    expect(asker.asked).toMatchObject([{ keepBps: 100, off: [] }]);
+    asker.opened = opened({ reference: 'ref-thorchain-fee' });
+    expect((await alice.client.post(swaps(), onThorchain)).status).toBe(201);
+    expect(asker.opening).toMatchObject([{ keepBps: 100, feeTo: THORCHAIN_WALLET }]);
 
     const ctx = { tenantId: alice.me.tenants[0]?.id ?? '' };
     const savedFee = async (answer: { body: unknown }) => {

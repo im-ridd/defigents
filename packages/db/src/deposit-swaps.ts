@@ -59,19 +59,19 @@ export interface SwapFeeWallets {
   /** In lower case: on the EVM networks, and for the services. */
   readonly evm: string | undefined;
   readonly solana: string | undefined;
+  /** Where THORChain pays it, in RUNE (ADR 0068). */
+  readonly thorchain: string | undefined;
 }
 
 export async function swapFeeWallets(db: Executor): Promise<SwapFeeWallets> {
-  const isEvm = sql<boolean>`${swapFeeAccounts.address} LIKE '0x%'`;
+  const wallet = sql<keyof SwapFeeWallets>`CASE WHEN ${swapFeeAccounts.address} LIKE '0x%' THEN 'evm'
+    WHEN ${swapFeeAccounts.address} ~ '^thor1[02-9ac-hj-np-z]{38}$' THEN 'thorchain' ELSE 'solana' END`;
   const rows = await db
-    .selectDistinctOn([isEvm], { address: swapFeeAccounts.address })
+    .selectDistinctOn([wallet], { wallet, address: swapFeeAccounts.address })
     .from(swapFeeAccounts)
-    .orderBy(isEvm, desc(swapFeeAccounts.id));
-  const addresses = rows.map(({ address }) => address);
-  return {
-    evm: addresses.find((address) => address.startsWith('0x')),
-    solana: addresses.find((address) => !address.startsWith('0x')),
-  };
+    .orderBy(wallet, desc(swapFeeAccounts.id));
+  const last = (which: keyof SwapFeeWallets): string | undefined => rows.find((row) => row.wallet === which)?.address;
+  return { evm: last('evm'), solana: last('solana'), thorchain: last('thorchain') };
 }
 
 /** Inside `withUser`; false when the user is not the platform's own account. */

@@ -3,7 +3,7 @@ import { decimal, type DecimalString } from '../decimal.ts';
 import type { AssetId } from '../ids/caip.ts';
 import { DEPOSIT_SWAP_COINS, type DepositSwapCoin } from './coins.ts';
 import { DIRECT_SWAP } from './direct-swap.ts';
-import { isSignedRoute, keepOn } from './providers.ts';
+import { isSignedRoute } from './providers.ts';
 
 /**
  * Every way behind the deposit address, with what the user pays next to what stays with us (ADR 0056,
@@ -73,9 +73,13 @@ export interface SwapWay {
   readonly kept: DecimalString;
 }
 
-/** What is left to us of a fee asked to a service: NEAR Intents keeps half, the others nothing. */
+/** What THORChain leaves of a fee, in hundredths: its nodes set the 12% it keeps (ADR 0068). */
+const THORCHAIN_LEAVES = 88;
+
+/** What is left to us of a fee asked to a service: NEAR Intents keeps half, THORChain 12%, the others nothing. */
 export function keptFeeBps(provider: string, feeBps: number): number {
-  return provider === 'near-intents' ? Math.ceil(feeBps / 2) : feeBps;
+  if (provider === 'near-intents') return Math.ceil(feeBps / 2);
+  return provider === 'thorchain' ? Math.floor((feeBps * THORCHAIN_LEAVES) / 100) : feeBps;
 }
 
 /**
@@ -85,9 +89,10 @@ export function keptFeeBps(provider: string, feeBps: number): number {
 export const DEFAULT_SWAP_KEEP_BPS = 100;
 export const MAX_SWAP_KEEP_BPS = 1000;
 
-/** The fee to ask a service for so that `keepBps` stay with us: more where it keeps a part, none while it is on trial. */
+/** The fee to ask a service for so that `keepBps` stay with us: more where it keeps a part. */
 export function feeToAskBps(provider: string, keepBps: number): number {
-  return provider === 'near-intents' ? keepBps * 2 : keepOn(provider, keepBps);
+  if (provider === 'near-intents') return keepBps * 2;
+  return provider === 'thorchain' ? Math.ceil((keepBps * 100) / THORCHAIN_LEAVES) : keepBps;
 }
 
 const bpsToPercent = (bps: number): DecimalString => divideDecimals(decimal(String(bps)), HUNDRED, 2) ?? ZERO;

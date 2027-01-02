@@ -107,10 +107,12 @@ Il signer va sbloccato. Una prova alla volta, circa 20–30 $.
       Dal telefono di un'altra persona la pagina di accesso mostra *Create an account*.
 - [ ] **Uno swap di Agents su Solana**, anche piccolo: il signer ora accetta un solo tipo di percorso di Jupiter.
 
-## 3g. THORChain (solo il tuo conto, senza commissione)
-Da un wallet tuo, non da un exchange. Niente da sbloccare.
+## 3g. THORChain (per tutti i conti, con la commissione)
+Da un wallet tuo, non da un exchange. Niente da sbloccare. Le prove vanno fatte subito: da quando salvi l'indirizzo lo possono usare anche gli altri conti.
+- [ ] **Il tuo indirizzo THORChain:** *Swap* → *Operator* → *Our fee* → *THORChain* → *Choose*. Comincia con thor1 e deve essere di un wallet tuo (per esempio
+      Keplr, Vultisig o Ledger), non di un exchange. Finché non c'è, THORChain è spento per tutti.
 - [ ] **10 $ di TRX → LTC** (circa 36 TRX): la pagina dà un importo preciso, per esempio 35,902172 TRX. Copialo con *Copy amount* e mandalo così com'è,
-      entro 30 minuti. I LTC dovrebbero arrivare in pochi minuti.
+      entro 30 minuti. I LTC dovrebbero arrivare in pochi minuti, e circa 0,10 $ di RUNE nel tuo wallet THORChain.
 - [ ] **L'importo sbagliato apposta**, dopo la prima: apri un altro scambio da 10 $ e manda 1 TRX in meno, con le stesse cifre finali cambiate a caso.
       I TRX devono tornare al tuo wallet, meno il costo della rete. Nella pagina lo scambio resta in attesa: è normale. C'è una piccola possibilità
       che quelle cifre siano di un altro, e allora non tornano.

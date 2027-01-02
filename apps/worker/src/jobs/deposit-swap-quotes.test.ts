@@ -207,17 +207,19 @@ describe('the quotes of the Swap page', () => {
         return quoter.quote(request);
       });
     };
-    const result = await quoteDepositSwap(services([noting('near-intents', 900n), noting('relay', 950n)]), DATA);
-    // NEAR Intents keeps half of what it is asked.
-    expect(Object.fromEntries(asked)).toEqual({ 'near-intents': 200, relay: 100 });
-    expect(result.quotes.map((q) => q.provider)).toEqual(['relay', 'near-intents']);
-  });
-});
-
-describe('a service on trial', () => {
-  it('is asked without our fee, and still compared with the others', async () => {
-    const both = services([answer('thorchain', 1001n), answer('relay', 1000n)]);
-    expect((await quoteDepositSwap(both, DATA)).quotes.map((q) => q.provider)).toEqual(['thorchain', 'relay']);
+    const result = await quoteDepositSwap(
+      services(
+        [
+          ['near-intents', 900n],
+          ['relay', 950n],
+          ['thorchain', 920n],
+        ].map(([id, buys]) => noting(id as string, buys as bigint)),
+      ),
+      DATA,
+    );
+    // NEAR Intents keeps half of what it is asked, THORChain 12%.
+    expect(Object.fromEntries(asked)).toEqual({ 'near-intents': 200, relay: 100, thorchain: 114 });
+    expect(result.quotes.map((q) => q.provider)).toEqual(['relay', 'thorchain', 'near-intents']);
   });
 });
 

@@ -16,6 +16,7 @@ import {
   type ChainId,
   type DepositSwapCoin,
 } from '@defigents/core';
+import { isValidCosmosAddress } from '@defigents/cosmos';
 import { isValidSolanaAddress } from '@defigents/solana';
 import { isValidTronAddress } from '@defigents/tron';
 import { keccak_256 } from '@noble/hashes/sha3';
@@ -67,6 +68,11 @@ function isEvmAddress(address: string): boolean {
     hasGoodCapitals(address.slice(2), (lower) => keccak_256(utf8ToBytes(lower)))
   );
 }
+
+const THORCHAIN_WALLET = /^thor1[02-9ac-hj-np-z]{38}$/u;
+/** Whether it is an account of THORChain that somebody has the key of: those of its contracts are longer. */
+export const isThorchainWallet = (address: string): boolean =>
+  THORCHAIN_WALLET.test(address) && isValidCosmosAddress(address);
 
 /** One TON address has several spellings, and a contract is known by ours. */
 const plain = (address: string): string => normalizeTonAddress(address) ?? address.toLowerCase();

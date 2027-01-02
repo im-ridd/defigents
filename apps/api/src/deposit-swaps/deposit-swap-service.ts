@@ -30,10 +30,8 @@ import {
   hasDeposit,
   isDepositSwapOver,
   isLateDepositSwap,
-  isOnTrial,
   isSignedRoute,
   isOfferedSwapCoin,
-  keepOn,
   keptShareBps,
   MAX_SWAP_KEEP_BPS,
   multiplyDecimals,
@@ -60,7 +58,7 @@ import type {
 import { requireRecentReauth, type SessionContext } from '../auth/session.ts';
 import type { SessionPolicy } from '../config.ts';
 import { InvalidWalletError, NotFoundError, SwapRefusedError } from '../errors.ts';
-import { canReceive } from './addresses.ts';
+import { canReceive, isThorchainWallet } from './addresses.ts';
 import type { DepositSwapAsker } from './deposit-swap-quoter.ts';
 import type { DepositSwapRepository, DepositSwapRow, NewOwnSwap } from './deposit-swap-repository.ts';
 import type { SwapTicketTerms } from './own-swap-signer.ts';
@@ -114,8 +112,21 @@ export interface DepositSwapServiceDeps {
 interface ChargedFee {
   readonly keepBps: number;
   readonly feeTo: string | null;
+  /** The same for THORChain, which pays on its own network alone. */
+  readonly feeToOnThorchain: string | null;
 }
-const NO_FEE: ChargedFee = { keepBps: 0, feeTo: null };
+const NO_FEE: ChargedFee = { keepBps: 0, feeTo: null, feeToOnThorchain: null };
+
+const THORCHAIN = 'thorchain';
+
+/** What a service is told of our fee. */
+const feeAt = (
+  { keepBps, feeTo, feeToOnThorchain }: ChargedFee,
+  provider: string,
+): Pick<OpenDepositSwapData, 'keepBps' | 'feeTo'> => ({
+  keepBps,
+  feeTo: provider === THORCHAIN ? feeToOnThorchain : feeTo,
+});
 
 function known(coins: readonly SwapCoin[], asset: string): SwapCoin {
   const coin = coins.find((c) => c.asset === asset);
@@ -273,24 +284,28 @@ export class DepositSwapService {
     return { tenantId, userId: session.userId };
   }
 
-  /** The services an account cannot use: those turned off, and for all but the operator those on trial. */
-  async #off({ userId }: SessionContext): Promise<readonly string[]> {
-    const { operatorWorkspaces, repository } = this.#deps;
-    const [off, workspaces] = await Promise.all([repository.providersOff(), operatorWorkspaces(userId)]);
-    return workspaces === undefined ? [...new Set([...off, ...SWAP_PROVIDERS.filter(isOnTrial)])] : off;
+  /**
+   * The services not to be used: those turned off, and THORChain while our fee has no account there: it would be the
+   * cheapest only because it does not pay us.
+   */
+  async #off(): Promise<readonly string[]> {
+    const [off, { keepBps, feeToOnThorchain }] = await Promise.all([
+      this.#deps.repository.providersOff(),
+      this.#charged(),
+    ]);
+    const cannotPay = keepBps > 0 && feeToOnThorchain === null;
+    return cannotPay && !off.includes(THORCHAIN) ? [...off, THORCHAIN] : off;
   }
 
   /** The coins, with what an address of ours can take while the signer is ready, and the services not to be used. */
-  async #catalogue(
-    session: SessionContext,
-  ): Promise<{ readonly coins: readonly SwapCoin[]; readonly off: readonly string[] }> {
+  async #catalogue(): Promise<{ readonly coins: readonly SwapCoin[]; readonly off: readonly string[] }> {
     const { own, repository } = this.#deps;
-    const [saved, off, ready] = await Promise.all([repository.coins(), this.#off(session), own.ready()]);
+    const [saved, off, ready] = await Promise.all([repository.coins(), this.#off(), own.ready()]);
     return { coins: ready ? saved.map((coin) => withOwnSwaps(coin, off)) : saved, off };
   }
 
-  async coins(session: SessionContext): Promise<DepositSwapCoinsResponse> {
-    const { coins, off } = await this.#catalogue(session);
+  async coins(): Promise<DepositSwapCoinsResponse> {
+    const { coins, off } = await this.#catalogue();
     const logos = await this.#deps.logos(coins.map((c) => c.asset));
     return {
       coins: coins.map((coin) => coinView(coin, logos.get(coin.asset)?.logoUrl ?? coin.logoUrl, off)),
@@ -319,17 +334,17 @@ export class DepositSwapService {
     };
   }
 
-  async keepToken(session: SessionContext, asset: string): Promise<DepositSwapCoinView> {
+  async keepToken(asset: string): Promise<DepositSwapCoinView> {
     await this.#deps.asker.keepToken(asset);
-    const { coins, off } = await this.#catalogue(session);
+    const { coins, off } = await this.#catalogue();
     const coin = known(coins, asset);
     if (!isOfferedSwapCoin(coin)) throw new SwapRefusedError('Nobody can deliver this coin right now');
     return coinView(coin, coin.logoUrl, off);
   }
 
-  async quote(session: SessionContext, body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
+  async quote(body: DepositSwapQuoteBody): Promise<DepositSwapQuoteResponse> {
     const { asker } = this.#deps;
-    const [{ coins, off }, keepBps] = await Promise.all([this.#catalogue(session), this.#quotedBps(body.withFee)]);
+    const [{ coins, off }, keepBps] = await Promise.all([this.#catalogue(), this.#quotedBps(body.withFee)]);
     const [sell, buy] = swapped(coins, body);
     // Typed by hand: one that cannot receive is nobody's, and the quote goes without.
     const isGood = body.recipient !== undefined && canReceive(buy.asset, body.recipient, coins);
@@ -359,7 +374,7 @@ export class DepositSwapService {
         signed,
         opens: quote.opens && takes,
         cost: costOf(sent, received),
-        kept: bpsToPercent(keepOn(quote.provider, keepBps)),
+        kept: bpsToPercent(keepBps),
         pricedOnArrival: pricedOnArrival(quote.provider),
         exactAmount: needsExactAmount(quote.provider),
       };
@@ -375,8 +390,8 @@ export class DepositSwapService {
   /** Without an account the services would have nowhere to send it: then nobody is charged, on any route. */
   async #charged(): Promise<ChargedFee> {
     const { repository } = this.#deps;
-    const [keepBps, { evm }] = await Promise.all([repository.keepBps(), repository.feeWallets()]);
-    return evm === undefined ? NO_FEE : { keepBps, feeTo: evm };
+    const [keepBps, { evm, thorchain }] = await Promise.all([repository.keepBps(), repository.feeWallets()]);
+    return evm === undefined ? NO_FEE : { keepBps, feeTo: evm, feeToOnThorchain: thorchain ?? null };
   }
 
   /** `withFee` is only asked to compare; a quote that does not say has what a swap opened now pays. */
@@ -388,8 +403,14 @@ export class DepositSwapService {
   async fee(session: SessionContext): Promise<SwapFeeResponse> {
     await this.#operatorOnly(session);
     const { repository } = this.#deps;
-    const [keepBps, { evm, solana }] = await Promise.all([repository.keepBps(), repository.feeWallets()]);
-    return { keepBps, maxBps: MAX_SWAP_KEEP_BPS, account: evm ?? null, solanaAccount: solana ?? null };
+    const [keepBps, wallets] = await Promise.all([repository.keepBps(), repository.feeWallets()]);
+    return {
+      keepBps,
+      maxBps: MAX_SWAP_KEEP_BPS,
+      account: wallets.evm ?? null,
+      solanaAccount: wallets.solana ?? null,
+      thorchainAccount: wallets.thorchain ?? null,
+    };
   }
 
   /** What the services that do not send our fee on hold for the wallet it was asked for. */
@@ -400,8 +421,8 @@ export class DepositSwapService {
   }
 
   /**
-   * Where our fee goes: one wallet for the EVM networks and the services, from which on the swaps pay it, and one of
-   * Solana for the swaps there.
+   * Where our fee goes: one wallet for the EVM networks and the services, from which on the swaps pay it, one of
+   * Solana for the swaps there, and one of THORChain for its own.
    */
   async chooseFeeAccount(session: SessionContext, typed: string): Promise<SwapFeeResponse> {
     const workspaces = await this.#operatorOnly(session);
@@ -410,10 +431,10 @@ export class DepositSwapService {
     const coins = await repository.coins();
     const { usdcEthereum, usdcSolana } = DEPOSIT_SWAP_COINS;
     const isEvm = canReceive(usdcEthereum.asset, typed, coins);
-    if (!isEvm && !canReceive(usdcSolana.asset, typed, coins)) {
-      throw new InvalidWalletError('Use a wallet address of an EVM network (0x…) or of Solana');
+    if (!isEvm && !isThorchainWallet(typed) && !canReceive(usdcSolana.asset, typed, coins)) {
+      throw new InvalidWalletError('Use a wallet address of an EVM network (0x…), of Solana or of THORChain (thor1…)');
     }
-    // NEAR Intents names the account of an EVM wallet in lower case; on Solana every letter counts.
+    // NEAR Intents names the account of an EVM wallet in lower case; on the others it stays as typed.
     const address = isEvm ? typed.toLowerCase() : typed;
     if (!(await repository.chooseFeeAccount(session.userId, address))) throw new NotFoundError('Not found');
     await audit(session.userId, workspaces, { action: 'deposit_swap.fee_account', data: { address } });
@@ -481,7 +502,7 @@ export class DepositSwapService {
   async open(session: SessionContext, tenantId: string, body: OpenDepositSwapBody): Promise<DepositSwapView> {
     const ctx = await this.#workspace(session, tenantId);
     await this.#checkUnused(ctx);
-    const { coins, off } = await this.#catalogue(session);
+    const { coins, off } = await this.#catalogue();
     const [sell, buy] = swapped(coins, body);
     const { provider, amount: sellAmount, expectedBuy, recipient, refundTo } = body;
     if (!canReceive(buy.asset, recipient, coins)) throw new SwapRefusedError(`Not a valid ${buy.network} address`);
@@ -493,7 +514,7 @@ export class DepositSwapService {
     if (!canSwapThrough(provider, sell, buy)) {
       throw new SwapRefusedError('This route does not swap these two coins now: look at the new quote');
     }
-    const fee = await this.#charged();
+    const fee = feeAt(await this.#charged(), provider);
     const place = { recipient, refundTo, ...fee };
     const asked = { provider, sell: sell.asset, buy: buy.asset, amount: sellAmount, expectedBuy, ...place };
     const referralCode = await this.#deps.repository.referral(session.userId, body.referral);
@@ -533,7 +554,7 @@ export class DepositSwapService {
     await this.#operatorOnly(session);
     const ctx = await this.#workspace(session, tenantId);
     requireRecentReauth(session, this.#deps.policy, this.#now());
-    const { coins, off } = await this.#catalogue(session);
+    const { coins, off } = await this.#catalogue();
     const { provider, amount: sellAmount, expectedBuy } = body;
     const sell = known(coins, body.sell);
     const { buy, wallet } = await this.#deps.own.refillOf(sell.asset, BigInt(sellAmount));
@@ -542,7 +563,7 @@ export class DepositSwapService {
       throw new SwapRefusedError('This route cannot do it now: look at the new quote');
     }
     // Our own coins, turned into the one that pays the gas: no fee on them.
-    const place = { recipient: wallet, refundTo: wallet, ...NO_FEE };
+    const place = { recipient: wallet, refundTo: wallet, ...feeAt(NO_FEE, provider) };
     const asked = { provider, sell: sell.asset, buy, amount: sellAmount, expectedBuy, ...place };
     return viewOf(await this.#openOwn(ctx, asked, { fromGasWallet: true, referralCode: null }), this.#now());
   }

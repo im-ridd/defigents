@@ -40,8 +40,9 @@ describe('where our fee is', () => {
 
   it('takes an address only for the wallet it belongs to', () => {
     const fits = (address: string) => FEE_WALLETS.map((wallet) => wallet.fits(address));
-    expect(fits('0x52908400098527886E0F7030069857D2E4169EE7')).toEqual([true, false]);
-    expect(fits('5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1')).toEqual([false, true]);
-    expect(fits('')).toEqual([false, false]);
+    expect(fits('0x52908400098527886E0F7030069857D2E4169EE7')).toEqual([true, false, false]);
+    expect(fits('5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1')).toEqual([false, true, false]);
+    expect(fits('thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt')).toEqual([false, false, true]);
+    expect(fits('')).toEqual([false, false, false]);
   });
 });

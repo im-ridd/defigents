@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2027-01-02T13:25:59.191Z",
+  "recordedAt": "2027-01-02T13:50:41.932Z",
   "exchanges": [
     {
       "request": {
@@ -17,21 +17,58 @@
           "fees": {
             "asset": "LTC.LTC",
             "affiliate": "0",
-            "outbound": "647526",
-            "liquidity": "58824",
-            "total": "706350",
+            "outbound": "640433",
+            "liquidity": "58230",
+            "total": "698663",
             "slippage_bps": 19,
             "total_bps": 234
           },
-          "expiry": 1798897237,
+          "expiry": 1798898727,
           "warning": "Do not cache this response. Do not send funds after the expiry.",
           "notes": " Do not use MWEB (ltcmweb1) addresses as the destination; they are not supported.",
           "dust_threshold": "10000000",
-          "recommended_min_amount_in": "323990700",
+          "recommended_min_amount_in": "344300700",
           "recommended_gas_rate": "25387800",
           "gas_rate_units": "sun",
-          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:28432125/1/0",
-          "expected_amount_out": "28719319",
+          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:28146022/1/0",
+          "expected_amount_out": "28430326",
+          "max_streaming_quantity": 1,
+          "streaming_swap_blocks": 0,
+          "total_swap_seconds": 9
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/quote/swap?from_asset=TRON.TRX&to_asset=LTC.LTC&amount=4000000000&destination=LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9&liquidity_tolerance_bps=100&streaming_interval=1&affiliate=thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt&affiliate_bps=40"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "inbound_address": "TXqh6HeUwK648HqPafRUfWdELnLyoi85Ug",
+          "inbound_confirmation_blocks": 3,
+          "inbound_confirmation_seconds": 9,
+          "outbound_delay_blocks": 0,
+          "outbound_delay_seconds": 0,
+          "fees": {
+            "asset": "LTC.LTC",
+            "affiliate": "116282",
+            "outbound": "640437",
+            "liquidity": "58230",
+            "total": "814949",
+            "slippage_bps": 19,
+            "total_bps": 272
+          },
+          "expiry": 1798898733,
+          "warning": "Do not cache this response. Do not send funds after the expiry.",
+          "notes": " Do not use MWEB (ltcmweb1) addresses as the destination; they are not supported.",
+          "dust_threshold": "10000000",
+          "recommended_min_amount_in": "345677902",
+          "recommended_gas_rate": "25387800",
+          "gas_rate_units": "sun",
+          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:28030730/1/0:thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt:40",
+          "expected_amount_out": "28313869",
           "max_streaming_quantity": 1,
           "streaming_swap_blocks": 0,
           "total_swap_seconds": 9
@@ -68,21 +105,21 @@
           "fees": {
             "asset": "LTC.LTC",
             "affiliate": "0",
-            "outbound": "599477",
-            "liquidity": "77783734296000",
-            "total": "77783734895477",
-            "slippage_bps": 1184,
-            "total_bps": 1184
+            "outbound": "593142",
+            "liquidity": "76851734155200",
+            "total": "76851734748342",
+            "slippage_bps": 1182,
+            "total_bps": 1182
           },
-          "expiry": 1798897249,
+          "expiry": 1798898733,
           "warning": "Do not cache this response. Do not send funds after the expiry.",
           "notes": " Do not use MWEB (ltcmweb1) addresses as the destination; they are not supported.",
           "dust_threshold": "10000000",
-          "recommended_min_amount_in": "323990700",
+          "recommended_min_amount_in": "344300700",
           "recommended_gas_rate": "25387800",
           "gas_rate_units": "sun",
-          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:572930730544652/1/0",
-          "expected_amount_out": "578717909641063",
+          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:567415926581469/1/0",
+          "expected_amount_out": "573147400587343",
           "max_streaming_quantity": 14400,
           "streaming_swap_blocks": 14399,
           "streaming_swap_seconds": 86394,

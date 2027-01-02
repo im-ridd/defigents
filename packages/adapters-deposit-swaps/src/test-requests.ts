@@ -1,5 +1,5 @@
 import { DEPOSIT_SWAP_COINS, type AssetId, type DepositSwapRequest } from '@defigents/core';
-import { BITCOIN_ADDRESS, EVM_ADDRESS, SOLANA_ADDRESS } from './public-addresses.ts';
+import { BITCOIN_ADDRESS, EVM_ADDRESS, QUOTE_FEE_ACCOUNTS, SOLANA_ADDRESS } from './public-addresses.ts';
 
 const { btc, eth, sol, ltc, usdcArbitrum, usdcEthereum } = DEPOSIT_SWAP_COINS;
 
@@ -33,6 +33,8 @@ const TRON_TO_LITECOIN: DepositSwapRequest = {
 export const THORCHAIN_REQUESTS = {
   request: TRON_TO_LITECOIN,
   withFee: { ...TRON_TO_LITECOIN, appFeeBps: 40 },
+  /** As it is opened: with an account for our fee, here a public one. */
+  toOpen: { ...TRON_TO_LITECOIN, appFeeBps: 114, feeTo: QUOTE_FEE_ACCOUNTS.thorchain },
   tooSmall: { ...TRON_TO_LITECOIN, amount: 20_000n },
   tooLarge: { ...TRON_TO_LITECOIN, amount: 1_000_000_000_000_000n },
 };

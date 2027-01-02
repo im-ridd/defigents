@@ -1,6 +1,6 @@
 # 0068 — THORChain: lo scambio si riconosce dall'importo
 
-- **Stato:** Accettato il 2027-01-02 (scelta dell'utente: integrarlo subito e provarlo con soldi veri), con il [piano S-7](../piani/fase-swap-7.md).
+- **Stato:** Accettato il 2027-01-02 (scelta dell'utente: integrarlo subito, per tutti i conti e con la commissione), con il [piano S-7](../piani/fase-swap-7.md).
 - **Data:** 2027-01-02
 - **Base:** [ADR 0056](0056-swap-con-indirizzo-di-deposito.md) (servizi con indirizzo di deposito) · [ADR 0063](0063-swap-con-indirizzo-nostro.md)
   (scelta della strada) · [guida di THORChain](https://dev.thorchain.org/swap-guide/memoless-swaps.html)
@@ -26,8 +26,10 @@ quelle cifre. L'indirizzo è lo stesso per tutti: **è l'importo che dice di chi
 5. **L'indirizzo si mostra per 30 minuti**, non un'ora: quello di THORChain cambia ogni pochi giorni. La registrazione dura sei ore, quindi un
    deposito lento a confermarsi è coperto.
 6. **Lo scambio si segue dalla registrazione**, non dall'indirizzo, che è di tutti.
-7. **In prova:** lo vede e lo usa solo l'operatore, e non prende la nostra commissione. Chi è in prova sta in un elenco solo, nel dominio
-   (`isOnTrial`). Spegnerlo da *Operator* funziona come per gli altri.
+7. **Per tutti i conti e con la nostra commissione**, da quando l'operatore salva un suo indirizzo THORChain in *Operator* → *Our fee*. La rete la paga lì, in
+   RUNE, mentre scambia: non passa da noi e non c'è niente da ritirare. Senza quell'indirizzo THORChain è spento per tutti: non potendo pagarci sembrerebbe
+   sempre il più economico. La rete si tiene il 12% della commissione, quindi per avere l'1% si chiede l'1,14%; accetta al massimo il 10%, cioè
+   l'8,8% per noi. La prima versione, mai pubblicata, era solo per l'operatore e senza commissione.
 8. **SOL si può ricevere ma non mandare.** Ha nove decimali: la rete ne taglia uno prima di leggere le cifre (visto nel suo codice e dal nodo), il servizio che
    registra no. Dove le due fonti leggono cose diverse nello stesso importo non si manda niente.
 9. **Le coin sono scritte nel codice** (11 da mandare, SOL e 10 token solo da ricevere), perché THORChain non dice i decimali di quasi tutti i token. Ogni giorno
@@ -47,5 +49,6 @@ quelle cifre. L'indirizzo è lo stesso per tutti: **è l'importo che dice di chi
 - L'apertura dura circa 10 secondi invece di uno o due.
 
 ## Quando rivederla
-- Dopo la prova con soldi veri (piano S-7): aprire a tutti i conti e prendere la commissione, che chiede un conto dell'operatore su THORChain.
+- Se i nodi cambiano la loro parte della commissione (`PROTOCOLAFFILIATEFEEBASISPOINTS`, 1.200 al 2027-01-02): il nostro 88% è scritto nel codice.
+- Dopo la prova con soldi veri (piano S-7): all'apertura a tutti nessuno aveva ancora mandato un deposito vero.
 - Se i depositi con l'importo sbagliato sono più di qualcuno, o se THORChain accende Monero.

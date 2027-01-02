@@ -44,14 +44,11 @@ describe('ranking of deposit swap quotes', () => {
     expect(order([quote('service', 102n), own])).toEqual(['service', 'own']);
   });
 
-  it('takes a service on trial without our fee, and nobody else', () => {
+  it('asks more to who keeps a part of our fee, and takes nobody without it', () => {
     const free = { appFeeBps: 0 };
-    expect(order([quote('thorchain', 101n, free), quote('near', 102n, free), quote('a', 100n)])).toEqual([
-      'thorchain',
-      'a',
-    ]);
-    expect([feeToAskBps('thorchain', 100), feeToAskBps('near-intents', 100), feeToAskBps('relay', 100)]).toEqual([
-      0, 200, 100,
+    expect(order([quote('thorchain', 101n, free), quote('near', 102n, free), quote('a', 100n)])).toEqual(['a']);
+    expect(['thorchain', 'near-intents', 'relay'].map((provider) => feeToAskBps(provider, 100))).toEqual([
+      114, 200, 100,
     ]);
   });
 

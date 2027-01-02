@@ -38,13 +38,17 @@ const ASKING = { rateLimit: { max: 60, timeWindow: '1 minute' } };
 export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsService): FastifyPluginCallbackZod {
   const tags = ['deposit-swaps'];
   return (app, _options, done) => {
-    app.get('/deposit-swaps/coins', { schema: { tags, response: { 200: depositSwapCoinsResponse } } }, (request) =>
-      swaps.coins(requireSession(request)),
-    );
+    app.get('/deposit-swaps/coins', { schema: { tags, response: { 200: depositSwapCoinsResponse } } }, (request) => {
+      requireSession(request);
+      return swaps.coins();
+    });
     app.post(
       '/deposit-swaps/coins',
       { config: ASKING, schema: { tags, body: keepSwapTokenBody, response: { 200: depositSwapCoinView } } },
-      (request) => swaps.keepToken(requireSession(request), request.body.asset),
+      (request) => {
+        requireSession(request);
+        return swaps.keepToken(request.body.asset);
+      },
     );
     app.post(
       '/deposit-swaps/coins/search',
@@ -57,7 +61,10 @@ export function depositSwapRoutes(swaps: DepositSwapService, own: OwnSwapsServic
     app.post(
       '/deposit-swaps/quote',
       { config: ASKING, schema: { tags, body: depositSwapQuoteBody, response: { 200: depositSwapQuoteResponse } } },
-      (request) => swaps.quote(requireSession(request), request.body),
+      (request) => {
+        requireSession(request);
+        return swaps.quote(request.body);
+      },
     );
     app.post(
       '/deposit-swaps/address',

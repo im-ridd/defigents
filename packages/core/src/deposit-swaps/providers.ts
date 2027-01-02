@@ -10,13 +10,6 @@ const SIGNED_ROUTES = ['kyberswap', 'velora', 'jupiter', 'across', 'mayan'] as c
 
 export const SWAP_PROVIDERS: readonly string[] = [...SERVICES, ...SIGNED_ROUTES];
 
-/** Tried with real money by the operator alone, and without our fee, before every account has them (ADR 0068). */
-const ON_TRIAL: readonly string[] = ['thorchain'];
-export const isOnTrial = (provider: string): boolean => ON_TRIAL.includes(provider);
-
-/** What stays with us of a swap through `provider`, in basis points, out of the `keepBps` of every swap. */
-export const keepOn = (provider: string, keepBps: number): number => (isOnTrial(provider) ? 0 : keepBps);
-
 /** Whether the deposit would reach an address of ours, and we would sign the swap. */
 export const isSignedRoute = (provider: string): boolean => (SIGNED_ROUTES as readonly string[]).includes(provider);
 

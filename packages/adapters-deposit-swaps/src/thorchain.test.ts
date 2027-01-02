@@ -131,7 +131,8 @@ describe('opening a swap on THORChain', () => {
           : exchange,
       ),
     );
-  const open = (fetch: FetchFn, request = THORCHAIN_REQUESTS.request) =>
+  const { toOpen } = THORCHAIN_REQUESTS;
+  const open = (fetch: FetchFn, request: DepositSwapRequest = toOpen) =>
     new ThorchainSwaps({
       http: http(fetch),
       memoless: http(fetch, THORCHAIN_MEMOLESS_ANSWERED_STATUSES),
@@ -140,17 +141,19 @@ describe('opening a swap on THORChain', () => {
 
   it('gives the amount that names the swap, a little less than asked, and the address both sources tell', async () => {
     const swap = await open(answers());
-    expect(swap).toMatchObject({ provider: 'thorchain', appFeeBps: 0 });
-    expect(swap.sellAmount).toBeLessThanOrEqual(THORCHAIN_REQUESTS.request.amount);
-    expect(swap.sellAmount).toBeGreaterThan(THORCHAIN_REQUESTS.request.amount - 100_000n);
-    const { reference } = (JSON.parse(swap.proof) as { registered: { reference: string } }).registered;
+    expect(swap).toMatchObject({ provider: 'thorchain', appFeeBps: 114 });
+    expect(swap.sellAmount).toBeLessThanOrEqual(toOpen.amount);
+    expect(swap.sellAmount).toBeGreaterThan(toOpen.amount - 100_000n);
+    const { registered } = JSON.parse(swap.proof) as { registered: { reference: string; memo: string } };
+    const { reference, memo } = registered;
+    expect(memo.endsWith(`:${toOpen.feeTo}:114`)).toBe(true);
     expect(swap.sellAmount.toString().slice(-5)).toBe(reference);
     expect(swap.depositAddress).toMatch(/^T[1-9A-HJ-NP-Za-km-z]{33}$/u);
     expect(swap.minBuy).toBeGreaterThan(0n);
     expect(swap.minBuy).toBeLessThan(swap.expectedBuy);
     expect(swap.reference).toMatch(/^[0-9A-F]{64}$/u);
     expect(swap.depositBefore.getTime()).toBe(recordedAt + 30 * 60_000);
-    expect(swap.proof).toContain(THORCHAIN_REQUESTS.request.refundTo);
+    expect(swap.proof).toContain(toOpen.refundTo);
   });
 
   const data = (body: Record<string, unknown>, change: object): object => ({
@@ -186,10 +189,11 @@ describe('opening a swap on THORChain', () => {
     expect(late.size).toBe(2);
   });
 
-  it('refuses our fee, a token to send and too little before registering anything', async () => {
+  it('refuses a fee without an account or above 10%, a token to send and too little before registering', async () => {
     const { request } = THORCHAIN_REQUESTS;
     const silent: FetchFn = () => Promise.reject(new Error('no call expected'));
     await expect(open(silent, { ...request, appFeeBps: 1 })).rejects.toMatchObject({ reason: 'unsupported' });
+    await expect(open(silent, { ...toOpen, appFeeBps: 1001 })).rejects.toMatchObject({ reason: 'fee-too-high' });
     await expect(open(silent, { ...request, sell: usdcEthereum.asset })).rejects.toMatchObject({
       reason: 'unsupported',
     });
@@ -201,7 +205,9 @@ describe('opening a swap on THORChain', () => {
 
   it('writes addresses without the prefix that would end them', () => {
     const request = { ...THORCHAIN_REQUESTS.request, recipient: 'bitcoincash:qpm2', refundTo: 'Tback' };
-    expect(thorchainMemo(request, coinOf(ltc.asset), 5n)).toBe('=:LTC.LTC:qpm2/Tback:5/1/0');
+    expect(thorchainMemo(request, { buy: coinOf(ltc.asset), limit: 5n, fee: undefined })).toBe(
+      '=:LTC.LTC:qpm2/Tback:5/1/0',
+    );
   });
 });
 

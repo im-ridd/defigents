@@ -749,7 +749,7 @@ export {
   SwapOutages,
   type SwapRequestKind,
 } from './deposit-swaps/outages.ts';
-export { isOnTrial, isSignedRoute, keepOn, signedRoutesOn, SWAP_PROVIDERS } from './deposit-swaps/providers.ts';
+export { isSignedRoute, signedRoutesOn, SWAP_PROVIDERS } from './deposit-swaps/providers.ts';
 export { swapKeptUsd, type SwapFeeTaken } from './deposit-swaps/referrals.ts';
 export {
   DIRECT_SWAP,

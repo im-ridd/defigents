@@ -64,4 +64,9 @@ export const quoteAddress = (asset: AssetId): string | undefined =>
   QUOTE_ADDRESSES.get(asset) ?? ADDRESSES_BY_NETWORK.find(([prefix]) => asset.startsWith(prefix))?.[1];
 
 /** Where a quote says our fee would go: placeholders, since a quote collects no fee. */
-export const QUOTE_FEE_ACCOUNTS = { nearIntents: 'wrap.near', relay: EVM_ADDRESS } as const;
+export const QUOTE_FEE_ACCOUNTS = {
+  nearIntents: 'wrap.near',
+  relay: EVM_ADDRESS,
+  /** THORChain's own reserve. */
+  thorchain: 'thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt',
+} as const;

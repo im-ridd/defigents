@@ -1,10 +1,10 @@
 {
-  "recordedAt": "2027-01-02T13:25:59.191Z",
+  "recordedAt": "2027-01-02T13:50:41.932Z",
   "exchanges": [
     {
       "request": {
         "method": "GET",
-        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/quote/swap?from_asset=TRON.TRX&to_asset=LTC.LTC&amount=3990000000&destination=LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9&liquidity_tolerance_bps=100&streaming_interval=1"
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/quote/swap?from_asset=TRON.TRX&to_asset=LTC.LTC&amount=3990000000&destination=LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9&liquidity_tolerance_bps=100&streaming_interval=1&affiliate=thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt&affiliate_bps=114"
       },
       "response": {
         "status": 200,
@@ -16,22 +16,22 @@
           "outbound_delay_seconds": 0,
           "fees": {
             "asset": "LTC.LTC",
-            "affiliate": "0",
-            "outbound": "647526",
-            "liquidity": "58677",
-            "total": "706203",
+            "affiliate": "330576",
+            "outbound": "640437",
+            "liquidity": "58084",
+            "total": "1029097",
             "slippage_bps": 19,
-            "total_bps": 235
+            "total_bps": 342
           },
-          "expiry": 1798897237,
+          "expiry": 1798898733,
           "warning": "Do not cache this response. Do not send funds after the expiry.",
           "notes": " Do not use MWEB (ltcmweb1) addresses as the destination; they are not supported.",
           "dust_threshold": "10000000",
-          "recommended_min_amount_in": "323990700",
+          "recommended_min_amount_in": "348225727",
           "recommended_gas_rate": "25387800",
           "gas_rate_units": "sun",
-          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:28359449/1/0",
-          "expected_amount_out": "28645909",
+          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:27746635/1/0:thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt:114",
+          "expected_amount_out": "28026905",
           "max_streaming_quantity": 1,
           "streaming_swap_blocks": 0,
           "total_swap_seconds": 9
@@ -44,40 +44,40 @@
         "url": "https://api.thorchain.org/memoless/api/v1/register",
         "body": {
           "asset": "TRON.TRX",
-          "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:28359358/1/0"
+          "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:27746603/1/0:thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt:114"
         }
       },
       "response": {
         "status": 201,
         "body": {
           "success": true,
-          "internal_api_id": "ff737c6ee6ea0787d38d005cf206e9b3",
+          "internal_api_id": "b9795678b94d7eff3aa7399715ceaa13",
           "asset": "TRON.TRX",
-          "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:28359358/1/0",
-          "reference": "02172",
+          "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:27746603/1/0:thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt:114",
+          "reference": "02174",
           "reference_length": 5,
-          "height": "29367202",
-          "registration_hash": "94D90DD4ED80596F5D661780EA1219A4D0BE667CF011CE9B82CB2AEBBF63707E",
+          "height": "29367450",
+          "registration_hash": "7DA77F3B3C5F1F8FAE0D2E7E3287715AC76DCDEDBC8AE490FAC4EDE6C1828DA4",
           "registered_by": "thor1uszfy2dyd2rcjxxpy6wjuv450muljac6ssr70k",
-          "txHash": "94D90DD4ED80596F5D661780EA1219A4D0BE667CF011CE9B82CB2AEBBF63707E",
+          "txHash": "7DA77F3B3C5F1F8FAE0D2E7E3287715AC76DCDEDBC8AE490FAC4EDE6C1828DA4",
           "decimals": 6,
-          "minimum_amount_to_send": "0.102172"
+          "minimum_amount_to_send": "0.102174"
         }
       }
     },
     {
       "request": {
         "method": "GET",
-        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/memo/TRON.TRX/02172"
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/memo/TRON.TRX/02174"
       },
       "response": {
         "status": 200,
         "body": {
           "asset": "TRON.TRX",
-          "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:28359358/1/0",
-          "reference": "02172",
-          "height": "29367202",
-          "registration_hash": "94D90DD4ED80596F5D661780EA1219A4D0BE667CF011CE9B82CB2AEBBF63707E",
+          "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:27746603/1/0:thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt:114",
+          "reference": "02174",
+          "height": "29367450",
+          "registration_hash": "7DA77F3B3C5F1F8FAE0D2E7E3287715AC76DCDEDBC8AE490FAC4EDE6C1828DA4",
           "registered_by": "thor1uszfy2dyd2rcjxxpy6wjuv450muljac6ssr70k",
           "used_by_txs": []
         }
@@ -86,25 +86,25 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/memo/check/TRON.TRX/3990217200"
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/memo/check/TRON.TRX/3990217400"
       },
       "response": {
         "status": 200,
         "body": {
-          "reference": "02172",
+          "reference": "02174",
           "available": false,
-          "expires_at": "29370802",
+          "expires_at": "29371050",
           "usage_count": "0",
           "max_use": "1",
           "can_register": false,
-          "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:28359358/1/0"
+          "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:27746603/1/0:thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt:114"
         }
       }
     },
     {
       "request": {
         "method": "GET",
-        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/quote/swap?from_asset=TRON.TRX&to_asset=LTC.LTC&amount=3990217200&destination=LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9&liquidity_tolerance_bps=100&streaming_interval=1"
+        "url": "https://gateway.liquify.com/chain/thorchain_api/thorchain/quote/swap?from_asset=TRON.TRX&to_asset=LTC.LTC&amount=3990217400&destination=LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9&liquidity_tolerance_bps=100&streaming_interval=1&affiliate=thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt&affiliate_bps=114"
       },
       "response": {
         "status": 200,
@@ -116,22 +116,22 @@
           "outbound_delay_seconds": 0,
           "fees": {
             "asset": "LTC.LTC",
-            "affiliate": "0",
-            "outbound": "647526",
-            "liquidity": "58672",
-            "total": "706198",
+            "affiliate": "330822",
+            "outbound": "640843",
+            "liquidity": "58128",
+            "total": "1029793",
             "slippage_bps": 19,
-            "total_bps": 235
+            "total_bps": 342
           },
-          "expiry": 1798897262,
+          "expiry": 1798898745,
           "warning": "Do not cache this response. Do not send funds after the expiry.",
           "notes": " Do not use MWEB (ltcmweb1) addresses as the destination; they are not supported.",
           "dust_threshold": "10000000",
-          "recommended_min_amount_in": "323990700",
+          "recommended_min_amount_in": "347198651",
           "recommended_gas_rate": "25387800",
           "gas_rate_units": "sun",
-          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:28356934/1/0",
-          "expected_amount_out": "28643368",
+          "memo": "=:l:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9:27767303/1/0:thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt:114",
+          "expected_amount_out": "28047781",
           "max_streaming_quantity": 1,
           "streaming_swap_blocks": 0,
           "total_swap_seconds": 9
@@ -144,8 +144,8 @@
         "url": "https://api.thorchain.org/memoless/api/v1/preflight",
         "body": {
           "asset": "TRON.TRX",
-          "reference": "02172",
-          "amount": "39.902172"
+          "reference": "02174",
+          "amount": "39.902174"
         }
       },
       "response": {
@@ -156,7 +156,7 @@
           "data": {
             "current_uses": 0,
             "max_uses": 1,
-            "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:28359358/1/0",
+            "memo": "=:LTC.LTC:LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9/TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G:27746603/1/0:thor1dheycdevq39qlkxs2a6wuuzyn4aqxhve4qxtxt:114",
             "inbound_address": "TXqh6HeUwK648HqPafRUfWdELnLyoi85Ug",
             "time_remaining": "6h",
             "blocks_remaining": 3600,
