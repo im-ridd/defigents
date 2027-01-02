@@ -275,6 +275,7 @@ describe('the route offered', () => {
     opens,
     pricedOnArrival: false,
     accountCost: null,
+    comesBack: null,
   });
 
   it('is the best one that can be opened, or the best price when none can', () => {

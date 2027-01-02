@@ -60,6 +60,7 @@ const ANSWER: QuoteDepositSwapResult = {
       seconds: 30,
       opens: true,
       accountCost: null,
+      comesBack: null,
     },
   ],
   missing: [{ provider: 'relay', reason: 'too-small' }],
@@ -293,6 +294,7 @@ describe('the Swap page (ADR 0056)', () => {
           opens: true,
           pricedOnArrival: false,
           accountCost: null,
+          comesBack: null,
         },
       ],
       missing: [{ provider: 'relay', reason: 'too-small' }],
@@ -305,6 +307,17 @@ describe('the Swap page (ADR 0056)', () => {
     // What a swap opened now pays: nothing, while the services have nowhere to send it.
     expect((await alice.client.post(QUOTE, CHARGED)).status).toBe(200);
     expect(asker.asked.map((a) => a.keepBps)).toEqual([0, 100, 0]);
+  });
+
+  it('does not count as lost what comes back to the user', async () => {
+    const [quote] = ANSWER.quotes;
+    if (quote === undefined) throw new Error('no quote');
+    // 4.20 of the 1,000 dollars sent are not in what arrives: here they come back.
+    asker.answer = { ...ANSWER, quotes: [{ ...quote, comesBack: { amount: '42000000', worth: '4200000' } }] };
+    const { routes } = depositSwapQuoteResponse.parse((await alice.client.post(QUOTE, BODY)).body);
+    asker.answer = ANSWER;
+    expect(routes[0]).toMatchObject({ expectedBuy: '995800000', comesBack: '42000000' });
+    expect(Number(routes[0]?.cost)).toBe(0);
   });
 
   it('asks with who receives only when their address is good', async () => {
@@ -531,6 +544,7 @@ describe('a swap through an address of ours (ADR 0063)', () => {
       seconds: 60,
       opens: true,
       accountCost: null,
+      comesBack: null,
     };
     asker.answer = { ...ANSWER, quotes: [quote], missing: [] };
   });

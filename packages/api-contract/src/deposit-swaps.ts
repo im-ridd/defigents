@@ -88,6 +88,8 @@ export const depositSwapRoute = z.object({
   pricedOnArrival: z.boolean(),
   /** What opening the recipient's account of the coin took out of the amounts, in base units of `buy` (Solana). */
   accountCost: baseUnits.nullable(),
+  /** Besides what arrives: what is not spent of the gas put aside, in base units of `sell`, to the refund address. */
+  comesBack: baseUnits.nullable(),
 });
 export type DepositSwapRouteView = z.infer<typeof depositSwapRoute>;
 

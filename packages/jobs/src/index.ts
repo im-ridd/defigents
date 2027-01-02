@@ -787,6 +787,8 @@ export const quoteDepositSwapResult = z.object({
       opens: z.boolean(),
       /** What opening the recipient's account of the coin took out of the amounts; null when nothing did. */
       accountCost: baseUnits.nullable().default(null),
+      /** What comes back to the refund address, in base units of the coin sent and worth in those of `buy`. */
+      comesBack: z.object({ amount: baseUnits, worth: baseUnits }).nullable().default(null),
     }),
   ),
   /**

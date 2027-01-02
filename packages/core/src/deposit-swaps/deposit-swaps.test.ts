@@ -37,6 +37,12 @@ const order = (quotes: readonly DepositSwapQuote[]): string[] =>
   rankDepositSwapQuotes(quotes, request, now).ranked.map((q) => q.provider);
 
 describe('ranking of deposit swap quotes', () => {
+  it('counts what comes back to the user beside what arrives', () => {
+    const own = quote('own', 95n, { comesBack: { amount: 3n, worth: 6n } });
+    expect(order([quote('service', 100n), own])).toEqual(['own', 'service']);
+    expect(order([quote('service', 102n), own])).toEqual(['service', 'own']);
+  });
+
   it('puts first who delivers the most, however slow', () => {
     expect(order([quote('fast', 100n, { seconds: 1 }), quote('generous', 101n, { seconds: 1000 })])).toEqual([
       'generous',

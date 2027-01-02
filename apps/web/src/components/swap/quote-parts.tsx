@@ -70,6 +70,17 @@ export function FeeRow({ route, amount, sell }: Omit<Quoted, 'buy'>): JSX.Elemen
   );
 }
 
+/** What the swap does not use of the coin sent: on top of what arrives, and only on some routes. */
+export function ComesBackRow({ route, sell }: Omit<Quoted, 'buy' | 'amount'>): JSX.Element | null {
+  if (route.comesBack === null) return null;
+  return (
+    <Row label="Comes back to you">
+      about {formatAmount(fromBaseUnits(route.comesBack, sell.decimals))} {sell.symbol}
+      <span className="block text-xs text-mute">gas that is not used, to the refund address</span>
+    </Row>
+  );
+}
+
 /** The rate and the least that arrives. What we lose against the market is on the operator's page, among the routes. */
 function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
   return (
@@ -82,6 +93,7 @@ function QuoteRows({ route, amount, sell, buy }: Quoted): JSX.Element {
         <span className="block text-xs text-mute">{leastNote(route.pricedOnArrival, sell.symbol)}</span>
       </Row>
       <FeeRow route={route} amount={amount} sell={sell} />
+      <ComesBackRow route={route} sell={sell} />
       {route.accountCost === null ? null : (
         <Row label={`Opens a ${buy.symbol} account`}>
           {formatAmount(fromBaseUnits(route.accountCost, buy.decimals))} {buy.symbol}

@@ -90,8 +90,24 @@ describe('the quotes of the Swap page', () => {
     );
     expect(quoteDepositSwapResult.parse(result)).toEqual({
       quotes: [
-        { provider: 'best', expectedBuy: '1000', minBuy: '990', seconds: 60, opens: true, accountCost: null },
-        { provider: 'small', expectedBuy: '900', minBuy: '890', seconds: 60, opens: false, accountCost: null },
+        {
+          provider: 'best',
+          expectedBuy: '1000',
+          minBuy: '990',
+          seconds: 60,
+          opens: true,
+          accountCost: null,
+          comesBack: null,
+        },
+        {
+          provider: 'small',
+          expectedBuy: '900',
+          minBuy: '890',
+          seconds: 60,
+          opens: false,
+          accountCost: null,
+          comesBack: null,
+        },
       ],
       missing: [
         { provider: 'other', reason: 'unsupported' },
@@ -144,6 +160,18 @@ describe('the quotes of the Swap page', () => {
     expect(quotes.map(({ provider, accountCost }) => [provider, accountCost])).toEqual([
       ['jupiter', '46'],
       ['relay', null],
+    ]);
+  });
+
+  it('counts what comes back to the user when it puts the routes in order', async () => {
+    const back = { comesBack: { amount: 7n, worth: 20n } };
+    const { quotes } = await quoteDepositSwap(
+      services([answer('all-at-once', 1010n), answer('ours', 1000n, back)]),
+      DATA,
+    );
+    expect(quotes.map(({ provider, expectedBuy, comesBack }) => [provider, expectedBuy, comesBack])).toEqual([
+      ['ours', '1000', { amount: '7', worth: '20' }],
+      ['all-at-once', '1010', null],
     ]);
   });
 

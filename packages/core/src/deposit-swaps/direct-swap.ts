@@ -6,6 +6,7 @@ import { ownSwapKeep, type OwnSwapKeep } from './own-swap-keep.ts';
 import type { NetworkCosts } from './signed-route.ts';
 import {
   DepositSwapRefusedError,
+  type ComesBack,
   type DepositSwapQuote,
   type DepositSwapQuoter,
   type DepositSwapRequest,
@@ -110,6 +111,7 @@ export class DirectSwapQuotes implements DepositSwapQuoter {
       appFeeBps,
       keeps: await this.#keeps(request, { chain, network, gross: best.expectedBuy }),
       ...(account > 0n && { accountCost: account }),
+      ...(kept > 0n && { comesBack: comesBackOf(best, chain, { kept, rent }) }),
       seconds: ownSwapSeconds(chain),
       expiresAt: best.expiresAt,
     };
@@ -184,6 +186,27 @@ const isOwnCoin = (asset: AssetId): boolean => parseAssetId(asset).assetNamespac
  */
 function transactions(sell: AssetId): bigint {
   return isOwnCoin(sell) ? 2n : 3n;
+}
+
+/**
+ * What is not spent of the coin kept aside for the gas: it is the user's, and goes back to them when the swap is over.
+ * Counted short, with more transactions than there are and each at its dearest.
+ */
+function comesBackOf(
+  best: SwapQuote,
+  chain: ChainId,
+  { kept, rent }: { readonly kept: bigint; readonly rent: bigint },
+): ComesBack | undefined {
+  const spent = chain === OWN_SWAP_SOLANA ? OWN_TRANSACTIONS * OWN_TRANSACTION + rent : spentOnEvm(best);
+  if (spent === undefined || spent >= kept) return undefined;
+  const amount = kept - spent;
+  return { amount, worth: (best.expectedBuy * amount) / best.sellAmount };
+}
+
+/** In the coin sold, which is the network's own; undefined when the route does not tell its cost. */
+function spentOnEvm({ sell, sellAmount, expectedBuy, networkFeeInBuy }: SwapQuote): bigint | undefined {
+  if (networkFeeInBuy === null) return undefined;
+  return (transactions(sell) * networkFeeInBuy * sellAmount) / expectedBuy;
 }
 
 /** What the swap's transaction costs, in what is bought. */

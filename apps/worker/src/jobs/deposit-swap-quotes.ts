@@ -205,7 +205,7 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
     services.openers.some((opener) => opener.id === provider && opener.supports(sell, buy)) ||
     ownQuoterOf(services, { provider, sell, buy }) !== undefined;
   return {
-    quotes: ranked.map(({ provider, expectedBuy, minBuy, seconds, accountCost }) => ({
+    quotes: ranked.map(({ provider, expectedBuy, minBuy, seconds, accountCost, comesBack }) => ({
       provider,
       expectedBuy: expectedBuy.toString(),
       // The ranking leaves out the quotes without a minimum.
@@ -213,6 +213,7 @@ export async function quoteDepositSwap(services: DepositSwapServices, data: unkn
       seconds,
       opens: opens(provider),
       accountCost: accountCost?.toString() ?? null,
+      comesBack: comesBack ? { amount: comesBack.amount.toString(), worth: comesBack.worth.toString() } : null,
     })),
     missing: [
       ...answers.flatMap((a) => ('missing' in a ? [a.missing] : [])),

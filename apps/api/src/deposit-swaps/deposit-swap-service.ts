@@ -309,11 +309,15 @@ export class DepositSwapService {
       quote: QuoteDepositSwapResult['quotes'][number],
     ): Promise<DepositSwapQuoteResponse['routes'][number]> => {
       const sent = { coin: sell, units: body.amount, price: sellPrice };
-      const received = { coin: buy, units: quote.expectedBuy, price: buyPrice };
+      const { comesBack, ...told } = quote;
+      // What comes back is not a cost: the user has it again when the swap is over.
+      const units = (BigInt(quote.expectedBuy) + BigInt(comesBack?.worth ?? 0)).toString();
+      const received = { coin: buy, units, price: buyPrice };
       const signed = isSignedRoute(quote.provider);
       const takes = !signed || !quote.opens || (await this.#deps.own.takes(worthOf(sent, received)));
       return {
-        ...quote,
+        ...told,
+        comesBack: comesBack?.amount ?? null,
         signed,
         opens: quote.opens && takes,
         cost: costOf(sent, received),

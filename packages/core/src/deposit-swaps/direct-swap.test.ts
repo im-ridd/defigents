@@ -157,6 +157,26 @@ describe('a direct swap of the deposits', () => {
       const quote = await opened(route).quote({ ...token, sell: sol.asset, buy: usdcSolana.asset, amount: 10n ** 9n });
       expect(route.asked[0]?.amount).toBe(10n ** 9n - gas.reserve);
       expect(quote.expectedBuy).toBe(1_000_000_000n);
+      // All that was kept but six transactions of 20,000 lamports, at the price of the swap.
+      const amount = gas.reserve - 120_000n;
+      expect(quote.comesBack).toEqual({ amount, worth: (1_000_000_000n * amount) / (10n ** 9n - gas.reserve) });
+    });
+
+    it('tells what comes back of a coin of an EVM network, when the route says what it costs', async () => {
+      const quoted = async (answer: Partial<SwapQuote>) => {
+        const route = new Route('kyber', { expectedBuy: 2_000_000_000n, ...answer });
+        const { comesBack } = await opened(route).quote({ ...REQUEST, amount: 10n ** 9n + gas.reserve, appFeeBps: 0 });
+        return comesBack;
+      };
+      // Two transactions of 2,000,000 each in what is bought are 2,000,000 of what is sold.
+      const amount = gas.reserve - 2_000_000n;
+      expect(await quoted({ networkFeeInBuy: 2_000_000n })).toEqual({ amount, worth: 2n * amount });
+      // Dearer than what was kept: nothing is promised.
+      expect(await quoted({ networkFeeInBuy: 9_000_000n })).toBeUndefined();
+    });
+
+    it('promises nothing back to who sends a token', async () => {
+      expect((await opened(jupiter()).quote(token)).comesBack).toBeUndefined();
     });
 
     it('tells who sends SOL what the account of the recipient takes, out of what is already kept', async () => {

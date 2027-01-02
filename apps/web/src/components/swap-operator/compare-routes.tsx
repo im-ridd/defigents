@@ -34,12 +34,14 @@ const CELL = 'py-2 pr-3 align-top last:pr-0';
 function RouteRow({
   route,
   best,
+  sell,
   buy,
   sentUsd,
   money,
 }: Readonly<{
   route: DepositSwapRouteView;
   best: boolean;
+  sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
   sentUsd: string | null;
   money: Money;
@@ -56,6 +58,11 @@ function RouteRow({
         <span className="block">
           {formatAmount(fromBaseUnits(route.expectedBuy, buy.decimals))} {buy.symbol}
         </span>
+        {route.comesBack === null ? null : (
+          <span className="block text-xs text-mute">
+            + {formatAmount(fromBaseUnits(route.comesBack, sell.decimals))} {sell.symbol} back
+          </span>
+        )}
         <span className="block text-xs text-mute">
           {[route.cost === null ? '' : marketGap(route.cost), route.seconds === null ? '' : shortTime(route.seconds)]
             .filter((part) => part !== '')
@@ -93,11 +100,13 @@ function FeeToggle({ withFee, onFee }: Readonly<{ withFee: boolean; onFee: (with
 /** Every route with what it delivers and leaves us; those without a price say why. */
 function RoutesTable({
   quote,
+  sell,
   buy,
   sentUsd,
   money,
 }: Readonly<{
   quote: DepositSwapQuoteResponse;
+  sell: DepositSwapCoinView;
   buy: DepositSwapCoinView;
   sentUsd: string | null;
   money: Money;
@@ -126,6 +135,7 @@ function RoutesTable({
                 key={route.provider}
                 route={route}
                 best={route === offered}
+                sell={sell}
                 buy={buy}
                 sentUsd={sentUsd}
                 money={money}
@@ -213,7 +223,7 @@ function Compare({ coins }: Readonly<{ coins: readonly DepositSwapCoinView[] }>)
       </div>
       <FeeToggle withFee={withFee} onFee={setWithFee} />
       {error === undefined ? null : <Alert tone="error">{errorMessage(error)}</Alert>}
-      {quote === undefined ? null : <RoutesTable quote={quote} buy={buy} sentUsd={sentUsd} money={money} />}
+      {quote === undefined ? null : <RoutesTable quote={quote} sell={sell} buy={buy} sentUsd={sentUsd} money={money} />}
       {picking === null ? null : (
         <CoinPicker
           side={picking}

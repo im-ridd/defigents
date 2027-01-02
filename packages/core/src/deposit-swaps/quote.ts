@@ -31,6 +31,14 @@ export interface DepositSwapRequest {
   readonly feeTo?: string | undefined;
 }
 
+/** Of a deposit in the network's own coin, the gas that was put aside and is not spent. */
+export interface ComesBack {
+  /** Base units of `sell`, sent to the refund address when the swap is over. */
+  readonly amount: bigint;
+  /** What that is worth in base units of `buy`, at the price of the same swap. */
+  readonly worth: bigint;
+}
+
 export interface DepositSwapQuote {
   /** The adapter's id. */
   readonly provider: string;
@@ -47,6 +55,8 @@ export interface DepositSwapQuote {
   readonly keeps?: OwnSwapKeep | undefined;
   /** Of what is taken out, in base units of `buy`: the opening of the account where the recipient will hold it. */
   readonly accountCost?: bigint | undefined;
+  /** Besides `expectedBuy`, and never more than what really comes back. */
+  readonly comesBack?: ComesBack | undefined;
   /** Seconds from the deposit to the delivery, as the service estimates them. */
   readonly seconds: number | null;
   /** What the service says the two amounts are worth, in dollars: used only where the market price is not known. */
@@ -117,8 +127,12 @@ function mostFirst(a: bigint, b: bigint): number {
   return a > b ? -1 : 1;
 }
 
+/** All that is the user's in the end, in base units of `buy`: what arrives, and what comes back. */
+export const leftToUser = ({ expectedBuy, comesBack }: Pick<DepositSwapQuote, 'expectedBuy' | 'comesBack'>): bigint =>
+  expectedBuy + (comesBack?.worth ?? 0n);
+
 /**
- * The services in the order the user would choose: the most delivered first, then the fastest, then the
+ * The services in the order the user would choose: the one that leaves them the most first, then the fastest, then the
  * higher minimum, then the name, so the same quotes always give the same order. What we earn is never
  * part of it (ADR 0056).
  */
@@ -136,7 +150,7 @@ export function rankDepositSwapQuotes(
   }
   ranked.sort(
     (a, b) =>
-      mostFirst(a.expectedBuy, b.expectedBuy) ||
+      mostFirst(leftToUser(a), leftToUser(b)) ||
       secondsOf(a) - secondsOf(b) ||
       mostFirst(a.minBuy ?? 0n, b.minBuy ?? 0n) ||
       a.provider.localeCompare(b.provider),
